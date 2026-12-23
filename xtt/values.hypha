@@ -54,7 +54,6 @@ def same t a b k
   | tag a == "≡" = same type (at 1 a) (at 1 b) k and same type (at 2 a) (at 2 b) k and same (at 1 a) (at 3 a) (at 3 b) k and same (at 2 a) (at 4 a) (at 4 b) k
   | otherwise = false
 def same_under t k u f g = let x = variable_of t (symbol ("x" ++ show k)): same (u x) (f x) (g x) (k + 1)
-def same_stuck as bs k = not (empty as or empty bs) and at 0 as k == at 0 bs k and same_each (at 1 as) (at 1 bs) k
 def same_each as bs k                                       // of one constructor, so while they are equal, so are their types
   | empty as or empty bs = empty as and empty bs
   | otherwise = same (at 0 (head as)) (at 1 (head as)) (at 1 (head bs)) k and same_each (tail as) (tail bs) k
