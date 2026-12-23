@@ -1,4 +1,4 @@
-(load "mycelium.vau")
-(load "fruiting.vau")
-(load "language.vau")
-(define _ (let ((args (arguments))) (let ((rewrite? (eq? (car args) "--rewrite"))) (let ((file (if rewrite? (second args) (car args)))) (let ((e (extend runtime))) (map (λ (x) (if rewrite? (print (show x)) (let ((v (eval x e))) (if (eq? v void) void (print (show v)))))) (fruit-file file (new-scope hypha file))))))))
+(load "mycelium.vau" compile)
+(load "fruiting.vau" compile)
+(load "language.vau" compile)
+(define _ (let ((args (arguments))) (let ((rewrite? (eq? (car args) "--rewrite"))) (let ((file (if rewrite? (second args) (car args)))) (let ((e (extend runtime))) (map (λ (x) (if rewrite? (print (show x)) (let ((v (eval (compile x) e))) (if (eq? v void) void (print (show v)))))) (fruit-file file (new-scope hypha file))))))))

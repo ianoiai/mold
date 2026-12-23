@@ -45,4 +45,4 @@
 (define rewrite (λ (text) (map lower (parse text mycelium-table))))
 (define mycelium (here))
 (define current-file "")
-(define load-mycelium (λ (file) (let ((e (extend (here)))) (map (λ (x) (eval x e)) (rewrite (file-text file))) e)))
+(define load-mycelium (λ (file) (let ((e (extend (here)))) (map (λ (x) (eval (compile x) e)) (rewrite (file-text file))) e)))

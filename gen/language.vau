@@ -14,7 +14,7 @@
 (keyword (quote grammar) (λ ((name . keywords) s) (set (quote rule) (eval (quote rule) (cdr (load-hypha (beside (get (quote name) s) name)))) s) (map (λ (k) (declare k (recorder (symbol->string k)) s)) keywords) (λ () #f)))
 (define recorder (λ (keyword) (λ (t s) (set (quote facts) (cons (cons keyword (map (λ (x) (if (symbol? x) (id x s) x)) t)) (get (quote facts) s)) s) (λ () #f))))
 (define loaded (extend #f))
-(define load-hypha (λ (file) (let ((key (string->symbol file))) (if (bound? key loaded) (eval key loaded) (let ((s (new-scope hypha file)) (e (extend runtime))) (map (λ (x) (eval x e)) (fruit-file file s)) (put loaded key (cons s e)) (cons s e))))))
+(define load-hypha (λ (file) (let ((key (string->symbol file))) (if (bound? key loaded) (eval key loaded) (let ((s (new-scope hypha file)) (e (extend runtime))) (map (λ (x) (eval (compile x) e)) (fruit-file file s)) (put loaded key (cons s e)) (cons s e))))))
 (define runtime (extend #f))
 (define any (λ (p xs) (if (null? xs) #f (or (p (car xs)) (any p (cdr xs))))))
 (define two (λ (f) (λ (a) (λ (b) (f a b)))))

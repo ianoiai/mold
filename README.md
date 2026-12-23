@@ -19,6 +19,19 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 
 File names in `use`, `grammar` and `syntax` are relative to the file they are in.
 
+## Compiling
+
+ϝ is interpreted unless asked otherwise. `(compile x)` prepares code once, so that running it again
+doesn't take it apart again:
+
+    (define fib (compile fib))       ; a function or operative: a compiled copy
+    (eval (compile '(+ x 1)) e)      ; an expression
+    (load "file.vau" compile)        ; a file, form by form
+
+Results don't change, even if an operator is redefined later. hypha and the tools compile everything.
+`(macro f)` makes an operative that evaluates whatever `f` rewrites its operands to; compiled code
+rewrites each use once.
+
 ## Changing a `.myc` file
 
     node digamma/digamma.mjs mycelium/rewrite.vau hypha/language.myc > new.vau && mv new.vau gen/language.vau

@@ -168,5 +168,5 @@ define current-file ""                    // the one being parsed; names in it a
 define load-mycelium:                     // run a Mycelium file of ϝ in its own environment
   λ (file):
     let ((e (extend (here)))):
-      map (λ (x) (eval x e)) (rewrite (file-text file))
+      map (λ (x) (eval (compile x) e)) (rewrite (file-text file))
       e
