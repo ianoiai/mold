@@ -46,20 +46,19 @@ def renamed known c k xs                                    // c with x0, x1 ...
   | otherwise = map (\d -> renamed known d k xs) c
 def lookup xs x = if empty xs | x | (if at 0 (head xs) == x | at 1 (head xs) | lookup (tail xs) x)
 
-// Equal things can have different code, so box can't use an i from outside: it would be a path between the two. $ can.
-def at_depth n f s ts:
-  def inside = enter s
-  assign inside (symbol "%depth") n
-  reading 1 f inside ts
 def box_rule = rule a:
   a ⇒ A
-  [reference "box", closed s a []] ⇒ ["□", A]
+  boxed s a ⇒ ["□", A]
 def splice_rule = rule c:
   c ⇒ C
   [reference "$", c] ⇒ content s C
 def code_type = rule A:
   A ⇒ U n
   data ["□", A] ⇒ ["U", n]
+def boxed s c:                                              // equal things can have different code, so ⟨ i ⟩ must know of it
+  coded s (renamed (\_ _ -> []) (without_splices (closed s c [])) 0 [])
+  [reference "box", c]
+def without_splices c = if is_splice c | "$" | (if is_atom c | c | map without_splices c)
 def closed s c xs                                           // c, if it can be code; xs are its own variables
   | is_splice c and any (\x -> mentions x (at 1 c)) xs = complain s "$ can't use a variable of the code around it"
   | c == reference "box" = complain s "no code inside code"
@@ -113,4 +112,4 @@ def matches p c xs                                          // xs: p's variables
 def matches_each ps cs xs = if empty ps | [] | both (matches (head ps) (head cs) xs) (matches_each (tail ps) (tail cs) xs)
 
 def keywords:
-  [["□", reading 1 code_type], ["box", at_depth 1 box_rule], ["$", at_depth 0 splice_rule]]
+  [["□", reading 1 code_type], ["box", reading 1 box_rule], ["$", reading 1 splice_rule]]

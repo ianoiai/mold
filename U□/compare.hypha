@@ -5,7 +5,7 @@ use "code.hypha"
 //   same a b     for code a and b: some of a path between them if they are written the same, or else none
 //
 // The other thing to know there is that box is no function of what is in it: equal things can have different code.
-// So box can't use an i from outside; see depth in ../U≡/interval.hypha.
+// So box can't use an i from outside; see ⟨ i ⟩ in ../U≡/interval.hypha.
 
 // Code for a and b, of type t: yes if it is written the same, no if it isn't and all of it is known. m is their type.
 def same_code t m yes no a b
