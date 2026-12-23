@@ -1,4 +1,4 @@
-"1bdefe5eff4893f87eba9f0bdd627a6442d3950d"
+"28f68d0384f1fec74788e68872f787daa742332f"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 9 def at n xs) (#%group 10 def tag v) (#%group 11 def length xs) (#%group 12 def take n xs) (#%group 13 def drop n xs) (#%group 14 def concat xss) (#%group 15 def largest xs) (#%group 16 def larger a b) (#%group 18 def type) (#%group 19 def builtin x) (#%group 25 def unquote t u) (#%group 29 def quote t v k) (#%group 37 def data v) (#%group 38 def call f args k) (#%group 39 def under t k f) (#%group 40 def lambda x b) (#%group 41 def variable_of t x) (#%group 44 def equal t a b) (#%group 47 def end r p) (#%group 50 def cast a b x) (#%group 56 def cast_result a b f y z) (#%group 57 def recast a b x r) (#%group 58 def stuck_cast a b x) (#%group 60 def remake t params args done) (#%group 63 def remade t params args done v) (#%group 67 def rigid t x info args) (#%group 75 def clauses f size cs args t) (#%group 79 def choose u cs vs t) (#%group 84 def give f xs) (#%group 85 def match_all ps vs) (#%group 86 def both m n) (#%group 87 def match p v))
 (%use "../hypha/prelude.hypha")
 (%define at (%λ (n) (%λ (xs) (%if ((== n) 0) (head xs) ((at ((- n) 1)) (tail xs))))))
@@ -32,4 +32,4 @@
 (%define give (%λ (f) (%λ (xs) (%if (empty xs) f ((give (f (head xs))) (tail xs))))))
 (%define match_all (%λ (ps) (%λ (vs) (%if (empty ps) (%list) ((both ((match (head ps)) (head vs))) ((match_all (tail ps)) (tail vs)))))))
 (%define both (%λ (m) (%λ (n) (%if ((== (kind m)) "string") m (%if ((== (kind n)) "string") n ((append m) n))))))
-(%define match (%λ (p) (%λ (v) (%if ((== p) "x") (%list v) (%if ((== (tag v)) "stuck") "stuck" (%if ((== ((at 0) p)) ((at 1) v)) ((match_all ((at 2) p)) ((map (at 1)) ((drop ((at 1) p)) ((at 2) v)))) (%if otherwise "no")))))))
+(%define match (%λ (p) (%λ (v) (%if ((== p) "x") (%list v) (%if ((== (kind p)) "function") (p v) (%if ((== (tag v)) "stuck") "stuck" (%if ((== ((at 0) p)) ((at 1) v)) ((match_all ((at 2) p)) ((map (at 1)) ((drop ((at 1) p)) ((at 2) v)))) (%if otherwise "no"))))))))

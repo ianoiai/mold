@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'xtt/values', 'xtt/print', 'xtt/cases', 'xtt/rules'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'xtt/values', 'xtt/print', 'xtt/cases', 'xtt/rules', 'lmtt/code', 'lmtt/host', 'lmtt/rules'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
@@ -110,5 +110,29 @@ broken('| _ n_tt = tt', '| _ n_tt = ff', 'expected ff ≡ tt, got tt ≡ tt')
 broken('0 (~ i) (eval A x)', '0 (~ i) (eval B y)', 'expected P A x, got P B y')
 broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (arr B A) (n_k1 A B x)', 'stability might not terminate')
 broken('  | A t (nf n e) = e', '  | A t (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
+
+// lmtt: code as a value, and repr
+is('lmtt demo', node('gen/hypha.vau', 'lmtt/demo.hypha').split('\n').join('|'), ['6 : ℕ', '6402373705728000 : ℕ', 'box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)', '8000 : ℕ',
+  'box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0) : □ (ℕ → ℕ)', '75 : ℕ', 'box (times 2 3) : □ ℕ'].map(x => `"${x}"`).join('|'))
+const l = (want, src) => { writeFileSync('_t.hypha', 'use "lmtt/lmtt.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
+l("n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box n'); l('no code inside code', 'box (box 0)'); l('not code: this has type ℕ', '$ 3')
+l("$ can't use a variable of the code around it", 'def g : ℕ → □ ℕ = λ (n : ℕ) → box 0\nbox (λ (x : ℕ) → $ (g x))')
+l('expected box (plus 1 1) ≡ box 2, got box 2 ≡ box 2', 'def p : box (plus 1 1) ≡ box 2 = refl (box 2)'); l('"refl : 2 ≡ 2"', 'def p : $ (box (plus 1 1)) ≡ 2 = refl 2\np')
+l("f doesn't cover every case", d('□ ℕ → ℕ', '(box (plus a b)) = 0')); l('"2 : ℕ"|"λ x0 → $ x0 : □ ℕ → ℕ"', d('□ ℕ → ℕ', '(box e) = $ e') + 'f (box (plus 1 1))\nf')
+l('f might not terminate', d('□ ℕ → ℕ', 'c = f (box ($ c))')); l('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = $ (box (f 0))'))
+l('"box (λ x0 → λ x1 → plus x0 x1) : □ (ℕ → ℕ → ℕ)"', 'def c : □ (ℕ → ℕ → ℕ) = box (λ (x y : ℕ) → plus x y)\nbox (λ (y : ℕ) → $ c y)')          // no capture
+l('"box 1 : □ ℕ"|"box 0 : □ ℕ"', d('□ (ℕ → ℕ) → □ ℕ', '(box (λ x → plus x x)) = box 1', 'c = box 0') + 'f (box (λ (y : ℕ) → plus y y))\nf (box (λ (y : ℕ) → plus y 0))')
+l('fruit: unbound x', d('□ (ℕ → ℕ) → □ ℕ', '(box (λ x → plus a b)) = box (plus x 0)', 'c = box 0'))
+l('expected (x0 : □ ℕ) → f x0 ≡ 1, got □ ℕ → 1 ≡ 1', d('□ ℕ → ℕ', '(box zero) = 0', 'c = 1') + 'def p : Π (c : □ ℕ) → f c ≡ 1 = λ (c : □ ℕ) → refl 1')       // it isn't known not to be zero
+l('"box 7 : □ ℕ"', vec + d('Π (n : ℕ) → □ (Vec ℕ n) → □ ℕ', 'n (box (cons ℕ m x xs)) = x', 'n c = box 0') + 'f 1 (box (cons ℕ 0 7 (nil ℕ)))')
+l('"box (λ x0 → x0) : □ (ℕ → ℕ)"', 'def id : Π (A : □ (U 0)) → □ ($ A → $ A) = λ (A : □ (U 0)) → box (λ (x : $ A) → x)\nid (box ℕ)')
+l('"0 : ℕ"|"2 : ℕ"', 'repr plus (λ (m n) 0)\nrun (plus 1 1)\nplus 1 1'); l('expected 2 ≡ 0, got 0 ≡ 0', 'repr plus (λ (m n) 0)\ndef p : plus 1 1 ≡ 0 = refl 0')
+const bit = 'data Bit:\n  U 0\n  | o : Bit\n  | i : Bit\n', reprs = 'repr o false\nrepr i true\n', flip = 'def flip:\n  Bit → Bit\n  | o = i\n  | i = o\n'
+l('"i : Bit"', bit + flip + 'run (flip o)'); l('"#t : Bit"', bit + reprs + 'repr Bit (λ (b) (if b | i | o))\n' + flip + 'run (flip o)')
+l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)'); l('repr o is too late: Bit is already in use', bit + flip + reprs)
+const list = 'data List (A : U 0):\n  U 0\n  | nil : List A\n  | cons : A → List A → List A\n', len = 'def len:\n  Π (A : U 0) → List A → ℕ\n  | A nil = 0\n  | A (cons x xs) = suc (len A xs)\ndef l : List ℕ = cons ℕ 5 (cons ℕ 6 (nil ℕ))\nrun l\nrun (len ℕ l)'
+l('"cons 5 (cons 6 nil) : List ℕ"|"2 : ℕ"', list + len)
+l('"(5 6) : List ℕ"|"2 : ℕ"', list + 'repr nil []\nrepr cons (λ (x xs) (cons x xs))\nrepr List (λ (xs) (if empty xs | nil | cons (head xs) (tail xs)))\n' + len)
+l('"pair 2 1 : Pair"|"4 : ℕ"', pairs + 'run (swap 1 2 @ 1)\nrun (coe (⟨ i ⟩ ℕ) 0 1 4)'); l('repr is for what is defined at the top', 'λ (c : □ ℕ) → repr c 0'); l('fruit: unbound nope', 'repr plus (λ (x) (x + nope))')
 rmSync('_t.hypha')
 console.log(ok, 'ok')

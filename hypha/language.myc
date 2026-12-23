@@ -92,13 +92,23 @@ define recorder:
 // A module is (scope . environment). Its translation may be kept in gen/, as a stamp, its declarations
 // and its code. The stamp covers its text and everything it uses, so an old one is never taken.
 define loaded (extend #f)
-define own:                               // what only this file sees: its name, and `reference` to name something in it from elsewhere
+define own:                               // what only this file sees: its name, `reference` to name something in it from elsewhere,
+                                          // and `module`, a scope inside another file, for reading text of someone else's in it
   λ (file):
     let ((e (extend runtime))):
       put e '%here file
       put e 'reference (λ (name) (list '%from file (string->symbol name)))
+      put e 'module (two (λ (s name) (inside-of (load-hypha (beside file name)) s)))
       e
-variable 'reference hypha
+define inside-of:
+  λ ((theirs . values) s):
+    let ((inside (extend theirs))):
+      put inside '%values (extend values)
+      put inside '%file (extend (eval '%file theirs))
+      set 'name (get 'name s) inside
+      set 'line (get 'line s) inside
+      inside
+map (λ (n) (variable n hypha)) '(reference module)
 define depend (λ (stamp s) (set 'uses (string-append (get 'uses s) stamp) s))
 define load-for:
   λ (name s):

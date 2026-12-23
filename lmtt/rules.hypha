@@ -1,0 +1,129 @@
+use "code.hypha"
+use "host.hypha"
+use "../xtt/rules.hypha"
+
+// What lmtt adds to xtt:
+//   □ A                     the type of code for an A
+//   box a                   code for a. It can use what is defined at the top, and its own variables
+//   $ c                     what the code c means; inside box, c's code goes in this place
+//   (box p)                 a pattern. p is a variable, a number, (f p ...) for a name f with all its arguments,
+//                           or (λ x → p). A name defined at the top is never a variable here. A variable under a λ stands for code of a function of x
+//   repr x e                when running, x is e, which is hypha
+//   run a                   a's value when running
+
+// ---- code ----
+def code_type s a = let n = level s a: typed [[code_reference "□", n], code a] ["U", n]
+def box_rule s a = typed (boxing (closed_code s (code a) [])) (□ (level_of (type_of s a)) (type_of s a))
+def splice_rule s c:
+  let t = type_of s c:
+    if is_code t | typed [code_reference "$", code c] (content t) | complain s ("not code: this has type " ++ type_text t)
+def closed_code s c xs                                      // c, if it can be code; xs are its own variables
+  | is_splice c and any (\x -> mentions x (at 1 c)) xs = complain s "$ can't use a variable of the code around it"
+  | is_splice c = c
+  | c == code_reference "box" = complain s "no code inside code"
+  | kind c == "symbol" and known s (local_of c) and not (any (== c) xs) = complain s (stem (name c) ++ " is not code, so box can't use it")
+  | atomic c = c
+  | name (head c) == "%λ" = lambda (head (at 1 c)) (closed_code s (at 2 c) (append xs (at 1 c)))
+  | otherwise = map (\d -> closed_code s d xs) c
+
+// ---- patterns for code ----
+def code_pattern s ts:
+  def t = head ts
+  def ps = words (at 1 ts)
+  is_code t and length ps == 2 and name (head ps) == "box" or no_pattern s ts
+  if is_variable s (at 1 ps)
+  | [pattern s t (at 1 ps), []]
+  | let r = node_pattern s [] (content t) (at 1 ps):
+      let c = [code_reference "match_code", as_constant (at 1 r)]:
+        [[at 0 r, ["other", c, [], [["anything else", 0]]], at 2 r, [boxing (at 4 r), at 3 r], []], []]
+def is_variable s p = kind p == "symbol" and not (known s (symbol_of p) and not (known s (local_of (evaluate s (symbol_of p)))))
+
+// For a node of type t under the binders ys, each [symbol, type's code, level, name]: [scope, pattern, variables,
+// their trees, the code it stands for].
+def node_pattern s ys t p:
+  def mine = filter (\y -> at 3 y == head (words p)) ys
+  def x = head (words p)
+  def cases
+    | name x == "λ" = under_λ s ys t (words p)
+    | not (empty mine) = named_node s ys t p ["leaf", place (at 0 (head mine)) ys 0] (typed (at 0 (head mine)) (evaluate s (at 1 (head mine))))
+    | is_variable s p = variable_node s ys t p
+    | otherwise = let f = head (term s [x]): named_node s ys t p ["leaf", closed_code s (code f) []] f
+  cases
+def named_node s ys t p leaf f = arguments ys t (tail (words p)) (type_of s f) [s, leaf, [], [], code f]
+def place x ys n = if at 0 (head ys) == x | n | place x (tail ys) (n + 1)
+def variable_node s ys t p:
+  def a = evaluate s (products ys (quote type t 0))
+  def v = assume s p (□ (level_of a) a)
+  [at 0 v, "x", [[at 1 v]], [[at 1 v, []]], applied [code_reference "$", at 1 v] (map head ys)]
+def under_λ s ys t ps:
+  length ps < 4 or not (name (at 2 ps) == "→") and complain s "expected λ x → pattern"
+  must_be s "Π" t
+  def inside = enter s
+  def y = unique (at 1 ps)
+  def v = variable_of (at 1 t) y
+  assign inside y v
+  assign inside (local_of y) true
+  def body = if length ps == 4 | at 3 ps | [symbol "parens", append [symbol "group", 0] (drop 3 ps)]
+  def r = node_pattern inside (append ys [[y, quote type (at 1 t) 0, 0, at 1 ps]]) (at 2 t v) body
+  [at 0 r, ["fun", at 1 r], at 2 r, at 3 r, lambda y (at 4 r)]
+def arguments ys t ps f done:                               // f: the type of what is done
+  def s = at 0 done
+  if empty ps
+  | let _ = (if tag t == "made" and tag f == "made" and at 1 t == at 1 f | solve s (at 2 t) (at 2 f) | solve_one s type t f): done
+  | let r = node_pattern s ys (at 1 (must_be s "Π" f)) (head ps):
+      arguments ys t (tail ps) (at 2 f (evaluate (at 0 r) (at 4 r))) [at 0 r, ["app", at 1 done, at 1 r], append (at 2 done) (at 2 r), append (at 3 done) (at 3 r), [at 4 done, at 4 r]]
+
+// ---- running ----
+def host s                                                  // the running values, for all files together
+  | known s (symbol "%host") = evaluate s (symbol "%host")
+  | otherwise = let h = enter s: let _ = assign s (symbol "%host") h: h
+def compile s c = evaluate (host s) (compiled (host s) (\x -> complain s (stem (name x) ++ " can't run: it wasn't defined with lmtt")) c [])
+def set_running s x v = assign (host s) (running x) v
+def nothing = [symbol "%begin"]
+
+def running_definition s ts:
+  def r = definition s ts
+  def u = at 1 (head r)
+  set_running s u []                                        // so that it can call itself
+  set_running s u (compile s (at 2 (head r)))
+  r
+def running_data s ts:
+  def r = data_type s ts
+  def d = at 1 (at 1 (head r))
+  def view v = if kind v == "list" | v | complain s ("repr " ++ stem (name d) ++ " is missing, to take " ++ show v ++ " apart")
+  set_running s d "type"
+  assign (host s) (view_of d) view
+  map (running_constructor s d) (tail (tail (head r)))
+  r
+def running_constructor s d x:                              // x defines it
+  def c = at 1 x
+  def args = at 1 (unwind (at 2 x) [])
+  assign (host s) (type_of_constructor c) d
+  set_running s c (compile s (building_value c (at 1 (at 2 args)) (quote type (evaluate s (head args)) 0) []))
+def run_rule s ts = let r = fruit s ts: [written (compile s (code (head r))) ++ " : " ++ type_text (type_of s (head r)), at 1 r]
+
+def repr s ts:
+  def inside = module s "host.hypha"
+  def x = head ts
+  def u = code (head (term s [x]))
+  known s (local_of u) and complain s "repr is for what is defined at the top"
+  def d = if known s (facts_of x) | at 3 (evaluate s (facts_of x)) | u
+  known (host s) (used d) and complain s ("repr " ++ name x ++ " is too late: " ++ stem (name d) ++ " is already in use")
+  declare inside (symbol "λ") host_lambda
+  def v = \_ -> evaluate inside (expression inside (tail ts))
+  if known s (siblings_of u)
+  | let _ = map (naked inside) (evaluate s (siblings_of u)): assign (host s) (view_of u) (v 0)
+  | set_running s u (if known s (facts_of x) | ignoring (at 1 (evaluate s (facts_of x))) (v 0) | v 0)
+  [nothing, []]
+def naked inside c = declare inside (symbol (stem (name (at 0 c)))) (\_ ts -> [[symbol "%constant", tuple (at 0 c) (at 1 c) []], ts])
+def host_lambda s ts:
+  def inside = enter s
+  def xs = words (head ts)
+  map (variable inside) xs
+  def r = fruit inside (tail ts)
+  [curried xs (head r), at 1 r]
+def curried xs c = if empty xs | c | lambda (head xs) (curried (tail xs) c)
+
+def keywords:
+  [["□", rule 1 code_type], ["box", rule 1 box_rule], ["$", rule 1 splice_rule], ["%pattern", code_pattern]
+    , ["def", running_definition], ["data", running_data], ["repr", repr], ["run", run_rule]]

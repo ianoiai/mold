@@ -39,12 +39,16 @@ def someone t = variable_of t (unique (symbol "y"))
 def constant e = \_ ts -> [e, ts]
 def introduce s x u t v:                                    // x : t, called u in code, worth v
   declare s x (constant (typed u t))
+  assign s (symbol_of x) u
   assign s u v
+def symbol_of x = symbol (name x ++ "%is")
 def assume s x t:                                           // [a scope with a variable x : t, its symbol]
   def inside = enter s
   def u = unique x
   introduce inside x u t (variable_of t u)
+  assign inside (local_of u) true
   [inside, u]
+def local_of u = symbol (name u ++ "%local")
 
 // (x y : A) (z : B) ...  gives  [scope, [[symbol, type's code, level] ...], unused terms]
 def words p                                                 // what is in a pair of parentheses; 2 is (suc 1)
@@ -169,7 +173,7 @@ def one_case s a alt:
   | let c = side (evaluate here (at 1 p)): [at 2 p, at 3 p, c, data [data (map pattern_code (at 3 p)), lambdas (at 4 p) c]]
   | [at 2 p, at 3 p, \f -> side (respecting (give f (map (\q -> evaluate here (at 0 q)) (take (length (at 2 p) - 1) (at 2 p)))) (at 5 p))]
 def respecting f ends = ["≡", at 0 ends, at 1 ends, f (at 2 ends), f (at 3 ends)]
-def pattern_code p = if p == "x" | p | data [[symbol "%constant", at 0 p], at 1 p, data (map pattern_code (at 2 p))]
+def pattern_code p = if p == "x" | p | (if at 0 p == "other" | at 1 p | data [[symbol "%constant", at 0 p], at 1 p, data (map pattern_code (at 2 p))])
 
 // Patterns for the arguments of something of type a, which is code, as later patterns can decide what its
 // variables are. Gives [scope, type of what is left, trees, patterns, variables, ends]: the last pattern can
@@ -188,11 +192,13 @@ def after s a ps trees shapes xs p:
     | [here, a, append trees [at 3 p], append shapes [at 1 p], xs, append (map result (at 4 p)) (at 4 p)]
     | complain s "a case for a path must have it as the last pattern"
 
-// [scope, pattern, variables, tree, ends if it is a path]
+// [scope, pattern, variables, tree, ends if it is a path]. A language on top of this one can have more
+// patterns, as ["other", code for a function like `match`, [], [["anything else", 0]]].
 def pattern s t p
   | kind (head (words p)) == "symbol" and known s (facts_of (head (words p))) = constructed s t (evaluate s (facts_of (head (words p)))) (tail (words p))
   | kind p == "symbol" = let v = assume s p t: [at 0 v, "x", [[at 1 v]], [at 1 v, []], []]
-  | otherwise = complain s ("not a pattern for " ++ type_text t)
+  | otherwise = head (term s [symbol "%pattern", t, p])
+def no_pattern s ts = complain s ("not a pattern for " ++ type_text (head ts))
 def constructed s t c ps:                                   // c: [symbol, number of parameters, type, data type]
   tag t == "made" and at 1 t == at 3 c or complain s ("not a pattern for " ++ type_text t)
   def params = take (at 1 c) (at 2 t)
@@ -268,4 +274,4 @@ def keywords:
   [["U", universe], ["Π", under_binders product], ["λ", under_binders abstraction], ["→", rule 2 function]
     , ["⟨", path_lambda], ["refl", rule 1 reflexivity], ["@", rule 2 end_of], ["~", rule 1 flip]
     , ["≡", rule 2 equation], ["Path", rule 3 path_type], ["coe", rule 4 coercion]
-    , ["def", definition], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown]]
+    , ["def", definition], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown], ["%pattern", no_pattern]]

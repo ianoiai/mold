@@ -86,6 +86,7 @@ def match_all ps vs = if empty ps | [] | both (match (head ps) (head vs)) (match
 def both m n = if kind m == "string" | m | (if kind n == "string" | n | append m n)
 def match p v                                               // the variables' values, "no" or "stuck"
   | p == "x" = [v]
+  | kind p == "function" = p v                              // a pattern of some other kind
   | tag v == "stuck" = "stuck"
   | at 0 p == at 1 v = match_all (at 2 p) (map (at 1) (drop (at 1 p) (at 2 v)))
   | otherwise = "no"
