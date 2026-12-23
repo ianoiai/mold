@@ -4,7 +4,8 @@ infixr ⇒
 // Normalization by evaluation, proved correct, in the style of Altenkirch and Kaposi: terms are typed
 // and equal up to conversion from the start, so nothing can tell convertible terms apart, and they are
 // evaluated into a predicate on terms, which carries the proofs along. The language is combinators:
-// simple types, k and s. It has no variables, so none of the paper's contexts and renamings.
+// simple types, k and s, and Turner's b and c, which are s where only one side needs the argument. It has no
+// variables, so none of the paper's contexts and renamings.
 
 // ---- the language ----
 data Ty:
@@ -19,8 +20,12 @@ data Tm:
   | app : Π (A B : Ty) → Tm (A ⇒ B) → Tm A → Tm B
   | k : Π (A B : Ty) → Tm (A ⇒ B ⇒ A)
   | s : Π (A B C : Ty) → Tm ((A ⇒ B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C)
+  | b : Π (A B C : Ty) → Tm ((B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C)
+  | c : Π (A B C : Ty) → Tm ((A ⇒ B ⇒ C) ⇒ B ⇒ A ⇒ C)
   | k_eq : Π (A B : Ty) (x : Tm A) (y : Tm B) → app B A (app A (B ⇒ A) (k A B) x) y ≡ x
   | s_eq : Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) → app A C (app (A ⇒ B) (A ⇒ C) (app (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) f) g) x ≡ app B C (app A (B ⇒ C) f x) (app A B g x)
+  | b_eq : Π (A B C : Ty) (f : Tm (B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) → app A C (app (A ⇒ B) (A ⇒ C) (app (B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (b A B C) f) g) x ≡ app B C f (app A B g x)
+  | c_eq : Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (y : Tm B) (x : Tm A) → app A C (app B (A ⇒ C) (app (A ⇒ B ⇒ C) (B ⇒ A ⇒ C) (c A B C) f) y) x ≡ app B C (app A (B ⇒ C) f x) y
 
 // ---- normal forms: combinators without all their arguments ----
 data NF:
@@ -32,6 +37,12 @@ data NF:
   | n_s0 : Π (A B C : Ty) → NF ((A ⇒ B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C)
   | n_s1 : Π (A B C : Ty) → NF (A ⇒ B ⇒ C) → NF ((A ⇒ B) ⇒ A ⇒ C)
   | n_s2 : Π (A B C : Ty) → NF (A ⇒ B ⇒ C) → NF (A ⇒ B) → NF (A ⇒ C)
+  | n_b0 : Π (A B C : Ty) → NF ((B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C)
+  | n_b1 : Π (A B C : Ty) → NF (B ⇒ C) → NF ((A ⇒ B) ⇒ A ⇒ C)
+  | n_b2 : Π (A B C : Ty) → NF (B ⇒ C) → NF (A ⇒ B) → NF (A ⇒ C)
+  | n_c0 : Π (A B C : Ty) → NF ((A ⇒ B ⇒ C) ⇒ B ⇒ A ⇒ C)
+  | n_c1 : Π (A B C : Ty) → NF (A ⇒ B ⇒ C) → NF (B ⇒ A ⇒ C)
+  | n_c2 : Π (A B C : Ty) → NF (A ⇒ B ⇒ C) → NF B → NF (A ⇒ C)
 
 def k1:
   Π (A B : Ty) → Tm A → Tm (B ⇒ A)
@@ -42,6 +53,18 @@ def s1:
 def s2:
   Π (A B C : Ty) → Tm (A ⇒ B ⇒ C) → Tm (A ⇒ B) → Tm (A ⇒ C)
   λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) → app (A ⇒ B) (A ⇒ C) (s1 A B C f) g
+def b1:
+  Π (A B C : Ty) → Tm (B ⇒ C) → Tm ((A ⇒ B) ⇒ A ⇒ C)
+  λ (A B C : Ty) (f : Tm (B ⇒ C)) → app (B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (b A B C) f
+def b2:
+  Π (A B C : Ty) → Tm (B ⇒ C) → Tm (A ⇒ B) → Tm (A ⇒ C)
+  λ (A B C : Ty) (f : Tm (B ⇒ C)) (g : Tm (A ⇒ B)) → app (A ⇒ B) (A ⇒ C) (b1 A B C f) g
+def c1:
+  Π (A B C : Ty) → Tm (A ⇒ B ⇒ C) → Tm (B ⇒ A ⇒ C)
+  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) → app (A ⇒ B ⇒ C) (B ⇒ A ⇒ C) (c A B C) f
+def c2:
+  Π (A B C : Ty) → Tm (A ⇒ B ⇒ C) → Tm B → Tm (A ⇒ C)
+  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (y : Tm B) → app B (A ⇒ C) (c1 A B C f) y
 
 def embed:
   Π (A : Ty) → NF A → Tm A
@@ -52,6 +75,12 @@ def embed:
   | _ (n_s0 A B C) = s A B C
   | _ (n_s1 A B C f) = s1 A B C (embed (A ⇒ B ⇒ C) f)
   | _ (n_s2 A B C f g) = s2 A B C (embed (A ⇒ B ⇒ C) f) (embed (A ⇒ B) g)
+  | _ (n_b0 A B C) = b A B C
+  | _ (n_b1 A B C f) = b1 A B C (embed (B ⇒ C) f)
+  | _ (n_b2 A B C f g) = b2 A B C (embed (B ⇒ C) f) (embed (A ⇒ B) g)
+  | _ (n_c0 A B C) = c A B C
+  | _ (n_c1 A B C f) = c1 A B C (embed (A ⇒ B ⇒ C) f)
+  | _ (n_c2 A B C f y) = c2 A B C (embed (A ⇒ B ⇒ C) f) (embed B y)
 
 // a normal form of t: one that is equal to t
 data Nf (A : Ty) (t : Tm A):
@@ -73,6 +102,18 @@ def nf_s1:
 def nf_s2:
   Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) → Nf (A ⇒ B ⇒ C) f → Nf (A ⇒ B) g → Nf (A ⇒ C) (s2 A B C f g)
   λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (p : Nf (A ⇒ B ⇒ C) f) (q : Nf (A ⇒ B) g) → nf (A ⇒ C) (s2 A B C f g) (n_s2 A B C (form (A ⇒ B ⇒ C) f p) (form (A ⇒ B) g q)) (⟨ i ⟩ s2 A B C (equals (A ⇒ B ⇒ C) f p @ i) (equals (A ⇒ B) g q @ i))
+def nf_b1:
+  Π (A B C : Ty) (f : Tm (B ⇒ C)) → Nf (B ⇒ C) f → Nf ((A ⇒ B) ⇒ A ⇒ C) (b1 A B C f)
+  λ (A B C : Ty) (f : Tm (B ⇒ C)) (p : Nf (B ⇒ C) f) → nf ((A ⇒ B) ⇒ A ⇒ C) (b1 A B C f) (n_b1 A B C (form (B ⇒ C) f p)) (⟨ i ⟩ b1 A B C (equals (B ⇒ C) f p @ i))
+def nf_b2:
+  Π (A B C : Ty) (f : Tm (B ⇒ C)) (g : Tm (A ⇒ B)) → Nf (B ⇒ C) f → Nf (A ⇒ B) g → Nf (A ⇒ C) (b2 A B C f g)
+  λ (A B C : Ty) (f : Tm (B ⇒ C)) (g : Tm (A ⇒ B)) (p : Nf (B ⇒ C) f) (q : Nf (A ⇒ B) g) → nf (A ⇒ C) (b2 A B C f g) (n_b2 A B C (form (B ⇒ C) f p) (form (A ⇒ B) g q)) (⟨ i ⟩ b2 A B C (equals (B ⇒ C) f p @ i) (equals (A ⇒ B) g q @ i))
+def nf_c1:
+  Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) → Nf (A ⇒ B ⇒ C) f → Nf (B ⇒ A ⇒ C) (c1 A B C f)
+  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (p : Nf (A ⇒ B ⇒ C) f) → nf (B ⇒ A ⇒ C) (c1 A B C f) (n_c1 A B C (form (A ⇒ B ⇒ C) f p)) (⟨ i ⟩ c1 A B C (equals (A ⇒ B ⇒ C) f p @ i))
+def nf_c2:
+  Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (y : Tm B) → Nf (A ⇒ B ⇒ C) f → Nf B y → Nf (A ⇒ C) (c2 A B C f y)
+  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (y : Tm B) (p : Nf (A ⇒ B ⇒ C) f) (q : Nf B y) → nf (A ⇒ C) (c2 A B C f y) (n_c2 A B C (form (A ⇒ B ⇒ C) f p) (form B y q)) (⟨ i ⟩ c2 A B C (equals (A ⇒ B ⇒ C) f p @ i) (equals B y q @ i))
 
 // ---- the predicate: t has a normal form, and a function also takes such arguments to such results ----
 data Both (X Y : U 0):
@@ -103,6 +144,18 @@ def s_result:
 def eval_s:
   Π (A B C : Ty) → P ((A ⇒ B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C) (s A B C)
   λ (A B C : Ty) → pack (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) (nf ((A ⇒ B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C) (s A B C) (n_s0 A B C) (refl (s A B C))) (λ (f : Tm (A ⇒ B ⇒ C)) (p : P (A ⇒ B ⇒ C) f) → pack (A ⇒ B) (A ⇒ C) (s1 A B C f) (nf_s1 A B C f (quote (A ⇒ B ⇒ C) f p)) (λ (g : Tm (A ⇒ B)) (q : P (A ⇒ B) g) → pack A C (s2 A B C f g) (nf_s2 A B C f g (quote (A ⇒ B ⇒ C) f p) (quote (A ⇒ B) g q)) (λ (x : Tm A) (r : P A x) → coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 1 (s_result A B C f g x p q r))))
+def b_result:
+  Π (A B C : Ty) (f : Tm (B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) → P (B ⇒ C) f → P (A ⇒ B) g → P A x → P C (app B C f (app A B g x))
+  λ (A B C : Ty) (f : Tm (B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) (p : P (B ⇒ C) f) (q : P (A ⇒ B) g) (r : P A x) → apply B C f p (app A B g x) (apply A B g q x r)
+def eval_b:
+  Π (A B C : Ty) → P ((B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C) (b A B C)
+  λ (A B C : Ty) → pack (B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (b A B C) (nf ((B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C) (b A B C) (n_b0 A B C) (refl (b A B C))) (λ (f : Tm (B ⇒ C)) (p : P (B ⇒ C) f) → pack (A ⇒ B) (A ⇒ C) (b1 A B C f) (nf_b1 A B C f (quote (B ⇒ C) f p)) (λ (g : Tm (A ⇒ B)) (q : P (A ⇒ B) g) → pack A C (b2 A B C f g) (nf_b2 A B C f g (quote (B ⇒ C) f p) (quote (A ⇒ B) g q)) (λ (x : Tm A) (r : P A x) → coe (⟨ j ⟩ P C (b_eq A B C f g x @ ~ j)) 0 1 (b_result A B C f g x p q r))))
+def c_result:
+  Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (y : Tm B) (x : Tm A) → P (A ⇒ B ⇒ C) f → P B y → P A x → P C (app B C (app A (B ⇒ C) f x) y)
+  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (y : Tm B) (x : Tm A) (p : P (A ⇒ B ⇒ C) f) (q : P B y) (r : P A x) → apply B C (app A (B ⇒ C) f x) (apply A (B ⇒ C) f p x r) y q
+def eval_c:
+  Π (A B C : Ty) → P ((A ⇒ B ⇒ C) ⇒ B ⇒ A ⇒ C) (c A B C)
+  λ (A B C : Ty) → pack (A ⇒ B ⇒ C) (B ⇒ A ⇒ C) (c A B C) (nf ((A ⇒ B ⇒ C) ⇒ B ⇒ A ⇒ C) (c A B C) (n_c0 A B C) (refl (c A B C))) (λ (f : Tm (A ⇒ B ⇒ C)) (p : P (A ⇒ B ⇒ C) f) → pack B (A ⇒ C) (c1 A B C f) (nf_c1 A B C f (quote (A ⇒ B ⇒ C) f p)) (λ (y : Tm B) (q : P B y) → pack A C (c2 A B C f y) (nf_c2 A B C f y (quote (A ⇒ B ⇒ C) f p) (quote B y q)) (λ (x : Tm A) (r : P A x) → coe (⟨ j ⟩ P C (c_eq A B C f y x @ ~ j)) 0 1 (c_result A B C f y x p q r))))
 
 def eval:
   Π (A : Ty) (t : Tm A) → P A t
@@ -111,8 +164,12 @@ def eval:
   | _ (app A B f x) = apply A B f (eval (A ⇒ B) f) x (eval A x)
   | _ (k A B) = eval_k A B
   | _ (s A B C) = eval_s A B C
+  | _ (b A B C) = eval_b A B C
+  | _ (c A B C) = eval_c A B C
   | _ (k_eq A B x y) = ⟨ i ⟩ coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 (~ i) (eval A x)
   | _ (s_eq A B C f g x) = ⟨ i ⟩ coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 (~ i) (s_result A B C f g x (eval (A ⇒ B ⇒ C) f) (eval (A ⇒ B) g) (eval A x))
+  | _ (b_eq A B C f g x) = ⟨ i ⟩ coe (⟨ j ⟩ P C (b_eq A B C f g x @ ~ j)) 0 (~ i) (b_result A B C f g x (eval (B ⇒ C) f) (eval (A ⇒ B) g) (eval A x))
+  | _ (c_eq A B C f y x) = ⟨ i ⟩ coe (⟨ j ⟩ P C (c_eq A B C f y x @ ~ j)) 0 (~ i) (c_result A B C f y x (eval (A ⇒ B ⇒ C) f) (eval B y) (eval A x))
 
 // ---- normalization, and what the paper proves of it ----
 def norm:
@@ -137,6 +194,12 @@ def stability:
   | _ (n_s0 A B C) = refl (n_s0 A B C)
   | _ (n_s1 A B C f) = ⟨ i ⟩ n_s1 A B C (stability (A ⇒ B ⇒ C) f @ i)
   | _ (n_s2 A B C f g) = ⟨ i ⟩ n_s2 A B C (stability (A ⇒ B ⇒ C) f @ i) (stability (A ⇒ B) g @ i)
+  | _ (n_b0 A B C) = refl (n_b0 A B C)
+  | _ (n_b1 A B C f) = ⟨ i ⟩ n_b1 A B C (stability (B ⇒ C) f @ i)
+  | _ (n_b2 A B C f g) = ⟨ i ⟩ n_b2 A B C (stability (B ⇒ C) f @ i) (stability (A ⇒ B) g @ i)
+  | _ (n_c0 A B C) = refl (n_c0 A B C)
+  | _ (n_c1 A B C f) = ⟨ i ⟩ n_c1 A B C (stability (A ⇒ B ⇒ C) f @ i)
+  | _ (n_c2 A B C f y) = ⟨ i ⟩ n_c2 A B C (stability (A ⇒ B ⇒ C) f @ i) (stability B y @ i)
 
 // so convertibility isn't trivial: a path from tt to ff would make their normal forms equal
 data Empty:
@@ -150,6 +213,12 @@ def is_tt:
   | _ (n_s0 A B C) = Empty
   | _ (n_s1 A B C f) = Empty
   | _ (n_s2 A B C f g) = Empty
+  | _ (n_b0 A B C) = Empty
+  | _ (n_b1 A B C f) = Empty
+  | _ (n_b2 A B C f g) = Empty
+  | _ (n_c0 A B C) = Empty
+  | _ (n_c1 A B C f) = Empty
+  | _ (n_c2 A B C f y) = Empty
 def tt_is_not_ff:
   tt ≡ ff → Empty
   λ (p : tt ≡ ff) → coe (⟨ i ⟩ is_tt 𝔹 (norm 𝔹 (p @ i))) 0 1 0
@@ -161,3 +230,5 @@ def identity:
 norm (𝔹 ⇒ 𝔹) (identity 𝔹)
 norm 𝔹 (app 𝔹 𝔹 (identity 𝔹) tt)
 norm 𝔹 (app 𝔹 𝔹 (app 𝔹 (𝔹 ⇒ 𝔹) (k 𝔹 𝔹) ff) (app 𝔹 𝔹 (identity 𝔹) tt))
+norm 𝔹 (app 𝔹 𝔹 (b2 𝔹 𝔹 𝔹 (identity 𝔹) (identity 𝔹)) tt)
+norm 𝔹 (app 𝔹 𝔹 (c2 𝔹 𝔹 𝔹 (k 𝔹 𝔹) ff) tt)

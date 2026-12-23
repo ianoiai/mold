@@ -105,13 +105,14 @@ ends('not a pattern for Next 0 1', same + d('Next 0 1 → ℕ', '(same n) = n'))
 
 // normalization inside xtt: the proof, and versions of it that must fail
 const nbe = readFileSync('xtt/nbe.hypha', 'utf8')
-is('nbe', node('gen/hypha.vau', 'xtt/nbe.hypha').split('\n').slice(1).join(), '"n_tt : NF 𝔹","n_ff : NF 𝔹"')
+is('nbe', node('gen/hypha.vau', 'xtt/nbe.hypha').split('\n').slice(1).join(), '"n_tt : NF 𝔹","n_ff : NF 𝔹","n_tt : NF 𝔹","n_tt : NF 𝔹"')
 const broken = (a, b, why) => {
   if (!nbe.includes(a)) throw Error(a)
   writeFileSync('xtt/_n.hypha', nbe.replace(a, b)); is(`nbe with ${b}`, node('gen/hypha.vau', 'xtt/_n.hypha').includes(why), true); rmSync('xtt/_n.hypha')
 }
 broken('| _ n_tt = tt', '| _ n_tt = ff', 'expected ff ≡ tt, got tt ≡ tt')
 broken('0 (~ i) (eval A x)', '0 (~ i) (eval B y)', 'expected P A x, got P B y')
+broken('(apply A (B ⇒ C) f p x r) y q', '(apply A (B ⇒ C) f p x r) x r', 'expected Tm B, got Tm A')
 broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (B ⇒ A) (n_k1 A B x)', 'stability might not terminate')
 broken('  | A t (nf n e) = e', '  | A t (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
 
