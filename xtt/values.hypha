@@ -40,8 +40,24 @@ def under t k f = let x = symbol ("x" ++ show k): lambda x (f (variable_of t x) 
 def lambda x b = [symbol "%λ", [x], b]
 def variable_of t x = unquote t (\_ -> x)
 
-// Equal means equal normal code. The values may already mention some x0, x1 ..., so start far away.
-def equal t a b = let k = fresh 0 * 1000: quote t a k == quote t b k
+// Equal means equal normal code, but little of it is written: values that are shared are equal, others are
+// compared head first, and only what waits for a variable is compared as code. The values may already mention
+// some x0, x1 ..., so start far away.
+def equal t a b = same t a b (fresh 0 * 1000)
+def same t a b k
+  | a == b or tag t == "≡" = true
+  | tag t == "Π" = same_under (at 1 t) k (\x -> at 2 t x) a b
+  | not (tag a == tag b) = false
+  | tag a == "stuck" = at 1 a k == at 1 b k
+  | tag a == "made" = at 1 a == at 1 b and same_each (at 2 a) (at 2 b) k
+  | tag a == "Π" = same type (at 1 a) (at 1 b) k and same_under (at 1 a) k (\_ -> type) (at 2 a) (at 2 b)
+  | tag a == "≡" = same type (at 1 a) (at 1 b) k and same type (at 2 a) (at 2 b) k and same (at 1 a) (at 3 a) (at 3 b) k and same (at 2 a) (at 4 a) (at 4 b) k
+  | otherwise = false
+def same_under t k u f g = let x = variable_of t (symbol ("x" ++ show k)): same (u x) (f x) (g x) (k + 1)
+def same_stuck as bs k = not (empty as or empty bs) and at 0 as k == at 0 bs k and same_each (at 1 as) (at 1 bs) k
+def same_each as bs k                                       // of one constructor, so while they are equal, so are their types
+  | empty as or empty bs = empty as and empty bs
+  | otherwise = same (at 0 (head as)) (at 1 (head as)) (at 1 (head bs)) k and same_each (tail as) (tail bs) k
 
 // ---- what computes ----
 def end r p = at (r + 1) p                                  // a path's end, r = 0 or 1
