@@ -59,6 +59,7 @@ keyword 'use:
     let ((file (beside (get 'name s) name))):
       let (((theirs . _) (load-hypha file))):
         import (get 'exports theirs) s
+        import (eval '%values theirs) (eval '%values s)
         set 'facts (append (get 'facts theirs) (get 'facts s)) s
         if (get 'rule theirs) (set 'rule (get 'rule theirs) s) #f
         λ () (list '%use file)
@@ -67,6 +68,18 @@ keyword 'grammar:                         // each keyword records its terms as a
     set 'rule (eval 'rule (cdr (load-hypha (beside (get 'name s) name)))) s
     map (λ (k) (declare k (recorder (symbol->string k)) s)) keywords
     λ () #f
+keyword 'keywords:                        // a file whose list `keywords` pairs names with functions, run while rewriting
+  λ ((name) s):
+    map:
+      λ ((n f)):
+        put s (string->symbol n):
+          cond
+          | (eq? n "%apply"): λ (g a s) (((f s) g) a)
+          | (eq? n "%literal"): λ (v s) ((f s) v)
+          | else: by-function f
+      eval 'keywords (cdr (load-hypha (beside (get 'name s) name)))
+    λ () #f
+define by-function (λ (f) (ϝ (t s) _ (let (((x u) ((f s) t))) (cons x u))))
 define recorder:
   λ (keyword):
     λ (t s):
@@ -74,11 +87,17 @@ define recorder:
       λ () #f
 
 define loaded (extend #f)
+define own:                               // what only this file sees: `reference` names something in it from elsewhere
+  λ (file):
+    let ((e (extend runtime))):
+      put e 'reference (λ (name) (list '%from file (string->symbol name)))
+      e
+variable 'reference hypha
 define load-hypha:                         // (scope . environment), each file once
   λ (file):
     let ((key (string->symbol file))):
       if (bound? key loaded) (eval key loaded):
-        let ((s (new-scope hypha file)) (e (extend runtime))):
+        let ((s (new-scope hypha runtime file)) (e (extend (own file)))):
           map (λ (x) (eval x e)) (fruit-file file s)
           put loaded key (cons s e)
           cons s e
@@ -87,19 +106,29 @@ define load-hypha:                         // (scope . environment), each file o
 define runtime (extend #f)
 define any (λ (p xs) (if (null? xs) #f (or (p (car xs)) (any p (cdr xs)))))
 define two (λ (f) (λ (a) (λ (b) (f a b))))
+define three (λ (f) (λ (a) (λ (b) (λ (c) (f a b c)))))
+define join-lists (λ xss (if (null? xss) () (append (car xss) (apply join-lists (cdr xss)))))
+define counter (extend #f)
+put counter 'n 0
 map:
   λ ((n v)) (put runtime n v)
   list (list '%λ λ) (list '%define define) (list '%if if) (list '%list list):
     list '%use (ϝ (file) e (import (cdr (load-hypha file)) e))
+    list '%from (ϝ (file name) _ (eval name (cdr (load-hypha file))))
+    list '%typed (ϝ (_ x) e (eval x e))   // an expression carrying a type
+    list '%constant (ϝ (v) _ v)           // a value already computed
 map:
   λ ((n v)):
     variable n hypha
     put runtime n v
-  append:
+  join-lists:
     list (list 'true #t) (list 'false #f) (list 'otherwise #t) (list 'not not) (list 'empty null?):
       list 'head car
       list 'tail cdr
-      list 'name name
+      list 'name (λ (t) (if (symbol? t) (symbol->string t) (name t)))
+      list 'symbol string->symbol
+      list 'kind kind
+      list 'show show
       list 'symbolic (λ (s) (if (match-at op s 0) #t #f))
     map:
       λ ((n f)) (list n (two f))
@@ -110,3 +139,24 @@ map:
         list 'filter filter
         list 'any any
         list 'same same
+    // for keywords: a scope comes first; results are [expression, unused terms]
+    list:
+      list 'fruit (two (λ (s ts) (let (((x . t) (fruit ts s #f))) (list x t))))
+      list 'term (two (λ (s ts) (let (((x . t) (primary ts s))) (list x t))))
+      list 'expression (two (λ (s ts) (expression ts s)))
+      list 'group (two (λ (s g) (inner g s)))
+      list 'block (two (λ (s t) (scoped (cdr t) s)))
+      list 'enter:
+        λ (s):
+          let ((inside (extend s))):
+            put inside '%values (extend (eval '%values s))
+            inside
+      list 'variable (two (λ (s x) (variable x s)))
+      list 'declare (three (λ (s x f) (put s x (by-function f))))
+      list 'assign (three (λ (s x v) (put (eval '%values s) x v)))
+      list 'evaluate (two (λ (s x) (eval x (eval '%values s))))
+      list 'complain (two (λ (s why) (complain why s)))
+      list 'fresh:                        // a number never given before
+        λ (_):
+          put counter 'n (+ 1 (eval 'n counter))
+          eval 'n counter

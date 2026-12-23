@@ -1,0 +1,10 @@
+// let x = e: body
+
+def let s ts:
+  def value = fruit s (tail (tail ts))          // stops at the block
+  def inside = enter s
+  variable inside (head ts)
+  [[[symbol "%λ", [head ts], block inside (head (at1 value))], head value], tail (at1 value)]
+def at1 xs = head (tail xs)
+
+def keywords = [["let", let]]

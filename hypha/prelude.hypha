@@ -1,4 +1,5 @@
 grammar "ops.hypha" infixl infixr infix
+keywords "let.hypha"
 
 infixl * ~over +
 infixl + ~over ==
@@ -6,8 +7,13 @@ infixl - ~like +
 infixr ++ ~over ==
 infix ==
 infix < ~like ==
-infixr $ ~under ==
+infixr and ~over or ~under ==
+infixr or ~under ==
+infixr $ ~under or
 infixr ∘ ~over $
 
 def $ f x = f x
 def ∘ f g x = f (g x)
+
+macro and a b = if a | b | false
+macro or a b = (\t -> if t | t | b) a

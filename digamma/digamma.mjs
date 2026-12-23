@@ -102,6 +102,7 @@ define(applicative, {
   cons, car: p => p instanceof Pair ? p.a : fail('not a pair', p), cdr: p => p instanceof Pair ? p.d : fail('not a pair', p),
   'pair?': x => x instanceof Pair, 'null?': x => x === null, 'symbol?': x => typeof x === 'symbol',
   'eq?': (a, b) => a === b, 'equal?': equal,
+  kind: x => x === null || x instanceof Pair ? 'list' : x instanceof App ? 'function' : typeof x,
   '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '<': (a, b) => a < b,
   'string-append': (...ss) => ss.join(''), 'string-length': s => s.length, substring: (s, i, j) => s.slice(i, j),
   'symbol->string': s => Symbol.keyFor(s), 'string->symbol': s => Symbol.for(s),

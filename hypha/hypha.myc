@@ -7,9 +7,9 @@ define _:
   let ((args (arguments))):
     let ((rewrite? (eq? (car args) "--rewrite"))):
       let ((file (if rewrite? (second args) (car args)))):
-        let ((e (extend runtime))):
+        let ((e (own file))):
           map:
             λ (x):
               if rewrite? (print (show x)):
                 let ((v (eval x e))) (if (eq? v void) void (print (show v)))
-            fruit-file file (new-scope hypha file)
+            fruit-file file (new-scope hypha runtime file)
