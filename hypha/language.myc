@@ -152,6 +152,7 @@ define kept:
       if (not text) #f:
         let (((stamp declarations . xs) (read text)) (s (file-scope file))):
           map (λ (g) (announce g s)) declarations
+          map (λ (x) (record x s)) xs
           if (eq? stamp (stamped file s)) (cons s xs) #f
 define declarations:                      // what `announce` needs of a file, without the bodies
   λ (file s):
@@ -166,6 +167,8 @@ define two (λ (f) (λ (a) (λ (b) (f a b))))
 define three (λ (f) (λ (a) (λ (b) (λ (c) (f a b c)))))
 define join-lists (λ xss (if (null? xss) () (append (car xss) (apply join-lists (cdr xss)))))
 define body-in (λ (xs e) (if (null? xs) void (let ((_ (eval (car xs) e))) (body-in (cdr xs) e))))
+define named-in:
+  λ (file (x . more)): if (null? more) (eval x (cdr (load-hypha file))) (named-in (beside file x) more)
 define counter (extend #f)
 put counter 'n 0
 map:
@@ -173,6 +176,8 @@ map:
   list (list '%ϝ ϝ) (list '%λ λ) (list '%define define) (list '%if if) (list '%list list):
     list '%use (ϝ (name) e (import (cdr (load-hypha (beside (eval '%here e) name))) e))
     list '%from (ϝ (file name) _ (eval name (cdr (load-hypha file))))
+    list '%of (ϝ names e (named-in (eval '%here e) names))      // (%of file ... name): each file as the one before means it
+    list '%runtime (ϝ (name) _ (eval name runtime))                // whatever the program calls by that name
     list '%typed (ϝ (_ x) e (eval x e))   // an expression carrying a type
     list '%begin (ϝ xs e (body-in xs e))
     list '%constant (ϝ (v) _ v)           // a value already computed

@@ -3,7 +3,7 @@ import { writeFileSync, readFileSync, rmSync } from 'node:fs'
 const node = (...a) => { const r = spawnSync('node', ['digamma/digamma.mjs', ...a], { encoding: 'utf8' }); return (r.stdout + r.stderr).trim() }
 let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
-for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
+for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'partial/partial', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
 for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'xtt/values', 'xtt/print', 'xtt/cases', 'xtt/rules', 'lmtt/rules'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
@@ -43,6 +43,26 @@ rmSync('_t.vau'); rmSync('_t.hypha');
 t('#f', '1 == 2 and head []'); t('#t', '1 == 1 and 2 == 2 or head []'); t('9', 'let x = 1 + 2: x * x')
 t('((+ 1) 2)', 'def quote = ϝ x e -> x\nquote (1 + 2)'); t('5', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\nor2 5 (head [])')
 t('6', 'let x = 2:\n  let y = x + 1:\n    x * y'); t('1', 'let x = 1:\n  let y = x:\n    let x = 5: y')
+
+// partial: what is left, and that it does the same
+is('partial demo', node('gen/hypha.vau', 'partial/demo.hypha').split('\n').join(), '125,120,120')
+const p = (want, src, value) => {
+  writeFileSync('_t.hypha', 'use "hypha/prelude.hypha"\n' + src + '\n')
+  is(src, node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1), want)
+  if (value !== undefined) is(src, node('gen/hypha.vau', '_t.hypha').split('\n').at(-1), value)
+}
+const pow = 'def pow x n = if n == 0 | 1 | x * pow x (n - 1)\n'
+p('(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))', pow + 'partial (\\x -> pow x 3)'); p('8', pow + 'partial (pow 2 3)')
+p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if ((== %3) 0) 1 ((* 2) (%2 ((- %3) 1)))))) (%2 %1)))) 10)', pow + 'partial (\\n -> pow 2 n) 10', '1024')
+p('(%λ (%1) (%λ (%2) ((pow %1) %2)))', pow + 'partial (\\x -> \\n -> pow x n)')                                  // nothing to gain
+p('(%λ (%1) (%λ (%2) ((+ %2) 1)))', 'def look k env = if head (head env) == k | head (tail (head env)) | look k (tail env)\npartial (\\a -> \\b -> look "y" [["x", a], ["y", b + 1]])')
+p('(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\npartial (\\x -> or2 (x == 1) (x + 1))')
+p('((%λ (%1) (%if %1 (head (%list)) 2)) false)', 'partial (\\x -> if x | head [] | 2) false', '2'); p('(%λ (%1) ((%λ (_) 1) (head %1)))', 'partial (\\x -> (\\y -> 1) (head x))')   // it can still fail
+p('((%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1))) 2)', 'partial (\\x -> (\\y -> y * y) (x + 1)) 2', '9')                           // once
+is('it stops when arguments grow', (node('gen/hypha.vau', '--rewrite', (writeFileSync('_t.hypha', 'use "hypha/prelude.hypha"\ndef up n x = if x == n | n | up (n + 1) x\npartial (\\x -> up 0 x)\n'), '_t.hypha')).match(/up 11/g) ?? []).length, 1)
+p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1)))) (%list 1 2))', 'def tail x = x\npartial (\\xs -> map (+ 1) xs) [1, 2]')   // names mean what they did
+t(e(4, 'fact means something else here'), 'def fact n = if n == 0 | 1 | n * fact (n - 1)\ndef h n = fact n\ndef g fact = partial (h fact)')
+t('partial: an environment or an operative would have to be code', 'partial (ϝ x e -> x)')
 
 // xtt: what must be accepted, and what must not
 const m = (want, src) => t(want, src, 'use "xtt/xtt.hypha"\n')

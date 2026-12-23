@@ -4,7 +4,7 @@
 class Pair { constructor(a, d) { this.a = a; this.d = d; this.code = undefined } }   // never changes, so its code is kept
 class Env { constructor(up) { this.names = new Map; this.up = up } }
 class Op { constructor(of) { this.of = of } }          // operative: operands -> code
-class App { constructor(of) { this.of = of } }         // applicative: evaluates operands, then acts as `of`
+class App { constructor(of, note = false) { this.of = of; this.note = note } }   // applicative: evaluates operands, then acts as `of`
 const cons = (a, d) => new Pair(a, d)
 const list = (...xs) => xs.reduceRight((d, a) => cons(a, d), null)
 const fail = (why, x) => { throw Error(x === undefined ? why : `${why}: ${show(x)}`) }
@@ -92,6 +92,7 @@ const patterns = {}                                    // text positions are str
 const equal = (a, b) => a === b || (a instanceof Pair && b instanceof Pair && equal(a.a, b.a) && equal(a.d, b.d))
 define(applicative, {
   wrap: c => new App(c), unwrap: c => c.of, 'operative?': x => x instanceof Op,
+  noted: (f, x) => new App(f.of, x), note: f => f instanceof App && f.note,       // f, with something said about it
   // (macro f): an operative that evaluates, in the caller's environment, what f makes of its operands.
   // f sees only the operands, so it is asked once for each place the operative is used.
   macro: f => new Op(xs => {

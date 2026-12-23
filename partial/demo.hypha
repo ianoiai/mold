@@ -1,0 +1,39 @@
+use "../hypha/prelude.hypha"
+
+def power x n = if n == 0 | 1 | x * power x (n - 1)
+def cube = partial (\x -> power x 3)
+cube 5                                  // 125
+
+// An interpreter, for a small language with loops: an expression is a number, a variable's name or
+// [operator, left, right]; a statement is ["set", name, expression] or ["while", expression, statements].
+def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
+def look x env = if head (head env) == x | at 1 (head env) | look x (tail env)
+def set x v env = map (\p -> if head p == x | [x, v] | p) env
+def operator o a b
+  | o == "+" = a + b
+  | o == "-" = a - b
+  | o == "*" = a * b
+  | o == "<" = a < b
+def value e env
+  | kind e == "number" = e
+  | kind e == "string" = look e env
+  | otherwise = operator (head e) (value (at 1 e) env) (value (at 2 e) env)
+def run statements env next             // next is what to do with the variables afterwards
+  | empty statements = next env
+  | otherwise = step (head statements) env (\env -> run (tail statements) env next)
+def step s env next
+  | head s == "set" = next (set (at 1 s) (value (at 2 s) env) env)
+  | otherwise = while s env next
+def while s env next:
+  def loop env = if value (at 1 s) env | run (at 2 s) env loop | next env
+  loop env
+
+// r = 1; while 0 < n: r = r * n; n = n - 1
+def body = [["set", "r", ["*", "r", "n"]], ["set", "n", ["-", "n", 1]]]
+def factorial = [["set", "r", 1], ["while", ["<", 0, "n"], body]]
+def interpret program n = run program [["n", n], ["r", 0]] (look "r")
+interpret factorial 5                   // 120
+
+// Partial evaluation of an interpreter compiles: nothing of `run` is left in this but the loop.
+def compiled = partial (interpret factorial)
+compiled 5                              // 120

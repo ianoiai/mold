@@ -1,6 +1,7 @@
 (load "mycelium.vau")
 (load "fruiting.vau")
 (load "language.vau")
+(let () (load "partial.vau"))
 (define print-all (λ (xs) (map (λ (x) (print (show x))) xs)))
 (define run (λ (file) (let (((_ . xs) (translate file)) (e (own file))) (map (λ (x) (let ((v (eval x e))) (if (eq? v void) void (print (show v))))) xs))))
 (define _ (let ((args (arguments))) (cond ((eq? (car args) "--rewrite") (print-all (cdr (translate (second args))))) ((eq? (car args) "--translate") (let (((s . xs) (translate (second args)))) (print-all (cons (get (quote stamp) s) (cons (declarations (second args) s) xs))))) (else (run (car args))))))

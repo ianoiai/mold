@@ -4,6 +4,7 @@
 load "mycelium.vau"
 load "fruiting.vau"
 load "language.vau"
+let () (load "partial.vau")
 define print-all (λ (xs) (map (λ (x) (print (show x))) xs))
 define run:
   λ (file):

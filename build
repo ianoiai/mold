@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 digamma() { node digamma/digamma.mjs "$@"; }
-for f in mycelium/mycelium mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha; do      # mycelium twice: it rewrites itself
+for f in mycelium/mycelium mycelium/mycelium fruiting/fruiting hypha/language partial/partial hypha/hypha; do      # mycelium twice: it rewrites itself
 	digamma mycelium/rewrite.vau $f.myc > new && mv new gen/${f#*/}.vau
 done
 for f in ${*:-hypha/ops hypha/let hypha/prelude hypha/rule xtt/values xtt/print xtt/cases xtt/rules lmtt/rules}; do

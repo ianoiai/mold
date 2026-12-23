@@ -1,0 +1,333 @@
+// partial e: e, as far as it can be run before the program is. Partial evaluation is running the same code
+// in another environment, `root`, where some values are unknown: only code for them is there. What needs one
+// becomes code too. A name is unknown if it is a variable of a function around `partial`.
+//
+// An unknown value is a function noted (unknown . code): applying it writes a call. Any other function noted
+// (known . code) can be written as that code; one without a note is written by applying it to something unknown.
+
+define unknown (λ (c) (noted (λ (a) (residual (list c (lift a)))) (cons 'unknown c)))
+define unknown? (λ (v) (is 'unknown (note v)))
+define known (λ (f c) (noted f (cons 'known c)))
+define env? (λ (v) (and (eq? (kind v) "object") (not (operative? v))))
+
+// ---- state, for one run ----
+//   count    of variables made
+//   guard    how many ifs and λs that may never run are around
+//   active   for each definition, its calls being evaluated: (arguments name-or-#f guard growth), innermost first
+//   loops    calls known to come back to themselves: (code . arguments)
+//   whole?   is a value wanted, and not code? Then what needs code is '%stuck
+define now (extend #f)
+define of (λ (field) (eval field now))
+define ids (extend #f)
+put ids 'last 0
+define count (λ (field e) (put e field (+ 1 (eval field e))))
+define numbered (λ (n) (string->symbol (string-append "%" (show n))))
+define fresh (λ () (count 'count now) (numbered (of 'count)))
+define fields '(count guard active loops whole?)
+map (λ (f) (put now f #f)) fields
+define attempt:
+  λ (whole? go):
+    let ((before (map of fields))):
+      put now 'loops ()
+      put now 'whole? whole?
+      let ((v (retry go))):
+        restore fields before
+        v
+define restore:
+  λ (fs vs):
+    if (null? fs) #f:
+      let ():
+        put now (car fs) (car vs)
+        restore (cdr fs) (cdr vs)
+define retry:                             // each time, one more loop is known
+  λ (go):
+    put now 'count 0
+    put now 'guard 0
+    put now 'active (extend #f)
+    let ((v (reset (go)))) (if (eq? v '%again) (retry go) v)
+define given-up? (λ (c) (or (eq? c '%again) (eq? c '%stuck)))
+
+// ---- writing code ----
+define residual:                          // code whose value is needed here: it gets a name in the code around it
+  λ (c):
+    cond
+    | (of 'whole?): shift _ '%stuck
+    | (pair? c): shift k (let ((v (fresh))) (named v c (k (unknown v))))
+    | else: unknown c
+define apart:                             // code for what may not run, or runs later
+  λ (go):
+    let ((guard (of 'guard))):
+      count 'guard now
+      let ((c (reset (lift (go))))):
+        put now 'guard guard
+        if (given-up? c) (shift _ c) c
+define lift:                              // code for a value
+  λ (v):
+    cond
+    | (note v): cdr (note v)
+    | (eq? (kind v) "function"): let ((x (fresh))) (list '%λ (list x) (apart (λ () (v (unknown x)))))
+    | (null? v): '(%list)
+    | (pair? v): if (list? v) (cons '%list (map lift v)) (calls '%cons (list (lift (car v)) (lift (cdr v))))
+    | (symbol? v): list '%constant v
+    | (eq? v void): '(%begin)
+    | (eq? (kind v) "object"): error "partial: an environment or an operative would have to be code"
+    | else: v
+define list? (λ (v) (if (pair? v) (list? (cdr v)) (null? v)))
+define calls (λ (f cs) (if (null? cs) f (calls (list f (car cs)) (cdr cs))))
+define functions (λ (xs c) (if (null? xs) c (list '%λ (list (car xs)) (functions (cdr xs) c))))
+
+// let x = c: b, with c put in its place if that changes neither what is evaluated nor in which order
+define named:
+  λ (x c b):
+    let ((n (if (given-up? b) -1 (uses x b)))):
+      cond
+      | (< n 0): b
+      | (and (eq? n 0) (eq? (seek x c) 'pass)): b
+      | (and (eq? n 1) (eq? (seek x b) 'found)): replace x c b
+      | else: list (list '%λ (list (if (eq? n 0) '_ x)) b) c
+define uses (λ (x c) (if (pair? c) (+ (uses x (car c)) (uses x (cdr c))) (if (eq? x c) 1 0)))
+define replace:
+  λ (x a c): if (pair? c) (cons (replace x a (car c)) (replace x a (cdr c))) (if (eq? x c) a c)
+define seek:                              // found: x is evaluated before anything that matters. pass: nothing in c matters
+  λ (x c):
+    cond
+    | (not (pair? c)): if (eq? x c) 'found 'pass
+    | (member (car c) '(%λ %constant %own %of %from)): 'pass
+    | (eq? (car c) '%if): after (seek x (second c)) (λ () 'stop)
+    | (eq? (car c) '%list): seek-all x (cdr c)
+    | (or (null? (cdr c)) (eq? (car c) '%begin)): 'stop
+    | else:
+        after (after (seek x (car c)) (λ () (seek x (second c)))):
+          λ () (if (is '%λ (car c)) (seek x (second (cdr (car c)))) (if (harmless? c) 'pass 'stop))
+define after (λ (r more) (if (eq? r 'pass) (more) r))
+define seek-all (λ (x cs) (if (null? cs) 'pass (after (seek x (car cs)) (λ () (seek-all x (cdr cs))))))
+define harmless?:                         // a call of a primitive that can't fail, or that needs more arguments
+  λ ((f _)):
+    let ((p (if (pair? f) (car f) f)) (given (if (pair? f) 2 1))):
+      if (and (symbol? p) (bound? p primitives)):
+        let (((n total? _) (eval p primitives))) (or (< given n) (and (eq? given n) total?))
+        #f
+
+// ---- calls ----
+// A definition is (code function name-or-#f id): its λs, their value, code for it if it is at the top of a file.
+// Calls are evaluated, unless one is made again, with the same arguments, while it is being evaluated. Then
+// evaluation starts over, and writes that call as a function of what is unknown in its arguments.
+define arity (λ (x) (if (and (is '%λ x) (one? (second x))) (+ 1 (arity (second (cdr x)))) 0))
+define definition:
+  λ (x f name):
+    count 'last ids
+    let ((g (awaiting (list x f name (numbered (eval 'last ids))) (arity x) ()))):
+      if name (known g name) g
+define awaiting:
+  λ (d n args):
+    λ (a):
+      let ((args (append args (list a)))):
+        if (eq? n 1) (call d args) (awaiting d (- n 1) args)
+define call:
+  λ (d args):
+    let (((x _ name id) d) (key (shape args (λ (f) f)))):
+      let ((outer (if (bound? id (of 'active)) (eval id (of 'active)) ()))):
+        let ((same (find key outer)) (growth (growing key outer)) (rough (cons x (shape args (λ (_) "function"))))):
+          cond
+          | (and same (second same)): residual (applied (second same) (holes args))
+          | same:
+              put now 'loops (cons rough (of 'loops))
+              shift _ '%again
+          | (and (< limit growth) (not (vague? key))): call d (map vague args)
+          | (any (λ (l) (and (eq? (car l) x) (equal? l rough))) (of 'loops)):
+              if (and name (vague? key)) (residual (calls name (holes args))) (loop d args key growth outer)
+          | else: within d args (list key #f (of 'guard) growth) outer
+define within:                            // evaluate a call, knowing that it is being evaluated
+  λ ((_ f _ id) args entry outer):
+    let ((active (of 'active))):
+      put active id (cons entry outer)
+      let ((v (apply-each f args))):
+        put active id outer
+        v
+define apply-each (λ (f args) (if (null? args) f (apply-each (f (car args)) (cdr args))))
+define loop:
+  λ (d args key growth outer):
+    let ((name (fresh)) (inside (fill args))):
+      let ((c (apart (λ () (within d inside (list key name (+ 1 (of 'guard)) growth) outer)))) (xs (holes inside))):
+        residual:
+          if (eq? (uses name c) 0) (replace-all xs (holes args) c):
+            list (list '%λ () (list '%define name (if (null? xs) (list '%λ () c) (functions xs c))) (applied name (holes args)))
+define replace-all (λ (xs cs c) (if (null? xs) c (replace-all (cdr xs) (cdr cs) (replace (car xs) (car cs) c))))
+define applied (λ (f cs) (if (null? cs) (list f) (calls f cs)))
+define any (λ (p xs) (if (null? xs) #f (or (p (car xs)) (any p (cdr xs)))))
+define find (λ (key es) (if (null? es) #f (if (equal? key (car (car es))) (car es) (find key (cdr es)))))
+
+// a call inside itself, and inside one more if or λ, is suspicious when its arguments didn't get smaller
+define limit 10
+define growing:
+  λ (key outer):
+    if (null? outer) 0:
+      let ((((before _ guard growth) . _) outer)):
+        if (or (eq? guard (of 'guard)) (< (size key) (size before))) growth (+ 1 growth)
+define size:
+  λ (v):
+    cond
+    | (pair? v): + (size (car v)) (size (cdr v))
+    | (eq? (kind v) "number"): if (< v 0) (- 0 v) v
+    | (eq? (kind v) "string"): string-length v
+    | else: 1
+
+// arguments, with what is unknown in them taken out, or in
+define hole (extend #f)
+define shape:
+  λ (v f):
+    cond
+    | (unknown? v): hole
+    | (pair? v): cons (shape (car v) f) (shape (cdr v) f)
+    | (and (eq? (kind v) "function") (not (note v))): f v
+    | else: v
+define holes (λ (v) (if (unknown? v) (list (cdr (note v))) (if (pair? v) (append (holes (car v)) (holes (cdr v))) ())))
+define fill (λ (v) (if (unknown? v) (unknown (fresh)) (if (pair? v) (cons-in-order (fill (car v)) v) v)))
+define cons-in-order (λ (a v) (cons a (fill (cdr v))))
+define vague (λ (v) (if (unknown? v) v (residual (lift v))))
+define vague? (λ (key) (if (null? key) #t (and (eq? (car key) hole) (vague? (cdr key)))))
+
+// ---- the environment ----
+define root (extend #f)
+map (λ (n) (put root n (eval n runtime))) '(%ϝ %λ %list %typed %begin %constant true false otherwise)
+put root '%if:
+  ϝ (c a . b) e:
+    let ((t (eval c e)) (no (λ () (if (null? b) void (eval (car b) e))))):
+      cond
+      | (unknown? t): residual (list '%if (cdr (note t)) (apart (λ () (eval a e))) (apart no))
+      | t: eval a e
+      | else: (no)
+put root '%define:
+  ϝ (n x) e:
+    let ((name (if (eq? e (eval '%self e)) ((eval '%name e) n) #f))):
+      put e n:
+        cond
+        | (< 0 (arity x)): definition x (eval x e) name
+        | name: at-top (attempt #t (λ () (eval x e))) name
+        | else: eval x e
+define at-top:
+  λ (v name):
+    cond
+    | (eq? v '%stuck): unknown name
+    | (and (eq? (kind v) "function") (not (note v))): known v name
+    | else: v
+put root '%use (ϝ (name) e (import (from e (list name)) e))
+put root '%of (ϝ names e (let ((xs (reverse names ()))) (eval (car xs) (from e (reverse (cdr xs) ())))))
+put root '%from (ϝ (file name) _ (unknown (list '%from file name)))
+put root '%runtime (ϝ (name) _ (eval name root))
+define reverse (λ (xs ys) (if (null? xs) ys (reverse (cdr xs) (cons (car xs) ys))))
+
+// primitives are written %name, until it is clear what name means where the code goes
+define primitives (extend #f)             // (number of arguments, can't it fail?, name)
+define host (λ (name) (string->symbol (string-append "%" (symbol->string name))))
+define primitive:
+  λ (name n total? ready? f):
+    put primitives (host name) (list n total? name)
+    let ((run (λ (args) (if (apply ready? args) (apply f args) (residual (calls (host name) (map lift args))))))):
+      put root name:
+        known (if (eq? n 1) (λ (a) (run (list a))) (λ (a) (λ (b) (run (list a b))))) (host name)
+define plain? (λ (v) (or (eq? (kind v) "number") (eq? (kind v) "string")))
+define plains? (λ (a b) (and (plain? a) (plain? b)))
+define settled? (λ (v) (if (pair? v) (and (settled? (car v)) (settled? (cdr v))) (not (eq? (kind v) "function"))))
+define known? (λ (v) (not (unknown? v)))
+define string? (λ (v) (eq? (kind v) "string"))
+map (λ ((n f)) (primitive n 2 #f plains? f)) (list (list '+ +) (list '- -) (list '* *) (list '< <) (list '++ string-append))
+primitive 'cons 2 #t (λ _ #t) cons
+primitive '== 2 #t (λ (a b) (not (eq? (alike a b) 'maybe))) (λ (a b) (alike a b))
+define alike:
+  λ (a b):
+    cond
+    | (or (unknown? a) (unknown? b)): 'maybe     // even x == x: NaN isn't
+    | (and (pair? a) (pair? b)):
+        let ((first (alike (car a) (car b)))) (if first (both first (alike (cdr a) (cdr b))) #f)
+    | else: equal? a b
+define both (λ (a b) (if (eq? a #t) b (and b a)))
+primitive 'head 1 #f pair? car
+primitive 'tail 1 #f pair? cdr
+primitive 'empty 1 #t known? null?
+primitive 'not 1 #t known? not
+primitive 'kind 1 #t known? kind
+primitive 'show 1 #t settled? show
+primitive 'symbol 1 #f string? string->symbol
+primitive 'name 1 #f symbol? symbol->string
+map (λ (n) (primitive n 1 #f string? (eval n runtime))) '(stem symbolic)
+primitive 'extend 1 #f env? extend
+primitive 'eval 2 #f (λ (c e) (and (known? c) (env? e))) eval
+primitive 'bound 2 #f (λ (x e) (and (symbol? x) (env? e))) bound?
+define later (λ (name) (put root name (unknown (host name))) (put primitives (host name) (list 0 #f name)))
+map later '(same put fruit term expression group block enter variable declare assign evaluate known complain fresh)
+put root '%self root                      // these are evaluated like any program, so a known function is written into them
+put root '%name host
+map:
+  λ ((name . x)):
+    eval (list '%define name x) root
+    put primitives (host name) (list 2 #f name)
+  list:
+    '(map %λ (f) (%λ (xs) (%if (empty xs) (%list) ((cons (f (head xs))) ((map f) (tail xs))))))
+    '(append %λ (xs) (%λ (ys) (%if (empty xs) ys ((cons (head xs)) ((append (tail xs)) ys)))))
+    '(any %λ (p) (%λ (xs) (%if (empty xs) false ((%λ (t) (%if t t ((any p) (tail xs)))) (p (head xs))))))
+    '(filter %λ (p) (%λ (xs) (%if (empty xs) (%list) (%if (p (head xs)) ((cons (head xs)) ((filter p) (tail xs))) ((filter p) (tail xs))))))
+
+// ---- files ----
+// The definitions of a file, evaluated like this. `files` are those the program uses, found from `path`,
+// a list of what each `use` calls the next.
+define partial-file:
+  λ (file path files name):
+    let ((outside (extend root))):
+      let ((e (extend outside))):
+        put outside '%self e
+        put outside '%here file
+        put outside '%path path
+        put outside '%files files
+        put outside '%name name
+        put files (string->symbol file) e
+        e
+define from:                              // the file that names lead to, from the one e belongs to
+  λ (e names):
+    if (null? names) (eval '%self e):
+      let ((file (beside (eval '%here e) (car names))) (files (eval '%files e)) (path (append (eval '%path e) (list (car names))))):
+        let ((key (string->symbol file))):
+          if (bound? key files) (from (eval key files) (cdr names)):
+            let ((new (partial-file file path files (λ (n) (cons '%of (append path (list n))))))):
+              evaluate-lines (reverse (get 'code (car (load-hypha file))) ()) new
+              from new (cdr names)
+define evaluate-lines:
+  λ (xs e): map (λ (x) (if (or (is '%define x) (is '%use x)) (eval x e) #f)) xs
+define so-far:                            // this file, up to here
+  λ (s):
+    let (((e . done) (if (get 'partial s) (get 'partial s) (cons (partial-file (get 'name s) () (extend #f) (λ (n) (list '%own n))) ())))):
+      evaluate-lines (since done (get 'code s) ()) e
+      set 'partial (cons e (get 'code s)) s
+      e
+define since (λ (done xs new) (if (or (null? xs) (eq? xs done)) new (since done (cdr xs) (cons (car xs) new))))
+
+// ---- the keyword ----
+put hypha 'partial:
+  ϝ (t s) _: let (((x . u) (primary t s))) (cons (specialized x s) u)
+define specialized:
+  λ (x s):
+    let ((e (extend (so-far s)))):
+      locals x s e
+      tidy (attempt #f (λ () (lift (eval x e)))) s
+define local? (λ (x s) (not (eq? (meaning x s) (meaning x (get 'exports s)))))
+define locals:
+  λ (c s e):
+    cond
+    | (pair? c):
+        locals (car c) s e
+        locals (cdr c) s e
+    | (and (symbol? c) (local? c s)): put e c (unknown c)
+    | else: #f
+define tidy:                              // the shortest names that mean the right thing in s
+  λ (c s):
+    cond
+    | (is '%constant c): c
+    | (is '%own c): if (local? (second c) s) (oops (string-append (symbol->string (second c)) " means something else here") s) (second c)
+    | (is '%of c): let ((n (car (reverse c ())))) (if (same-in? n (reverse (cdr (reverse (cdr c) ())) ()) s) n c)
+    | (pair? c): cons (tidy (car c) s) (tidy (cdr c) s)
+    | (and (symbol? c) (bound? c primitives)):
+        let (((_ _ n) (eval c primitives))) (if (eq? (meaning n s) (meaning n hypha)) n (list '%runtime n))
+    | else: c
+define same-in?:                          // is n, in s, the one from the file at path?
+  λ (n path s): eq? (meaning n s) (meaning n (get 'exports (car (load-hypha (walk (get 'name s) path)))))
+define walk (λ (file path) (if (null? path) file (walk (beside file (car path)) (cdr path))))
