@@ -101,16 +101,18 @@ function around `partial` or inside `e`. Operatives cost nothing afterwards, if 
 are known. `e` can use what is defined above it, and files in `use`.
 
 A call that comes back to itself with the same known arguments becomes a function of the unknown ones, written
-once. A call can also keep coming back with other arguments, and never end. It is suspect when it is like one it is
-inside of, but for larger numbers or what its functions have captured, or when it is over three times as large as the
-first. Then the functions it is given become unknown, and only if there are none, what differs. So a known program
-stays known to its interpreter, however long it is. What is left gives the same results, fails in the same way, and
-does nothing twice that was done once. But:
+once. A call can also keep coming back with other arguments, and never end. It is suspect when they are over three
+times as large as the first, or like those of a call around it, but for larger numbers, other continuations, or,
+if nothing else is known, longer lists. Such a continuation is unknown from the start, so it is written once, as a
+function, and not at every way out of the recursion. Of what is known otherwise, only what grows is given up: a program stays
+known to its interpreter, however long it is. What is left gives the same results, fails in the same way, and does
+nothing twice that was done once. But:
 
 - A loop that uses only known values and never ends doesn't end here either, even where the program wouldn't
   reach it. The same goes for calling something known that isn't a function.
 - What is left can be much larger than the program, and take long to make: each way through its unknown `if`s has
-  code of its own, with all that comes after it if that is a function it is given.
+  code of its own, with all that comes after it if that is a function it is given. To avoid that, leave that function
+  unknown: `partial (\k -> walk tree k)`, and call the result with it.
 - A number that only grows, such as a position in a program, is soon unknown. The demo's interpreter goes through
   the program itself instead.
 - What is known about a value is lost after an `if` on something unknown. An interpreter in continuation-passing

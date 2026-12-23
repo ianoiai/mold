@@ -66,7 +66,7 @@ const p = (want, src, value) => {
 }
 const pow = 'def pow x n = if n == 0 | 1 | x * pow x (n - 1)\n'
 p('(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))', pow + 'partial (\\x -> pow x 3)'); p('8', pow + 'partial (pow 2 3)')
-p('(((%λ () (%define %f1 (%λ (%1) (%if ((== %1) 0) 1 ((* 2) (%f1 ((- %1) 1)))))) (%λ (%1) (%f1 %1)))) 10)', pow + 'partial (\\n -> pow 2 n) 10', '1024')
+p('(((%λ () (%define %f0 (%λ (%2) (%if ((== %2) 0) 1 ((* 2) (%f0 ((- %2) 1)))))) (%λ (%1) (%f0 %1)))) 10)', pow + 'partial (\\n -> pow 2 n) 10', '1024')
 p('(%λ (%1) (%λ (%2) ((pow %1) %2)))', pow + 'partial (\\x -> \\n -> pow x n)')                                  // nothing to gain
 p('(%λ (%1) (%λ (%2) ((+ %2) 1)))', 'def look k env = if head (head env) == k | head (tail (head env)) | look k (tail env)\npartial (\\a -> \\b -> look "y" [["x", a], ["y", b + 1]])')
 p('(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\npartial (\\x -> or2 (x == 1) (x + 1))')
@@ -75,6 +75,10 @@ p('((%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1))) 2)', 'partial (\\x -> (\\y ->
 const left = src => { writeFileSync('_t.hypha', partly + src + '\n'); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
 is('it stops when arguments grow', left('def up n x = if x == n | n | up (n + 1) x\npartial (\\x -> up 0 x)').match(/up \d+/g)?.join(), 'up 1')
 t('15', 'def walk t k = if kind t == "number" | k t | walk (head t) (\\l -> walk (head (tail t)) (\\r -> k (l + r)))\ndef a = partial (\\t -> walk t (\\x -> x))\na [[1, 2], [3, [4, 5]]]', partly)   // or continuations do
+// a continuation is written once, however deep they are nested
+p('(%λ (%1) ((%λ (%7) ((tree %1) %7)) (%λ (%2) ((%λ (%5) ((tree %2) %5)) (%λ (%3) ((* %3) %3))))))', 'def tree n k = if n < 2 | k n | tree (n - 1) (\\l -> tree (n - 2) (\\r -> k (l + r)))\npartial (\\n -> tree n (\\a -> tree a (\\b -> b * b)))')
+p('(%λ (%1) ((%λ (%2) ((%λ (%3) (%if (empty %2) (%list %3 3) ((%λ (%5) ((%λ (%7) ((rev %5) %7)) (%list (head %2) %3 3))) (tail %2)))) (head %1))) (tail %1)))', 'def rev xs ys = if empty xs | ys | rev (tail xs) (cons (head xs) ys)\npartial (\\xs -> rev (tail xs) (cons (head xs) [3]))')
+t('(12 28)', 'def up f n x = if x < n | f n | up f (n + 1) x\ndef a = partial (\\x -> up (\\y -> y * 4) 0 x)\n[a 2, a 6]', partly)                       // and one that stays the same is known
 t('(1 0)', 'def f k n = if n == 0 | k n | f (\\x -> k (x + 1)) (n - 1)\ndef a = partial (\\n -> f (\\x -> x) n)\n[a 1, a 5 - 5]', partly)
 { // a long program is compiled to the end, in code that grows with it
   const demo = readFileSync('partial/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"partial.', '"partial/partial.')
