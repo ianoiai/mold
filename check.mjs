@@ -5,8 +5,10 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
+const core = ['mycelium', 'fruiting', 'language']
+for (const f of core) is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', ...[f, ...core.slice(0, core.indexOf(f))].map(f => `gen/${f}.vau`)), readFileSync(`gen/${f}.js`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
 t('5', '1 * 2 + 3'); t('9', '10 - 3 + 2'); t('#t', '1 + 2 * 3 == 7'); t('"abc"', '"a" ++ "b" ++ "c"'); t('5', '10 - 3 - 2')
@@ -90,6 +92,11 @@ t('_t.hypha:5: fact means something else here', 'def fact n = if n == 0 | 1 | n 
 t('_t.hypha:3: phagy: an operative would have to be code', 'phagy (ϝ x e -> x)', partly)
 // phageskein: digamma's own functions, here the parser's
 const skein = src => { writeFileSync('gen/_t.vau', `(load "mycelium.vau")\n(load "fruiting.vau")\n(load "language.vau")\n(define skein (cdr (load-hypha "phagy/phageskein.hypha")))\n${src}\n`); const r = node('gen/_t.vau').trimEnd(); rmSync('gen/_t.vau'); return r }
+is('compiled', skein(`(print (show (list (pair? (closure groups)) (pair? (closure filter)))))
+(define d (cdr (load-hypha "hypha/prelude.hypha")))
+(print (show (reset (+ 1 (car (((eval 'map d) (λ (x) (shift k (k (k x))))) '(1)))))))`), '(#t #t)\n3')
+is('no shift past compiled code', skein(`(put hypha 'odd (ϝ (t s) _ (shift k t)))
+(print (show (expression (cdr (cdr (car (parse "odd" plain-table)))) (file-scope "x"))))`), 'shift without a reset, called from JavaScript')
 is('phageskein', skein(`(define more-of (λ (x k) (cond ((null? x) (k 0)) (else (let (((a . b) x)) (k (+ a 1)))))))
 (define f (λ (x) (or (more-of x (λ (n) (and (< n 3) n))) 9)))
 (define g ((eval 'phageskein skein) f))

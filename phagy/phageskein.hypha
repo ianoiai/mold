@@ -62,6 +62,7 @@ def primitive_of x                      // of a list of arguments
   | otherwise = unknown x
 def same n = eval (symbol n) root
 def is_flat v = not (is_unknown v or is_pair v or kind v == "function")
+set "unfold" true                       // or false: only expand macros
 def place_for e = [e, about_file (extend root) false false false, extend false]     // globals' values, theirs, what they refer to
 def settle place x = if bound x (at 2 place) | false | (let _ = put (at 2 place) x []: then_true (put (at 1 place) x (global (eval x (at 0 place)) x))) and settle_more place x (eval x (at 0 place))
 def then_true _ = true
@@ -87,7 +88,7 @@ def same_value place v y = bound y (at 0 place) and eval y (at 0 place) == eval 
 def unfolding place x v d:
   def lookup = any is_pair (heads (head (at 0 (closure v))))      // digamma takes patterns apart itself, faster than head and tail
   def recursive = reaches place x (eval x (at 2 place)) []
-  \xs -> if lookup and all_unknown xs or recursive and not (some is_function xs) | unknown x xs | d xs
+  \xs -> if not (now "unfold") or lookup and all_unknown xs or recursive and not (some is_function xs) | unknown x xs | d xs
 def heads ps = if is_pair ps | cons (head ps) (heads (tail ps)) | []
 def all_unknown xs = every (\v -> is_unknown v or empty v) (leaves xs [])
 def is_function v = kind v == "function" and not (is_unknown v)

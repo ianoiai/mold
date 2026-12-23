@@ -1,0 +1,81 @@
+use "../hypha/prelude.hypha"
+use "phagy.hypha"
+use "phageskein.hypha"
+
+// JavaScript for what phageskein leaves of functions: ϝ's own forms, where no name is used twice in a function.
+// `own` has what the names around some code are in JavaScript: [name, identifier, false or, if that is a JavaScript function, its value].
+// Values are digamma's, and `made` makes one of a JavaScript function. `direct` is the way back.
+set "ids" 0
+def id _ = let _ = set "ids" (now "ids" + 1): "v" ++ show (now "ids")
+def parts between xs = if empty xs | "" | (if empty (tail xs) | head xs | head xs ++ between ++ parts between (tail xs))
+def in_parens xs = "(" ++ parts ", " xs ++ ")"
+def text_of x = show (name x)
+def constant v
+  | kind v == "symbol" = "symbol(" ++ text_of v ++ ")"
+  | empty v = "null"
+  | is_pair v = "cons" ++ in_parens [constant (head v), constant (tail v)]
+  | otherwise = (if v == true | "true" | (if v == false | "false" | show v))
+def named_in own x = first (\o -> head o == x) own
+def expression_of c own
+  | kind c == "symbol" = (let o = named_in own c: if not o | "value(symbol(" ++ text_of c ++ "))" | (if at 2 o | at 2 o | at 1 o))
+  | not (is_pair c) = constant c
+  | is_c "quote" c = constant (at 1 c)
+  | is_c "if" c = "(" ++ expression_of (at 1 c) own ++ " !== false ? " ++ expression_of (at 2 c) own ++ " : " ++ (if length c == 4 | expression_of (at 3 c) own | "undefined") ++ ")"
+  | is_c "or" c = (let t = id 0: "((" ++ t ++ ") => " ++ t ++ " !== false ? " ++ t ++ " : " ++ expression_of (at 2 c) own ++ ")(" ++ expression_of (at 1 c) own ++ ")")
+  | is_c "λ" c = "made(" ++ function_text c own ++ ")"
+  | is_block c = "(() => {" ++ statement c own ++ "})()"
+  | otherwise = callee (head c) own ++ in_parens (map (\x -> expression_of x own) (tail c))
+def is_c n c = head c == symbol n
+def is_block c = is_pair c and is_pair (head c) and is_c "λ" (head c)
+def callee f own = let o = kind f == "symbol" and named_in own f: if o and at 2 o | at 1 o | "direct(" ++ expression_of f own ++ ")"
+def statement c own                     // return c
+  | is_block c = (let ps = parameters (at 1 (head c)): bindings (at 1 ps) (tail c) own ++ body_text (tail (tail (head c))) (append (at 1 ps) own))
+  | is_pair c and is_c "if" c and length c == 4 = "if (" ++ expression_of (at 1 c) own ++ " !== false) {" ++ statement (at 2 c) own ++ "} else {" ++ statement (at 3 c) own ++ "}"
+  | otherwise = "return " ++ expression_of c own
+def bindings os vs own = if empty os | "" | "const " ++ at 1 (head os) ++ " = " ++ expression_of (head vs) own ++ "; " ++ bindings (tail os) (tail vs) own
+def body_text xs own
+  | is_pair (head xs) and is_c "define" (head xs) = defining_text (at 1 (head xs)) (at 2 (head xs)) (tail xs) own
+  | empty (tail xs) = statement (head xs) own
+  | otherwise = expression_of (head xs) own ++ "; " ++ body_text (tail xs) own
+def defining_text x v more own:
+  def f = is_pair v and is_c "λ" v
+  def y = id 0
+  def inside = cons [x, y, f and "made(" ++ y ++ ")"] own
+  "const " ++ at 1 (head inside) ++ " = " ++ (if f | function_text v inside | expression_of v own) ++ "; " ++ body_text more inside
+def parameters ps                       // [JavaScript, own]
+  | empty ps = ["", []]
+  | kind ps == "symbol" = (let x = id 0: ["..." ++ x, [[ps, "list(..." ++ x ++ ")", false]]])
+  | otherwise:
+      def x = id 0
+      def more = parameters (tail ps)
+      [x ++ (if empty (tail ps) | "" | ", ") ++ at 0 more, cons [head ps, x, false] (at 1 more)]
+def function_text c own = let ps = parameters (at 1 c): "(" ++ at 0 ps ++ ") => {" ++ body_text (tail (tail c)) (append (at 1 ps) own) ++ "}"
+
+// ---- files ----
+// JavaScript that returns what these names mean in e, as an object. It has the functions they call, too, unless
+// they are among `theirs`, from other files, or have no code. Those stay values, and are found once if they are primitives.
+def file_for e names theirs = keeping ["ids", "unfold"] \_ -> let _ = zip set ["ids", "unfold"] [0, false]: file_text e names theirs
+def file_text e names theirs:
+  def place = place_for e
+  def found = collect place theirs names (filter (aliases_in e) names) []
+  def own = map (\r -> owned r (id 0)) found
+  def line r o = "const " ++ at 1 o ++ " = " ++ (if at 1 r | function_text (at 1 r) own ++ ", " ++ at 2 o ++ " = made(" ++ at 1 o ++ ")" | "direct(" ++ at 2 o ++ ")") ++ "   // " ++ name (at 0 r) ++ "\n"
+  parts "" (zip line found own) ++ "return {" ++ parts ", " (filter (\t -> not (t == "")) (zip (\r o -> if at 1 r and any (== (at 0 r)) names and not (calls_argument (at 1 r) []) | text_of (at 0 r) ++ ": " ++ at 2 o | "") found own)) ++ "}\n"
+def aliases_in e x = not (closure (eval x e))   // not defined yet when the JavaScript is made: found by name each time
+// A function that calls what it is given is only used by the others here: elsewhere, what it calls may shift past it.
+def calls_argument c own
+  | not (is_pair c) or is_c "quote" c = false
+  | is_c "λ" c = calls_argument (tail (tail c)) (append (leaves (at 1 c) []) own)
+  | kind (head c) == "symbol" and any (== (head c)) own = true
+  | otherwise = calls_argument_in c own
+def calls_argument_in xs own = is_pair xs and (calls_argument (head xs) own or calls_argument_in (tail xs) own)
+def owned r x = [at 0 r, x, if at 1 r | x ++ "f" | "value(symbol(" ++ text_of (at 0 r) ++ "))"]
+def collect place theirs todo seen found            // [name, code or false for a primitive]
+  | empty todo = found
+  | any (== (head todo)) seen or not (is_function_in place (head todo)) = collect place theirs (tail todo) seen found
+  | not (closure (eval (head todo) (at 0 place))) or any (== (head todo)) theirs = collect place theirs (tail todo) (cons (head todo) seen) (cons [head todo, false] found)
+  | otherwise = collect_code place theirs todo seen found (left_of place (head todo))
+def is_function_in place x = bound x (at 0 place) and kind (eval x (at 0 place)) == "function"
+def collect_code place theirs todo seen found c
+  | c == head todo = collect place theirs (tail todo) (cons c seen) found
+  | otherwise = collect place theirs (append (once (filter (\x -> kind x == "symbol") (leaves c []))) (tail todo)) (cons (head todo) seen) (cons [head todo, c] found)
