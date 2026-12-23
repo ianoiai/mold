@@ -1,2 +1,4 @@
-// use this file to write code that has variables; see context.hypha
+// use this file to write code that has variables, and operatives; see context.hypha and operative.hypha
 use "context.hypha"
+keywords "operative.hypha"
+infixr ⇝ ~like →

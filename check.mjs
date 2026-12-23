@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
   is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
@@ -274,11 +274,38 @@ r('(1 2)', 'def forever q = fresh x: forever q\nsolve 2 \\q -> either\n  | forev
 r('(5)', 'def f s = fresh x:\n  x ≐ 5\n  s ≐ x\nsolve 9 \\q -> f q')                              // the names fresh uses are its own
 r('((1 2) (1 3))', 'solve 9 \\q -> fresh x y:\n  q ≐ [x, y]\n  x ≐ 1\n  either\n  | y ≐ 2\n  | y ≐ 3')
 // UΓ: code with variables
-is('UΓ demo', node('gen/hypha.vau', 'UΓ/demo.hypha').split('\n').join('|'), ['box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)'].map(x => `"${x}"`).join('|'))
+is('UΓ demo', node('gen/hypha.vau', 'UΓ/demo.hypha').split('\n').join('|'), ['box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)', 'λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ', 'λ x0 → plus x0 x0 : ℕ → ℕ', '7 : ℕ', '2 : ℕ', 'λ x0 → 1 : ℕ → ℕ', '8 : ℕ'].map(x => `"${x}"`).join('|'))
 const g = (want, src) => { writeFileSync('_t.hypha', 'use "UΓ/UΓ.hypha"\nuse "U≡/U≡.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
 g('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → refl : (x0 : □ (U 0)) → (x1 : □ (U 0)) → (x2 : U 0) → (x3 : □ ($ x0 → x2)) → (x4 : □ ($ x1 → $ x0)) → (x5 : $ x1) → $ x3 ($ x4 x5) ≡ $ x3 ($ x4 x5)"',
   'def p : Π (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → eval Δ A (subst Γ Δ A c r) d ≡ eval Γ A c (eval Δ ($ Γ) r d) = λ (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → refl ($ c ($ r d))\np')
 g('"box (λ x0 → suc (plus x0 x0)) : □ (ℕ → ℕ)"', 'subst (box ℕ) (box ℕ) ℕ (box (λ (x : ℕ) → suc x)) (box (λ (x : ℕ) → plus x x))')
 g('expected □ (None → ℕ), got □ (ℕ → ℕ)', 'eval (box None) ℕ (box (λ (x : ℕ) → x))'); g('expected □ (U 0), got □ (U 1)', 'box (U 0) ⊢ ℕ')
+// ⇝: operatives
+const o = (want, src) => g(want, 'def value : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → $ c r\ndata Seen:\n  U 1\n  | seen : Π (Γ : Ctx) → Γ ⊢ ℕ → Seen\ndef look : ℕ ⇝ Seen = ϝ Γ (c : ℕ) r → seen Γ c\n' + src)
+o('"seen (box None) (box (λ x0 → 3)) : Seen"|"λ x0 → seen (box ℕ) (box (λ x1 → suc x1)) : ℕ → Seen"', 'look 3\nλ (x : ℕ) → look (suc x)')
+o('"λ x0 → seen (box ℕ) (box (λ x1 → value (box ℕ) (box (λ x2 → plus x2 x2)) x1)) : ℕ → Seen"', 'λ (x : ℕ) → look (value (plus x x))')
+o('"λ x0 → seen (box None) (box (λ x1 → suc ($ x0))) : □ ℕ → Seen"', 'λ (c : □ ℕ) → look (suc ($ c))')                              // $ is as in box
+o('"λ x0 → λ x1 → x0 (box ℕ) (box (λ x2 → suc x2)) x1 : (ℕ ⇝ ℕ) → ℕ → ℕ"', 'λ (f : ℕ ⇝ ℕ) (x : ℕ) → f (suc x)')
+o('"(ℕ ⇝ ℕ) ⇝ ℕ : U 1"|"ℕ ⇝ ℕ → ℕ : U 1"', '(ℕ ⇝ ℕ) ⇝ ℕ\nℕ ⇝ ℕ → ℕ'); o('"3 : ℕ"', '(ϝ Γ (c : ℕ) r → λ (x : ℕ) → plus x ($ c r)) 1 2')
+o('"refl : seen (box None) (box (λ x0 → 4)) ≡ seen (box None) (box (λ x0 → 4))"', 'def on : ℕ ⇝ Seen = ϝ Γ (c : ℕ) r → look ($ c r)\ndef p : on (suc 3) ≡ look (suc 3) = refl (look (suc 3))\np')   // passed on as it is
+// an operand means the same in its environment, whatever its variables are, and in operands of operands
+const means = (xs, a) => o('', `def p : Π ${xs} → ${a('value')} ≡ ${a('')} = λ ${xs} → refl (${a('')})`)
+means('(x y z : ℕ)', f => `${f} (plus z (${f} (plus y (${f} (plus x z)))))`)
+means('(A : Ctx) (x : $ A) (f : $ A → ℕ)', f => `${f} (${f} (f x))`)
+o('', vec + 'def p : Π (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → value (value (f n v)) ≡ f n v = λ (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → refl (f n v)')
+o('"λ x0 → λ x1 → plus x0 x1 : ℕ → ℕ → ℕ"', 'def And : ℕ = 0\nλ (x y : ℕ) → value (plus x y)')
+// a pattern can decide what a variable is, here that m is n
+o('"seen (box ℕ) (box (λ x0 → plus x0 x0)) : Seen"', same.split('data Next')[0] + 'def f:\n  Π (m n : ℕ) → Same m n → Seen\n  | m n (same k) = look (plus m n)\nf 3 3 (same 3)')
+// calls in patterns
+o('"box 3 : □ ℕ"|"box 9 : □ ℕ"', d('□ ℕ → □ ℕ', '(box (value a)) = a', 'c = box 9') + 'f (box (value 3))\nf (box 3)'); o('"box 6 : □ ℕ"', d('□ (ℕ → ℕ) → □ ℕ', '(box (λ (x : ℕ) → value a)) = box ($ a 5)', 'c = box 9') + 'f (box (λ (y : ℕ) → value (suc y)))')
+o('a name in this pattern would be for code of only some variables', d('□ (ℕ → ℕ → ℕ) → ℕ', '(box (λ (x y : ℕ) → value a)) = 1', 'c = 0'))
+// what must not be: telling equal things apart, by the operand or by the types of its variables
+o("box can't use i", 'λ (n : ℕ) (p : n ≡ 0) → ⟨ i ⟩ look (p @ i)')
+o("box can't use i", 'data T (f : ℕ → ℕ):\n  U 0\n  | t : T f\ndef right:\n  Π (n : ℕ) → plus n 0 ≡ n\n  | 0 = refl 0\n  | (suc n) = ⟨ i ⟩ suc (right n @ i)\ndef p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i\n⟨ i ⟩ λ (x : T (p @ i)) (h : T (p @ i) → ℕ) → look (h x)')
+o('expected ℕ → ℕ, got ℕ ⇝ ℕ', '(λ (f : ℕ → ℕ) → f 1) value'); o('expected ℕ, got U 0', 'value ℕ')                              // a function can't look
+o('an operand can only use variables of types in U 0, not A : U 0', 'λ (A : U 0) (x : A) (f : A → ℕ) → value (f x)')
+o("the type of an operand can't depend on a variable in it: x ≡ x", 'def any : Π (A : U 0) → A ⇝ A = λ (A : U 0) → ϝ Γ (c : A) r → $ c r\nλ (x : ℕ) → any (x ≡ x) (refl x)')
+o("what an operative gives can't have a type that depends on the operand: □ ($ Γ → ℕ)", 'ϝ Γ (c : ℕ) r → c'); o('expected ϝ Γ (c : A) r →', 'ϝ (c : ℕ) r → 0'); o("r is not code, so box can't use it", 'ϝ Γ (c : ℕ) r → box ($ c r)')
+o('f might not terminate', 'data Empty:\n  U 0\n' + d('ℕ → Empty', 'n = (ϝ Γ (c : Empty) r → $ c r) (f n)')); o("a constructor can't take functions from its own data type", 'data Bad:\n  U 1\n  | bad : (Bad ⇝ ℕ) → Bad')
 rmSync('_t.hypha')
 console.log(ok, 'ok')

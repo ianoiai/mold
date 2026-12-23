@@ -130,7 +130,8 @@ def function = rule a b:
   a ⇒ U m
   b ⇒ U n
   data ["Π", a, lambda (symbol "_") b] ⇒ ["U", larger m n]
-def application = rule f a:
+def application s f a = how (tag (type_of s f)) "apply" call_function s f a
+def call_function = rule f a:
   f ⇒ Π A B
   a ⇐ A
   [f, a] ⇒ B a
