@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U⇓/run', 'phagy/phagy'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'U⇓/run', 'phagy/phagy'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
@@ -164,7 +164,7 @@ broken('  | A t (nf n e) = e', '  | A t (nf n e) = refl t', 'expected embed A n 
 // U□: code as a value, and repr
 is('U□ demo', node('gen/hypha.vau', 'U□/demo.hypha').split('\n').join('|'), ['6 : ℕ', '6402373705728000 : ℕ', 'box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)', '8000 : ℕ',
   'box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0) : □ (ℕ → ℕ)', '75 : ℕ', 'box (times 2 3) : □ ℕ'].map(x => `"${x}"`).join('|'))
-const l = (want, src) => { writeFileSync('_t.hypha', 'use "U□/U□.hypha"\nuse "U⇓/U⇓.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
+const l = (want, src) => { writeFileSync('_t.hypha', 'use "U□/same.hypha"\nuse "U⇓/U⇓.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
 l("n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box n'); l('no code inside code', 'box (box 0)'); l('not code: this has type ℕ', '$ 3')
 l("$ can't use a variable of the code around it", 'def g : ℕ → □ ℕ = λ (n : ℕ) → box 0\nbox (λ (x : ℕ) → $ (g x))')
 l('expected box (plus 1 1) ≡ box 2, got box 2 ≡ box 2', 'def p : box (plus 1 1) ≡ box 2 = refl (box 2)'); l('"refl : 2 ≡ 2"', 'def p : $ (box (plus 1 1)) ≡ 2 = refl 2\np')
@@ -186,7 +186,7 @@ const bit = 'data Bit:\n  U 0\n  | o : Bit\n  | i : Bit\n', reprs = 'repr o fals
 l('"i : Bit"', bit + flip + 'run (flip o)'); l('"#t : Bit"', bit + reprs + 'repr Bit (λ (b) (if b | i | o))\n' + flip + 'run (flip o)')
 l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)'); l('"i : Bit"|"#t : Bit"', bit + flip + 'run (flip o)\n' + reprs + 'repr Bit (λ (b) (if b | i | o))\nrun (flip o)')   // from there on
 { // definitions of a file that knows nothing of U□ run too
-  const l2 = (want, src) => { writeFileSync('_t.hypha', 'use "U□/U□.hypha"\nuse "U⇓/U⇓.hypha"\nuse "U≡/paths.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').split('\n').join('|'), want) }
+  const l2 = (want, src) => { writeFileSync('_t.hypha', 'use "U□/same.hypha"\nuse "U⇓/U⇓.hypha"\nuse "U≡/paths.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').split('\n').join('|'), want) }
   l2('"5 : ℕ"|"5 : ℕ"|"pair 2 3 : Pair"', 'run (plus 2 3)\nrun (total (pair 2 3))\nrun (pair 2 3)'); l2('"7 : ℕ"|"5 : ℕ"', 'repr plus (λ (m n) 7)\nrun (total (pair 2 3))\ntotal (pair 2 3)')
 }
 l("box can't use i", 'def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)')                                     // or 0 ≡ 1: they are different code
@@ -196,12 +196,19 @@ l('"some (box 2 ≡ box 2) refl : Maybe (box 2 ≡ box 2)"|"none (box 2 ≡ box 
 l('"some (box (λ x0 → x0) ≡ box (λ x0 → x0)) refl : Maybe (box (λ x0 → x0) ≡ box (λ x0 → x0))"', 'same (box (λ (x : ℕ) → x)) (box (λ (y : ℕ) → y))')
 const is_same = 'def is:\n  Π (P : U 0) → Maybe P → ℕ\n  | P none = 0\n  | P (some p) = 1\ndef g : □ ℕ → □ ℕ → ℕ = λ (c d : □ ℕ) → is (c ≡ d) (same c d)\n'
 l('"0 : ℕ"|"1 : ℕ"|"λ x0 → 1 : □ ℕ → ℕ"', is_same + 'g (box 1) (box 2)\nrun (g (box 1) (box 1))\nλ (c : □ ℕ) → g (box (suc ($ c))) (box (suc ($ c)))')
-is('unknown code may be the same', /expected .*same_code.* ≡ 0, got/.test((writeFileSync('_t.hypha', 'use "U□/U□.hypha"\nuse "U⇓/U⇓.hypha"\n' + is_same + 'def p : Π (c d : □ ℕ) → g c d ≡ 0 = λ (c d : □ ℕ) → refl 0\n'), node('gen/hypha.vau', '_t.hypha'))), true)
+is('unknown code may be the same', /expected .*same_code.* ≡ 0, got/.test((writeFileSync('_t.hypha', 'use "U□/same.hypha"\nuse "U⇓/U⇓.hypha"\n' + is_same + 'def p : Π (c d : □ ℕ) → g c d ≡ 0 = λ (c d : □ ℕ) → refl 0\n'), node('gen/hypha.vau', '_t.hypha'))), true)
 l('expected □ ℕ, got □ (U 0)', 'same (box 2) (box ℕ)'); l('not code: this has type ℕ', 'same 2 2'); l('expected U 0, got U 1', 'same (box ℕ) (box ℕ)')
 l('expected ℕ, got U 0', 'data Sly:\n  U 0\n  | some : ℕ → Sly\nsame (box 2) (box 2)')                                                    // some and none can be anything, and are checked
 const list = 'data List (A : U 0):\n  U 0\n  | nil : List A\n  | cons : A → List A → List A\n', len = 'def len:\n  Π (A : U 0) → List A → ℕ\n  | A nil = 0\n  | A (cons x xs) = suc (len A xs)\ndef l : List ℕ = cons ℕ 5 (cons ℕ 6 (nil ℕ))\nrun l\nrun (len ℕ l)'
 l('"cons 5 (cons 6 nil) : List ℕ"|"2 : ℕ"', list + len)
 l('"(5 6) : List ℕ"|"2 : ℕ"', list + 'repr nil []\nrepr cons (λ (x xs) (cons x xs))\nrepr List (λ (xs) (if empty xs | nil | cons (head xs) (tail xs)))\n' + len)
 l('"pair 2 1 : Pair"|"4 : ℕ"', pairs + 'run (swap 1 2 @ 1)\nrun (coe (⟨ i ⟩ ℕ) 0 1 4)'); l('repr is for what is defined at the top', 'λ (c : □ ℕ) → repr c 0'); l('fruit: unbound nope', 'repr plus (λ (x) (x + nope))')
+// each theory by itself, over UΠ
+const only = (f, want, src) => { writeFileSync('_t.hypha', `use "${f}"\n` + plus + src + '\n'); is(`${f}: ${src}`, node('gen/hypha.vau', '_t.hypha').split('\n').join('|'), want) }
+const id = 'data Id (a : ℕ):\n  ℕ → U 0\n  | yes : Id a a\ndef cong:\n  Π (a b : ℕ) → Id a b → Id (suc a) (suc b)\n  | a _ yes = yes (suc a)\n'
+only('UΠ/UΠ.hypha', '"λ x0 → zero_right x0 : (x0 : ℕ) → Id (plus x0 0) x0"', id + 'def zero_right:\n  Π (n : ℕ) → Id (plus n 0) n\n  | 0 = yes 0\n  | (suc n) = cong (plus n 0) n (zero_right n)\nzero_right')
+only('U□/U□.hypha', '"box (λ x0 → plus x0 (plus x0 1)) : □ (ℕ → ℕ)"', 'def times:\n  ℕ → □ (ℕ → ℕ)\n  | 0 = box (λ (x : ℕ) → 1)\n  | (suc n) = box (λ (x : ℕ) → plus x ($ (times n) x))\ntimes 2')
+only('U□/U□.hypha', '_t.hypha:6: fruit: unbound ≡', 'def p : □ ℕ ≡ □ ℕ = 0'); only('U□/U□.hypha', '_t.hypha:6: fruit: unbound run', 'run 0')
+only('U⇓/U⇓.hypha', '"1099511627776 : ℕ"', 'repr plus (λ (m n) (m + n))\ndef power:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = power n (plus m m)\nrun (power 40 1)'); only('U⇓/U⇓.hypha', '_t.hypha:6: fruit: unbound □', '□ ℕ')
 rmSync('_t.hypha')
 console.log(ok, 'ok')

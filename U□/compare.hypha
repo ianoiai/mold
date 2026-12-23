@@ -1,0 +1,27 @@
+use "../UΠ/rules.hypha"
+use "code.hypha"
+
+// Where U≡ and U□ meet:
+//   same a b     for code a and b: some of a path between them if they are written the same, or else none
+//
+// The other thing to know there is that box is no function of what is in it: equal things can have different code.
+// So box can't use an i from outside; see depth in ../U≡/interval.hypha.
+
+// Code for a and b, of type t: yes if it is written the same, no if it isn't and all of it is known. m is their type.
+def same_code t m yes no a b
+  | equal t a b = yes
+  | is_known a and is_known b = no
+  | otherwise = unquote m (call (reference "same_code") [[type, t], [type, m], [m, yes], [m, no], [t, a], [t, b]])
+def is_known v = not (is_unknown v) and all_known (at 1 v)
+def all_known c = is_atom c or not (is_splice c) and not (any (\d -> not (all_known d)) c)
+def same_rule s a b:                                        // checked like any use of some and none, whatever those are here
+  def t = must_be s "□" (type_of s a)
+  def c = expect s t b
+  def p = ["≡", t, t, value s a, value s c]
+  def of_path x = application s (head (term s [symbol x])) (typed (quote type p 0) ["U", level_of t])
+  def yes = application s (of_path "some") (typed (data ["path", code a, code c]) p)
+  def m = type_of s yes
+  def no = expect s m (of_path "none")
+  typed (applied (reference "same_code") [quote type t 0, quote type m 0, code yes, code no, code a, code c]) m
+
+def keywords = [["same", reading 2 same_rule]]
