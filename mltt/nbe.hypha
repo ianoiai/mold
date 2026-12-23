@@ -1,0 +1,162 @@
+use "mltt.hypha"
+
+// Normalization by evaluation, proved correct, in the style of Altenkirch and Kaposi: terms are typed
+// and equal up to conversion from the start, so nothing can tell convertible terms apart, and they are
+// evaluated into a predicate on terms, which carries the proofs along. The language is combinators:
+// simple types, k and s. It has no variables, so none of the paper's contexts and renamings.
+
+// ---- the language ----
+data Ty:
+  U 0
+  | bool : Ty
+  | arr : Ty → Ty → Ty
+
+data Tm:
+  Ty → U 0
+  | tt : Tm bool
+  | ff : Tm bool
+  | app : Π (A B : Ty) → Tm (arr A B) → Tm A → Tm B
+  | k : Π (A B : Ty) → Tm (arr A (arr B A))
+  | s : Π (A B C : Ty) → Tm (arr (arr A (arr B C)) (arr (arr A B) (arr A C)))
+  | k_eq : Π (A B : Ty) (x : Tm A) (y : Tm B) → app B A (app A (arr B A) (k A B) x) y ≡ x
+  | s_eq : Π (A B C : Ty) (f : Tm (arr A (arr B C))) (g : Tm (arr A B)) (x : Tm A) → app A C (app (arr A B) (arr A C) (app (arr A (arr B C)) (arr (arr A B) (arr A C)) (s A B C) f) g) x ≡ app B C (app A (arr B C) f x) (app A B g x)
+
+// ---- normal forms: combinators without all their arguments ----
+data NF:
+  Ty → U 0
+  | n_tt : NF bool
+  | n_ff : NF bool
+  | n_k0 : Π (A B : Ty) → NF (arr A (arr B A))
+  | n_k1 : Π (A B : Ty) → NF A → NF (arr B A)
+  | n_s0 : Π (A B C : Ty) → NF (arr (arr A (arr B C)) (arr (arr A B) (arr A C)))
+  | n_s1 : Π (A B C : Ty) → NF (arr A (arr B C)) → NF (arr (arr A B) (arr A C))
+  | n_s2 : Π (A B C : Ty) → NF (arr A (arr B C)) → NF (arr A B) → NF (arr A C)
+
+def k1:
+  Π (A B : Ty) → Tm A → Tm (arr B A)
+  λ (A B : Ty) (x : Tm A) → app A (arr B A) (k A B) x
+def s1:
+  Π (A B C : Ty) → Tm (arr A (arr B C)) → Tm (arr (arr A B) (arr A C))
+  λ (A B C : Ty) (f : Tm (arr A (arr B C))) → app (arr A (arr B C)) (arr (arr A B) (arr A C)) (s A B C) f
+def s2:
+  Π (A B C : Ty) → Tm (arr A (arr B C)) → Tm (arr A B) → Tm (arr A C)
+  λ (A B C : Ty) (f : Tm (arr A (arr B C))) (g : Tm (arr A B)) → app (arr A B) (arr A C) (s1 A B C f) g
+
+def embed:
+  Π (A : Ty) → NF A → Tm A
+  | _ n_tt = tt
+  | _ n_ff = ff
+  | _ (n_k0 A B) = k A B
+  | _ (n_k1 A B x) = k1 A B (embed A x)
+  | _ (n_s0 A B C) = s A B C
+  | _ (n_s1 A B C f) = s1 A B C (embed (arr A (arr B C)) f)
+  | _ (n_s2 A B C f g) = s2 A B C (embed (arr A (arr B C)) f) (embed (arr A B) g)
+
+// a normal form of t: one that is equal to t
+data Nf (A : Ty) (t : Tm A):
+  U 0
+  | nf : Π (n : NF A) → embed A n ≡ t → Nf A t
+def form:
+  Π (A : Ty) (t : Tm A) → Nf A t → NF A
+  | A t (nf n e) = n
+def equals:
+  Π (A : Ty) (t : Tm A) (p : Nf A t) → embed A (form A t p) ≡ t
+  | A t (nf n e) = e
+
+def nf_k1:
+  Π (A B : Ty) (x : Tm A) → Nf A x → Nf (arr B A) (k1 A B x)
+  λ (A B : Ty) (x : Tm A) (p : Nf A x) → nf (arr B A) (k1 A B x) (n_k1 A B (form A x p)) (⟨ i ⟩ k1 A B (equals A x p @ i))
+def nf_s1:
+  Π (A B C : Ty) (f : Tm (arr A (arr B C))) → Nf (arr A (arr B C)) f → Nf (arr (arr A B) (arr A C)) (s1 A B C f)
+  λ (A B C : Ty) (f : Tm (arr A (arr B C))) (p : Nf (arr A (arr B C)) f) → nf (arr (arr A B) (arr A C)) (s1 A B C f) (n_s1 A B C (form (arr A (arr B C)) f p)) (⟨ i ⟩ s1 A B C (equals (arr A (arr B C)) f p @ i))
+def nf_s2:
+  Π (A B C : Ty) (f : Tm (arr A (arr B C))) (g : Tm (arr A B)) → Nf (arr A (arr B C)) f → Nf (arr A B) g → Nf (arr A C) (s2 A B C f g)
+  λ (A B C : Ty) (f : Tm (arr A (arr B C))) (g : Tm (arr A B)) (p : Nf (arr A (arr B C)) f) (q : Nf (arr A B) g) → nf (arr A C) (s2 A B C f g) (n_s2 A B C (form (arr A (arr B C)) f p) (form (arr A B) g q)) (⟨ i ⟩ s2 A B C (equals (arr A (arr B C)) f p @ i) (equals (arr A B) g q @ i))
+
+// ---- the predicate: t has a normal form, and a function also takes such arguments to such results ----
+data Both (X Y : U 0):
+  U 0
+  | both : X → Y → Both X Y
+def P:
+  Π (A : Ty) → Tm A → U 0
+  | bool t = Nf bool t
+  | (arr A B) f = Both (Nf (arr A B) f) (Π (x : Tm A) → P A x → P B (app A B f x))
+def pack:
+  Π (A B : Ty) (f : Tm (arr A B)) → Nf (arr A B) f → (Π (x : Tm A) → P A x → P B (app A B f x)) → P (arr A B) f
+  λ (A B : Ty) (f : Tm (arr A B)) (n : Nf (arr A B) f) (g : Π (x : Tm A) → P A x → P B (app A B f x)) → both (Nf (arr A B) f) (Π (x : Tm A) → P A x → P B (app A B f x)) n g
+def quote:
+  Π (A : Ty) (t : Tm A) → P A t → Nf A t
+  | bool t p = p
+  | (arr A B) t (both n g) = n
+def apply:
+  Π (A B : Ty) (f : Tm (arr A B)) → P (arr A B) f → Π (x : Tm A) → P A x → P B (app A B f x)
+  | A B f (both n g) x p = g x p
+
+// ---- evaluation: every term satisfies it ----
+def eval_k:
+  Π (A B : Ty) → P (arr A (arr B A)) (k A B)
+  λ (A B : Ty) → pack A (arr B A) (k A B) (nf (arr A (arr B A)) (k A B) (n_k0 A B) (refl (k A B))) (λ (x : Tm A) (p : P A x) → pack B A (k1 A B x) (nf_k1 A B x (quote A x p)) (λ (y : Tm B) (_ : P B y) → coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 1 p))
+def s_result:
+  Π (A B C : Ty) (f : Tm (arr A (arr B C))) (g : Tm (arr A B)) (x : Tm A) → P (arr A (arr B C)) f → P (arr A B) g → P A x → P C (app B C (app A (arr B C) f x) (app A B g x))
+  λ (A B C : Ty) (f : Tm (arr A (arr B C))) (g : Tm (arr A B)) (x : Tm A) (p : P (arr A (arr B C)) f) (q : P (arr A B) g) (r : P A x) → apply B C (app A (arr B C) f x) (apply A (arr B C) f p x r) (app A B g x) (apply A B g q x r)
+def eval_s:
+  Π (A B C : Ty) → P (arr (arr A (arr B C)) (arr (arr A B) (arr A C))) (s A B C)
+  λ (A B C : Ty) → pack (arr A (arr B C)) (arr (arr A B) (arr A C)) (s A B C) (nf (arr (arr A (arr B C)) (arr (arr A B) (arr A C))) (s A B C) (n_s0 A B C) (refl (s A B C))) (λ (f : Tm (arr A (arr B C))) (p : P (arr A (arr B C)) f) → pack (arr A B) (arr A C) (s1 A B C f) (nf_s1 A B C f (quote (arr A (arr B C)) f p)) (λ (g : Tm (arr A B)) (q : P (arr A B) g) → pack A C (s2 A B C f g) (nf_s2 A B C f g (quote (arr A (arr B C)) f p) (quote (arr A B) g q)) (λ (x : Tm A) (r : P A x) → coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 1 (s_result A B C f g x p q r))))
+
+def eval:
+  Π (A : Ty) (t : Tm A) → P A t
+  | _ tt = nf bool tt n_tt (refl tt)
+  | _ ff = nf bool ff n_ff (refl ff)
+  | _ (app A B f x) = apply A B f (eval (arr A B) f) x (eval A x)
+  | _ (k A B) = eval_k A B
+  | _ (s A B C) = eval_s A B C
+  | _ (k_eq A B x y) = ⟨ i ⟩ coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 (~ i) (eval A x)
+  | _ (s_eq A B C f g x) = ⟨ i ⟩ coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 (~ i) (s_result A B C f g x (eval (arr A (arr B C)) f) (eval (arr A B) g) (eval A x))
+
+// ---- normalization, and what the paper proves of it ----
+def norm:
+  Π (A : Ty) → Tm A → NF A
+  λ (A : Ty) (t : Tm A) → form A t (quote A t (eval A t))
+
+// a term equals its normal form
+def completeness:
+  Π (A : Ty) (t : Tm A) → embed A (norm A t) ≡ t
+  λ (A : Ty) (t : Tm A) → equals A t (quote A t (eval A t))
+// equal terms have the same normal form
+def soundness:
+  Π (A : Ty) (t u : Tm A) → t ≡ u → norm A t ≡ norm A u
+  λ (A : Ty) (t u : Tm A) (p : t ≡ u) → ⟨ i ⟩ norm A (p @ i)
+// a normal form is its own
+def stability:
+  Π (A : Ty) (n : NF A) → norm A (embed A n) ≡ n
+  | _ n_tt = refl n_tt
+  | _ n_ff = refl n_ff
+  | _ (n_k0 A B) = refl (n_k0 A B)
+  | _ (n_k1 A B x) = ⟨ i ⟩ n_k1 A B (stability A x @ i)
+  | _ (n_s0 A B C) = refl (n_s0 A B C)
+  | _ (n_s1 A B C f) = ⟨ i ⟩ n_s1 A B C (stability (arr A (arr B C)) f @ i)
+  | _ (n_s2 A B C f g) = ⟨ i ⟩ n_s2 A B C (stability (arr A (arr B C)) f @ i) (stability (arr A B) g @ i)
+
+// so convertibility isn't trivial: a path from tt to ff would make their normal forms equal
+data Empty:
+  U 0
+def is_tt:
+  Π (A : Ty) → NF A → U 0
+  | _ n_tt = ℕ
+  | _ n_ff = Empty
+  | _ (n_k0 A B) = Empty
+  | _ (n_k1 A B x) = Empty
+  | _ (n_s0 A B C) = Empty
+  | _ (n_s1 A B C f) = Empty
+  | _ (n_s2 A B C f g) = Empty
+def tt_is_not_ff:
+  tt ≡ ff → Empty
+  λ (p : tt ≡ ff) → coe (⟨ i ⟩ is_tt bool (norm bool (p @ i))) 0 1 0
+
+// ---- running it ----
+def identity:
+  Π (A : Ty) → Tm (arr A A)
+  λ (A : Ty) → s2 A (arr A A) A (k A (arr A A)) (k A A)
+normal (norm (arr bool bool) (identity bool))
+normal (norm bool (app bool bool (identity bool) tt))
+normal (norm bool (app bool bool (app bool (arr bool bool) (k bool bool) ff) (app bool bool (identity bool) tt)))

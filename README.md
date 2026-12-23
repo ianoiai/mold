@@ -9,14 +9,14 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | `mycelium/` | the notation: text to trees, and trees to S-expressions |
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
 | `hypha/` | a language on fruiting, with its operators and examples |
-| `mltt/` | a type checker for Martin-Löf type theory, with recursion that must terminate, as hypha keywords |
+| `mltt/` | a type checker as hypha keywords: Martin-Löf type theory with cubical paths, quotient types and recursion that must terminate; `nbe.hypha` proves a normalizer correct in it |
 | `gen/` | generated: each `.myc` source as S-expressions, which is what runs |
 
     node digamma/digamma.mjs                                        prompt
     node digamma/digamma.mjs digamma/demo.vau                       run S-expressions
     node digamma/digamma.mjs gen/hypha.vau hypha/ops-demo.hypha       run hypha
     node digamma/digamma.mjs gen/hypha.vau --rewrite hypha/ops.hypha  print hypha as S-expressions
-    node digamma/digamma.mjs gen/hypha.vau mltt/demo.hypha          check some proofs
+    node digamma/digamma.mjs gen/hypha.vau mltt/nbe.hypha           check a proof
     node check.mjs; node digamma/test.mjs                           tests
 
 File names in `use`, `grammar` and `syntax` are relative to the file they are in.

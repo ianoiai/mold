@@ -44,14 +44,14 @@ t('6', 'let x = 2:\n  let y = x + 1:\n    x * y'); t('1', 'let x = 1:\n  let y =
 // mltt: what must be accepted, and what must not
 const m = (want, src) => t(want, src, 'use "mltt/mltt.hypha"\n')
 const no = why => `_t.hypha:2: ${why}`
-is('mltt demo', node('gen/hypha.vau', 'mltt/demo.hypha').split('\n').join(), '3,"(x0 : U 0) → x0 → x0",5,"(x0 : ℕ) → plus x0 0 ≡ x0",("refl"),9,"λ x0 → suc (suc x0)","λ x0 → suc (ackermann 1 x0)"')
+is('mltt demo', node('gen/hypha.vau', 'mltt/demo.hypha').split('\n').join(), '3,"(x0 : U 0) → x0 → x0",5,"(x0 : ℕ) → plus x0 0 ≡ x0",("path" 3 3),9,"λ x0 → suc (suc x0)","λ x0 → suc (ackermann 1 x0)"')
 const plus = 'natrec (λ (_ : ℕ) → ℕ) 2 (λ (_ : ℕ) → λ (r : ℕ) → suc r) 2'
-m('4', plus); m('("refl")', `def p : ${plus} ≡ 4 = refl 4\np`); m(no('expected 4 ≡ 5, got 4 ≡ 4'), `def p : ${plus} ≡ 5 = refl 4`)
+m('4', plus); m('("path" 4 4)', `def p : ${plus} ≡ 4 = refl 4\np`); m(no('expected 4 ≡ 5, got 4 ≡ 4'), `def p : ${plus} ≡ 5 = refl 4`)
 m('"U 2"', 'type_of (U 1)'); m(no('expected U 0, got U 1'), 'def t : U 0 = U 0'); m('"U 1"', 'type_of (Π (A : U 0) → A → A)')
 m(no('expected ℕ, got U 0'), 'suc ℕ'); m(no('not a function: this has type ℕ'), '3 4'); m(no('not a type: this has type ℕ'), 'λ (x : 3) → x')
 m(no('fruit: unbound y'), 'λ (x : ℕ) → y'); m(no('untyped expression'), 'suc [1]'); m(no('expected (x : A) →'), 'λ x → x')
 m('5', 'def k : Π (A : U 0) → A → ℕ → A = λ (A : U 0) → λ (x : A) → λ (A : ℕ) → x\nk ℕ 5 6')            // shadowing a type's name
-m('("refl")', 'def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f\neta suc')
+m('("path" #<applicative> #<applicative>)', 'def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f\neta suc')
 const wrong = src => { writeFileSync('_t.hypha', 'use "mltt/mltt.hypha"\n' + src + '\n'); is(src, /expected .*, got /.test(node('gen/hypha.vau', '_t.hypha')), true) }
 const j = n => `J (λ (y : ℕ) → λ (_ : a ≡ y) → ℕ) ${n} b e`
 wrong(`def bad : Π (a : ℕ) → Π (b : ℕ) → Π (e : a ≡ b) → ${j(0)} ≡ ${j(1)} = λ (a : ℕ) → λ (b : ℕ) → λ (e : a ≡ b) → refl (${j(0)})`)
@@ -74,7 +74,31 @@ ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', 'm n = f n m')
 ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = 0', '(suc m) (suc n) = f (suc m) (suc n)'))
 ends('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = natrec (λ (_ : ℕ) → ℕ) 0 (λ (_ : ℕ) → f) n'))
 ends("f doesn't cover every case", d('ℕ → ℕ', '0 = 0')); ends("f doesn't cover every case", d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = m', '(suc m) (suc (suc n)) = n'))
-ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('only ℕ has cases, not U 0', d('U 0 → ℕ', '0 = 0')); ends('every case needs the same number of patterns', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) = suc'))
+ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('not a pattern for U 0', d('U 0 → ℕ', '0 = 0')); ends('every case needs the same number of patterns', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) = suc'))
 wrong(d('Π (n : ℕ) → n ≡ 0', '0 = refl 0', '(suc n) = refl 0'))
+
+// paths and quotients
+is('paths', node('gen/hypha.vau', 'mltt/paths.hypha'), '5')
+const pairs = 'data Pair:\n  U 0\n  | pair : ℕ → ℕ → Pair\n  | swap : Π (m n : ℕ) → pair m n ≡ pair n m\n'
+const first = (...cases) => pairs + 'def first:\n  Pair → ℕ\n  | (pair m n) = m\n' + cases.map(c => `  | ${c}\n`).join('')
+ends('expected m ≡ n, got m ≡ m', first('(swap m n) = refl m')); ends("first doesn't cover every case", first())
+ends('first might not terminate', first('(swap m n) = ⟨ i ⟩ first (swap m n @ i)'))                 // respecting swap because it respects swap
+ends('first might not terminate', pairs + 'def ap:\n  Π (f : Pair → ℕ) (m n : ℕ) → f (pair m n) ≡ f (pair n m)\n  λ (f : Pair → ℕ) (m n : ℕ) → ⟨ i ⟩ f (swap m n @ i)\n' + first('(swap m n) = ap first m n').slice(pairs.length))
+ends("a constructor can't take functions from its own data type", 'data Bad:\n  U 0\n  | bad : (Bad → ℕ) → Bad'); ends('big is too big for U 0', 'data Big:\n  U 0\n  | big : U 0 → Big')
+ends('expected 0 ≡ 1, got 0 ≡ 0', 'def x : 0 ≡ 1 = ⟨ i ⟩ 0'); ends('expected ℕ → ℕ, got ℕ', 'coe (⟨ i ⟩ ℕ → ℕ) 0 1 3'); ends('not a path: this has type ℕ', '2 @ 0')
+const vec = 'data Vec (A : U 0):\n  ℕ → U 0\n  | nil : Vec A 0\n  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\n'
+m('2', vec + 'def len:\n  Π (n : ℕ) → Vec ℕ n → ℕ\n  | _ nil = 0\n  | _ (cons n x xs) = suc (len n xs)\nlen 2 (cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)))')
+
+// normalization inside mltt: the proof, and versions of it that must fail
+const nbe = readFileSync('mltt/nbe.hypha', 'utf8')
+is('nbe', node('gen/hypha.vau', 'mltt/nbe.hypha').split('\n').slice(1).join(), '"n_tt","n_ff"')
+const broken = (a, b, why) => {
+  if (!nbe.includes(a)) throw Error(a)
+  writeFileSync('mltt/_n.hypha', nbe.replace(a, b)); is(`nbe with ${b}`, node('gen/hypha.vau', 'mltt/_n.hypha').includes(why), true); rmSync('mltt/_n.hypha')
+}
+broken('| _ n_tt = tt', '| _ n_tt = ff', 'expected ff ≡ tt, got tt ≡ tt')
+broken('0 (~ i) (eval A x)', '0 (~ i) (eval B y)', 'expected P A x, got P B y')
+broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (arr B A) (n_k1 A B x)', 'stability might not terminate')
+broken('  | A t (nf n e) = e', '  | A t (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
 rmSync('_t.hypha')
 console.log(ok, 'ok')
