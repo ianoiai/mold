@@ -1,8 +1,8 @@
 use "../hypha/prelude.hypha"
 
 // Martin-Löf type theory as keywords, after Turnstile: a rule rewrites its terms to erased code,
-// and gives that code a type. Types are computed by normalization by evaluation: code is evaluated
-// while rewriting, with variables standing for themselves, and values are read back as normal code.
+// and gives that code a type. Types are compared by running code while rewriting, with variables
+// standing for themselves, and reading the values back as normal code.
 //
 //   U 0, U 1 ...            universes          ℕ, 0, 1 ..., suc, natrec P
 //   Π (x : A) → B, A → B                       a ≡ b, refl a, J P
@@ -15,66 +15,62 @@ def concat xss = if empty xss | [] | append (head xss) (concat (tail xss))
 def range n = if n == 0 | [] | append (range (n - 1)) [n - 1]
 def length xs = if empty xs | 0 | 1 + length (tail xs)
 
-// ---- values ----
+// ---- normalization by evaluation, after Altenkirch and Kaposi 2016 ----
 // A type is ["U", n], ["Π", A, function], ["ℕ"] or ["≡", A, a, b]. A term is a function, a number,
-// ["suc", v] or ["refl"]. What is stuck on a variable is neutral: a function that also answers `probe`
-// with its type and [code of the head, [[type, argument] ...]].
+// ["suc", v], ["refl"], or ["stuck", u, t]: u, of type t, waits for a variable.
+//
+// Normal code depends on a world: how many binders k are around it. They are named x0, x1 ..., so a
+// variable keeps its name in every later world, where the paper needs a renaming. Code for all worlds
+// is a function of k. `quote` takes a value to normal code, `unquote` takes stuck code to a value.
 
 def pi a b = ["Π", a, b]
 def arrow a b = pi a (\_ -> b)
 def nat = ["ℕ"]
 def equality t a b = ["≡", t, a, b]
 
-def probe = ["probe"]
-def neutral t stuck a
-  | a == probe = [t, stuck]
-  | otherwise = neutral (at 2 t a) (applied stuck [at 1 t, a])
-def applied stuck arg = [head stuck, append (at 1 stuck) [arg]]
-def stands_for t x = neutral t [x, []]                      // a variable, by the symbol x
-def someone t = stands_for t (symbol ("y%" ++ show (fresh 0)))   // a variable nothing else mentions
-def stuck_of v = at 1 (v probe)
+def unquote t u
+  | tag t == "Π" = \a -> unquote (at 2 t a) (\k -> [u k, quote (at 1 t) a k])
+  | otherwise = ["stuck", u, t]
+def quote t v k
+  | tag t == "Π" = under (at 1 t) k (\x -> quote (at 2 t x) (v x))
+  | tag t == "U" = quote_type v k
+  | tag v == "stuck" = at 1 v k
+  | tag v == "suc" = [reference "suc", quote t (at 1 v) k]
+  | tag v == "refl" = [symbol "%list", "refl"]
+  | otherwise = v
+def quote_type t k
+  | tag t == "stuck" = at 1 t k
+  | tag t == "Π" = product_code (quote_type (at 1 t) k) (under (at 1 t) k (\x -> quote_type (at 2 t x)))
+  | tag t == "≡" = [symbol "%list", "≡", quote_type (at 1 t) k, quote (at 1 t) (at 2 t) k, quote (at 1 t) (at 3 t) k]
+  | otherwise = cons (symbol "%list") t
+def under t k f:                                            // λ x, f x, with x : t new in world k
+  def x = symbol ("x" ++ show k)
+  [symbol "%λ", [x], f (variable_of t x) (k + 1)]
+def product_code a b = [symbol "%list", "Π", a, b]
+def variable_of t x = unquote t (\_ -> x)
+
+// a stuck call: f with [type, argument] pairs
+def call f args k = if empty args | f | call [f, quote (at 0 (head args)) (at 1 (head args)) k] (tail args) k
 
 def suc n = if kind n == "number" | n + 1 | ["suc", n]
 def natrec p z s n
   | n == 0 = z
   | tag n == "number" = s (n - 1) (natrec p z s (n - 1))
   | tag n == "suc" = s (at 1 n) (natrec p z s (at 1 n))
-  | otherwise = neutral (p n) [reference "natrec", [[arrow nat ["U", 0], p], [p 0, z], [step p, s], [nat, n]]]
+  | otherwise = unquote (p n) (call (reference "natrec") [[arrow nat ["U", 0], p], [p 0, z], [step p, s], [nat, n]])
 def step p = pi nat (\n -> arrow (p n) (p (suc n)))
 def transport t p r b e                                     // J, for a motive p of type t
   | tag e == "refl" = r
   | otherwise = stuck_transport t (at 1 (at 2 t b)) p r b e
 def stuck_transport t q p r b e:                            // q is a ≡ b
-  neutral (p b e) [reference "transport", [[["U", 0], t], [t, p], [p (at 2 q) ["refl"], r], [at 1 t, b], [q, e]]]
+  unquote (p b e) (call (reference "transport") [[["U", 0], t], [t, p], [p (at 2 q) ["refl"], r], [at 1 t, b], [q, e]])
 
-// ---- reading back: a value at a type, as normal code ----
-// n counts the binders passed, which are named x0, x1 ...; so equal values give the same code.
-// Only quote what doesn't mention a binder already passed with n = 0: the names would clash.
-def quote n t v
-  | tag t == "Π" = [symbol "%λ", [bound n], quote (n + 1) (at 2 t (stands_for (at 1 t) (bound n))) (v (stands_for (at 1 t) (bound n)))]
-  | tag t == "U" = quote_type n v
-  | tag v == "function" = quote_stuck n (stuck_of v)
-  | tag v == "suc" = [reference "suc", quote n t (at 1 v)]
-  | tag v == "refl" = [symbol "%list", "refl"]
-  | otherwise = v
-def quote_type n t
-  | tag t == "U" = [symbol "%list", "U", at 1 t]
-  | tag t == "Π" = product_code (quote_type n (at 1 t)) (bound n) (quote_type (n + 1) (at 2 t (stands_for (at 1 t) (bound n))))
-  | tag t == "≡" = [symbol "%list", "≡", quote_type n (at 1 t), quote n (at 1 t) (at 2 t), quote n (at 1 t) (at 3 t)]
-  | tag t == "function" = quote_stuck n (stuck_of t)
-  | otherwise = [symbol "%list", "ℕ"]
-def quote_stuck n s = quote_call n (head s) (at 1 s)
-def quote_call n f args
-  | empty args = f
-  | otherwise = quote_call n [f, quote n (at 0 (head args)) (at 1 (head args))] (tail args)
-def bound n = symbol ("x" ++ show n)
-def product_code a x b = [symbol "%list", "Π", a, [symbol "%λ", [x], b]]
-
-def equal_type a b = quote_type 0 a == quote_type 0 b
-def equal t a b = quote 0 t a == quote 0 t b
+// Equal means equal normal code. World 0 will do unless the values mention some x0, x1 ... already.
+def equal_type a b = quote_type a 0 == quote_type b 0
+def equal t a b = quote t a 0 == quote t b 0
 
 // ---- printing normal code ----
-def type_text t = text (quote_type 0 t)
+def type_text t = text (quote_type t 0)
 def text c:
   if kind c == "symbol"
   | stem (name c)
@@ -111,9 +107,9 @@ def level s e:                                              // e must be a type:
   if tag (type s e) == "U" | at 1 (type s e) | complain s ("not a type: this has type " ++ type_text (type s e))
 def level_of t                                              // the universe of a type we only have as a value
   | tag t == "U" = at 1 t + 1
-  | tag t == "Π" = max (level_of (at 1 t)) (level_of (at 2 t (someone (at 1 t))))
+  | tag t == "Π" = max (level_of (at 1 t)) (level_of (at 2 t (variable_of (at 1 t) (symbol "y"))))
   | tag t == "≡" = level_of (at 1 t)
-  | tag t == "function" = at 1 (head (t probe))
+  | tag t == "stuck" = at 1 (at 2 t)
   | otherwise = 0
 
 // Every variable gets a symbol of its own, x%7 for x, so code can move between scopes.
@@ -125,7 +121,7 @@ def assume s x t:                                           // [a scope with a v
   [inside, u]
 def introduce s x u t:
   declare s x (\_ ts -> [typed u t, ts])
-  assign s u (stands_for t u)
+  assign s u (variable_of t u)
 def with s u v c:                                           // what the code c is worth when u is v
   def inside = enter s
   assign inside u v
@@ -148,13 +144,13 @@ def product s ts:
   def i = level s (at 1 b)
   def v = assume s (head b) (value s (at 1 b))
   def r = fruit (at 0 v) (at 2 b)
-  [typed (product_code (code (at 1 b)) (at 1 v) (code (head r))) ["U", max i (level (at 0 v) (head r))], at 1 r]
+  [typed (product_code (code (at 1 b)) [symbol "%λ", [at 1 v], code (head r)]) ["U", max i (level (at 0 v) (head r))], at 1 r]
 
 def function s ts:                                          // infix →
   def l = term s ts
   def r = term s (at 1 l)
   def u = ["U", max (level s (head l)) (level s (head r))]
-  [typed (product_code (code (head l)) (symbol "_") (code (head r))) u, at 1 r]
+  [typed (product_code (code (head l)) [symbol "%λ", [symbol "_"], code (head r)]) u, at 1 r]
 
 def lambda s ts:
   def b = binder s ts
@@ -162,7 +158,7 @@ def lambda s ts:
   def t = value s (at 1 b)
   def v = assume s (head b) t
   def r = fruit (at 0 v) (at 2 b)
-  def result = quote_type 0 (type (at 0 v) (head r))
+  def result = quote_type (type (at 0 v) (head r)) 0
   [typed [symbol "%λ", [at 1 v], code (head r)] (pi t (\a -> with s (at 1 v) a result)), at 1 r]
 
 def application s f a:
@@ -178,7 +174,7 @@ def equation s ts:                                          // infix ≡
   def t = type s (head l)
   def r = term s (at 1 l)
   expect s t (head r)
-  [typed [symbol "%list", "≡", quote_type 0 t, code (head l), code (head r)] ["U", level_of t], at 1 r]
+  [typed [symbol "%list", "≡", quote_type t 0, code (head l), code (head r)] ["U", level_of t], at 1 r]
 
 def reflexivity s ts:
   def r = term s ts
@@ -196,19 +192,19 @@ def recursion s ts:                                         // natrec P : P 0 �
 def elimination s ts:                                       // J P : P a refl → Π b (e : a ≡ b), P b e
   def r = term s ts
   def t = type s (head r)
-  if tag t == "Π" and based t (someone (at 1 t))
-  | [typed [[reference "transport", quote_type 0 t], code (head r)] (eliminated (value s (head r)) t), at 1 r]
+  if tag t == "Π" and based t (variable_of (at 1 t) (symbol "y"))
+  | [typed [[reference "transport", quote_type t 0], code (head r)] (eliminated (value s (head r)) t), at 1 r]
   | complain s ("J needs a function from y and a ≡ y to types, got " ++ type_text t)
 def based t y:
   let q = at 2 t y:
     tag q == "Π" and tag (at 1 q) == "≡" and equal (at 1 t) (at 3 (at 1 q)) y and tag (at 2 q ["refl"]) == "U"
 def eliminated p t:
-  def a = at 2 (at 1 (at 2 t (someone (at 1 t))))
+  def a = at 2 (at 1 (at 2 t (variable_of (at 1 t) (symbol "y"))))
   arrow (p a ["refl"]) (pi (at 1 t) (\b -> pi (equality (at 1 t) a b) (p b)))
 
 def constant e = \_ ts -> [e, ts]
 def show_type s ts = let r = fruit s ts: [type_text (type s (head r)), at 1 r]
-def normal_form s ts = let r = fruit s ts: [text (quote 0 (type s (head r)) (value s (head r))), at 1 r]
+def normal_form s ts = let r = fruit s ts: [text (quote (type s (head r)) (value s (head r)) 0), at 1 r]
 
 // ---- definitions ----
 //   def x : A = a        def x:        def x:
@@ -293,7 +289,7 @@ def choose f cs args rest:
   let m = match_all (at 0 (head cs)) (map (at 1) args):
     if m == "no"
     | choose f (tail cs) args rest
-    | (if m == "stuck" | neutral rest [f, args] | supply (at 1 (head cs)) m)
+    | (if m == "stuck" | unquote rest (call f args) | supply (at 1 (head cs)) m)
 def supply f xs = if empty xs | f [] | give f xs
 def give f xs = if empty xs | f | give (f (head xs)) (tail xs)
 def match_all ps vs
@@ -302,7 +298,7 @@ def match_all ps vs
 def match_rest m n = if kind n == "string" | n | append m n
 def match p v                                               // the variables' values, "no" or "stuck"
   | p == "x" = [v]
-  | kind v == "function" = "stuck"
+  | tag v == "stuck" = "stuck"
   | p == 0 or v == 0 = (if p == v | [] | "no")
   | otherwise = match (at 1 p) (if kind v == "number" | v - 1 | at 1 v)
 
