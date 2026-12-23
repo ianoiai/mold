@@ -4,10 +4,12 @@
 class Pair { constructor(a, d) { this.a = a; this.d = d; this.code = undefined } }   // never changes, so its code is kept
 class Env { constructor(up) { this.names = new Map; this.up = up } }
 class Op { constructor(of, from = false) { this.of = of; this.from = from } }     // operative: operands -> code
-// applicative: evaluates operands, then acts as `of`. js is the same as a JavaScript function, if there is one
-class App { constructor(of, note = false, js) { this.of = of; this.note = note; this.js = js } }
+// applicative: evaluates operands, then acts as `of`. js is the same as a JavaScript function, if there is one, and
+// whole is [f, n] for f taking its n arguments one at a time
+class App { constructor(of, note = false, js, whole) { this.of = of; this.note = note; this.js = js; this.whole = whole } }
 const cons = (a, d) => new Pair(a, d)
 const list = (...xs) => xs.reduceRight((d, a) => cons(a, d), null)
+function* items(xs) { for (; xs; xs = xs.d) yield xs.a }
 const fail = (why, x) => { throw Error(x === undefined ? why : `${why}: ${show(x)}`) }
 
 const owner = (s, e) => { while (e && !e.names.has(s)) e = e.up; return e }
@@ -63,11 +65,19 @@ const finish = start => {                             // run to the end, as one 
   return result
 }
 export const evaluate = (x, e) => finish(k => code(x)(e, k))
-// f, to be called from JavaScript, which no shift in f can get past
-const direct = f => f instanceof App ? f.js ??= (...vs) => finish(k => combine(f.of, list(...vs))(null, k)) : fail('not a combiner', f)
+// f, to be called from JavaScript, which no shift in f can get past. With n, it gets the arguments of n calls at once.
+const direct = (f, n = 1) =>
+  !(f instanceof App) ? fail('not a combiner', f)
+  : n > 1 ? f.whole?.[1] === n ? direct(f.whole[0]) : (...vs) => vs.reduce((f, v) => direct(f)(v), f)
+  : f.js ??= (...vs) => finish(k => combine(f.of, list(...vs))(null, k))
+const curried = (f, n, got = []) => {
+  const all = v => [...got, v], last = got.length === n - 1
+  return new App(new Op(({ a: v }) => last ? combine(f.of, list(...all(v))) : (_, k) => k(curried(f, n, all(v)))), false,
+    last ? v => direct(f)(...got, v) : v => curried(f, n, all(v)), got.length ? undefined : [f, n])
+}
 
 // ---- primitives ----
-const applicative = f => new App(new Op(xs => (_, k) => { const vs = []; for (; xs; xs = xs.d) vs.push(xs.a); return () => k(f(...vs)) }), false, f)
+const applicative = f => new App(new Op(xs => (_, k) => { const vs = [...items(xs)]; return () => k(f(...vs)) }), false, f)
 const ground = new Env(null)
 const define = (wrap, fs) => { for (const name in fs) ground.names.set(Symbol.for(name), wrap(fs[name])) }
 
@@ -98,8 +108,9 @@ const patterns = {}                                    // text positions are str
 const equal = (a, b) => a === b || (a instanceof Pair && b instanceof Pair && equal(a.a, b.a) && equal(a.d, b.d))
 define(applicative, {
   wrap: c => new App(c), unwrap: c => c.of, 'operative?': x => x instanceof Op,
-  noted: (f, x) => new App(f.of, x, f.js), note: f => f instanceof App && f.note,       // f, with something said about it
+  noted: (f, x) => new App(f.of, x, f.js, f.whole), note: f => f instanceof App && f.note,       // f, with something said about it
   closure: f => f instanceof App ? f.of.from ?? false : f.from,                  // what ϝ made f from: ((parameters . body) . environment), or the operative in macro
+  curry: curried, uncurry: f => !!f.whole && list(...f.whole),                  // f, taking n arguments one at a time
   // (macro f): an operative that evaluates, in the caller's environment, what f makes of its operands.
   // f sees only the operands, so it is asked once for each place the operative is used.
   macro: f => new Op(xs => {
@@ -186,23 +197,31 @@ if (globalThis.process?.argv[1]?.endsWith('digamma.mjs')) {
   const [file, ...args] = process.argv.slice(2), text = f => readFileSync(f, 'utf8')
   const beside = (from, f) => isAbsolute(f) ? f : join(dirname(from), f)      // f, as the file `from` means it
   // gen/a/b.vau for a/b.*, if there is one, when running a file in gen/
-  const generated = f => { const g = join(dirname(file), relative(join(dirname(file), '..'), f)).replace(/\.\w+$/, '.vau'); return existsSync(g) && text(g) }
+  const kept = f => join(dirname(file), relative(join(dirname(file), '..'), f)).replace(/\.\w+$/, '.vau'), generated = f => existsSync(kept(f)) && text(kept(f))
   const digest = s => createHash('sha1').update(s).digest('hex')
   lend({ print: s => { console.log(s) }, 'file-text': text, beside, generated, digest, arguments: () => list(...args) })
-  // (load file): run a file of S-expressions here; paths are relative to the first one
-  // with the functions that phagy/js.hypha made of it, in a .js file beside it, if they were made of this text
-  const compiled = (f, source, e) => {
-    const g = f.replace(/\.vau$/, '.js'), js = existsSync(g) && text(g)
-    return js && js.startsWith(`// ${digest(source)}\n`) ? new Function('symbol', 'cons', 'list', 'value', 'direct', 'made', js)(Symbol.for, cons, list, s => value(s, e), direct, applicative) : {}
-  }
-  define(of => new Op(of), { load: ({ a: f }) => (e, k) => {
-    const from = beside(file, f), source = text(from), made = compiled(from, source, e)
-    const swap = g => applicative(f => { g.of.from = f.of.from; return g })     // g still shows what it was made from
-    const forms = read(source).map(x => {
-      const g = x.a === Symbol.for('define') && typeof x.d.a === 'symbol' && Object.hasOwn(made, Symbol.keyFor(x.d.a)) && made[Symbol.keyFor(x.d.a)]
-      return g ? list(x.a, x.d.a, list(swap(g), x.d.d.a)) : x
+  // The definitions of a file in gen/, with functions that phagy/js.hypha compiled, if it did that for this source.
+  // They still show what they were made from, which also says where: what they refer to is found there.
+  const compiled = (f, source, forms) => {
+    const js = existsSync(f) && text(f)
+    if (!js || !js.startsWith(`// ${digest(source)}\n`)) return forms
+    let made
+    const make = e => new Function('symbol', 'cons', 'list', 'value', 'primitive', 'evaluate', 'direct', 'made', `${js}//# sourceURL=${f}`)(
+      Symbol.for, cons, list, s => value(s, e), s => ground.names.get(s), x => evaluate(x, e), direct, (f, n = 1) => n > 1 ? curried(applicative(f), n) : applicative(f))
+    const swap = name => applicative(f => {
+      if (!(f instanceof App && f.of.from)) return f
+      const g = (made ??= make(f.of.from.d))[name]
+      if (g) g.of.from = f.of.from
+      return g ?? f
     })
-    return body(list(...forms))(e, _ => k())
+    const define = x => x instanceof Pair && (x.a === Symbol.for('define') || x.a === Symbol.for('%define')) && typeof x.d.a === 'symbol'
+    return list(...[...items(forms)].map(x => define(x) ? list(x.a, x.d.a, list(swap(Symbol.keyFor(x.d.a)), x.d.d.a)) : x))
+  }
+  lend({ compiled: (f, source, forms) => compiled(kept(f).replace(/\.vau$/, '.js'), source, forms) })
+  // (load file): run a file of S-expressions here; paths are relative to the first one
+  define(of => new Op(of), { load: ({ a: f }) => (e, k) => {
+    const from = beside(file, f), source = text(from)
+    return body(compiled(from.replace(/\.vau$/, '.js'), source, list(...read(source))))(e, _ => k())
   } })
   const e = environment(), attempt = (text, failed) => {
     try { for (const x of read(text)) { const v = evaluate(x, e); if (v !== undefined) console.log(show(v)) } } catch (err) { failed(err.message) }

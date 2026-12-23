@@ -7,8 +7,8 @@ for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hy
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
 for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
-const core = ['mycelium', 'fruiting', 'language']
-for (const f of core) is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', ...[f, ...core.slice(0, core.indexOf(f))].map(f => `gen/${f}.vau`)), readFileSync(`gen/${f}.js`, 'utf8').trim())
+for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
+  is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
 t('5', '1 * 2 + 3'); t('9', '10 - 3 + 2'); t('#t', '1 + 2 * 3 == 7'); t('"abc"', '"a" ++ "b" ++ "c"'); t('5', '10 - 3 - 2')

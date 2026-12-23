@@ -1,7 +1,8 @@
 // node digamma/digamma.mjs gen/hypha.vau file.hypha               run it
 // node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha     print it as S-expressions of ϝ
 // node digamma/digamma.mjs gen/hypha.vau --translate file.hypha   print what gen/ keeps of it
-// node digamma/digamma.mjs gen/hypha.vau --js file.vau other ...  JavaScript for its functions; the others are loaded before it
+// node digamma/digamma.mjs gen/hypha.vau --js file                JavaScript for its functions: for a .vau file loaded here, or
+//                                                                 a .hypha file with a translation in gen/
 load "mycelium.vau"
 load "fruiting.vau"
 load "language.vau"
@@ -10,16 +11,17 @@ define run:
   λ (file):
     let (((_ . xs) (translate file)) (e (own file))):
       map (λ (x) (let ((v (eval x e))) (if (eq? v void) void (print (show v))))) xs
-define defined-in:                       // the names that files of S-expressions define
-  λ (files):
-    if (null? files) ():
-      append:
-        map second (filter (λ (x) (eq? (car x) 'define)) (read (file-text (car files))))
-        defined-in (cdr files)
+define definitions:                      // [name, is it a function?] for each
+  λ (xs):
+    cond
+    | (null? xs): ()
+    | (member (car (car xs)) '(define %define)): cons (list (second (car xs)) (function? (second (cdr (car xs))))) (definitions (cdr xs))
+    | else: definitions (cdr xs)
+define function? (λ (x) (if (pair? x) (if (member (car x) '(λ %λ)) #t #f) #f))
 define js:
-  λ ((file . others)):
+  λ (source env hypha?):
     let ((file-for (eval 'file_for (cdr (load-hypha "phagy/js.hypha"))))):
-      print (string-append "// " (digest (file-text file)) "\n" (((file-for mycelium) (defined-in (list file))) (defined-in others)))
+      print (string-append "// " (digest source) "\n" ((((file-for mycelium) env) hypha?) (definitions (filter pair? (read source)))))
 define _:
   let ((args (arguments))):
     cond
@@ -27,5 +29,8 @@ define _:
     | (eq? (car args) "--translate"):
         let (((s . xs) (translate (second args)))):
           print-all (cons (get 'stamp s) (cons (declarations (second args) s) xs))
-    | (eq? (car args) "--js"): js (cdr args)
+    | (eq? (car args) "--js"):
+        let ((file (second args))):
+          let ((source (generated file))):
+            if source (js source (cdr (load-hypha file)) #t) (js (file-text file) mycelium #f)
     | else: run (car args)

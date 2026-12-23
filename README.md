@@ -30,14 +30,16 @@ File names in `use`, `grammar` and `syntax` are relative to the file they are in
 
 ## Compiled code
 
-`phagy/js.hypha` writes JavaScript for functions of ϝ, from what `phageskein` makes of them with only macros expanded.
-`./build` does this for hypha's own three files. `load` uses `gen/a.js` for the functions of `gen/a.vau`, if it was
-made from that text, and without it everything still works, more slowly. Parsing is 20 times faster, and what reads
-and rewrites a file about twice as fast. `digamma/digamma.mjs` is still the only JavaScript written by hand.
+`phagy/js.hypha` writes JavaScript for the functions of a file, in ϝ or hypha. Macros are expanded, a function that takes
+its arguments one at a time gets them all at once where it is called with all, and `and` and `or` are written in place.
+`./build` does this for hypha itself, and for the type checkers: the files in its list `compiled`. `gen/a.js` is used with
+`gen/a.vau` if it was made from that text, and without it everything still works, more slowly. Parsing is 20 times
+faster, and checking proofs about 5 times. `digamma/digamma.mjs` is still the only JavaScript written by hand.
 
-Such functions call each other directly, so they need JavaScript's stack: a block of several thousand lines is too
-long for them. And `shift` can't get past them: that is an error. A function that calls what it is given is only
-compiled for the others in its file, so that `map`, say, works with `shift` in programs.
+What uses an operative that isn't a macro, such as `⇒`, isn't compiled. The rest call each other directly, so they need
+JavaScript's stack: a block of several thousand lines is too long for them, and so is the number 2000 in a proof. `shift`
+can't get past them either: that is an error. So a file whose functions are called by programs that use `shift`
+shouldn't be compiled, and in ϝ, a function that calls what it is given is only compiled for the others in its file.
 
 ## Preparing code
 

@@ -3,13 +3,16 @@
 set -e
 cd "$(dirname "$0")"
 digamma() { node digamma/digamma.mjs "$@"; }
+[ $# -gt 0 ] || find gen -name "*.js" -exec rm {} +         # what is compiled mustn't matter, or be needed
 for f in mycelium/mycelium mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha; do      # mycelium twice: it rewrites itself
 	digamma mycelium/rewrite.vau $f.myc > new && mv new gen/${f#*/}.vau
 done
 for f in ${*:-hypha/ops hypha/let hypha/prelude hypha/rule UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare U⇓/run U÷/irrelevant phagy/phagy phagy/phageskein phagy/js}; do
 	mkdir -p gen/${f%/*} && digamma gen/hypha.vau --translate $f.hypha > new && mv new gen/$f.vau
 done
-[ $# -gt 0 ] || for f in mycelium fruiting language; do
-	digamma gen/hypha.vau --js gen/$f.vau ${before:-} > new && mv new gen/$f.js
-	before="${before:-} gen/$f.vau"
+compiled="hypha/ops hypha/let hypha/rule UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare U⇓/run U÷/irrelevant"
+for f in ${*:-mycelium fruiting language $compiled}; do
+	case " mycelium fruiting language $compiled " in *" $f "*) ;; *) continue ;; esac
+	from=$f.hypha; [ -f $from ] || from=gen/$f.vau
+	digamma gen/hypha.vau --js $from > new && mv new gen/$f.js
 done
