@@ -1,0 +1,13 @@
+grammar "ops.atto" infixl infixr infix
+
+infixl * ~over +
+infixl + ~over ==
+infixl - ~like +
+infixr ++ ~over ==
+infix ==
+infix < ~like ==
+infixr $ ~under ==
+infixr ∘ ~over $
+
+def $ f x = f x
+def ∘ f g x = f (g x)

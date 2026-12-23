@@ -1,0 +1,25 @@
+use "prelude.atto"
+
+// run: racket ops-demo.rkt
+infixl × ~like *
+def × a b = a * b
+1 + 2 × 3                  // 7
+
+infixl +++ ~over + ~under *
+def +++ a b = a * 10 + b
+1 + 2 +++ 3 * 1            // 24
+
+infixl minus ~like +       // names can be operators too
+def minus a b = a - b
+10 minus 3 - 2             // 5
+
+(+ 1) ∘ (* 2) $ 5          // 11
+
+def fact n
+  | n == 0 = 1
+  | otherwise = n * fact (n - 1)
+fact 5                     // 120
+
+macro or2 a b = (\t -> if t | t | b) a
+def t = 5
+or2 false t + 1            // 6

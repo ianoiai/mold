@@ -1,0 +1,5 @@
+// syntax "operator-lines.myc": an indented operator continues the group
+define extend-table:
+  λ (table):
+    let (((terms . _) (lookup "%atom" table))):
+      with table (list "%atom" (cons terms (λ (t c) (and (< (second c) (col t)) (match-at op (text t) 0)))))

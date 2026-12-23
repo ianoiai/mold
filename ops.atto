@@ -1,0 +1,61 @@
+
+// What infixl, infixr and infix mean, written in plain (prefix) atto.
+// A fact is [keyword, operator, "~", kind, target, ..., "~", kind, ...]
+
+def op fact = head (tail fact)
+def about facts o = filter (\f -> same (op f) o) facts
+
+def pick kind now terms            // the targets listed under ~kind
+  | empty terms = []
+  | == (name (head terms)) "~" = pick kind (name (head (tail terms))) (tail (tail terms))
+  | == kind now = cons (head terms) (pick kind now (tail terms))
+  | otherwise = pick kind now (tail terms)
+def targets kind fact = pick kind "" (tail (tail fact))
+
+def concat xss
+  | empty xss = []
+  | otherwise = append (head xss) (concat (tail xss))
+
+def edges facts = concat (map edge facts)      // [tighter, looser]
+def edge f:
+  def down = map (\t -> [op f, t]) (targets "over" f)
+  def up = map (\t -> [t, op f]) (targets "under" f)
+  append down up
+
+def rep facts o:                   // follow ~like to the operator naming the node
+  def likes = concat (map (targets "like") (about facts o))
+  def others = filter (\f -> not (same (op f) o)) facts
+  if empty likes | o | rep others (head likes)
+
+def over es a b:                   // is there a path from a down to b?
+  def out = filter (\e -> same (head e) a) es
+  def rest = filter (\e -> not (same (head e) a)) es
+  def reaches c = if same c b | true | over rest c b
+  any (\e -> reaches (head (tail e))) out
+
+def assoc facts o:
+  def mine = about facts o
+  if empty mine | "infixl" | head (head mine)
+
+def decide facts a b:
+  def node = rep facts             // compare classes, resolving each operator once
+  def links = map (map node) (edges facts)
+  def up = over links (node b) (node a)
+  def down = over links (node a) (node b)
+  def mixed = not (== (assoc facts a) (assoc facts b))
+  def verdict
+    | (if up | down | false) = "precedence cycle between"
+    | up = "take"
+    | down = "stop"
+    | not (same (node a) (node b)) = "no precedence between"
+    | (if mixed | true | == (assoc facts a) "infix") = "no common associativity for"
+    | == (assoc facts a) "infixr" = "take"
+    | otherwise = "stop"
+  verdict
+
+def infixed facts o = if empty (about facts o) | symbolic (name o) | true
+
+def rule facts last next
+  | not (infixed facts next) = "operand"
+  | not last = "take"
+  | otherwise = decide facts last next
