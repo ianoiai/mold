@@ -1,66 +1,82 @@
 // dc3f9c1b67a139ea80994427ac2994b196df5c16
-const v1 = (v64) => {return v10(v5f, v9(v64, value(symbol("mycelium-table"))))}, v1f = made(v1)   // rewrite
-const v2 = (v65) => {if (v60(symbol("block"), v65) !== false) {return v10(v5f, v55(v65))} else {if (v60(symbol("alts"), v65) !== false) {return v10(made((v66) => {const v67 = v55(v66); if (v54(v67) !== false) {return v5(v57(v67))} else {return v61(v3(v61(symbol("λ"), null), v10(v5f, v67)))}}), v55(v65))} else {return v61(v5(v65))}}}, v2f = made(v2)   // element
-const v3 = (v68, v69) => {if (v53(v68) !== false) {return v69} else {return v25(v57(v68), v3(v55(v68), v69))}}, v3f = made(v3)   // append
-const v4 = (v70) => {if (v53(v70) !== false) {return null} else {if (v47(v57(v70), symbol("%dot")) !== false) {return v5(v56(v70))} else {return v3(v2(v57(v70)), v4(v55(v70)))}}}, v4f = made(v4)   // elements
-const v5 = (v71) => {if (v60(symbol("#%group"), v71) !== false) {const v72 = v4(v55(v55(v71))); if (v54(v72) !== false) {return v57(v72)} else {return v72}} else {const v73 = v60(symbol("parens"), v71); if ((v73 !== false ? v73 : v60(symbol("brackets"), v71)) !== false) {if (v54(v55(v71)) !== false) {return v4(v55(v55(v56(v71))))} else {return v10(v5f, v55(v71))}} else {if (v60(symbol("quote"), v71) !== false) {return v61(symbol("quote"), v5(v56(v71)))} else {return v71}}}}, v5f = made(v5)   // lower
-const v6 = (v74, v75) => {const v76 = v7(v74, v41(v74), v57(v75)); const v77 = v57(v76); const v78 = v55(v76); if (v47(v77, "'") !== false) {const v79 = v24(v78, v75); const v80 = v57(v79); const v81 = v57(v80); const v82 = v55(v80); const v83 = v55(v79); return v25(v25(v61(symbol("quote"), v81), v82), v83)} else {if (v47(v77, ".") !== false) {return v20(symbol("%dot"), v78, v75)} else {return v20(v57(v18(v77)), v78, v75)}}}, v6f = made(v6)   // spore
-const v7 = (v84, v85, v86) => {const v87 = v37(v84); if (v8(v84, v87, v86) !== false) {return v7(v87, v51(v85, v41(v87)), v86)} else {if ((v36(v84, v87) !== false ? (v47(v41(v87), ":") !== false ? v8(v87, v37(v87), v86) : false) : false) !== false) {return v7(v87, v51(v85, ":"), v86)} else {return v25(v85, v87)}}}, v7f = made(v7)   // word
-const v8 = (v88, v89, v90) => {if (v36(v88, v89) !== false) {if (v58(v32(v41(v89), v90), v62(symbol("%atom"), v90)) !== false) {return v48(v49("\\x22", v41(v89), 0))} else {return false}} else {return false}}, v8f = made(v8)   // word?
-const v9 = (v91, v92) => {const v93 = v26(v44(v91, 0, 1, 0, true), -1, false, v61(v92, 0, v27f)); const v94 = v57(v93); const v95 = v55(v93); if (v47(direct(value(symbol("first")))(v95), "") !== false) {return v94} else {return v35(v95)}}, v9f = made(v9)   // parse
-const v10 = (v96, v97) => {if (v53(v97) !== false) {return null} else {return v25(direct(v96)(v57(v97)), v10(v96, v55(v97)))}}, v10f = made(v10)   // map
-const v11 = direct(value(symbol("extend")))   // extend
-const v12 = (v98, ...v99) => {const v100 = v11(v98); v10(made((v101) => {const v102 = v57(v101); const v103 = v57(v55(v101)); return v63(v100, v31(v102), v103)}), list(...v99)); return v100}, v12f = made(v12)   // with
-const v13 = (v104, v105) => {return made((v106) => {return ((v107) => v107 !== false ? v107 : (v15(v106) !== false ? ((v108) => v108 !== false ? v108 : v48(v46(v104, v39(v106))))(v48(v38(v106))) : false))(direct(v105)(v106))})}, v13f = made(v13)   // outer
-const v14 = (v109, v110, v111) => {if ((v15(v109) !== false ? ((v112) => v112 !== false ? v112 : v58(v39(v109), v110))(v48(v38(v109))) : false) !== false) {const v113 = v26(v37(v109), v110, false, v61(v57(v111), v110, v13(v110, v56(v55(v111))))); const v114 = v57(v113); const v115 = v14(v55(v113), v110, v111); return v25(v25(v25(symbol("block"), v114), v57(v115)), v55(v115))} else {return v25(null, v109)}}, v14f = made(v14)   // alts
-const v15 = (v116) => {return v47(v41(v116), "|")}, v15f = made(v15)   // bar?
-const v16 = (v117, v118) => {return made((v119, v120) => {const v121 = v26(v37(v119), -1, false, v61(v57(v120), 0, v27f)); const v122 = v57(v121); const v123 = v55(v121); if (v58(v41(v123), v118) !== false) {return v20(v25(v117, v122), v37(v123), v120)} else {return v35((v47(v41(v123), "") !== false ? v119 : v123))}})}, v16f = made(v16)   // nest
-const v17 = (v124, v125) => {const v126 = v26(v37(v124), v56(v125), false, v125); const v127 = v57(v126); const v128 = v55(v126); return v25(v61(v25(symbol("block"), v127)), v128)}, v17f = made(v17)   // block
-const v18 = direct(value(symbol("read")))   // read
-const v19 = (v129, v130) => {return v20(v57(v18(v41(v129))), v37(v129), v130)}, v19f = made(v19)   // atom
-const v20 = (v131, v132, v133) => {const v134 = v21(v132, v133); return v25(v25(v131, v57(v134)), v55(v134))}, v20f = made(v20)   // then-more
-const v21 = (v135, v136) => {const v137 = v28(v135, v136); if ((v137 !== false ? v137 : ((v138) => v138 !== false ? v138 : (v38(v135) !== false ? v48(direct(v55(v29(v135, v136)))(v135, v136)) : false))(v47(v29(v135, v136), symbol("separator")))) !== false) {return v25(null, v135)} else {return v24(v135, v136)}}, v21f = made(v21)   // more
-const v22 = direct(value(symbol("beside")))   // beside
-const v23 = (v139, v140) => {const v141 = v55(v55(v139)); if ((v47((v59(v141) !== false ? v57(v141) : false), symbol("syntax")) !== false ? v54(v55(v141)) : false) !== false) {return direct(v62(symbol("extend-table"), direct(value(symbol("load-mycelium")))(v22(value(symbol("current-file")), v56(v141)))))(v140)} else {return v140}}, v23f = made(v23)   // learn
-const v24 = (v142, v143) => {return direct(v57(v29(v142, v143)))(v142, v143)}, v24f = made(v24)   // terms
-const v25 = direct(value(symbol("cons")))   // cons
-const v26 = (v144, v145, v146, v147) => {if (v28(v144, v147) !== false) {return v25(null, v144)} else {if (v47(v29(v144, v147), symbol("separator")) !== false) {return v26(v37(v144), v145, v146, v147)} else {if ((v38(v144) !== false ? ((v148) => v148 !== false ? v148 : (v146 !== false ? v46(v39(v144), v146) : false))(v48(v46(v145, v39(v144)))) : false) !== false) {return v25(null, v144)} else {if ((v38(v144) !== false ? (v146 !== false ? v46(v146, v39(v144)) : false) : false) !== false) {return v35(v144)} else {const v149 = (v146 !== false ? v146 : v39(v144)); const v150 = v57(v147); const v151 = v57(v55(v55(v147))); const v152 = v24(v144, v61(v150, v149, v151)); const v153 = v57(v152); const v154 = v55(v152); const v155 = v40(v144); const v156 = v26(v154, v145, v149, v61(v23(v25(symbol("#%group"), v25(v155, v153)), v150), v149, v151)); return v25(v25(v25(symbol("#%group"), v25(v155, v153)), v57(v156)), v55(v156))}}}}}, v26f = made(v26)   // groups
-const v27 = (...v157) => {return false}, v27f = made(v27)   // never
-const v28 = (v158, v159) => {return ((v160) => v160 !== false ? v160 : direct(v56(v55(v159)))(v158))(v47(v29(v158, v159), symbol("end")))}, v28f = made(v28)   // ends?
-const v29 = (v161, v162) => {const v163 = v57(v162); return v32(v41(v161), v163)}, v29f = made(v29)   // rule
-const v30 = direct(value(symbol("bound?")))   // bound?
-const v31 = direct(value(symbol("string->symbol")))   // string->symbol
-const v32 = (v164, v165) => {const v166 = v31(v164); return v62((v30(v166, v165) !== false ? v166 : symbol("%atom")), v165)}, v32f = made(v32)   // lookup
-const v33 = direct(value(symbol("show")))   // show
-const v34 = direct(value(symbol("error")))   // error
-const v35 = (v167) => {return v34(v52(v61("line ", v33(v40(v167)), ": unexpected ", (v47(v41(v167), "") !== false ? "end of file" : v41(v167)))))}, v35f = made(v35)   // stray
-const v36 = (v168, v169) => {const v170 = v55(v55(v55(v55(v55(v168))))); const v171 = v57(v170); v55(v170); return v58(v171, v57(v55(v55(v55(v55(v169))))))}, v36f = made(v36)   // touching?
-const v37 = (v172) => {return direct(v57(v55(v55(v55(v55(v55(v55(v172))))))))()}, v37f = made(v37)   // next
-const v38 = (v173) => {return v57(v55(v55(v55(v173))))}, v38f = made(v38)   // fresh?
-const v39 = (v174) => {return v57(v55(v55(v174)))}, v39f = made(v39)   // col
-const v40 = (v175) => {return v57(v55(v175))}, v40f = made(v40)   // line
-const v41 = (v176) => {return v57(v176)}, v41f = made(v41)   // text
-const v42 = direct(value(symbol("-")))   // -
-const v43 = direct(value(symbol("substring")))   // substring
-const v44 = (v177, v178, v179, v180, v181) => {const v182 = v49(value(symbol("blanks")), v177, v178); const v183 = v50(v177, v178, v182, v179, v180); const v184 = v49(value(symbol("token")), v177, v182); const v185 = v57(v183); const v186 = v57(v55(v183)); return v61(v43(v177, v182, v184), v185, v42(v182, v186), (v181 !== false ? v181 : v46(v179, v185)), v182, v184, made(() => {return v44(v177, v184, v185, v186, false)}))}, v44f = made(v44)   // lex
-const v45 = direct(value(symbol("+")))   // +
-const v46 = direct(value(symbol("<")))   // <
-const v47 = direct(value(symbol("equal?")))   // equal?
-const v48 = (v187) => {return v47(v187, false)}, v48f = made(v48)   // not
-const v49 = direct(value(symbol("match-at")))   // match-at
-const v50 = (v188, v189, v190, v191, v192) => {const v193 = v49(value(symbol("newline")), v188, v189); if ((v193 !== false ? v48(v46(v190, v193)) : false) !== false) {return v50(v188, v193, v190, v45(v191, 1), v193)} else {return v61(v191, v192)}}, v50f = made(v50)   // new-lines
-const v51 = direct(value(symbol("string-append")))   // string-append
-const v52 = (v194) => {return direct(value(symbol("apply")))(value(symbol("string-append")), v194)}, v52f = made(v52)   // join
-const v53 = direct(value(symbol("null?")))   // null?
-const v54 = (v195) => {if (v59(v195) !== false) {return v53(v55(v195))} else {return false}}, v54f = made(v54)   // one?
-const v55 = direct(value(symbol("cdr")))   // cdr
-const v56 = (v196) => {return v57(v55(v196))}, v56f = made(v56)   // second
-const v57 = direct(value(symbol("car")))   // car
-const v58 = direct(value(symbol("eq?")))   // eq?
-const v59 = direct(value(symbol("pair?")))   // pair?
-const v60 = (v197, v198) => {if (v59(v198) !== false) {return v58(v57(v198), v197)} else {return false}}, v60f = made(v60)   // is
-const v61 = (...v199) => {return list(...v199)}, v61f = made(v61)   // list
-const v62 = direct(value(symbol("eval")))   // eval
-const v63 = (v200, v201, v202) => {return v62(v61(value(symbol("define")), v201, v61(value(symbol("quote")), v202)), v200)}, v63f = made(v63)   // put
-return {"rewrite": v1f, "element": v2f, "elements": v4f, "lower": v5f, "spore": v6f, "word": v7f, "word?": v8f, "parse": v9f, "with": v12f, "alts": v14f, "bar?": v15f, "nest": v16f, "block": v17f, "atom": v19f, "then-more": v20f, "more": v21f, "learn": v23f, "terms": v24f, "groups": v26f, "never": v27f, "ends?": v28f, "rule": v29f, "lookup": v32f, "stray": v35f, "touching?": v36f, "next": v37f, "fresh?": v38f, "col": v39f, "line": v40f, "text": v41f, "lex": v44f, "new-lines": v50f, "join": v52f, "one?": v54f, "second": v56f, "is": v60f, "put": v63f}
+const v1 = (v40, v41, v42) => {return v43(list(v44, v41, list(v45, v42)), v40)}, v1f = made(v1, 1)   // put
+const v2 = (v46, v47) => {if (v48(v47) !== false) {return v49(v50(v47), v46)} else {return false}}, v2f = made(v2, 1)   // is
+const v3 = (v51) => {return v50(v52(v51))}, v3f = made(v3, 1)   // second
+const v4 = (v53) => {if (v48(v53) !== false) {return v54(v52(v53))} else {return false}}, v4f = made(v4, 1)   // one?
+const v5 = (v55) => {return v56(value(symbol("string-append")), v55)}, v5f = made(v5, 1)   // join
+const v6 = (v57, v58, v59, v60, v61) => {const v62 = v63(value(symbol("newline")), v57, v58); if ((v62 !== false ? v64(v65(v59, v62)) : false) !== false) {return v6(v57, v62, v59, v66(v60, 1), v62)} else {return list(v60, v61)}}, v6f = made(v6, 1)   // new-lines
+const v7 = (v67, v68, v69, v70, v71) => {const v72 = v63(value(symbol("blanks")), v67, v68); const v73 = v6(v67, v68, v72, v69, v70); const v74 = v50(v73), v75 = v52(v73); const v76 = v50(v75), v77 = v52(v75); const v78 = v63(value(symbol("token")), v67, v72); return list(v79(v67, v72, v78), v74, v80(v72, v76), ((v81) => v81 !== false ? v81 : v65(v69, v74))(v71), v72, v78, made(() => {return v7(v67, v78, v74, v76, false)}, 1))}, v7f = made(v7, 1)   // lex
+const v8 = (v82) => {const v83 = v50(v82), v84 = v52(v82); return v83}, v8f = made(v8, 1)   // text
+const v9 = (v85) => {const v86 = v50(v85), v87 = v52(v85); const v88 = v50(v87), v89 = v52(v87); return v88}, v9f = made(v9, 1)   // line
+const v10 = (v90) => {const v91 = v50(v90), v92 = v52(v90); const v93 = v50(v92), v94 = v52(v92); const v95 = v50(v94), v96 = v52(v94); return v95}, v10f = made(v10, 1)   // col
+const v11 = (v97) => {const v98 = v50(v97), v99 = v52(v97); const v100 = v50(v99), v101 = v52(v99); const v102 = v50(v101), v103 = v52(v101); const v104 = v50(v103), v105 = v52(v103); return v104}, v11f = made(v11, 1)   // fresh?
+const v12 = (v106) => {const v107 = v50(v106), v108 = v52(v106); const v109 = v50(v108), v110 = v52(v108); const v111 = v50(v110), v112 = v52(v110); const v113 = v50(v112), v114 = v52(v112); const v115 = v50(v114), v116 = v52(v114); const v117 = v50(v116), v118 = v52(v116); const v119 = v50(v118), v120 = v52(v118); return direct(v119)()}, v12f = made(v12, 1)   // next
+const v13 = (v121, v136) => {const v122 = v50(v121), v123 = v52(v121); const v124 = v50(v123), v125 = v52(v123); const v126 = v50(v125), v127 = v52(v125); const v128 = v50(v127), v129 = v52(v127); const v130 = v50(v129), v131 = v52(v129); const v132 = v50(v131), v133 = v52(v131); const v134 = v50(v133), v135 = v52(v133); const v137 = v50(v136), v138 = v52(v136); const v139 = v50(v138), v140 = v52(v138); const v141 = v50(v140), v142 = v52(v140); const v143 = v50(v142), v144 = v52(v142); const v145 = v50(v144), v146 = v52(v144); return v49(v132, v145)}, v13f = made(v13, 1)   // touching?
+const v14 = (v147) => {return v148(v5(list("line ", v149(v9(v147)), ": unexpected ", (v49(v8(v147), "") !== false ? "end of file" : v8(v147)))))}, v14f = made(v14, 1)   // stray
+const v15 = (v150, v151) => {const v152 = v153(v150); return v43((v154(v152, v151) !== false ? v152 : v155), v151)}, v15f = made(v15, 1)   // lookup
+const v16 = (v156, v157) => {const v158 = v50(v157), v159 = v52(v157); return v15(v8(v156), v158)}, v16f = made(v16, 1)   // rule
+const v17 = (v160, v161) => {return ((v162) => v162 !== false ? v162 : direct(v3(v52(v161)))(v160))(v49(v16(v160, v161), v163))}, v17f = made(v17, 1)   // ends?
+const v18 = (...v164) => {return false}, v18f = made(v18, 1)   // never
+const v19 = (v165, v166, v167, v168) => {if (v17(v165, v168) !== false) {return v169(null, v165)} else {if (v49(v16(v165, v168), v170) !== false) {return v19(v12(v165), v166, v167, v168)} else {if ((v11(v165) !== false ? ((v171) => v171 !== false ? v171 : (v167 !== false ? v65(v10(v165), v167) : false))(v64(v65(v166, v10(v165)))) : false) !== false) {return v169(null, v165)} else {if ((v11(v165) !== false ? (v167 !== false ? v65(v167, v10(v165)) : false) : false) !== false) {return v14(v165)} else {if (true !== false) {const v172 = ((v173) => v173 !== false ? v173 : v10(v165))(v167); const v174 = v168; const v175 = v50(v174), v176 = v52(v174); const v177 = v50(v176), v178 = v52(v176); const v179 = v50(v178), v180 = v52(v178); const v181 = v20(v165, list(v175, v172, v179)); const v182 = v50(v181), v183 = v52(v181); const v184 = v169(v185, v169(v9(v165), v182)); const v186 = v19(v183, v166, v172, list(v30(v184, v175), v172, v179)); const v187 = v50(v186), v188 = v52(v186); return v169(v169(v184, v187), v188)} else {return undefined}}}}}}, v19f = made(v19, 1)   // groups
+const v20 = (v189, v190) => {return direct(v50(v16(v189, v190)))(v189, v190)}, v20f = made(v20, 1)   // terms
+const v21 = (v191, v192) => {if (((v193) => v193 !== false ? v193 : ((v194) => v194 !== false ? v194 : (v11(v191) !== false ? v64(direct(v52(v16(v191, v192)))(v191, v192)) : false))(v49(v16(v191, v192), v170)))(v17(v191, v192)) !== false) {return v169(null, v191)} else {return v20(v191, v192)}}, v21f = made(v21, 1)   // more
+const v22 = (v195, v196, v197) => {const v198 = v21(v196, v197); const v199 = v50(v198), v200 = v52(v198); return v169(v169(v195, v199), v200)}, v22f = made(v22, 1)   // then-more
+const v23 = (v201, v202) => {return v22(v50(v203(v8(v201))), v12(v201), v202)}, v23f = made(v23, 1)   // atom
+const v24 = (v204, v205) => {const v206 = v19(v12(v204), v3(v205), false, v205); const v207 = v50(v206), v208 = v52(v206); return v169(list(v169(v209, v207)), v208)}, v24f = made(v24, 1)   // block
+const v25 = (v210, v211) => {return made((v212, v213) => {const v214 = v19(v12(v212), -1, false, list(v50(v213), 0, value(symbol("never")))); const v215 = v50(v214), v216 = v52(v214); if (v49(v8(v216), v211) !== false) {return v22(v169(v210, v215), v12(v216), v213)} else {return v14((v49(v8(v216), "") !== false ? v212 : v216))}}, 1)}, v25f = made(v25, 1)   // nest
+const v26 = (v217) => {return v49(v8(v217), "|")}, v26f = made(v26, 1)   // bar?
+const v27 = (v218, v219, v220) => {if ((v26(v218) !== false ? ((v221) => v221 !== false ? v221 : v49(v10(v218), v219))(v64(v11(v218))) : false) !== false) {const v222 = v19(v12(v218), v219, false, list(v50(v220), v219, v28(v219, v3(v52(v220))))); const v223 = v50(v222), v224 = v52(v222); const v225 = v27(v224, v219, v220); const v226 = v50(v225), v227 = v52(v225); return v169(v169(v169(v209, v223), v226), v227)} else {return v169(null, v218)}}, v27f = made(v27, 1)   // alts
+const v28 = (v228, v229) => {return made((v230) => {return ((v231) => v231 !== false ? v231 : (v26(v230) !== false ? ((v232) => v232 !== false ? v232 : v64(v65(v228, v10(v230))))(v64(v11(v230))) : false))(direct(v229)(v230))}, 1)}, v28f = made(v28, 1)   // outer
+const v29 = (v233, ...v234) => {const v235 = v236(v233); v237(made((v238) => {const v239 = v50(v238), v240 = v52(v238); const v241 = v50(v240), v242 = v52(v240); return v1(v235, v153(v239), v241)}, 1), list(...v234)); return v235}, v29f = made(v29, 1)   // with
+const v30 = (v243, v248) => {const v244 = v50(v243), v245 = v52(v243); const v246 = v50(v245), v247 = v52(v245); if ((v49((v48(v247) !== false ? v50(v247) : false), v249) !== false ? v4(v52(v247)) : false) !== false) {return direct(v43(v250, v39(v251(value(symbol("current-file")), v3(v247)))))(v248)} else {return v248}}, v30f = made(v30, 1)   // learn
+const v31 = (v252, v253) => {const v254 = v19(v7(v252, 0, 1, 0, true), -1, false, list(v253, 0, value(symbol("never")))); const v255 = v50(v254), v256 = v52(v254); if (v49(v50(v256), "") !== false) {return v255} else {return v14(v256)}}, v31f = made(v31, 1)   // parse
+const v32 = (v257, v258, v259) => {if (v13(v257, v258) !== false) {if (v49(v15(v8(v258), v259), v43(v155, v259)) !== false) {return v64(v63("\\x22", v8(v258), 0))} else {return false}} else {return false}}, v32f = made(v32, 1)   // word?
+const v33 = (v260, v261, v262) => {const v263 = v12(v260); if (v32(v260, v263, v262) !== false) {return v33(v263, v264(v261, v8(v263)), v262)} else {if ((v13(v260, v263) !== false ? (v49(v8(v263), ":") !== false ? v32(v263, v12(v263), v262) : false) : false) !== false) {return v33(v263, v264(v261, ":"), v262)} else {if (true !== false) {return v169(v261, v263)} else {return undefined}}}}, v33f = made(v33, 1)   // word
+const v34 = (v265, v266) => {const v267 = v33(v265, v8(v265), v50(v266)); const v268 = v50(v267), v269 = v52(v267); if (v49(v268, "'") !== false) {const v270 = v20(v269, v266); const v271 = v50(v270), v272 = v52(v270); const v273 = v50(v271), v274 = v52(v271); return v169(v169(list(v275, v273), v274), v272)} else {if (v49(v268, ".") !== false) {return v22(v276, v269, v266)} else {if (true !== false) {return v22(v50(v203(v268)), v269, v266)} else {return undefined}}}}, v34f = made(v34, 1)   // spore
+const v35 = (v277) => {if (v2(v185, v277) !== false) {const v278 = v36(v52(v52(v277))); if (v4(v278) !== false) {return v50(v278)} else {return v278}} else {if (((v279) => v279 !== false ? v279 : v2(v280, v277))(v2(v281, v277)) !== false) {if (v4(v52(v277)) !== false) {return v36(v52(v52(v3(v277))))} else {return v237(value(symbol("lower")), v52(v277))}} else {if (v2(v275, v277) !== false) {return list(v275, v35(v3(v277)))} else {if (true !== false) {return v277} else {return undefined}}}}}, v35f = made(v35, 1)   // lower
+const v36 = (v282) => {if (v54(v282) !== false) {return null} else {if (v49(v50(v282), v276) !== false) {return v35(v3(v282))} else {if (true !== false) {return v283(v37(v50(v282)), v36(v52(v282)))} else {return undefined}}}}, v36f = made(v36, 1)   // elements
+const v37 = (v284) => {if (v2(v209, v284) !== false) {return v237(value(symbol("lower")), v52(v284))} else {if (v2(v285, v284) !== false) {return v237(made((v286) => {const v287 = v50(v286), v288 = v52(v286); if (v4(v288) !== false) {return v35(v50(v288))} else {return list(v283(v289, v237(value(symbol("lower")), v288)))}}, 1), v52(v284))} else {if (true !== false) {return list(v35(v284))} else {return undefined}}}}, v37f = made(v37, 1)   // element
+const v38 = (v290) => {return v237(value(symbol("lower")), v31(v290, value(symbol("mycelium-table"))))}, v38f = made(v38, 1)   // rewrite
+let v293; const v39 = (...a) => (v293 ??= direct(value(symbol("load-mycelium")), 1))(...a)   // load-mycelium
+const v43 = direct(primitive(symbol("eval")))
+const v44 = primitive(symbol("define"))
+const v45 = primitive(symbol("quote"))
+const v48 = direct(primitive(symbol("pair?")))
+const v49 = direct(primitive(symbol("eq?")))
+const v50 = direct(primitive(symbol("car")))
+const v52 = direct(primitive(symbol("cdr")))
+const v54 = direct(primitive(symbol("null?")))
+let v297; const v56 = (...a) => (v297 ??= direct(value(symbol("apply")), 1))(...a)   // apply
+const v63 = direct(primitive(symbol("match-at")))
+const v64 = (v298) => {return v49(v298, false)}, v64f = made(v64, 1)   // not
+const v65 = direct(primitive(symbol("<")))
+const v66 = direct(primitive(symbol("+")))
+const v79 = direct(primitive(symbol("substring")))
+const v80 = direct(primitive(symbol("-")))
+const v148 = direct(primitive(symbol("error")))
+const v149 = direct(primitive(symbol("show")))
+const v153 = direct(primitive(symbol("string->symbol")))
+const v154 = direct(primitive(symbol("bound?")))
+const v155 = symbol("%atom")
+const v163 = symbol("end")
+const v169 = direct(primitive(symbol("cons")))
+const v170 = symbol("separator")
+const v185 = symbol("#%group")
+const v203 = direct(primitive(symbol("read")))
+const v209 = symbol("block")
+const v236 = direct(primitive(symbol("extend")))
+const v237 = (v299, v300) => {if (v54(v300) !== false) {return null} else {return v169(direct(v299)(v50(v300)), v237(v299, v52(v300)))}}, v237f = made(v237, 1)   // map
+const v249 = symbol("syntax")
+const v250 = symbol("extend-table")
+const v251 = direct(value(symbol("beside")), 1)
+const v264 = direct(primitive(symbol("string-append")))
+const v275 = symbol("quote")
+const v276 = symbol("%dot")
+const v280 = symbol("brackets")
+const v281 = symbol("parens")
+const v283 = (v301, v302) => {if (v54(v301) !== false) {return v302} else {return v169(v50(v301), v283(v52(v301), v302))}}, v283f = made(v283, 1)   // append
+const v285 = symbol("alts")
+const v289 = cons(symbol("λ"), cons(null, null))
+const v296 = direct(primitive(symbol("unwrap")))
+return {"rewrite": v38f, "element": v37f, "elements": v36f, "lower": v35f, "spore": v34f, "word": v33f, "word?": v32f, "parse": v31f, "learn": v30f, "with": v29f, "alts": v27f, "bar?": v26f, "nest": v25f, "block": v24f, "atom": v23f, "then-more": v22f, "more": v21f, "terms": v20f, "groups": v19f, "never": v18f, "ends?": v17f, "rule": v16f, "lookup": v15f, "stray": v14f, "touching?": v13f, "fresh?": v11f, "col": v10f, "line": v9f, "text": v8f, "lex": v7f, "new-lines": v6f, "join": v5f, "one?": v4f, "second": v3f, "is": v2f, "put": v1f}
 

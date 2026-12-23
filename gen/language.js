@@ -1,75 +1,92 @@
-// cffd0c3e05ea66415c72007f9cba79b0cc90778a
-const v1 = (v73, v74) => {const v75 = v67(v74); const v76 = v65(v74); if (v71(v76) !== false) {return v34(v75, v65(v31(v73)))} else {return v1(v12(v73, v75), v76)}}, v1f = made(v1)   // named-in
-const v2 = (v77, v78) => {if (v71(v77) !== false) {return value(symbol("void"))} else {const v79 = v34(v67(v77), v78); return v2(v65(v77), v78)}}, v2f = made(v2)   // body-in
-const v3 = (...v80) => {if (v71(list(...v80)) !== false) {return null} else {return v59(v67(list(...v80)), direct(value(symbol("apply")))(v3f, v65(list(...v80))))}}, v3f = made(v3)   // join-lists
-const v4 = (v81) => {return made((v82) => {return made((v83) => {return made((v84) => {return direct(v81)(v82, v83, v84)})})})}, v4f = made(v4)   // three
-const v5 = (v85, v86) => {if (v71(v86) !== false) {return false} else {return ((v87) => v87 !== false ? v87 : v5(v85, v65(v86)))(direct(v85)(v67(v86)))}}, v5f = made(v5)   // any
-const v6 = direct(value(symbol("declaration?")))   // declaration?
-const v7 = direct(value(symbol("filter")))   // filter
-const v8 = direct(value(symbol("macro")))   // macro
-const v9 = (v88, v89) => {return v53(made((v90) => {const v91 = v67(v90); const v92 = v65(v90); const v93 = v67(v92); const v94 = v65(v92); const v95 = v57(v91, v93); const v96 = v17(v67(v94), symbol("def")); return v59(v95, ((v96 !== false ? v96 : v17(v67(v94), symbol("macro"))) !== false ? v67(v60(symbol("="), v94)) : v94))}), v7(made((v97) => {const v98 = v65(v65(v97)); return ((v99) => v99 !== false ? v99 : v6(v67(v98), value(symbol("hypha"))))(v6(v67(v98), v89))}), v25(v88)))}, v9f = made(v9)   // declarations
-const v10 = (v100, v101) => {const v102 = v31(v12(v32(symbol("name"), v101), v100)); v11(v32(symbol("stamp"), v67(v102)), v101); return v102}, v10f = made(v10)   // load-for
-const v11 = (v103, v104) => {return v62(symbol("uses"), v22(v32(symbol("uses"), v104), v103), v104)}, v11f = made(v11)   // depend
-const v12 = direct(value(symbol("beside")))   // beside
-const v13 = direct(value(symbol("read")))   // read
-const v14 = direct(value(symbol("eq?")))   // eq?
-const v15 = direct(value(symbol("record")))   // record
-const v16 = direct(value(symbol("announce")))   // announce
-const v17 = direct(value(symbol("equal?")))   // equal?
-const v18 = (v105) => {return v17(v105, false)}, v18f = made(v18)   // not
-const v19 = direct(value(symbol("generated")))   // generated
-const v20 = (v106) => {const v107 = v19(v106); if (v18(v107) !== false) {return false} else {const v108 = v13(v107); const v109 = v28(v106); const v110 = v67(v108); const v111 = v65(v108); const v112 = v67(v111); const v113 = v65(v111); v53(made((v114) => {return v16(v114, v109)}), v112); v53(made((v115) => {return v15(v115, v109)}), v113); if (v14(v110, v24(v106, v109)) !== false) {return v58(v109, v113)} else {return false}}}, v20f = made(v20)   // kept
-const v21 = direct(value(symbol("file-text")))   // file-text
-const v22 = direct(value(symbol("string-append")))   // string-append
-const v23 = direct(value(symbol("digest")))   // digest
-const v24 = (v116, v117) => {v62(symbol("stamp"), v23(v22(v32(symbol("uses"), v117), v21(v116))), v117); return v32(symbol("stamp"), v117)}, v24f = made(v24)   // stamped
-const v25 = direct(value(symbol("parse-file")))   // parse-file
-const v26 = direct(value(symbol("stage")))   // stage
-const v27 = direct(value(symbol("new-scope")))   // new-scope
-const v28 = (v118) => {const v119 = v27(value(symbol("hypha")), value(symbol("runtime")), v118); v62(symbol("uses"), "", v119); return v119}, v28f = made(v28)   // file-scope
-const v29 = (v120) => {const v121 = v28(v120); const v122 = v26(v25(v120), v121); v24(v120, v121); return v58(v121, v122)}, v29f = made(v29)   // translate
-const v30 = direct(value(symbol("bound?")))   // bound?
-const v31 = (v123) => {const v124 = v37(v123); if (v30(v124, value(symbol("loaded"))) !== false) {return v34(v124, value(symbol("loaded")))} else {const v125 = v20(v123); const v126 = (v125 !== false ? v125 : v29(v123)); const v127 = v54(v39(v123)); const v128 = v67(v126); v53(made((v129) => {return v34(v129, v127)}), v65(v126)); v38(value(symbol("loaded")), v124, v58(v128, v127)); return v58(v128, v127)}}, v31f = made(v31)   // load-hypha
-const v32 = direct(value(symbol("get")))   // get
-const v33 = direct(value(symbol("name")))   // name
-const v34 = direct(value(symbol("eval")))   // eval
-const v35 = (v130, v131) => {const v132 = v67(v130); const v133 = v65(v130); const v134 = v54(v132); v38(v134, symbol("%values"), v54(v133)); v38(v134, symbol("%file"), v54(v34(symbol("%file"), v132))); v62(symbol("name"), v32(symbol("name"), v131), v134); v62(symbol("line"), v32(symbol("line"), v131), v134); return v134}, v35f = made(v35)   // inside-of
-const v36 = (v135) => {return made((v136) => {return made((v137) => {return direct(v135)(v136, v137)})})}, v36f = made(v36)   // two
-const v37 = direct(value(symbol("string->symbol")))   // string->symbol
-const v38 = direct(value(symbol("put")))   // put
-const v39 = (v138) => {const v139 = v54(value(symbol("runtime"))); v38(v139, symbol("%here"), v138); v38(v139, symbol("reference"), made((v140) => {return v57(symbol("%from"), v138, v37(v140))})); v38(v139, symbol("module"), v36(made((v141, v142) => {return v35(v31(v12(v138, v142)), v141)}))); return v139}, v39f = made(v39)   // own
-const v40 = direct(value(symbol("id")))   // id
-const v41 = direct(value(symbol("symbol?")))   // symbol?
-const v42 = direct(value(symbol("add-facts")))   // add-facts
-const v43 = (v143) => {return made((v144, v145) => {v42(v57(v58(v143, v53(made((v146) => {if (v41(v146) !== false) {return v40(v146, v145)} else {return v146}}), v144))), v145); return made(() => {return false})})}, v43f = made(v43)   // recorder
-const v44 = direct(value(symbol("primary")))   // primary
-const v45 = (v147, v148, v149) => {if (v71(v147) !== false) {return v58(null, v148)} else {const v150 = v67(v44((v71(v148) !== false ? v148 : v57(v67(v148))), v149)); const v151 = v45(v65(v147), v65(v148), v149); const v152 = v67(v151); const v153 = v65(v151); return v58(v58(v57(symbol("%λ"), null, v150), v152), v153)}}, v45f = made(v45)   // delayed
-const v46 = direct(value(symbol("second")))   // second
-const v47 = direct(value(symbol("one?")))   // one?
-const v48 = (v154, v155) => {if (v47(v65(v154)) !== false) {return v57(symbol("%ϝ"), v57(v67(v154)), v46(v154), v155)} else {return v57(symbol("%ϝ"), v57(v67(v154)), symbol("_"), v48(v65(v154), v155))}}, v48f = made(v48)   // operative
-const v49 = direct(value(symbol("declare")))   // declare
-const v50 = (v156, v157) => {return v49(v156, v157, value(symbol("hypha")))}, v50f = made(v50)   // keyword
-const v51 = (v158, v159) => {if (v71(v158) !== false) {return v159} else {return v57(symbol("%λ"), v57(v67(v158)), v51(v65(v158), v159))}}, v51f = made(v51)   // curried
-const v52 = direct(value(symbol("variable")))   // variable
-const v53 = (v160, v161) => {if (v71(v161) !== false) {return null} else {return v58(direct(v160)(v67(v161)), v53(v160, v65(v161)))}}, v53f = made(v53)   // map
-const v54 = direct(value(symbol("extend")))   // extend
-const v55 = (v162, v163, v164) => {const v165 = v54(v164); v53(made((v166) => {return v52(v166, v165)}), v162); return v51(v162, v72(v163, v165))}, v55f = made(v55)   // function
-const v56 = direct(value(symbol("expression")))   // expression
-const v57 = (...v167) => {return list(...v167)}, v57f = made(v57)   // list
-const v58 = direct(value(symbol("cons")))   // cons
-const v59 = (v168, v169) => {if (v71(v168) !== false) {return v169} else {return v58(v67(v168), v59(v65(v168), v169))}}, v59f = made(v59)   // append
-const v60 = direct(value(symbol("split")))   // split
-const v61 = direct(value(symbol("line")))   // line
-const v62 = direct(value(symbol("set")))   // set
-const v63 = (v170, v171) => {const v172 = v65(v67(v65(v67(v170)))); const v173 = v67(v172); const v174 = v65(v172); const v175 = v65(v170); v62(symbol("line"), v173, v171); const v176 = v60(symbol("="), v174); const v177 = v67(v176); const v178 = v65(v176); return v59(v57(symbol("%if"), v56(v177, v171), v72(v178, v171)), (v71(v175) !== false ? null : v57(v63(v175, v171))))}, v63f = made(v63)   // guards
-const v64 = direct(value(symbol("alts")))   // alts
-const v65 = direct(value(symbol("cdr")))   // cdr
-const v66 = direct(value(symbol("scoped")))   // scoped
-const v67 = direct(value(symbol("car")))   // car
-const v68 = direct(value(symbol("block")))   // block
-const v69 = direct(value(symbol("is")))   // is
-const v70 = direct(value(symbol("oops")))   // oops
-const v71 = direct(value(symbol("null?")))   // null?
-const v72 = (v179, v180) => {if (v71(v179) !== false) {return v70("missing body", v180)} else {if (v69(symbol("block"), v67(v179)) !== false) {return v66(v65(v67(v179)), v180)} else {if (v69(symbol("alts"), v67(v179)) !== false) {return v63(v65(v67(v179)), v180)} else {return v56(v65(v179), v180)}}}}, v72f = made(v72)   // body
-return {"named-in": v1f, "body-in": v2f, "join-lists": v3f, "declarations": v9f, "load-for": v10f, "depend": v11f, "kept": v20f, "stamped": v24f, "file-scope": v28f, "translate": v29f, "load-hypha": v31f, "inside-of": v35f, "own": v39f, "recorder": v43f, "delayed": v45f, "operative": v48f, "keyword": v50f, "curried": v51f, "function": v55f, "guards": v63f, "body": v72f}
+// 40b27a22f5178c6ec5eb7eb300b050aca25bcd45
+const v1 = (v26, v27) => {if (v28(v26) !== false) {return v29("missing body", v27)} else {if (v30(v31, v32(v26)) !== false) {return v33(v34(v32(v26)), v27)} else {if (v30(v35, v32(v26)) !== false) {return v2(v34(v32(v26)), v27)} else {if (true !== false) {return v36(v34(v26), v27)} else {return undefined}}}}}, v1f = made(v1, 1)   // body
+const v2 = (v37, v38) => {const v39 = v37; const v40 = v32(v39), v41 = v34(v39); const v42 = v32(v40), v43 = v34(v40); const v44 = v32(v43), v45 = v34(v43); const v46 = v32(v44), v47 = v34(v44); const v48 = v32(v47), v49 = v34(v47); v50(v51, v48, v38); const v52 = v53(v54, v49); const v55 = v32(v52), v56 = v34(v52); return v57(list(v58, v36(v55, v38), v1(v56, v38)), (v28(v41) !== false ? null : list(v2(v41, v38))))}, v2f = made(v2, 1)   // guards
+const v3 = (v59, v60, v61) => {const v62 = v63(v61); v64(made((v65) => {return v66(v65, v62)}, 1), v59); return v4(v59, v1(v60, v62))}, v3f = made(v3, 1)   // function
+const v4 = (v67, v68) => {if (v28(v67) !== false) {return v68} else {return list(v69, list(v32(v67)), v4(v34(v67), v68))}}, v4f = made(v4, 1)   // curried
+const v5 = (v70, v71) => {return v72(v70, v71, value(symbol("hypha")))}, v5f = made(v5, 1)   // keyword
+const v6 = (v73, v74) => {if (v75(v34(v73)) !== false) {return list(v76, list(v32(v73)), v77(v73), v74)} else {return list(v76, list(v32(v73)), v78, v6(v34(v73), v74))}}, v6f = made(v6, 1)   // operative
+const v7 = (v79, v80, v81) => {if (v28(v79) !== false) {return v82(null, v80)} else {const v83 = v84((v28(v80) !== false ? v80 : list(v32(v80))), v81); const v85 = v32(v83), v86 = v34(v83); const v87 = v7(v34(v79), v34(v80), v81); const v88 = v32(v87), v89 = v34(v87); return v82(v82(list(v69, null, v85), v88), v89)}}, v7f = made(v7, 1)   // delayed
+let v91; const v8 = (...a) => (v91 ??= direct(value(symbol("by-function")), 1))(...a)   // by-function
+const v9 = (v92) => {return made((v93, v94) => {v95(list(v82(v92, v64(made((v96) => {if (v97(v96) !== false) {return v98(v96, v94)} else {return v96}}, 1), v93))), v94); return made(() => {return false}, 1)}, 1)}, v9f = made(v9, 1)   // recorder
+const v10 = (v99) => {const v100 = v63(value(symbol("runtime"))); v101(v100, v102, v99); v101(v100, v103, made((v104) => {return list(v105, v99, v106(v104))}, 1)); v101(v100, v107, v21(made((v108, v109) => {return v11(v14(v110(v99, v109)), v108)}, 1))); return v100}, v10f = made(v10, 1)   // own
+const v11 = (v111, v114) => {const v112 = v32(v111), v113 = v34(v111); const v115 = v63(v112); v101(v115, v116, v63(v113)); v101(v115, v117, v63(v118(v117, v112))); v50(v119, v120(v119, v114), v115); v50(v51, v120(v51, v114), v115); return v115}, v11f = made(v11, 1)   // inside-of
+const v12 = (v121, v122) => {return v50(v123, v124(v120(v123, v122), v121), v122)}, v12f = made(v12, 1)   // depend
+const v13 = (v125, v126) => {const v127 = v14(v110(v120(v119, v126), v125)); v12(v120(v128, v32(v127)), v126); return v127}, v13f = made(v13, 1)   // load-for
+const v14 = (v129) => {const v130 = v106(v129); if (v131(v130, value(symbol("loaded"))) !== false) {return v118(v130, value(symbol("loaded")))} else {const v132 = ((v133) => v133 !== false ? v133 : v17(v129))(v18(v129)); const v134 = v32(v132), v135 = v34(v132); const v136 = v63(v10(v129)); v64(made((v137) => {return v118(v137, v136)}, 1), v135); v101(value(symbol("loaded")), v130, v82(v134, v136)); return v82(v134, v136)}}, v14f = made(v14, 1)   // load-hypha
+const v15 = (v138) => {const v139 = v140(value(symbol("hypha")), value(symbol("runtime")), v138); v50(v123, "", v139); return v139}, v15f = made(v15, 1)   // file-scope
+const v16 = (v141, v142) => {v50(v128, v143(v124(v120(v123, v142), v144(v141))), v142); return v120(v128, v142)}, v16f = made(v16, 1)   // stamped
+const v17 = (v145) => {const v146 = v15(v145); const v147 = v148(v149(v145), v146); v16(v145, v146); return v82(v146, v147)}, v17f = made(v17, 1)   // translate
+const v18 = (v150) => {const v151 = v152(v150); if (v153(v151) !== false) {return false} else {const v154 = v155(v151); const v156 = v32(v154), v157 = v34(v154); const v158 = v32(v157), v159 = v34(v157); const v160 = v15(v150); v64(made((v161) => {return v162(v161, v160)}, 1), v158); v64(made((v163) => {return v164(v163, v160)}, 1), v159); if (v165(v156, v16(v150, v160)) !== false) {return v82(v160, v166(v150, v151, v159))} else {return false}}}, v18f = made(v18, 1)   // kept
+const v19 = (v167, v168) => {return v64(made((v169) => {const v170 = v32(v169), v171 = v34(v169); const v172 = v32(v171), v173 = v34(v171); return v57(list(v170, v172), (((v174) => v174 !== false ? v174 : v165(v32(v173), v175))(v165(v32(v173), v176)) !== false ? v32(v53(v54, v173)) : v173))}, 1), v177(made((v178) => {const v179 = v32(v178), v180 = v34(v178); const v181 = v32(v180), v182 = v34(v180); return ((v183) => v183 !== false ? v183 : v184(v32(v182), value(symbol("hypha"))))(v184(v32(v182), v168))}, 1), v149(v167)))}, v19f = made(v19, 1)   // declarations
+const v20 = (v185, v186) => {if (v28(v186) !== false) {return false} else {return ((v187) => v187 !== false ? v187 : v20(v185, v34(v186)))(direct(v185)(v32(v186)))}}, v20f = made(v20, 1)   // any
+const v21 = (v188) => {return v189(v188, 2)}, v21f = made(v21, 1)   // two
+const v22 = (v190) => {return v189(v190, 3)}, v22f = made(v22, 1)   // three
+const v23 = (...v191) => {if (v28(list(...v191)) !== false) {return null} else {return v57(v32(list(...v191)), v192(value(symbol("join-lists")), v34(list(...v191))))}}, v23f = made(v23, 1)   // join-lists
+const v24 = (v193, v194) => {if (v28(v193) !== false) {return value(symbol("void"))} else {v118(v32(v193), v194); return v24(v34(v193), v194)}}, v24f = made(v24, 1)   // body-in
+const v25 = (v196, v197) => {const v198 = v32(v197), v199 = v34(v197); if (v28(v199) !== false) {return v118(v198, v34(v14(v196)))} else {return v25(v110(v196, v198), v199)}}, v25f = made(v25, 1)   // named-in
+const v28 = direct(primitive(symbol("null?")))
+const v29 = direct(value(symbol("oops")), 1)
+const v30 = direct(value(symbol("is")), 1)
+const v31 = symbol("block")
+const v32 = direct(primitive(symbol("car")))
+const v33 = direct(value(symbol("scoped")), 1)
+const v34 = direct(primitive(symbol("cdr")))
+const v35 = symbol("alts")
+const v36 = direct(value(symbol("expression")), 1)
+const v50 = direct(value(symbol("set")), 1)
+const v51 = symbol("line")
+const v53 = direct(value(symbol("split")), 1)
+const v54 = symbol("=")
+const v57 = (v200, v201) => {if (v28(v200) !== false) {return v201} else {return v82(v32(v200), v57(v34(v200), v201))}}, v57f = made(v57, 1)   // append
+const v58 = symbol("%if")
+const v63 = direct(primitive(symbol("extend")))
+const v64 = (v202, v203) => {if (v28(v203) !== false) {return null} else {return v82(direct(v202)(v32(v203)), v64(v202, v34(v203)))}}, v64f = made(v64, 1)   // map
+const v66 = direct(value(symbol("variable")), 1)
+const v69 = symbol("%λ")
+const v72 = direct(value(symbol("declare")), 1)
+const v75 = direct(value(symbol("one?")), 1)
+const v76 = symbol("%ϝ")
+const v77 = direct(value(symbol("second")), 1)
+const v78 = symbol("_")
+const v82 = direct(primitive(symbol("cons")))
+const v84 = direct(value(symbol("primary")), 1)
+const v95 = direct(value(symbol("add-facts")), 1)
+const v97 = direct(primitive(symbol("symbol?")))
+const v98 = direct(value(symbol("id")), 1)
+const v101 = direct(value(symbol("put")), 1)
+const v102 = symbol("%here")
+const v103 = symbol("reference")
+const v105 = symbol("%from")
+const v106 = direct(primitive(symbol("string->symbol")))
+const v107 = symbol("module")
+const v110 = direct(value(symbol("beside")), 1)
+const v116 = symbol("%values")
+const v117 = symbol("%file")
+const v118 = direct(primitive(symbol("eval")))
+const v119 = symbol("name")
+const v120 = direct(value(symbol("get")), 1)
+const v123 = symbol("uses")
+const v124 = direct(primitive(symbol("string-append")))
+const v128 = symbol("stamp")
+const v131 = direct(primitive(symbol("bound?")))
+const v140 = direct(value(symbol("new-scope")), 1)
+const v143 = direct(value(symbol("digest")), 1)
+const v144 = direct(value(symbol("file-text")), 1)
+const v148 = direct(value(symbol("stage")), 1)
+const v149 = direct(value(symbol("parse-file")), 1)
+const v152 = direct(value(symbol("generated")), 1)
+const v153 = (v204) => {return v165(v204, false)}, v153f = made(v153, 1)   // not
+const v155 = direct(primitive(symbol("read")))
+const v162 = direct(value(symbol("announce")), 1)
+const v164 = direct(value(symbol("record")), 1)
+const v165 = direct(primitive(symbol("eq?")))
+const v166 = direct(value(symbol("compiled")), 1)
+const v175 = symbol("macro")
+const v176 = symbol("def")
+const v177 = direct(value(symbol("filter")), 1)
+const v184 = direct(value(symbol("declaration?")), 1)
+const v189 = direct(primitive(symbol("curry")))
+let v208; const v192 = (...a) => (v208 ??= direct(value(symbol("apply")), 1))(...a)   // apply
+const v207 = direct(primitive(symbol("unwrap")))
+return {"named-in": v25f, "body-in": v24f, "join-lists": v23f, "three": v22f, "two": v21f, "declarations": v19f, "kept": v18f, "translate": v17f, "stamped": v16f, "file-scope": v15f, "load-hypha": v14f, "load-for": v13f, "depend": v12f, "inside-of": v11f, "own": v10f, "recorder": v9f, "delayed": v7f, "operative": v6f, "keyword": v5f, "curried": v4f, "function": v3f, "guards": v2f, "body": v1f}
 
