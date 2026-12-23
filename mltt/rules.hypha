@@ -135,7 +135,9 @@ def cut ts                                                  // [terms before =, 
   | otherwise = let r = cut (tail ts): [cons (head ts) (at 0 r), at 1 r]
 def finish s x u t c:
   introduce s x u t (evaluate s c)
-  [[symbol "%define", u, c], []]
+  [defined u c, []]
+def program = extend false                                  // the code of every definition, for who wants to run it
+def defined x c = let _ = put program x c: [symbol "%define", x, c]
 
 // ---- cases ----
 // A pattern is a variable, a number or (c p ...) for a constructor c, whose parameters are left out. A
@@ -242,8 +244,8 @@ def data_type s ts:
   def cs = map (constructor s (at 0 b) (at 1 b) d n) (if empty (at 1 r) | [] | tail (head (at 1 r)))
   assign s (siblings_of d) (map head cs)
   assign s (view_of d) (\v -> v)
-  [append [symbol "%begin", rigid_code d a [n], [symbol "%define", view_of d, lambda (symbol "v") (symbol "v")]] (map (at 1) cs), []]
-def rigid_code x a info = [symbol "%define", x, [[[builtin "rigid", a], [symbol "%constant", x]], data info]]
+  [append [symbol "%begin", rigid_code d a [n], defined (view_of d) (lambda (symbol "v") (symbol "v"))] (map (at 1) cs), []]
+def rigid_code x a info = defined x [[[builtin "rigid", a], [symbol "%constant", x]], data info]
 def unroll t args                                           // [what t ends in, its arguments, as variables]
   | tag t == "Π" = let y = someone (at 1 t): unroll (at 2 t y) (append args [[at 1 t, y]])
   | otherwise = [t, args]

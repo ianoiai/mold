@@ -1,4 +1,4 @@
-"655a721f821a8efb8c38833f36dd80878c3a1015"
+"6ba24aece998481640f190cc356152d010e2329b"
 ((#%group 1 use "values.hypha") (#%group 7 def covers rows) (#%group 11 def covers_by rows ps) (#%group 14 def those_of c r) (#%group 18 def range n) (#%group 24 def table n f) (#%group 25 def call_sizes f trees c) (#%group 26 def calls f c) (#%group 29 def unwind c args) (#%group 30 def sizes trees args) (#%group 31 def compare a p) (#%group 32 def part_of a p) (#%group 34 def terminates n tables) (#%group 35 def after n a b) (#%group 36 def through x y) (#%group 37 def combinations n ts) (#%group 40 def add ts new))
 (%use "values.hypha")
 (%define covers (%λ (rows) (%if (empty rows) false (%if (empty (head rows)) true (%if otherwise ((covers_by rows) ((filter (%λ (p) (not ((== p) "x")))) ((map head) rows))))))))

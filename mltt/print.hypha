@@ -13,7 +13,7 @@ def text c
   | otherwise = inside 1 (head c) ++ " " ++ inside 0 (at 1 c)
 def is_infix c = kind (head c) == "list" and kind (head (head c)) == "symbol" and symbolic (stem (name (head (head c))))
 def data_text d = how (head d) "text" (\d -> head d ++ (if empty (tail d) | "" | " " ++ show (at 1 d))) d
-former "Π" [["text", \d -> product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))]]
+former "Π" [["text", \d -> product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))], ["grade", 2]]
 def product_text a x b = (if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ")" | inside 1 a) ++ " → " ++ text b
 def mentions x c = c == x or kind c == "list" and any (mentions x) c
 def numeral c n                                             // n + its value; 0 if it has none
@@ -23,6 +23,6 @@ def numeral c n                                             // n + its value; 0 
 def inside n c = if n < grade c | "(" ++ text c ++ ")" | text c
 def grade c                                                 // 0 for a word, 1 for a call, 2 for the rest
   | 0 < numeral c 1 or not (kind c == "list") or name (head c) == "%from" = 0
-  | name (head c) == "%list" = (if empty (tail (tail c)) | 0 | (if at 1 c == "U" | 1 | 2))
+  | name (head c) == "%list" = (if empty (tail (tail c)) | 0 | how (at 1 c) "grade" 1)
   | name (head c) == "%λ" or is_infix c = 2
   | otherwise = 1

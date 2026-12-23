@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'mltt/values', 'mltt/print', 'mltt/cases', 'mltt/rules', 'xtt/interval', 'lmtt/rules'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'mltt/values', 'mltt/print', 'mltt/cases', 'mltt/rules', 'xtt/interval', 'lmtt/code'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
@@ -151,7 +151,11 @@ l('"box (λ x0 → x0) : □ (ℕ → ℕ)"', 'def id : Π (A : □ (U 0)) → �
 l('"0 : ℕ"|"2 : ℕ"', 'repr plus (λ (m n) 0)\nrun (plus 1 1)\nplus 1 1'); l('expected 2 ≡ 0, got 0 ≡ 0', 'repr plus (λ (m n) 0)\ndef p : plus 1 1 ≡ 0 = refl 0')
 const bit = 'data Bit:\n  U 0\n  | o : Bit\n  | i : Bit\n', reprs = 'repr o false\nrepr i true\n', flip = 'def flip:\n  Bit → Bit\n  | o = i\n  | i = o\n'
 l('"i : Bit"', bit + flip + 'run (flip o)'); l('"#t : Bit"', bit + reprs + 'repr Bit (λ (b) (if b | i | o))\n' + flip + 'run (flip o)')
-l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)'); l('repr o has to come right after data Bit', bit + flip + reprs)
+l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)'); l('"i : Bit"|"#t : Bit"', bit + flip + 'run (flip o)\n' + reprs + 'repr Bit (λ (b) (if b | i | o))\nrun (flip o)')   // from there on
+{ // definitions of a file that knows nothing of lmtt run too
+  const l2 = (want, src) => { writeFileSync('_t.hypha', 'use "lmtt/lmtt.hypha"\nuse "xtt/paths.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').split('\n').join('|'), want) }
+  l2('"5 : ℕ"|"5 : ℕ"|"pair 2 3 : Pair"', 'run (plus 2 3)\nrun (total (pair 2 3))\nrun (pair 2 3)'); l2('"7 : ℕ"|"5 : ℕ"', 'repr plus (λ (m n) 7)\nrun (total (pair 2 3))\ntotal (pair 2 3)')
+}
 const list = 'data List (A : U 0):\n  U 0\n  | nil : List A\n  | cons : A → List A → List A\n', len = 'def len:\n  Π (A : U 0) → List A → ℕ\n  | A nil = 0\n  | A (cons x xs) = suc (len A xs)\ndef l : List ℕ = cons ℕ 5 (cons ℕ 6 (nil ℕ))\nrun l\nrun (len ℕ l)'
 l('"cons 5 (cons 6 nil) : List ℕ"|"2 : ℕ"', list + len)
 l('"(5 6) : List ℕ"|"2 : ℕ"', list + 'repr nil []\nrepr cons (λ (x xs) (cons x xs))\nrepr List (λ (xs) (if empty xs | nil | cons (head xs) (tail xs)))\n' + len)

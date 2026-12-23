@@ -1,16 +1,6 @@
-// use this file to write typed programs with code in them; see rules.hypha
-grammar "../hypha/ops.hypha" infixl infixr infix
-keywords "../mltt/rules.hypha"
-keywords "../xtt/interval.hypha"
-keywords "rules.hypha"
-infixr →
-infix ≡ ~over →
-infixl @ ~over ≡
-
-data ℕ:
-  U 0
-  | zero : ℕ
-  | suc : ℕ → ℕ
+// use this file to write typed programs with code in them; see code.hypha
+use "../xtt/xtt.hypha"
+keywords "code.hypha"
 
 // when running, these are numbers of the host: JavaScript's, so exact only up to 2^53
 repr zero 0
