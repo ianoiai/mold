@@ -1,0 +1,4 @@
+use "../hypha/prelude.hypha"
+use "search.hypha"
+keywords "notation.hypha"
+infix ≐ ~like ==
