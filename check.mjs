@@ -91,6 +91,9 @@ ends('expected 0 ≡ 1, got 0 ≡ 0', 'def x : 0 ≡ 1 = ⟨ i ⟩ 0'); ends('ex
 const vec = 'data Vec (A : U 0):\n  ℕ → U 0\n  | nil : Vec A 0\n  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\n'
 m('"2 : ℕ"', vec + 'def len:\n  Π (n : ℕ) → Vec ℕ n → ℕ\n  | _ nil = 0\n  | _ (cons n x xs) = suc (len n xs)\nlen 2 (cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)))')
 
+const ty = 'infixr ⇒\ndata Ty:\n  U 0\n  | 𝔹 : Ty\n  | ⇒ : Ty → Ty → Ty\n'                      // an infix constructor
+m('"(𝔹 ⇒ 𝔹) ⇒ (𝔹 ⇒ 𝔹) : Ty"', ty + '(𝔹 ⇒ 𝔹) ⇒ 𝔹 ⇒ 𝔹'); m('"𝔹 ⇒ 𝔹 : Ty"', ty + d('Ty → Ty', '𝔹 = 𝔹', '(A ⇒ 𝔹) = A', '(A ⇒ B ⇒ C) = B ⇒ C') + 'f (𝔹 ⇒ 𝔹 ⇒ 𝔹)')
+
 // what a constructor's type says about earlier patterns
 const same = 'data Same:\n  ℕ → ℕ → U 0\n  | same : Π (n : ℕ) → Same n n\ndata Next (n : ℕ):\n  ℕ → U 0\n  | next : Next n (suc n)\n'
 m('"3 : ℕ"', same + d('Π (m n : ℕ) → Same m n → ℕ', '_ _ (same k) = k') + 'f 3 3 (same 3)')
@@ -101,14 +104,14 @@ ends('not a pattern for Next 0 1', same + d('Next 0 1 → ℕ', '(same n) = n'))
 
 // normalization inside xtt: the proof, and versions of it that must fail
 const nbe = readFileSync('xtt/nbe.hypha', 'utf8')
-is('nbe', node('gen/hypha.vau', 'xtt/nbe.hypha').split('\n').slice(1).join(), '"n_tt : NF bool","n_ff : NF bool"')
+is('nbe', node('gen/hypha.vau', 'xtt/nbe.hypha').split('\n').slice(1).join(), '"n_tt : NF 𝔹","n_ff : NF 𝔹"')
 const broken = (a, b, why) => {
   if (!nbe.includes(a)) throw Error(a)
   writeFileSync('xtt/_n.hypha', nbe.replace(a, b)); is(`nbe with ${b}`, node('gen/hypha.vau', 'xtt/_n.hypha').includes(why), true); rmSync('xtt/_n.hypha')
 }
 broken('| _ n_tt = tt', '| _ n_tt = ff', 'expected ff ≡ tt, got tt ≡ tt')
 broken('0 (~ i) (eval A x)', '0 (~ i) (eval B y)', 'expected P A x, got P B y')
-broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (arr B A) (n_k1 A B x)', 'stability might not terminate')
+broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (B ⇒ A) (n_k1 A B x)', 'stability might not terminate')
 broken('  | A t (nf n e) = e', '  | A t (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
 
 // lmtt: code as a value, and repr

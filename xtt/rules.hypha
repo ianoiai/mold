@@ -52,9 +52,12 @@ def local_of u = symbol (name u ++ "%local")
 
 // (x y : A) (z : B) ...  gives  [scope, [[symbol, type's code, level] ...], unused terms]
 def words p                                                 // what is in a pair of parentheses; 2 is (suc 1)
-  | kind p == "list" = tail (tail (at 1 p))
+  | kind p == "list" = prefixed (tail (tail (at 1 p)))
   | kind p == "number" = (if p == 0 | [symbol "zero"] | [symbol "suc", p - 1])
   | otherwise = [p]
+def prefixed ws                                             // a ⇒ b ⇒ c is (⇒ a (b ⇒ c)): in patterns, all operators are infixr
+  | length ws < 3 or not (kind (at 1 ws) == "symbol" and symbolic (name (at 1 ws))) = ws
+  | otherwise = [at 1 ws, head ws, if length ws == 3 | at 2 ws | [symbol "parens", append [symbol "group", 0] (drop 2 ws)]]
 def last xs = if empty (tail xs) | head xs | last (tail xs)
 def telescope s ts done:
   if empty ts or not (tag (last (words (head ts))) == symbol "block")

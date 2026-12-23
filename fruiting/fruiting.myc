@@ -55,11 +55,9 @@ define primary:
     | (bound? '%literal s): cons ((eval '%literal s) (car ts) s) (cdr ts)
     | else: ts
 define call (λ (f a s) (if (bound? '%apply s) ((eval '%apply s) f a s) (list f a)))
-define infix:                             // a keyword gets both sides as terms already rewritten
-  λ (name a b s):
-    let ((m (meaning name s))):
-      if (operative? m) (car ((wrap m) (list (cons '%done a) (cons '%done b)) s)):
-        call (call (car (primary (list name) s)) a s) b s
+define infix:                             // a keyword may use both sides, as terms already rewritten; it is called with the rest
+  λ (name a b s): let (((f . u) (primary (list name (cons '%done a) (cons '%done b)) s))) (calls f u s)
+define calls (λ (f ts s) (if (null? ts) f (calls (call f (cdr (car ts)) s) (cdr ts) s)))
 define inner (λ ((_ line . ts) s) (set 'line line s) (expression ts s))
 define fruit:                             // last: operator waiting for this operand, or #f
   λ (ts s last): let (((f . t) (primary ts s))) (grow f t s last)

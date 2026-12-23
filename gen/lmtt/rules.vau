@@ -1,4 +1,4 @@
-"3e93ea3e9d878a56ba9bb579394fc553ce929dae"
+"e25747549a29388d8259613de0249a208c749e67"
 ((#%group 1 use "code.hypha") (#%group 2 use "host.hypha") (#%group 3 use "../xtt/rules.hypha") (#%group 15 def code_type s a) (#%group 16 def box_rule s a) (#%group 17 def splice_rule s c) (#%group 20 def closed_code s c xs) (#%group 30 def code_pattern s ts) (#%group 39 def is_variable s p) (#%group 43 def node_pattern s ys t p) (#%group 52 def named_node s ys t p leaf f) (#%group 53 def place x ys n) (#%group 54 def variable_node s ys t p) (#%group 58 def under_λ s ys t ps) (#%group 69 def arguments ys t ps f done) (#%group 77 def host s) (#%group 80 def compile s c) (#%group 81 def set_running s x v) (#%group 82 def nothing) (#%group 84 def running_definition s ts) (#%group 90 def running_data s ts) (#%group 98 def running_constructor s d x) (#%group 103 def run_rule s ts) (#%group 105 def repr s ts) (#%group 118 def naked inside c) (#%group 119 def host_lambda s ts) (#%group 125 def curried xs c) (#%group 127 def keywords))
 (%use "code.hypha")
 (%use "host.hypha")

@@ -1,4 +1,4 @@
-"7b0e00e7286462265c3ba77340c8d1ed1a1da177"
+"f19edd168e314d89d75ca08eeefc7afec09a39bd"
 ((#%group 1 use "code.hypha") (#%group 2 use "../xtt/cases.hypha") (#%group 10 def running x) (#%group 11 def view_of d) (#%group 12 def type_of_constructor c) (#%group 13 def used d) (#%group 16 def compiled h unknown c xs) (#%group 22 def use_name h c) (#%group 23 def compiled_call h go c u) (#%group 28 def rebuilt f args) (#%group 29 def row_of h go r) (#%group 30 def taking h p) (#%group 33 def take_apart c view ps v) (#%group 34 def cases size rows args) (#%group 35 def first_case rows args) (#%group 39 def building_value c n t xs) (#%group 43 def tuple c n xs) (#%group 44 def ignoring n v) (#%group 46 def written v) (#%group 52 def written_inside v) (#%group 53 def words_of xs))
 (%use "code.hypha")
 (%use "../xtt/cases.hypha")
