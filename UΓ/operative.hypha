@@ -1,0 +1,102 @@
+use "../UΠ/rules.hypha"
+use "../U□/code.hypha"
+
+// ϝ with types, on top of U□ and context.hypha. An operative gets its operand as code, and the environment it is in:
+//   A ⇝ B                 what takes code for an A, and gives a B
+//   ϝ Γ (c : A) r → b     one: Γ is the context, c : Γ ⊢ A is code, and r : $ Γ is the environment, so $ c r : A
+//   f a                   f Γ (box (λ r → a)) r, where Γ is the variables that a uses
+//
+// It is a function under another type, ["⇝", A, B, that function's type], and only its type says how to call it. So an
+// unknown f : A → B can't see its operand, and in  λ x → f x  the operand is x, whatever that will be.
+//
+// Γ is code for a U 0, and A is outside it, so an operand can't use a variable whose type is in a larger universe, nor
+// have a type that depends on a variable in it. And the size of what it computes isn't known to the termination check.
+former "⇝" [["arguments", \t -> [[type, at 1 t], [type, at 2 t], [type, at 3 t]]]
+    , ["element", \t args end -> element (at 3 t) args end], ["read", \t v k -> quote (at 3 t) v k]
+    , ["same", \t a b k -> same (at 3 t) a b k], ["apply", \s f a -> operate s f a]
+    , ["text", \d -> inside 1 (at 1 d) ++ " ⇝ " ++ text (at 2 d)], ["grade", 2], ["wrong", "an operative"]]
+def context_type = data ["□", data ["U", 0]]
+def arrow a b = data ["Π", a, lambda (symbol "_") b]
+def in_context G a = data ["□", arrow [reference "$", G] a]
+def operative_type a b = data ["⇝", a, b, data ["Π", context_type, lambda (symbol "G") (arrow (in_context (symbol "G") a) (arrow [reference "$", symbol "G"] b))]]
+def operative_rule = rule a b:
+  a ⇒ U m
+  b ⇒ U n
+  operative_type a b ⇒ ["U", larger 1 (larger m n)]
+
+def operative s ts:
+  def p = if length ts < 5 | [] | words (at 1 ts)
+  length p == 2 and name (at 3 ts) == "→" or complain s "expected ϝ Γ (c : A) r →"
+  def a = group s (at 1 (last p))
+  level s a
+  def G = assume s (at 0 ts) (evaluate s context_type)
+  def c = assume (at 0 G) (head p) (evaluate (at 0 G) (in_context (at 1 G) (code a)))
+  def r = assume (at 0 c) (at 2 ts) (evaluate (at 0 c) [reference "$", at 1 G])
+  def b = fruit (at 0 r) (drop 4 ts)
+  def t = quote type (type_of (at 0 r) (head b)) 0
+  def xs = [at 1 G, at 1 c, at 1 r]
+  any (\x -> mentions x t) xs and complain s ("what an operative gives can't have a type that depends on the operand: " ++ text t)
+  [typed (abstracted xs (code (head b))) (evaluate s (operative_type (code a) t)), at 1 b]
+
+// ---- calls ----
+// The code of an operand can use what is defined at the top, and in $ anything, like in box. The other variables it
+// mentions, and those their types mention, become the environment.
+def operate s f a:
+  def t = type_of s f
+  def e = settled s (code (expect s (at 1 t) a))
+  def G = captured s e []
+  def xs = map (at 0) G
+  def given = variables s (settled s (quote type (at 1 t) 0))
+  any (\x -> any (== x) xs) given and complain s ("the type of an operand can't depend on a variable in it: " ++ type_text (at 1 t))
+  def here = module s "context.hypha"
+  def r = unique (symbol "r")
+  def operand = lambda r (put_in (projections here G r []) e)
+  typed (applied (code f) [boxed s (context here G), boxed s operand, environment here G]) (at 2 t)
+def from here x = code (head (term here [symbol x]))
+
+// the variables of s in c, but for those in a $
+def variables s c = filter (\x -> any (\l -> at 0 l == x) (locals s)) (symbols c)
+def symbols c
+  | kind c == "symbol" = [c]
+  | is_atom c or is_splice c = []
+  | otherwise = concat (map symbols c)
+def put_in ys c
+  | kind c == "symbol" = lookup ys c
+  | is_atom c or is_splice c = c
+  | otherwise = map (put_in ys) c
+// a pattern can have decided what a variable is: then that, in its place
+def settled s c = put_in (concat (map (decided s) (variables s c))) c
+def decided s x:
+  def t = local_type s x
+  def v = evaluate s x
+  if equal t v (variable_of t x) | [] | [[x, settled s (quote t v 0)]]
+def local_type s x = at 1 (head (filter (\l -> at 0 l == x) (locals s)))
+
+// [variable, its type's code] for each in c, after those that its type mentions
+def captured s c done = captured_each s (variables s c) done
+def captured_each s xs done
+  | empty xs = done
+  | any (\d -> at 0 d == head xs) done = captured_each s (tail xs) done
+  | otherwise:
+      def t = settled s (quote type (local_type s (head xs)) 0)
+      level_of (evaluate s t) == 0 or complain s ("an operand can only use variables of types in U 0, not " ++ stem (name (head xs)) ++ " : " ++ text t)
+      captured_each s (tail xs) (append (captured s t done) [[head xs, t]])
+
+// One variable is its own environment, and x, y ... are  and x (and y ...)
+def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [[at 0 (head G), y]] (context here (tail G)))
+def context here G
+  | empty G = from here "None"
+  | empty (tail G) = at 1 (head G)
+  | otherwise = [[from here "And", at 1 (head G)], rest_of here G]
+def environment here G
+  | empty G = from here "none"
+  | empty (tail G) = at 0 (head G)
+  | otherwise = applied (from here "and") [at 1 (head G), rest_of here G, at 0 (head G), environment here (tail G)]
+def projections here G r done                               // [variable, code for it from r] each
+  | empty G = done
+  | empty (tail G) = append done [[at 0 (head G), r]]
+  | otherwise:
+      def part x = applied (from here x) (append (map (put_in done) [at 1 (head G), rest_of here G]) [r])
+      projections here (tail G) (part "second") (append done [[at 0 (head G), part "first"]])
+
+def keywords = [["⇝", reading 2 operative_rule], ["ϝ", operative]]

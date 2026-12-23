@@ -12,3 +12,25 @@ some (box ℕ) (box ℕ) ℕ (box (λ (x y : ℕ) → plus x y)) (box 2)
 def some_is_right:
   Π (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) (d : $ Δ) → eval Δ A (some Γ Δ A c r) d ≡ $ c ($ r) d
   λ (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) (d : $ Δ) → refl ($ c ($ r) d)
+
+// ---- operatives ----
+// how often the operand says plus, which no function could tell
+def pluses:
+  Π (Γ : Ctx) → Γ ⊢ ℕ → ℕ
+  | Γ (box (λ (r : $ Γ) → plus a b)) = suc (plus (pluses Γ a) (pluses Γ b))
+  | Γ (box (λ (r : $ Γ) → suc a)) = pluses Γ a
+  | Γ c = 0
+def count : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → pluses Γ c
+λ (x y : ℕ) → count (plus (plus x 1) (suc y))
+
+// one that uses its operand's value, and one that passes its operand on
+def twice : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → plus ($ c r) ($ c r)
+def both : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → plus (twice ($ c r)) (count ($ c r))
+λ (x : ℕ) → twice x
+both (plus 1 2)
+twice (count (plus 1 2))
+
+// an operative is a value like any other, and its type says how to call it
+def with_three : (ℕ ⇝ ℕ) → ℕ → ℕ = λ (f : ℕ ⇝ ℕ) (x : ℕ) → f (plus x 3)
+with_three count
+with_three twice 1

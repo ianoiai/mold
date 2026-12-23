@@ -1,4 +1,4 @@
-"0d53162ec77315b83cc9fc3be9a7bcb6bfed2789"
+"b119d6afd64d84201147fdbc13b226999b53d2ef"
 ((#%group 1 use "values.hypha") (#%group 4 def type_text t) (#%group 5 def text c) (#%group 14 def is_infix c) (#%group 15 def data_text d) (#%group 17 def product_text a x b) (#%group 18 def mentions x c) (#%group 19 def numeral c n) (#%group 23 def inside n c) (#%group 24 def grade c))
 (%use "values.hypha")
 (%define type_text (%λ (t) (text (((quote type) t) 0))))

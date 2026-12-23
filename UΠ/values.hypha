@@ -28,6 +28,7 @@ def builtin x = reference x                                 // code for somethin
 //   irrelevant          true if all values of such a type are equal
 //   wrong               what something should have been, if it has no such type
 //   pattern s t p       what the pattern p for a t is, if it isn't a name or a constructor: see "cases" in rules.hypha
+//   apply s f a         what f a is, for f of such a type, if it isn't a function
 //   makes, respects     for constructors of such a type: see "data types" in rules.hypha
 def formers = extend false
 def former x table:                                         // [name, function] each
