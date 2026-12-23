@@ -87,6 +87,10 @@ def assume s x t:                                           // a scope with a va
   introduce inside x u t (variable_of t u)
   assign inside (symbol "%locals") (append (locals s) [[u, t]])
   assumed inside u
+def coded s c:                                              // c, which can tell equal things apart: see ⟨ i ⟩ in U≡
+  if known s (symbol "%codes")
+  | let codes = evaluate s (symbol "%codes"): put codes (symbol "codes") (cons c (eval (symbol "codes") codes))
+  | c
 def locals s = if known s (symbol "%locals") | evaluate s (symbol "%locals") | []
 
 // (x y : A) (z : B) ...  gives what it `opened`

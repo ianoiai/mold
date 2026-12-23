@@ -1,4 +1,4 @@
-"24b26c0be341b5d72e5fb2ebc74e647d38ef0b2f"
+"7207c513d7639df2eae109c120e6056e9fb5746e"
 ((#%group 1 use "../UΠ/rules.hypha") (#%group 9 def reprs) (#%group 10 def running) (#%group 11 def scope) (#%group 13 def run_rule s ts) (#%group 21 def load h c) (#%group 26 def written t v) (#%group 32 def words_of args) (#%group 33 def word t v) (#%group 35 def repr s ts) (#%group 49 def needs_view s d) (#%group 50 def no_view s d v) (#%group 51 def ignoring n v) (#%group 52 def plain_constructor s inside c) (#%group 55 def host_lambda s ts) (#%group 61 def keywords))
 (%use "../UΠ/rules.hypha")
 (%define reprs (extend false))

@@ -222,6 +222,9 @@ l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)');
 }
 l("box can't use i", 'def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)')                                     // or 0 ≡ 1: they are different code
 l("box can't use i", '⟨ i ⟩ box ($ (box (refl 0 @ i)))')
+l("box can't use i", '⟨ i ⟩ ⟨ j ⟩ box (refl 0 @ i)'); l('"refl : box (λ x0 → x0) ≡ box (λ x0 → x0)"', '⟨ i ⟩ box (λ (x : ℕ) → x)')
+l("box can't use i", 'use "U÷/U÷.hypha"\ndef right:\n  Π (n : ℕ) → plus n 0 ≡ n\n  | 0 = refl 0\n  | (suc n) = ⟨ i ⟩ suc (right n @ i)\ndef p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i\n'
+  + '⟨ i ⟩ box (since (irr 0) (λ (m : ℕ) → $ (coe (⟨ j ⟩ □ ((p @ j) ≡ (p @ j))) 0 i (box (refl (λ (n : ℕ) → plus n 0))))))')          // i is only in a type that since writes down
 l('"λ x0 → λ x1 → λ x2 → refl : (x0 : □ ℕ) → (x1 : □ ℕ) → (x0 ≡ x1) → box (suc ($ x0)) ≡ box (suc ($ x1))"', 'def c : Π (a b : □ ℕ) → a ≡ b → box (suc ($ a)) ≡ box (suc ($ b)) = λ (a b : □ ℕ) (p : a ≡ b) → ⟨ i ⟩ box (suc ($ (p @ i)))\nc')
 l('"some (box 2 ≡ box 2) refl : Maybe (box 2 ≡ box 2)"|"none (box 2 ≡ box (plus 1 1)) : Maybe (box 2 ≡ box (plus 1 1))"', 'same (box 2) (box 2)\nsame (box 2) (box (plus 1 1))')
 l('"some (box (λ x0 → x0) ≡ box (λ x0 → x0)) refl : Maybe (box (λ x0 → x0) ≡ box (λ x0 → x0))"', 'same (box (λ (x : ℕ) → x)) (box (λ (y : ℕ) → y))')

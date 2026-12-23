@@ -24,14 +24,22 @@ def path = rule a b:
   a ⇒ A
   b ⇒ B
   data ["path", a, b] ⇒ ["≡", A, B, a, b]
+// Only code can tell equal things apart, so a file with code gives what it has to `coded`, and it must be the same twice.
 def path_lambda s ts:
   def side n:
     def inside = enter s
-    declare inside (head ts) (\here us -> if depth s < depth here | complain here ("box can't use " ++ name (head ts)) | [typed n ["I"], us])
-    fruit inside (tail (tail ts))
+    def codes = extend false
+    put codes (symbol "codes") []
+    assign inside (symbol "%codes") codes
+    declare inside (head ts) (constant (typed n ["I"]))
+    def r = fruit inside (tail (tail ts))
+    [r, eval (symbol "codes") codes]
   length ts < 2 or not (name (at 1 ts) == "⟩") and complain s "expected ⟨ i ⟩"
-  let a = side 0: [path s (head a) (head (side 1)), at 1 a]
-def depth s = if known s (symbol "%depth") | evaluate s (symbol "%depth") | 0     // more where equal things may differ: in code
+  def a = side 0
+  def b = side 1
+  at 1 a == at 1 b or complain s ("box can't use " ++ name (head ts))
+  map (coded s) (at 1 a)
+  [path s (head (at 0 a)) (head (at 0 b)), at 1 (at 0 a)]
 def reflexivity s a = path s a a
 def corner s e                                              // a point of the interval: 0 or 1
   | tag (type_of s e) == "I" = code e
