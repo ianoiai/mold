@@ -28,6 +28,8 @@ def unknown_in c = at 1 (at 1 c)
 def is_pair c = kind c == "list" and length c == 2
 def is_splice c = is_pair c and head c == reference "$"
 def from_splice c = is_splice c or is_pair c and from_splice (head c)
+def spine c = if is_splice c | [c] | append (spine (head c)) (tail c)      // [$ c, arguments ...]
+def all_known c = is_atom c or not (is_splice c) and not (any (\d -> not (all_known d)) c)
 def is_λ c = kind c == "list" and length c == 3 and name (head c) == "%λ"
 def is_atom c = not (kind c == "list") or empty c or name (head c) == "%from" or name (head c) == "%constant"
 
@@ -84,11 +86,14 @@ def code_pattern s t ps:
   tag (type_of s e) == "hole" or agree here (content s t) (type_of s e)
   closed s c [] []
   def xs = evaluate here (symbol "%holes")
+  any (\h -> not (any (\x -> at 0 x == at 1 (head h)) xs)) (holes c) and complain s "only a name can stand for code in a pattern, not $"
+  any (\h -> any (\y -> not (kind y == "symbol")) (tail h)) (holes c) and complain s "a name in this pattern would be for code of only some variables"
   assign here (symbol "%locals") (append outside xs)
   def trees = map (\x -> [head x, []]) xs
   def shape = if is_splice c | "x" | ["other", [reference "match_code", as_constant c], [], [["anything else", 0]]]
   def tree = if is_splice c | head trees | [[reference "box", c], trees]
   [here, shape, map (take 1) xs, tree, []]
+def holes c = if from_splice c | [spine c] | (if is_atom c | [] | concat (map holes c))
 def unknown_hole = as_constant "hole"
 def hole here _ ts = [typed unknown_hole ["hole", \s t -> filled_hole here (head ts) s t], tail ts]
 def filled_hole here x s t:
@@ -103,12 +108,15 @@ def agree s t u = if tag t == "made" and tag u == "made" and at 1 t == at 1 u | 
 
 def match_code p v = if is_unknown v | "stuck" | matches p (renamed (\w _ -> as_constant w) (at 1 v) far []) []
 def matches p c xs                                          // xs: p's variables, and c's for them
-  | from_splice p = [code_value (abstracted (map (at 1) xs) c)]
+  | from_splice p = filled_by (map (lookup xs) (tail (spine p))) (map (at 1) xs) c
   | from_splice c = "stuck"
   | kind p == "symbol" = (if c == lookup xs p | [] | "no")
   | is_atom p or is_atom c or not (length p == length c) = (if p == c | [] | "no")
   | is_λ p and is_λ c = matches (at 2 p) (at 2 c) (append xs [[head (at 1 p), head (at 1 c)]])
   | otherwise = matches_each p c xs
+def filled_by ys xs c                                       // c for a hole that is given ys, of the variables xs
+  | not (any (\x -> mentions x c and not (any (== x) ys)) xs) = [code_value (abstracted ys c)]
+  | otherwise = (if all_known c | "no" | "stuck")
 def matches_each ps cs xs = if empty ps | [] | both (matches (head ps) (head cs) xs) (matches_each (tail ps) (tail cs) xs)
 
 def keywords:
