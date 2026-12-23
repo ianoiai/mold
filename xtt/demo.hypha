@@ -1,4 +1,4 @@
-use "mltt.hypha"
+use "xtt.hypha"
 
 def id : Π (A : U 0) → A → A = λ (A : U 0) → λ (x : A) → x
 id ℕ 3

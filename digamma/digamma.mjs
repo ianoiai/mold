@@ -76,6 +76,8 @@ define(of => new Op(of), {
     const test = code(c), yes = code(t), no = body(f)
     return (e, k) => test(e, v => () => (v !== false ? yes : no)(e, k))
   },
+  or: ({ a, d: { a: b } }) => { const first = code(a), rest = code(b); return (e, k) => first(e, v => v !== false ? k(v) : () => rest(e, k)) },
+  quote: ({ a: x }) => (_, k) => k(x),
   reset: xs => { const run = body(xs); return (e, k) => within(k, () => run(e, leave)) },
   shift: ({ a: name, d: xs }) => {
     const run = body(xs), resume = k => new App(new Op(({ a: v }) => (_, k2) => within(k2, () => k(v))))
@@ -152,7 +154,6 @@ export const show = x => {
 // ---- running ----
 export const run = (text, e) => read(text).map(x => evaluate(x, e))
 const prelude = `
-(define quote (ϝ (x) _ x))
 (define list (wrap (ϝ xs _ xs)))
 (define λ (macro (ϝ (ps . body) _ (list wrap (cons ϝ (cons ps (cons '_ body)))))))
 (define here (ϝ () e e))
@@ -165,7 +166,6 @@ const prelude = `
 (define void (if #f #f))
 (define not (λ (x) (eq? x #f)))
 (define and (macro (ϝ (a b) _ (list if a b #f))))
-(define or (macro (ϝ (a b) _ (list (λ (v else) (if v v (else))) a (list λ () b)))))
 (define append (λ (xs ys) (if (null? xs) ys (cons (car xs) (append (cdr xs) ys)))))
 (define apply (λ (f xs) (eval (cons (unwrap f) xs) (here))))
 `
@@ -173,10 +173,14 @@ export const environment = () => { const e = new Env(ground); run(prelude, e); r
 
 // ---- node digamma.mjs [file argument ...]: run a file, or start a prompt ----
 if (globalThis.process?.argv[1]?.endsWith('digamma.mjs')) {
-  const { readFileSync } = await import('node:fs'), { dirname, isAbsolute, join } = await import('node:path')
+  const { existsSync, readFileSync } = await import('node:fs'), { dirname, isAbsolute, join, relative } = await import('node:path')
+  const { createHash } = await import('node:crypto')
   const [file, ...args] = process.argv.slice(2), text = f => readFileSync(f, 'utf8')
   const beside = (from, f) => isAbsolute(f) ? f : join(dirname(from), f)      // f, as the file `from` means it
-  lend({ print: s => { console.log(s) }, 'file-text': text, beside, arguments: () => list(...args) })
+  // gen/a/b.vau for a/b.*, if there is one, when running a file in gen/
+  const generated = f => { const g = join(dirname(file), relative(join(dirname(file), '..'), f)).replace(/\.\w+$/, '.vau'); return existsSync(g) && text(g) }
+  const digest = s => createHash('sha1').update(s).digest('hex')
+  lend({ print: s => { console.log(s) }, 'file-text': text, beside, generated, digest, arguments: () => list(...args) })
   // (load file): run a file of S-expressions here; paths are relative to the first one
   define(of => new Op(of), { load: ({ a: f }) => (e, k) => body(list(...read(text(beside(file, f)))))(e, _ => k()) })
   const e = environment(), attempt = (text, failed) => {

@@ -53,19 +53,21 @@ define delayed:
         let (((xs . u) (delayed (cdr ps) (cdr t) here))) (cons (cons (list '%λ () x) xs) u)
 
 // ---- files and operators ----
-keyword 'syntax (λ (_ _) (λ () #f))       // the parser has already applied it
+keyword 'syntax:                          // the parser has already applied it
+  λ ((name) s):
+    depend (digest (file-text (beside (get 'name s) name))) s
+    λ () #f
 keyword 'use:
   λ ((name) s):
-    let ((file (beside (get 'name s) name))):
-      let (((theirs . _) (load-hypha file))):
-        import (get 'exports theirs) s
-        import (eval '%values theirs) (eval '%values s)
-        set 'facts (append (get 'facts theirs) (get 'facts s)) s
-        if (get 'rule theirs) (set 'rule (get 'rule theirs) s) #f
-        λ () (list '%use file)
+    let (((theirs . _) (load-for name s))):
+      import (get 'exports theirs) s
+      import (eval '%values theirs) (eval '%values s)
+      add-facts (get 'facts theirs) s
+      if (get 'rule theirs) (set 'rule (get 'rule theirs) s) #f
+      λ () (list '%use name)
 keyword 'grammar:                         // each keyword records its terms as a fact
   λ ((name . keywords) s):
-    set 'rule (eval 'rule (cdr (load-hypha (beside (get 'name s) name)))) s
+    set 'rule (eval 'rule (cdr (load-for name s))) s
     map (λ (k) (declare k (recorder (symbol->string k)) s)) keywords
     λ () #f
 keyword 'keywords:                        // a file whose list `keywords` pairs names with functions, run while rewriting
@@ -75,32 +77,69 @@ keyword 'keywords:                        // a file whose list `keywords` pairs 
         put s (string->symbol n):
           cond
           | (eq? n "%apply"): λ (g a s) (((f s) g) a)
-          | (eq? n "%literal"): λ (v s) ((f s) v)
+          | (or (eq? n "%literal") (eq? n "%line")): λ (v s) ((f s) v)
           | else: by-function f
-      eval 'keywords (cdr (load-hypha (beside (get 'name s) name)))
+      eval 'keywords (cdr (load-for name s))
     λ () #f
 define by-function (λ (f) (ϝ (t s) _ (let (((x u) ((f s) t))) (cons x u))))
 define recorder:
   λ (keyword):
     λ (t s):
-      set 'facts (cons (cons keyword (map (λ (x) (if (symbol? x) (id x s) x)) t)) (get 'facts s)) s
+      add-facts (list (cons keyword (map (λ (x) (if (symbol? x) (id x s) x)) t))) s
       λ () #f
 
+
+// A module is (scope . environment). Its translation may be kept in gen/, as a stamp, its declarations
+// and its code. The stamp covers its text and everything it uses, so an old one is never taken.
 define loaded (extend #f)
-define own:                               // what only this file sees: `reference` names something in it from elsewhere
+define own:                               // what only this file sees: its name, and `reference` to name something in it from elsewhere
   λ (file):
     let ((e (extend runtime))):
+      put e '%here file
       put e 'reference (λ (name) (list '%from file (string->symbol name)))
       e
 variable 'reference hypha
-define load-hypha:                         // (scope . environment), each file once
+define depend (λ (stamp s) (set 'uses (string-append (get 'uses s) stamp) s))
+define load-for:
+  λ (name s):
+    let ((module (load-hypha (beside (get 'name s) name)))):
+      depend (get 'stamp (car module)) s
+      module
+define load-hypha:                        // each file once
   λ (file):
     let ((key (string->symbol file))):
       if (bound? key loaded) (eval key loaded):
-        let ((s (new-scope hypha runtime file)) (e (extend (own file)))):
-          map (λ (x) (eval x e)) (fruit-file file s)
+        let (((s . xs) (or (kept file) (translate file))) (e (extend (own file)))):
+          map (λ (x) (eval x e)) xs
           put loaded key (cons s e)
           cons s e
+define file-scope:
+  λ (file):
+    let ((s (new-scope hypha runtime file))):
+      set 'uses "" s
+      s
+define stamped:                           // once everything it uses has been loaded
+  λ (file s):
+    set 'stamp (digest (string-append (get 'uses s) (file-text file))) s
+    get 'stamp s
+define translate:
+  λ (file):
+    let ((s (file-scope file))):
+      let ((xs (stage (parse-file file) s))):
+        stamped file s
+        cons s xs
+define kept:
+  λ (file):
+    let ((text (generated file))):
+      if (not text) #f:
+        let (((stamp declarations . xs) (read text)) (s (file-scope file))):
+          map (λ (g) (announce g s)) declarations
+          if (eq? stamp (stamped file s)) (cons s xs) #f
+define declarations:                      // what `announce` needs of a file, without the bodies
+  λ (file s):
+    map:
+      λ ((group line . ts)) (append (list group line) (if (or (eq? (car ts) 'def) (eq? (car ts) 'macro)) (car (split '= ts)) ts))
+      filter (λ ((_ _ . ts)) (declaration? (car ts) s)) (parse-file file)
 
 // ---- what rewritten programs can use ----
 define runtime (extend #f)
@@ -114,7 +153,7 @@ put counter 'n 0
 map:
   λ ((n v)) (put runtime n v)
   list (list '%λ λ) (list '%define define) (list '%if if) (list '%list list):
-    list '%use (ϝ (file) e (import (cdr (load-hypha file)) e))
+    list '%use (ϝ (name) e (import (cdr (load-hypha (beside (eval '%here e) name))) e))
     list '%from (ϝ (file name) _ (eval name (cdr (load-hypha file))))
     list '%typed (ϝ (_ x) e (eval x e))   // an expression carrying a type
     list '%begin (ϝ xs e (body-in xs e))

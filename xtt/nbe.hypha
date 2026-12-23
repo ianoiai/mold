@@ -1,4 +1,4 @@
-use "mltt.hypha"
+use "xtt.hypha"
 
 // Normalization by evaluation, proved correct, in the style of Altenkirch and Kaposi: terms are typed
 // and equal up to conversion from the start, so nothing can tell convertible terms apart, and they are

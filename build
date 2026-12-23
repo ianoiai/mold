@@ -1,0 +1,11 @@
+#!/bin/sh
+# make gen/ again, from everything it is generated from
+set -e
+cd "$(dirname "$0")"
+digamma() { node digamma/digamma.mjs "$@"; }
+for f in mycelium/mycelium mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha; do      # mycelium twice: it rewrites itself
+	digamma mycelium/rewrite.vau $f.myc > new && mv new gen/${f#*/}.vau
+done
+for f in ${*:-hypha/ops hypha/let hypha/prelude xtt/values xtt/print xtt/cases xtt/rules}; do
+	mkdir -p gen/${f%/*} && digamma gen/hypha.vau --translate $f.hypha > new && mv new gen/$f.vau
+done

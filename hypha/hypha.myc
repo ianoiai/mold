@@ -1,15 +1,19 @@
-// node digamma/digamma.mjs gen/hypha.vau file.hypha             run it
-// node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha   print it as S-expressions of ϝ
+// node digamma/digamma.mjs gen/hypha.vau file.hypha               run it
+// node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha     print it as S-expressions of ϝ
+// node digamma/digamma.mjs gen/hypha.vau --translate file.hypha   print what gen/ keeps of it
 load "mycelium.vau"
 load "fruiting.vau"
 load "language.vau"
+define print-all (λ (xs) (map (λ (x) (print (show x))) xs))
+define run:
+  λ (file):
+    let (((_ . xs) (translate file)) (e (own file))):
+      map (λ (x) (let ((v (eval x e))) (if (eq? v void) void (print (show v))))) xs
 define _:
   let ((args (arguments))):
-    let ((rewrite? (eq? (car args) "--rewrite"))):
-      let ((file (if rewrite? (second args) (car args)))):
-        let ((e (own file))):
-          map:
-            λ (x):
-              if rewrite? (print (show x)):
-                let ((v (eval x e))) (if (eq? v void) void (print (show v)))
-            fruit-file file (new-scope hypha runtime file)
+    cond
+    | (eq? (car args) "--rewrite"): print-all (cdr (translate (second args)))
+    | (eq? (car args) "--translate"):
+        let (((s . xs) (translate (second args)))):
+          print-all (cons (get 'stamp s) (cons (declarations (second args) s) xs))
+    | else: run (car args)

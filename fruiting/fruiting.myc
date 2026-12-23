@@ -74,31 +74,36 @@ define grow:
         | else: oops (join (list verdict " " (name last) " and " (symbol->string (car t)))) s
 define name (λ (t) (if (is '%id t) (symbol->string (second t)) ""))
 
-define ask:                               // the grammar's verdict, remembered until its facts change
+define ask:                               // the grammar's verdict, remembered by both names until its facts change
   λ (next last s):
-    let ((rule (get 'rule s)) (facts (get 'facts s)) (seen (get 'memo s))):
+    let ((rule (get 'rule s)) (facts (get 'facts s)) (memo (get 'memo s))):
       if (or (not rule) (and (operative? (meaning (second next) s)) (not (declared? next facts)))) "operand":
-        or (recall facts last next seen):
-          let ((verdict (((rule facts) last) next))):
-            set 'memo (cons (list facts last next verdict) seen) s
-            verdict
+        let ((key (string->symbol (join (list (name last) " " (name next)))))):
+          let ((seen (if (bound? key memo) (eval key memo) ()))):
+            or (recall last next seen):
+              let ((verdict (((rule facts) last) next))):
+                put memo key (cons (list last next verdict) seen)
+                verdict
+define recall:                            // the same names can still mean different things
+  λ (last next seen):
+    if (null? seen) #f:
+      let (((l n verdict) (car seen))):
+        if (and (same n next) (if last (same l last) (not l))) verdict (recall last next (cdr seen))
+define add-facts:
+  λ (new s):
+    set 'facts (append new (get 'facts s)) s
+    set 'memo (extend #f) s
 define declared?:                         // keywords are operators only if a fact says so
   λ (x facts): if (null? facts) #f (or (same x (second (car facts))) (declared? x (cdr facts)))
-define recall:
-  λ (facts last next seen):
-    if (null? seen) #f:
-      let (((f l n verdict) (car seen))):
-        if (and (eq? f facts) (and (same n next) (if last (same l last) (not l)))) verdict:
-          recall facts last next (cdr seen)
-
 // ---- blocks and files ----
 define stage:                             // declare everything first, then rewrite in order
   λ (gs s): filter (λ (x) x) (map (λ (finish) (finish)) (map (λ (g) (announce g s)) gs))
 define announce:
   λ ((_ line . ts) s):
     set 'line line s
-    let ((finish (if (declaration? (car ts) s) ((cdr (meaning (car ts) s)) (cdr ts) s) (λ () (expression ts s))))):
+    let ((finish (if (declaration? (car ts) s) ((cdr (meaning (car ts) s)) (cdr ts) s) (λ () (line-of (expression ts s) s))))):
       λ () (set 'line line s) (finish)
+define line-of (λ (x s) (if (bound? '%line s) ((eval '%line s) x s) x))
 define scoped:                            // lines in a scope of their own
   λ (gs s):
     let ((xs (stage gs (extend s)))):
@@ -120,14 +125,14 @@ define new-scope:                         // for one file, on top of a language
       put records 'line 0
       put records 'facts ()
       put records 'rule #f
-      put records 'memo ()
+      put records 'memo (extend #f)
       let ((outer (extend s))):
         put outer '%file records
         put outer '%values (extend runtime)
         let ((scope (extend outer))):
           put records 'exports scope
           scope
-define fruit-file:                        // a file's text, as expressions
-  λ (file s):
+define parse-file:
+  λ (file):
     put mycelium 'current-file file
-    stage (parse (file-text file) plain-table) s
+    parse (file-text file) plain-table

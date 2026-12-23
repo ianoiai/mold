@@ -1,0 +1,5 @@
+"996f874d9113b98b2a249b7aeada345e04999ac3"
+((#%group 3 def let s ts) (#%group 8 def at1 xs) (#%group 10 def keywords))
+(%define let (%λ (s) (%λ (ts) ((%λ () (%define value ((fruit s) (tail (tail ts)))) (%define inside (enter s)) ((variable inside) (head ts)) (%list (%list (%list (symbol "%λ") (%list (head ts)) ((block inside) (head (at1 value)))) (head value)) (tail (at1 value))))))))
+(%define at1 (%λ (xs) (head (tail xs))))
+(%define keywords (%list (%list "let" let)))
