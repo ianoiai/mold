@@ -56,15 +56,15 @@ def code_type = rule A:
   A ⇒ U n
   data ["□", A] ⇒ ["U", n]
 def boxed s c:                                              // equal things can have different code, so ⟨ i ⟩ must know of it
-  coded s (renamed (\_ _ -> []) (without_splices (closed s c [])) 0 [])
+  coded s (renamed (\_ _ -> []) (without_splices (closed s c [] [])) 0 [])
   [reference "box", c]
 def without_splices c = if is_splice c | "$" | (if is_atom c | c | map without_splices c)
-def closed s c xs                                           // c, if it can be code; xs are its own variables
-  | is_splice c and any (\x -> mentions x (at 1 c)) xs = complain s "$ can't use a variable of the code around it"
-  | c == reference "box" = complain s "no code inside code"
-  | any (\l -> at 0 l == c) (locals s) and not (any (== c) xs) = complain s (stem (name c) ++ " is not code, so box can't use it")
+def closed s c xs all                                       // c, if it can be code; xs are its own variables, all those of code around it too
+  | is_splice c and any (\x -> mentions x (at 1 c)) all = complain s "$ can't use a variable of the code around it"
+  | is_pair c and head c == reference "box" = let _ = closed s (at 1 c) [] all: c
+  | any (\l -> at 0 l == c) (locals s) and not (any (== c) xs) or any (== c) all and not (any (== c) xs) = complain s (stem (name c) ++ " is not code, so box can't use it")
   | is_atom c or is_splice c = c
-  | otherwise = map (\d -> closed s d (if is_λ c | append xs (at 1 c) | xs)) c
+  | otherwise = map (\d -> if is_λ c | closed s d (append xs (at 1 c)) (append all (at 1 c)) | closed s d xs all) c
 
 // ---- patterns ----
 // A pattern is elaborated like any code, except that a name that isn't defined is a hole. A hole gets its type
@@ -82,7 +82,7 @@ def code_pattern s t ps:
   def c = code (if tag (type_of s e) == "hole" | expect reading (content s t) e | e)
   mentions unknown_hole c and complain s "can't tell the type of a variable in this pattern"
   tag (type_of s e) == "hole" or agree here (content s t) (type_of s e)
-  closed s c []
+  closed s c [] []
   def xs = evaluate here (symbol "%holes")
   assign here (symbol "%locals") (append outside xs)
   def trees = map (\x -> [head x, []]) xs

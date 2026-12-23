@@ -186,9 +186,9 @@ Nothing checks these files: a wrong one makes the theory wrong.
 
 `□ A` is the type of code for an `A`, `box a` is such code, and `$ c` is what it means, or, inside a box,
 where it goes. Code is only equal to code written the same, and `(box p)` in a case looks at how it is
-written: `p` is code too, where names that aren't defined at the top stand for any code. A box holds no code, and
-may only use what is defined at the top and its own variables, so no `i` from around it either: equal things can
-have different code.
+written: `p` is code too, where names that aren't defined at the top stand for any code. A box may
+only use what is defined at the top and its own variables, so no `i` from around it either: equal things can have
+different code. That goes for a box inside it too, which can't use the variables of the code around it, even with `$`.
 
 With `U□/same.hypha`, which is for `U≡` and `U□` together, `same a b` compares code: it is `some` of a path between `a` and `b` if they are written the same, or else `none`, and
 waits while code in them is unknown. It has type `Maybe (a ≡ b)`, so it is for code of types in `U 0`.

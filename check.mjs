@@ -196,7 +196,7 @@ broken('  | A t (nf n e) = e', '  | A t (nf n e) = refl t', 'expected embed A n 
 is('U□ demo', node('gen/hypha.vau', 'U□/demo.hypha').split('\n').join('|'), ['6 : ℕ', '6402373705728000 : ℕ', 'box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)', '8000 : ℕ',
   'box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0) : □ (ℕ → ℕ)', '75 : ℕ', 'box (times 2 3) : □ ℕ'].map(x => `"${x}"`).join('|'))
 const l = (want, src) => { writeFileSync('_t.hypha', 'use "U□/same.hypha"\nuse "U⇓/U⇓.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
-l("n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box n'); l('no code inside code', 'box (box 0)'); l('not code: this has type ℕ', '$ 3')
+l("n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box n'); l('not code: this has type ℕ', '$ 3')
 l("$ can't use a variable of the code around it", 'def g : ℕ → □ ℕ = λ (n : ℕ) → box 0\nbox (λ (x : ℕ) → $ (g x))')
 l('expected box (plus 1 1) ≡ box 2, got box 2 ≡ box 2', 'def p : box (plus 1 1) ≡ box 2 = refl (box 2)'); l('"refl : 2 ≡ 2"', 'def p : $ (box (plus 1 1)) ≡ 2 = refl 2\np')
 l("f doesn't cover every case", d('□ ℕ → ℕ', '(box (plus a b)) = 0')); l('"2 : ℕ"|"λ x0 → $ x0 : □ ℕ → ℕ"', d('□ ℕ → ℕ', '(box e) = $ e') + 'f (box (plus 1 1))\nf')
@@ -222,6 +222,12 @@ l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)');
 }
 l("box can't use i", 'def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)')                                     // or 0 ≡ 1: they are different code
 l("box can't use i", '⟨ i ⟩ box ($ (box (refl 0 @ i)))')
+// code inside code
+l('"box (box 0) : □ (□ ℕ)"|"box 0 : □ ℕ"', 'box (box 0)\n$ (box (box 0))'); l('"λ x0 → box (box (suc ($ x0))) : □ ℕ → □ (□ ℕ)"', 'λ (c : □ ℕ) → box (box (suc ($ c)))')
+l("n is not code, so box can't use it", 'λ (n : ℕ) → box (box n)'); l("x is not code, so box can't use it", 'box (λ (x : ℕ) → box x)')
+l("$ can't use a variable of the code around it", 'box (λ (c : □ ℕ) → box ($ c))'); l("box can't use i", '⟨ i ⟩ box (box (refl 0 @ i))')
+l('"box 2 : □ ℕ"|"box 0 : □ ℕ"', 'def g : □ ℕ → ℕ = λ (c : □ ℕ) → 0\n' + d('□ ℕ → □ ℕ', '(box (g (box (suc a)))) = a', 'c = box 0') + 'f (box (g (box 3)))\nf (box (g (box 0)))')
+l('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = $ ($ (box (box (f 0))))'))
 l("box can't use i", '⟨ i ⟩ ⟨ j ⟩ box (refl 0 @ i)'); l('"refl : box (λ x0 → x0) ≡ box (λ x0 → x0)"', '⟨ i ⟩ box (λ (x : ℕ) → x)')
 l("box can't use i", 'use "U÷/U÷.hypha"\ndef right:\n  Π (n : ℕ) → plus n 0 ≡ n\n  | 0 = refl 0\n  | (suc n) = ⟨ i ⟩ suc (right n @ i)\ndef p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i\n'
   + '⟨ i ⟩ box (since (irr 0) (λ (m : ℕ) → $ (coe (⟨ j ⟩ □ ((p @ j) ≡ (p @ j))) 0 i (box (refl (λ (n : ℕ) → plus n 0))))))')          // i is only in a type that since writes down
