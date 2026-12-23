@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
   is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
@@ -243,5 +243,13 @@ every('"mk 2 irr refl : P"', 'data P:\n  U 0\n  | mk : Π (n : ℕ) → ÷ ℕ �
 every('"U 1 : U 2"|"ℕ → ℕ : U 0"|"0 ≡ 0 : U 0"|"ℕ : U 0"', 'run (U 1)\nrun (ℕ → ℕ)\nrun (0 ≡ 0)\nrun ℕ')
 every('"1 : ℕ"', 'def f:\n  □ ℕ → ℕ\n  | (box (suc n)) = 1\n  | c = 0\nf (box 3)')
 only('U⇓/U⇓.hypha', '"1099511627776 : ℕ"', 'repr plus (λ (m n) (m + n))\ndef power:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = power n (plus m m)\nrun (power 40 1)'); only('U⇓/U⇓.hypha', '_t.hypha:6: fruit: unbound □', '□ ℕ')
+// 菌連: relations, run in any direction, and a search that is fair
+is('菌連 demo', node('gen/hypha.vau', '菌連/demo.hypha').split('\n').join('|'), '((1 2 3))|((() (1 2)) ((1) (2)) ((1 2) ()))|(("show_list" ("show_list" "show_nat")))|(("λ" 0 ("λ" 1 ("λ" 2 (1 (0 2))))))|(("λ" 0 ("λ" 1 ("λ" 2 ((0 2) (1 2))))))|()')
+const r = (want, src) => t(want, src, 'use "菌連/菌連.hypha"\n')
+r('((1 2))', 'solve 9 \\q -> fresh a b:\n  q ≐ [a, b]\n  [a, 2] ≐ [1, b]'); r('()', 'solve 9 \\q -> [q, q] ≐ [1, 2]'); r('("_")', 'solve 9 \\q -> yes')
+r('()', 'solve 9 \\q -> q ≐ ["f", q]')                                                   // or it would contain itself
+r('(1 2)', 'def forever q = fresh x: forever q\nsolve 2 \\q -> either\n  | forever q\n  | q ≐ 1\n  | q ≐ 2')
+r('(5)', 'def f s = fresh x:\n  x ≐ 5\n  s ≐ x\nsolve 9 \\q -> f q')                              // the names fresh uses are its own
+r('((1 2) (1 3))', 'solve 9 \\q -> fresh x y:\n  q ≐ [x, y]\n  x ≐ 1\n  either\n  | y ≐ 2\n  | y ≐ 3')
 rmSync('_t.hypha')
 console.log(ok, 'ok')

@@ -1,0 +1,51 @@
+use "菌連.hypha"
+def appended xs ys zs = either
+  | xs ≐ []
+    ys ≐ zs
+  | fresh x more rest:
+      xs ≐ cons x more
+      zs ≐ cons x rest
+      appended more ys rest
+solve 1 \q -> appended [1, 2] [3] q
+solve 9 \q -> fresh a b:
+  q ≐ [a, b]
+  appended a b [1, 2]
+
+// instances: q is how to show a t
+def shows t q = either
+  | t ≐ "ℕ"
+    q ≐ "show_nat"
+  | fresh a p:
+      t ≐ ["List", a]
+      q ≐ ["show_list", p]
+      shows a p
+solve 1 \q -> shows ["List", ["List", "ℕ"]] q
+
+// proof search: normal terms t of a type, at most d rules deep, or it would look forever for what isn't there.
+// variables are numbered from the outside, and ctx has [variable, type]
+def member x xs = fresh y more:
+  xs ≐ cons y more
+  either
+  | x ≐ y
+  | member x more
+def proves d k ctx t type = if d == 0 | no | normal (d - 1) k ctx t type
+def normal d k ctx t type = either
+  | fresh a b body:
+      type ≐ ["→", a, b]
+      t ≐ ["λ", k, body]
+      proves d (k + 1) (cons [k, a] ctx) body b
+  | fresh x a:
+      member [x, a] ctx
+      applies d k ctx x a t type
+def applies d k ctx f has t type = either
+  | has ≐ type
+    t ≐ f
+  | fresh a b x:
+      has ≐ ["→", a, b]
+      proves d k ctx x a
+      applies d k ctx [f, x] b t type
+def to a b = ["→", a, b]
+def prove type = solve 1 \q -> proves 8 0 [] q type
+prove (to (to "A" "B") (to (to "B" "C") (to "A" "C")))
+prove (to (to "A" (to "B" "C")) (to (to "A" "B") (to "A" "C")))
+prove (to (to (to "A" "B") "A") "A")
