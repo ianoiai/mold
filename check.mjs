@@ -26,5 +26,6 @@ t(e(4, 'unbound nope'), 'def f x:\n  x\n  nope'); t(e(2, 'if needs two alternati
 t('line 2: unexpected (', '(1 + 2'); t('line 3: unexpected 2', '[1,\n        2, 3]'); t('120', 'def fact n:\n  if n == 0\n  | 1\n  | n * fact (n - 1)\nfact 5')
 t('1', 'if false\n| 0\n| if true\n  | 1\n  | 2')
 is('operator-lines', node('gen/atto.vau', 'inuse.atto'), '15\n2')
+is('any directory', spawnSync('node', [process.cwd() + '/digamma.mjs', process.cwd() + '/gen/atto.vau', process.cwd() + '/inuse.atto'], { cwd: '/', encoding: 'utf8' }).stdout.trim(), '15\n2')
 const vau = node('gen/atto.vau', '--rewrite', 'ops.atto'); is('rewritten ops reads back', /%define rule/.test(vau), true)
 rmSync('_t.atto'); console.log(ok, 'ok')

@@ -2,12 +2,13 @@
 // node digamma.mjs gen/atto.vau --rewrite file.atto   print it as S-expressions of ϝ
 load "mycelium.vau"
 load "fruiting.vau"
+define system (here)
 define _:
   let ((args (arguments))):
     let ((rewrite? (eq? (car args) "--rewrite"))):
       let ((path (if rewrite? (second args) (car args)))):
         let ((slash (or (match-at ".*/" path 0) 0))):
-          put (here) 'directory (substring path 0 slash)
+          put system 'directory (substring path 0 slash)
           let ((file (substring path slash (string-length path)))):
             let ((s (new-scope file)) (e (extend runtime))):
               map:

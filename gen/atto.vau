@@ -1,3 +1,4 @@
 (load "mycelium.vau")
 (load "fruiting.vau")
-(define _ (let ((args (arguments))) (let ((rewrite? (eq? (car args) "--rewrite"))) (let ((path (if rewrite? (second args) (car args)))) (let ((slash (or (match-at ".*/" path 0) 0))) (put (here) (quote directory) (substring path 0 slash)) (let ((file (substring path slash (string-length path)))) (let ((s (new-scope file)) (e (extend runtime))) (map (λ (x) (if rewrite? (print (show x)) (let ((v (eval x e))) (if (eq? v void) void (print (show v)))))) (fruit-file file s)))))))))
+(define system (here))
+(define _ (let ((args (arguments))) (let ((rewrite? (eq? (car args) "--rewrite"))) (let ((path (if rewrite? (second args) (car args)))) (let ((slash (or (match-at ".*/" path 0) 0))) (put system (quote directory) (substring path 0 slash)) (let ((file (substring path slash (string-length path)))) (let ((s (new-scope file)) (e (extend runtime))) (map (λ (x) (if rewrite? (print (show x)) (let ((v (eval x e))) (if (eq? v void) void (print (show v)))))) (fruit-file file s)))))))))
