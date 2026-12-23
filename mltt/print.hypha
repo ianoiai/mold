@@ -12,10 +12,8 @@ def text c
   | is_infix c = inside 1 (at 1 (head c)) ++ " " ++ text (head (head c)) ++ " " ++ inside 1 (at 1 c)
   | otherwise = inside 1 (head c) ++ " " ++ inside 0 (at 1 c)
 def is_infix c = kind (head c) == "list" and kind (head (head c)) == "symbol" and symbolic (stem (name (head (head c))))
-def data_text d
-  | head d == "Π" = product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))
-  | head d == "≡" = inside 1 (at 3 d) ++ " ≡ " ++ inside 1 (at 4 d)
-  | otherwise = head d ++ (if empty (tail d) | "" | " " ++ show (at 1 d))
+def data_text d = how (head d) "text" (\d -> head d ++ (if empty (tail d) | "" | " " ++ show (at 1 d))) d
+former "Π" [["text", \d -> product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))]]
 def product_text a x b = (if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ")" | inside 1 a) ++ " → " ++ text b
 def mentions x c = c == x or kind c == "list" and any (mentions x) c
 def numeral c n                                             // n + its value; 0 if it has none

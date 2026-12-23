@@ -1,10 +1,11 @@
-"36e66a514de560fb9feacfc50aa7b370733e226e"
-((#%group 1 use "values.hypha") (#%group 4 def type_text t) (#%group 5 def text c) (#%group 14 def is_infix c) (#%group 15 def data_text d) (#%group 19 def product_text a x b) (#%group 20 def mentions x c) (#%group 21 def numeral c n) (#%group 25 def inside n c) (#%group 26 def grade c))
+"45f2d0a62803661eaa93d1d61cd8d6c0daacd416"
+((#%group 1 use "values.hypha") (#%group 4 def type_text t) (#%group 5 def text c) (#%group 14 def is_infix c) (#%group 15 def data_text d) (#%group 17 def product_text a x b) (#%group 18 def mentions x c) (#%group 19 def numeral c n) (#%group 23 def inside n c) (#%group 24 def grade c))
 (%use "values.hypha")
 (%define type_text (%λ (t) (text (((quote type) t) 0))))
 (%define text (%λ (c) (%if ((< 0) ((numeral c) 1)) (show ((- ((numeral c) 1)) 1)) (%if ((== (kind c)) "symbol") (stem (name c)) (%if (not ((== (kind c)) "list")) (show c) (%if ((== (name (head c))) "%λ") ((++ "λ ") ((++ (text (head ((at 1) c)))) ((++ " → ") (text ((at 2) c))))) (%if ((== (name (head c))) "%from") (text ((at 2) c)) (%if ((== (name (head c))) "%list") (data_text (tail c)) (%if (is_infix c) ((++ ((inside 1) ((at 1) (head c)))) ((++ " ") ((++ (text (head (head c)))) ((++ " ") ((inside 1) ((at 1) c)))))) (%if otherwise ((++ ((inside 1) (head c))) ((++ " ") ((inside 0) ((at 1) c))))))))))))))
 (%define is_infix (%λ (c) (%macro-and (%λ () ((== (kind (head c))) "list")) (%λ () (%macro-and (%λ () ((== (kind (head (head c)))) "symbol")) (%λ () (symbolic (stem (name (head (head c)))))))))))
-(%define data_text (%λ (d) (%if ((== (head d)) "Π") (((product_text ((at 1) d)) (head ((at 1) ((at 2) d)))) ((at 2) ((at 2) d))) (%if ((== (head d)) "≡") ((++ ((inside 1) ((at 3) d))) ((++ " ≡ ") ((inside 1) ((at 4) d)))) (%if otherwise ((++ (head d)) (%if (empty (tail d)) "" ((++ " ") (show ((at 1) d))))))))))
+(%define data_text (%λ (d) ((((how (head d)) "text") (%λ (d) ((++ (head d)) (%if (empty (tail d)) "" ((++ " ") (show ((at 1) d))))))) d)))
+((former "Π") (%list (%list "text" (%λ (d) (((product_text ((at 1) d)) (head ((at 1) ((at 2) d)))) ((at 2) ((at 2) d)))))))
 (%define product_text (%λ (a) (%λ (x) (%λ (b) ((++ (%if ((mentions x) b) ((++ "(") ((++ (text x)) ((++ " : ") ((++ (text a)) ")")))) ((inside 1) a))) ((++ " → ") (text b)))))))
 (%define mentions (%λ (x) (%λ (c) (%macro-or (%λ () ((== c) x)) (%λ () (%macro-and (%λ () ((== (kind c)) "list")) (%λ () ((any (mentions x)) c))))))))
 (%define numeral (%λ (c) (%λ (n) (%if ((== (kind c)) "list") (%if ((== (stem (name (head c)))) "suc") ((numeral ((at 1) c)) ((+ n) 1)) 0) (%if (%macro-and (%λ () ((== (kind c)) "symbol")) (%λ () ((== (stem (name c))) "zero"))) n (%if otherwise 0))))))

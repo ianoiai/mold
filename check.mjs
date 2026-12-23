@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'xtt/values', 'xtt/print', 'xtt/cases', 'xtt/rules', 'lmtt/rules'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'mltt/values', 'mltt/print', 'mltt/cases', 'mltt/rules', 'xtt/interval', 'lmtt/rules'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
@@ -43,6 +43,19 @@ rmSync('_t.vau'); rmSync('_t.hypha');
 t('#f', '1 == 2 and head []'); t('#t', '1 == 1 and 2 == 2 or head []'); t('9', 'let x = 1 + 2: x * x')
 t('((+ 1) 2)', 'def quote = ϝ x e -> x\nquote (1 + 2)'); t('5', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\nor2 5 (head [])')
 t('6', 'let x = 2:\n  let y = x + 1:\n    x * y'); t('1', 'let x = 1:\n  let y = x:\n    let x = 5: y')
+
+// mltt: the core, without paths, and with a type former from elsewhere: a unit type whose values are all the same
+const c = (want, src) => t(want, src, 'use "mltt/mltt.hypha"\n')
+c('"3 : ℕ"', 'def plus:\n  ℕ → ℕ → ℕ\n  | 0 n = n\n  | (suc m) n = suc (plus m n)\nplus 1 2')
+c('_t.hypha:2: fruit: unbound refl', 'refl 0'); c('_t.hypha:2: fruit: unbound ≡', 'ℕ ≡ ℕ')
+writeFileSync('_u.hypha', `use "mltt/rules.hypha"
+former "⊤" [["element", \\_ _ _ -> ["unit"]], ["read", \\_ _ _ -> data ["unit"]], ["same", \\_ _ _ _ -> true]]
+def keywords = [["⊤", constant (typed (data ["⊤"]) ["U", 0])], ["⋆", constant (typed (data ["unit"]) ["⊤"])]]
+`)
+const unit = (want, src) => t(want, src, 'use "mltt/mltt.hypha"\nkeywords "_u.hypha"\n')
+unit('"⊤ : U 0"', '⊤'); unit('_t.hypha:3: expected ℕ, got ⊤', 'def n : ℕ = ⋆')
+unit('"λ x0 → λ x1 → λ x2 → x2 : (x0 : ⊤ → U 0) → ⊤ → x0 unit → x0 unit"', 'def all : Π (P : ⊤ → U 0) (x : ⊤) → P x → P ⋆ = λ (P : ⊤ → U 0) (x : ⊤) (p : P x) → p\nall')
+rmSync('_u.hypha')
 
 // xtt: what must be accepted, and what must not
 const m = (want, src) => t(want, src, 'use "xtt/xtt.hypha"\n')

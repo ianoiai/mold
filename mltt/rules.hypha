@@ -5,14 +5,16 @@ keywords "../hypha/rule.hypha"
 infix ⇒
 infix ⇐
 
-// XTT as keywords, after Turnstile: a rule rewrites its terms to erased code, and gives that code a type.
-// Types are compared by running code while rewriting, with variables standing for themselves.
+// Martin-Löf type theory as keywords, after Turnstile: a rule rewrites its terms to erased code, and gives that
+// code a type. Types are compared by running code while rewriting, with variables standing for themselves.
 //
 //   U 0, U 1 ...                               universes
 //   Π (x y : A) (z : B) → C, A → B             functions: λ (x y : A) (z : B) → c, f a
-//   a ≡ b, Path L a b                          paths: ⟨ i ⟩ a, p @ r, refl a, coe L r r' a
 //   def x : A = a, data D: ...                 see "definitions", "cases" and "data types"
 // A line that is just an expression shows its normal form and its type.
+//
+// A file with more type formers uses this one, says what they mean (see "type formers" in values.hypha), and has
+// rules for them as its own keywords.
 
 // ---- expressions with types ----
 def typed code t = [symbol "%typed", t, code]
@@ -24,18 +26,17 @@ def expect s t e                                            // e, if its type is
   | tag (type_of s e) == "hole" = at 1 (type_of s e) s t
   | equal type t (type_of s e) = e
   | otherwise = complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type_of s e))
-def must_be s what t = if tag t == what | t | complain s (wrong what ++ type_text t)
-def wrong what
-  | what == "U" = "not a type: this has type "
-  | what == "Π" = "not a function: this has type "
-  | otherwise = "not a path: this has type "
+def must_be s what t = if tag t == what | t | complain s ("not " ++ how what "wrong" "a type" ++ ": this has type " ++ type_text t)
 def level s e = at 1 (must_be s "U" (type_of s e))          // e must be a type: which universe is it in?
 def level_of t                                              // the same, for a type we only have as a value
   | tag t == "U" = at 1 t + 1
-  | tag t == "Π" = larger (level_of (at 1 t)) (level_of (at 2 t (someone (at 1 t))))
-  | tag t == "≡" = level_of (at 1 t)
   | tag t == "made" = head (at 3 t)
-  | otherwise = at 1 (at 2 t)
+  | tag t == "stuck" = at 1 (at 2 t)
+  | otherwise = largest (map (\a -> level_in (at 0 a) (at 1 a)) (arguments t))
+def level_in t v                                            // of an argument v : t: 0 if it isn't a type or a family of them
+  | tag t == "U" = level_of v
+  | tag t == "Π" = let y = someone (at 1 t): level_in (at 2 t y) (v y)
+  | otherwise = 0
 def shown s e = if is_typed e | text (quote (at 1 e) (value s e) 0) ++ " : " ++ type_text (at 1 e) | e
 
 // What premises and conclusions mean; see hypha/rule.hypha. A name for a typed expression means its code
@@ -113,45 +114,6 @@ def number s n
   | n == 0 = head (term s [symbol "zero"])
   | otherwise = application s (head (term s [symbol "suc"])) (number s (n - 1))
 
-// ---- paths ----
-// Two things under ⟨ i ⟩ are equal if they are at both ends. So the body is checked twice, with 0 and
-// with 1 for i, and that is all there is to a path: i never appears in a value.
-def path = rule a b:
-  a ⇒ A
-  b ⇒ B
-  data ["path", a, b] ⇒ ["≡", A, B, a, b]
-def path_lambda s ts:
-  def side n:
-    def inside = enter s
-    declare inside (head ts) (constant (typed n ["I"]))
-    fruit inside (tail (tail ts))
-  length ts < 2 or not (name (at 1 ts) == "⟩") and complain s "expected ⟨ i ⟩"
-  let a = side 0: [path s (head a) (head (side 1)), at 1 a]
-def reflexivity s a = path s a a
-def corner s e                                              // a point of the interval: 0 or 1
-  | tag (type_of s e) == "I" = code e
-  | code e == code (number s 0) = 0
-  | code e == code (number s 1) = 1
-  | otherwise = complain s "expected 0, 1 or a variable from ⟨ i ⟩"
-def flip s r = typed (1 - corner s r) ["I"]
-def end_of = rule p r:
-  p ⇒ ≡ A B a b
-  n = corner s r
-  [[builtin "end", n], p] ⇒ (if n == 0 | A | B)
-def coercion = rule l r q a:
-  A = end_of s l r
-  B = end_of s l q
-  A ⇒ U n
-  a ⇐ A
-  (if A == B | a | [[[builtin "cast", A], B], a]) ⇒ B
-def between = rule A B a b:
-  A ⇒ U n
-  a ⇐ A
-  b ⇐ B
-  data ["≡", A, B, a, b] ⇒ ["U", n]
-def path_type s l a b = between s (end_of s l (number s 0)) (end_of s l (number s 1)) a b
-def equation s a b = let t = type_of s a: let A = typed (quote type t 0) ["U", level_of t]: between s A A a b
-
 // ---- definitions ----
 //   def x : A = a        def x:        def x:
 //                          A             A
@@ -180,13 +142,13 @@ def finish s x u t c:
 // later pattern can decide what an earlier variable is: in  | _ (app A B f x) = ...  the first is B.
 //
 // While the cases are checked, x itself is opaque; only once they cover everything and are known to
-// terminate does it get a value. A case for a constructor that is a path comes after that: it must be
-// a path between what the function gives at its two ends, or the function wouldn't respect it.
+// terminate does it get a value. Cases for constructors that make no values of the data type itself come after
+// that: the function must respect them, and what that means is up to the former of what they make.
 def by_cases s x a t alts:
   def u = unique x
   def inside = enter s
   introduce inside x u t (variable_of t u)
-  def cases = map (one_case inside a) alts                  // [trees, patterns, code or, for a path, a function giving it]
+  def cases = map (one_case inside a) alts                  // [trees, patterns, code or, for those, a function giving it]
   def is_point c = not (kind (at 2 c) == "function")
   def size = length (at 0 (head cases))
   def stops cs = terminates size (concat (map (\c -> call_sizes u (at 0 c) (at 2 c)) cs)) or complain s (name x ++ " might not terminate")
@@ -207,13 +169,12 @@ def one_case s a alt:
   def side t = code (expect here t (expression here (tail (at 1 parts))))
   if empty (at 5 p)
   | let c = side (evaluate here (at 1 p)): [at 2 p, at 3 p, c, data [data (map pattern_code (at 3 p)), lambdas (at 4 p) c]]
-  | [at 2 p, at 3 p, \f -> side (respecting (give f (map (\q -> evaluate here (at 0 q)) (take (length (at 2 p) - 1) (at 2 p)))) (at 5 p))]
-def respecting f ends = ["≡", at 0 ends, at 1 ends, f (at 2 ends), f (at 3 ends)]
+  | [at 2 p, at 3 p, \f -> side (at 5 p (give f (map (\q -> evaluate here (at 0 q)) (take (length (at 2 p) - 1) (at 2 p)))))]
 def pattern_code p = if p == "x" | p | (if at 0 p == "other" | at 1 p | data [[symbol "%constant", at 0 p], at 1 p, data (map pattern_code (at 2 p)), at 4 p])
 
 // Patterns for the arguments of something of type a, which is code, as later patterns can decide what its
-// variables are. Gives [scope, type of what is left, trees, patterns, variables, ends]: the last pattern can
-// be for a path, and then ends are the types and values at its two ends.
+// variables are. Gives [scope, type of what is left, trees, patterns, variables, respect]: the last pattern can be
+// for a constructor to respect, and then respect f is what type that has, for a function f of the last argument.
 def patterns s a ps trees shapes xs
   | empty ps = [s, a, trees, shapes, xs, []]
   | not (tag (evaluate s a) == "Π") = complain s ("too many patterns for " ++ type_text (evaluate s a))
@@ -225,10 +186,10 @@ def after s a ps trees shapes xs p:
   if empty (at 4 p)
   | rest (quote type (result (evaluate here (at 0 (at 3 p)))) 0)
   | if empty (tail ps)
-    | [here, a, append trees [at 3 p], append shapes [at 1 p], xs, append (map result (at 4 p)) (at 4 p)]
-    | complain s "a case for a path must have it as the last pattern"
+    | [here, a, append trees [at 3 p], append shapes [at 1 p], xs, at 4 p result]
+    | complain s "a case for a constructor to respect must have it as the last pattern"
 
-// [scope, pattern, variables, tree, ends if it is a path]. A language on top of this one can have more
+// [scope, pattern, variables, tree, what it is to respect it]. A language on top of this one can have more
 // patterns, as ["other", code for a function like `match`, [], [["anything else", 0]]].
 def pattern s t p
   | kind (head (words p)) == "symbol" and known s (facts_of (head (words p))) = constructed s t (evaluate s (facts_of (head (words p)))) (tail (words p))
@@ -240,13 +201,12 @@ def constructed s t c ps:                                   // c: [symbol, numbe
   def params = take (at 1 c) (at 2 t)
   def p = patterns s (quote type (instance (at 2 c) (map (at 1) params)) 0) ps [] [] []
   def here = at 0 p
-  empty (at 5 p) or complain s "a case for a path can't be inside another pattern"
+  empty (at 5 p) or complain s "a case for a constructor to respect can't be inside another pattern"
   def made = evaluate here (at 1 p)
   tag made == "Π" and complain s "this constructor needs more patterns"
-  solve here (at 2 t) (at 2 (point made))
+  solve here (at 2 t) (at 2 (what_makes s made))
   def tree = [applied (call (at 0 c) params 0) (map head (at 2 p)), at 2 p]
-  [here, [at 0 c, at 1 c, at 3 p, evaluate s (siblings_of (at 3 c)), view_of (at 3 c)], at 4 p, tree, if tag made == "≡" | [at 3 made, at 4 made] | []]
-def point t = if tag t == "≡" | at 1 t | t                  // the type of what a constructor makes, or makes equal
+  [here, [at 0 c, at 1 c, at 3 p, evaluate s (siblings_of (at 3 c)), view_of (at 3 c)], at 4 p, tree, how (tag made) "respects" (\_ -> []) made]
 def instance t vs = if empty vs | t | instance (at 2 t (head vs)) (tail vs)
 def applied f xs = if empty xs | f | applied [f, head xs] (tail xs)
 def solve s as bs:                                          // make as equal to bs by deciding what variables are
@@ -262,7 +222,10 @@ def solve_one s t a b
 //   data D (x : A) ...:             parameters, then the type of what is left: indices, ending in a universe
 //     B → U 0
 //     | c : A → D x b               a constructor
-//     | p : Π (a : A) → c a ≡ c a   a constructor that is a path: a quotient
+// What a constructor makes can also be of another type, if its former has
+//   makes s t             the data type D ... that t, the constructor's type, is about
+//   respects t            for a function f on that, into the types u x: \u f -> the type f has to take t to
+def what_makes s t = how (tag t) "makes" (\_ t -> t) s t
 def siblings_of d = symbol (name d ++ "%all")
 def facts_of c = symbol (name c ++ "%con")
 def view_of d = symbol (name d ++ "%view")                  // makes ["made", ...] of a value of d, which here it is already
@@ -275,16 +238,15 @@ def data_type s ts:
   def t = evaluate s a
   def n = at 1 (must_be s "U" (at 0 (unroll t [])))
   def d = unique (head ts)
-  introduce s (head ts) d t (rigid t d [n] [])
+  introduce s (head ts) d t (rigid t d [n])
   def cs = map (constructor s (at 0 b) (at 1 b) d n) (if empty (at 1 r) | [] | tail (head (at 1 r)))
   assign s (siblings_of d) (map head cs)
   assign s (view_of d) (\v -> v)
   [append [symbol "%begin", rigid_code d a [n], [symbol "%define", view_of d, lambda (symbol "v") (symbol "v")]] (map (at 1) cs), []]
-def rigid_code x a info = [symbol "%define", x, [[[[builtin "rigid", a], [symbol "%constant", x]], data info], data []]]
+def rigid_code x a info = [symbol "%define", x, [[[builtin "rigid", a], [symbol "%constant", x]], data info]]
 def unroll t args                                           // [what t ends in, its arguments, as variables]
   | tag t == "Π" = let y = someone (at 1 t): unroll (at 2 t y) (append args [[at 1 t, y]])
   | otherwise = [t, args]
-def codes args = map (\a -> quote (at 0 a) (at 1 a) 0) args
 
 def constructor s inside ps d n alt:                        // [[symbol, number of arguments], definition]
   def ts = tail (tail (at 1 alt))
@@ -293,23 +255,20 @@ def constructor s inside ps d n alt:                        // [[symbol, number 
   def a = products ps (code e)
   def t = evaluate s a
   def u = unroll t []
-  def made = point (head u)
-  def params args = codes (take (length ps) args)
+  def made = what_makes s (head u)
+  def params args = codes (take (length ps) args) 0
   def args = drop (length ps) (at 1 u)
   n < level inside e and complain s (name (head ts) ++ " is too big for U " ++ show n)
   any (\x -> not (positive d (head x))) args and complain s "a constructor can't take functions from its own data type"
   tag made == "made" and at 1 made == d and params (at 2 made) == params (at 1 u) or complain s ("a constructor must make its own data type, not " ++ type_text made)
-  tag (head u) == "≡" and not (equal type made (at 2 (head u))) and complain s "both ends of a constructor must have the same type"
   def c = unique (head ts)
-  introduce s (head ts) c t (rigid t c [length ps, t] [])
+  introduce s (head ts) c t (rigid t c [length ps, t])
   assign s (facts_of (head ts)) [c, length ps, t, d]
   [[c, length args], rigid_code c a [length ps, a]]
 def positive d t
   | tag t == "Π" = not (mentions d (quote type (at 1 t) 0)) and positive d (at 2 t (someone (at 1 t)))
-  | otherwise = not (any (mentions d) (if tag t == "made" and at 1 t == d | codes (at 2 t) | [quote type t 0]))
+  | otherwise = not (any (mentions d) (if tag t == "made" and at 1 t == d | codes (at 2 t) 0 | [quote type t 0]))
 
 def keywords:
   [["U", universe], ["Π", under_binders product], ["λ", under_binders abstraction], ["→", reading 2 function]
-    , ["⟨", path_lambda], ["refl", reading 1 reflexivity], ["@", reading 2 end_of], ["~", reading 1 flip]
-    , ["≡", reading 2 equation], ["Path", reading 3 path_type], ["coe", reading 4 coercion]
     , ["def", definition], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown], ["%pattern", no_pattern]]

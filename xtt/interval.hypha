@@ -1,0 +1,77 @@
+keywords "../hypha/rule.hypha"
+use "../mltt/rules.hypha"
+
+// XTT (Sterling, Angiuli and Gratzer 2019), as a type former for mltt: paths, and quotients by them.
+//
+//   a ≡ b, Path L a b      paths: ⟨ i ⟩ a, p @ r, refl a, coe L r r' a
+//   | p : ... → c a ≡ c b  a constructor that is a path, in a data type: a quotient
+//
+// ["≡", A, B, a, b] is the type of paths from a : A to b : B, and ["path", a, b] is one. A path is known by its two
+// ends, so all paths of a type are equal.
+former "≡" [["arguments", \t -> [[type, at 1 t], [type, at 2 t], [at 1 t, at 3 t], [at 2 t, at 4 t]]]
+    , ["element", \t _ _ -> ["path", at 3 t, at 4 t]]
+    , ["read", \_ _ _ -> data ["refl"]], ["same", \_ _ _ _ -> true]
+    , ["text", \d -> inside 1 (at 3 d) ++ " ≡ " ++ inside 1 (at 4 d)], ["wrong", "a path"]
+    , ["cast", \_ b _ -> ["path", at 3 b, at 4 b]]
+    , ["makes", \s t -> if equal type (at 1 t) (at 2 t) | at 1 t | complain s "both ends of a constructor must have the same type"]
+    , ["respects", \t u f -> ["≡", u (at 3 t), u (at 4 t), f (at 3 t), f (at 4 t)]]]
+def end r p = at (r + 1) p                                  // a path's end, r = 0 or 1
+
+// ---- rules ----
+// Two things under ⟨ i ⟩ are equal if they are at both ends. So the body is checked twice, with 0 and
+// with 1 for i, and that is all there is to a path: i never appears in a value.
+def path = rule a b:
+  a ⇒ A
+  b ⇒ B
+  data ["path", a, b] ⇒ ["≡", A, B, a, b]
+def path_lambda s ts:
+  def side n:
+    def inside = enter s
+    declare inside (head ts) (constant (typed n ["I"]))
+    fruit inside (tail (tail ts))
+  length ts < 2 or not (name (at 1 ts) == "⟩") and complain s "expected ⟨ i ⟩"
+  let a = side 0: [path s (head a) (head (side 1)), at 1 a]
+def reflexivity s a = path s a a
+def corner s e                                              // a point of the interval: 0 or 1
+  | tag (type_of s e) == "I" = code e
+  | code e == code (number s 0) = 0
+  | code e == code (number s 1) = 1
+  | otherwise = complain s "expected 0, 1 or a variable from ⟨ i ⟩"
+def flip s r = typed (1 - corner s r) ["I"]
+def end_of = rule p r:
+  p ⇒ ≡ A B a b
+  n = corner s r
+  [[reference "end", n], p] ⇒ (if n == 0 | A | B)
+def coercion = rule l r q a:
+  A = end_of s l r
+  B = end_of s l q
+  A ⇒ U n
+  a ⇐ A
+  (if A == B | a | [[[reference "cast", A], B], a]) ⇒ B
+def between = rule A B a b:
+  A ⇒ U n
+  a ⇐ A
+  b ⇐ B
+  data ["≡", A, B, a, b] ⇒ ["U", n]
+def path_type s l a b = between s (end_of s l (number s 0)) (end_of s l (number s 1)) a b
+def equation s a b = let t = type_of s a: let A = typed (quote type t 0) ["U", level_of t]: between s A A a b
+
+// ---- coercion ----
+// x : a as an element of b, when there is a path from a to b
+def cast a b x
+  | equal type a b = x
+  | tag a == tag b and is_former (tag b) = how (tag b) "cast" stuck_cast a b x
+  | tag x == "made" and tag b == "made" = recast a b x (remake (at 1 (at 3 x)) (take (at 0 (at 3 x)) (at 2 b)) (at 2 x) [])
+  | otherwise = stuck_cast a b x
+former "Π" [["cast", \a b f -> \y -> let z = cast (at 1 b) (at 1 a) y: cast (at 2 a z) (at 2 b y) (f z)]]
+def recast a b x r = if equal type (at 1 r) b | ["made", at 1 x, at 0 r, at 3 x] | stuck_cast a b x
+def stuck_cast a b x = unquote b (call (reference "cast") [[type, a], [type, b], [a, x]])
+// arguments for a constructor of type t: new parameters, and the others cast. Gives [arguments, their result type]
+def remake t params args done
+  | empty args = [done, t]
+  | otherwise = remade t (drop 1 params) args done (if empty params | cast (at 0 (head args)) (at 1 t) (at 1 (head args)) | at 1 (head params))
+def remade t params args done v = remake (at 2 t v) params (tail args) (append done [[at 1 t, v]])
+
+def keywords:
+  [["⟨", path_lambda], ["refl", reading 1 reflexivity], ["@", reading 2 end_of], ["~", reading 1 flip]
+    , ["≡", reading 2 equation], ["Path", reading 3 path_type], ["coe", reading 4 coercion]]

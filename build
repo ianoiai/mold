@@ -6,6 +6,6 @@ digamma() { node digamma/digamma.mjs "$@"; }
 for f in mycelium/mycelium mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha; do      # mycelium twice: it rewrites itself
 	digamma mycelium/rewrite.vau $f.myc > new && mv new gen/${f#*/}.vau
 done
-for f in ${*:-hypha/ops hypha/let hypha/prelude hypha/rule xtt/values xtt/print xtt/cases xtt/rules lmtt/rules}; do
+for f in ${*:-hypha/ops hypha/let hypha/prelude hypha/rule mltt/values mltt/print mltt/cases mltt/rules xtt/interval lmtt/rules}; do
 	mkdir -p gen/${f%/*} && digamma gen/hypha.vau --translate $f.hypha > new && mv new gen/$f.vau
 done

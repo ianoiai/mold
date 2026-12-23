@@ -1,0 +1,10 @@
+// use this file to write typed programs; see rules.hypha
+grammar "../hypha/ops.hypha" infixl infixr infix
+keywords "rules.hypha"
+infixr →
+
+// numbers are short for these
+data ℕ:
+  U 0
+  | zero : ℕ
+  | suc : ℕ → ℕ

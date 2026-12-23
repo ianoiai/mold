@@ -1,5 +1,5 @@
 keywords "../hypha/rule.hypha"
-use "../xtt/rules.hypha"
+use "../mltt/rules.hypha"
 
 // Code as a value, and names that mean something else when a program runs: layered modal type theory (Hu and
 // Pientka 2024) on top of xtt.

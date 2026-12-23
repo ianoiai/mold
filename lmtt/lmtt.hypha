@@ -1,6 +1,7 @@
 // use this file to write typed programs with code in them; see rules.hypha
 grammar "../hypha/ops.hypha" infixl infixr infix
-keywords "../xtt/rules.hypha"
+keywords "../mltt/rules.hypha"
+keywords "../xtt/interval.hypha"
 keywords "rules.hypha"
 infixr →
 infix ≡ ~over →

@@ -1,10 +1,9 @@
 use "../hypha/prelude.hypha"
 
-// Values, and reading them back as normal code. A type is ["U", n], ["Π", A, function],
-// ["≡", A, B, a, b] for paths from a : A to b : B, or data. A term is a function, ["path", a, b], or data.
+// Values, and reading them back as normal code. A type is ["U", n], data, or ["F", ...] for a former F, such as
+// ["Π", A, function]. A term is a function, data, or whatever a former makes of it.
 //   ["made", x, args, info]   data: the type or constructor x, with [type, value] pairs
 //   ["stuck", u, t]           u, of type t, waits for a variable
-// Equality is that of XTT (Sterling, Angiuli and Gratzer 2019): a path is known by its two ends.
 
 def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
 def tag v = if kind v == "list" and not (empty v) | head v | kind v
@@ -18,22 +17,45 @@ def larger a b = if a < b | b | a
 def type = ["U", 0]                                         // for reading back a type, in any universe
 def builtin x = reference x                                 // code for something in this file
 
+// ---- type formers ----
+// What a former means is a table of functions, which everything below asks for: what isn't there is as for data.
+// Files on top of this one add formers, and more questions about those there are.
+//   arguments t         [type, value] pairs for the arguments of the type t
+//   element t args end  a value of type t that has args and waits for more, or else is `end` of its type and args
+//   read t v k          normal code for v : t
+//   same t a b k        are a, b : t equal?
+//   text d              normal code for a type, which is the list d, as text
+//   wrong               what something should have been, if it has no such type
+//   makes, respects     for constructors of such a type: see "data types" in rules.hypha
+def formers = extend false
+def former x table:                                         // [name, function] each
+  def f = if bound (symbol x) formers | eval (symbol x) formers | extend false
+  map (\e -> put f (symbol (at 0 e)) (at 1 e)) table
+  put formers (symbol x) f
+def how x what usual = if is_former x | looked_up (symbol what) (eval (symbol x) formers) usual | usual     // x is a tag
+def looked_up what table usual = if bound what table | eval what table | usual
+def is_former x = bound (symbol x) formers
+
+former "Π" [["arguments", \t -> [[type, at 1 t], [["Π", at 1 t, \_ -> type], at 2 t]]]
+    , ["element", \t args end -> \a -> element (at 2 t a) (append args [[at 1 t, a]]) end]
+    , ["read", \t v k -> under (at 1 t) k (\x -> quote (at 2 t x) (v x))]
+    , ["same", \t a b k -> let x = variable_of (at 1 t) (symbol ("x" ++ show k)): same (at 2 t x) (a x) (b x) (k + 1)]
+    , ["wrong", "a function"]]
+
 // ---- normalization by evaluation, after Altenkirch and Kaposi 2016 ----
 // Normal code depends on a world: how many binders k are around it. They are named x0, x1 ..., so a
 // variable keeps its name in every later world, where the paper needs a renaming. Code for all worlds
 // is a function of k. `quote` takes a value to normal code, `unquote` takes stuck code to a value.
-def unquote t u
-  | tag t == "Π" = \a -> unquote (at 2 t a) (\k -> [u k, quote (at 1 t) a k])
-  | tag t == "≡" = ["path", at 3 t, at 4 t]
-  | otherwise = ["stuck", u, t]
-def quote t v k
-  | tag t == "Π" = under (at 1 t) k (\x -> quote (at 2 t x) (v x))
-  | tag t == "≡" = data ["refl"]
+def element t args end = how (tag t) "element" (\t args end -> end t args) t args end
+def unquote t u = element t [] \t args -> ["stuck", \k -> call (u k) args k, t]
+def quote t v k = how (tag t) "read" read_data t v k
+def read_data t v k
   | tag v == "stuck" = at 1 v k
   | tag v == "made" = call (at 1 v) (at 2 v) k
-  | tag v == "Π" = data ["Π", quote type (at 1 v) k, under (at 1 v) k (\x -> quote type (at 2 v x))]
-  | tag v == "≡" = data ["≡", quote type (at 1 v) k, quote type (at 2 v) k, quote (at 1 v) (at 3 v) k, quote (at 2 v) (at 4 v) k]
+  | is_former (tag v) = data (cons (head v) (codes (arguments v) k))
   | otherwise = data v
+def arguments v = if tag v == "made" | at 2 v | how (tag v) "arguments" (\_ -> []) v
+def codes args k = map (\a -> quote (at 0 a) (at 1 a) k) args
 def data v = cons (symbol "%list") v                        // code for a list
 def call f args k = if empty args | f | call [f, quote (at 0 (head args)) (at 1 (head args)) k] (tail args) k
 def under t k f = let x = symbol ("x" ++ show k): lambda x (f (variable_of t x) (k + 1))
@@ -44,45 +66,20 @@ def variable_of t x = unquote t (\_ -> x)
 // compared head first, and only what waits for a variable is compared as code. The values may already mention
 // some x0, x1 ..., so start far away.
 def equal t a b = same t a b (fresh 0 * 1000)
-def same t a b k
-  | a == b or tag t == "≡" = true
-  | tag t == "Π" = same_under (at 1 t) k (\x -> at 2 t x) a b
+def same t a b k = a == b or how (tag t) "same" same_data t a b k
+def same_data t a b k
   | not (tag a == tag b) = false
   | tag a == "stuck" = at 1 a k == at 1 b k
   | tag a == "made" = at 1 a == at 1 b and same_each (at 2 a) (at 2 b) k
-  | tag a == "Π" = same type (at 1 a) (at 1 b) k and same_under (at 1 a) k (\_ -> type) (at 2 a) (at 2 b)
-  | tag a == "≡" = same type (at 1 a) (at 1 b) k and same type (at 2 a) (at 2 b) k and same (at 1 a) (at 3 a) (at 3 b) k and same (at 2 a) (at 4 a) (at 4 b) k
-  | otherwise = false
-def same_under t k u f g = let x = variable_of t (symbol ("x" ++ show k)): same (u x) (f x) (g x) (k + 1)
-def same_each as bs k                                       // of one constructor, so while they are equal, so are their types
+  | otherwise = is_former (tag a) and same_each (arguments a) (arguments b) k
+def same_each as bs k                                       // of one head, so while they are equal, so are their types
   | empty as or empty bs = empty as and empty bs
   | otherwise = same (at 0 (head as)) (at 1 (head as)) (at 1 (head bs)) k and same_each (tail as) (tail bs) k
 
 // ---- what computes ----
-def end r p = at (r + 1) p                                  // a path's end, r = 0 or 1
-
-// x : a as an element of b, when there is a path from a to b
-def cast a b x
-  | equal type a b = x
-  | tag b == "Π" and tag a == "Π" = \y -> cast_result a b x y (cast (at 1 b) (at 1 a) y)
-  | tag b == "≡" = ["path", at 3 b, at 4 b]
-  | tag x == "made" and tag b == "made" = recast a b x (remake (at 1 (at 3 x)) (take (at 0 (at 3 x)) (at 2 b)) (at 2 x) [])
-  | otherwise = stuck_cast a b x
-def cast_result a b f y z = cast (at 2 a z) (at 2 b y) (f z)
-def recast a b x r = if equal type (at 1 r) b | ["made", at 1 x, at 0 r, at 3 x] | stuck_cast a b x
-def stuck_cast a b x = unquote b (call (reference "cast") [[type, a], [type, b], [a, x]])
-// arguments for a constructor of type t: new parameters, and the others cast. Gives [arguments, their result type]
-def remake t params args done
-  | empty args = [done, t]
-  | otherwise = remade t (drop 1 params) args done (if empty params | cast (at 0 (head args)) (at 1 t) (at 1 (head args)) | at 1 (head params))
-def remade t params args done v = remake (at 2 t v) params (tail args) (append done [[at 1 t, v]])
-
-// The type or constructor x : t, waiting for its arguments. A constructor that is a path is just its ends.
-// info is [universe] for a type, and [number of parameters, t] for a constructor.
-def rigid t x info args
-  | tag t == "Π" = \a -> rigid (at 2 t a) x info (append args [[at 1 t, a]])
-  | tag t == "≡" = ["path", at 3 t, at 4 t]
-  | otherwise = ["made", x, args, info]
+// The type or constructor x : t, waiting for its arguments. info is [universe] for a type, and [number of
+// parameters, t] for a constructor.
+def rigid t x info = element t [] \_ args -> ["made", x, args, info]
 
 // A function f by cases: [patterns, right side as a function of their variables] each. The first that
 // matches counts, unless a variable is in the way. t is the type of what is left. A pattern is "x" or
