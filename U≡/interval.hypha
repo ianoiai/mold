@@ -1,7 +1,7 @@
 keywords "../hypha/rule.hypha"
-use "../mltt/rules.hypha"
+use "../UΠ/rules.hypha"
 
-// XTT (Sterling, Angiuli and Gratzer 2019), as a type former for mltt: paths, and quotients by them.
+// XTT (Sterling, Angiuli and Gratzer 2019), as a type former for UΠ: paths, and quotients by them.
 //
 //   a ≡ b, Path L a b      paths: ⟨ i ⟩ a, p @ r, refl a, coe L r r' a
 //   | p : ... → c a ≡ c b  a constructor that is a path, in a data type: a quotient

@@ -1,4 +1,4 @@
-use "xtt.hypha"
+use "U≡.hypha"
 
 // functions that agree everywhere are equal
 def funext:

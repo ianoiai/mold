@@ -1,8 +1,8 @@
 keywords "../hypha/rule.hypha"
-use "../mltt/rules.hypha"
+use "../UΠ/rules.hypha"
 
 // Code as a value, and names that mean something else when a program runs: layered modal type theory (Hu and
-// Pientka 2024) on top of xtt.
+// Pientka 2024) on top of U≡.
 //   □ A          the type of code for an A
 //   box a        code for a. It can use what is defined at the top, and its own variables
 //   $ c          what the code c means; inside box, c's code goes in this place

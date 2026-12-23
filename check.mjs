@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'mltt/values', 'mltt/print', 'mltt/cases', 'mltt/rules', 'xtt/interval', 'lmtt/code', 'phagy/phagy'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'phagy/phagy'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
@@ -44,15 +44,15 @@ t('#f', '1 == 2 and head []'); t('#t', '1 == 1 and 2 == 2 or head []'); t('9', '
 t('((+ 1) 2)', 'def quote = ϝ x e -> x\nquote (1 + 2)'); t('5', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\nor2 5 (head [])')
 t('6', 'let x = 2:\n  let y = x + 1:\n    x * y'); t('1', 'let x = 1:\n  let y = x:\n    let x = 5: y')
 
-// mltt: the core, without paths, and with a type former from elsewhere: a unit type whose values are all the same
-const c = (want, src) => t(want, src, 'use "mltt/mltt.hypha"\n')
+// UΠ: the core, without paths, and with a type former from elsewhere: a unit type whose values are all the same
+const c = (want, src) => t(want, src, 'use "UΠ/UΠ.hypha"\n')
 c('"3 : ℕ"', 'def plus:\n  ℕ → ℕ → ℕ\n  | 0 n = n\n  | (suc m) n = suc (plus m n)\nplus 1 2')
 c('_t.hypha:2: fruit: unbound refl', 'refl 0'); c('_t.hypha:2: fruit: unbound ≡', 'ℕ ≡ ℕ')
-writeFileSync('_u.hypha', `use "mltt/rules.hypha"
+writeFileSync('_u.hypha', `use "UΠ/rules.hypha"
 former "⊤" [["element", \\_ _ _ -> ["unit"]], ["read", \\_ _ _ -> data ["unit"]], ["same", \\_ _ _ _ -> true]]
 def keywords = [["⊤", constant (typed (data ["⊤"]) ["U", 0])], ["⋆", constant (typed (data ["unit"]) ["⊤"])]]
 `)
-const unit = (want, src) => t(want, src, 'use "mltt/mltt.hypha"\nkeywords "_u.hypha"\n')
+const unit = (want, src) => t(want, src, 'use "UΠ/UΠ.hypha"\nkeywords "_u.hypha"\n')
 unit('"⊤ : U 0"', '⊤'); unit('_t.hypha:3: expected ℕ, got ⊤', 'def n : ℕ = ⋆')
 unit('"λ x0 → λ x1 → λ x2 → x2 : (x0 : ⊤ → U 0) → ⊤ → x0 unit → x0 unit"', 'def all : Π (P : ⊤ → U 0) (x : ⊤) → P x → P ⋆ = λ (P : ⊤ → U 0) (x : ⊤) (p : P x) → p\nall')
 rmSync('_u.hypha')
@@ -90,10 +90,10 @@ t('_t.hypha:5: fact means something else here', 'def fact n = if n == 0 | 1 | n 
 t('_t.hypha:3: phagy: an operative would have to be code', 'phagy (ϝ x e -> x)', partly)
 t('((* 2) 10)', 'def twice = operative \\xs e -> [symbol "*", 2, eval (head xs) e]\n[[symbol "*", 2], reset (\\_ -> 1 + shift \\k -> k (k 8))]')
 
-// xtt: what must be accepted, and what must not
-const m = (want, src) => t(want, src, 'use "xtt/xtt.hypha"\n')
+// U≡: what must be accepted, and what must not
+const m = (want, src) => t(want, src, 'use "U≡/U≡.hypha"\n')
 const no = why => `_t.hypha:2: ${why}`
-is('xtt demo', node('gen/hypha.vau', 'xtt/demo.hypha').split('\n').join('|'), '"λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"|"3 : ℕ"|"5 : ℕ"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"9 : ℕ"|"λ x0 → suc (suc x0) : ℕ → ℕ"|"λ x0 → suc (ackermann 1 x0) : ℕ → ℕ"')
+is('U≡ demo', node('gen/hypha.vau', 'U≡/demo.hypha').split('\n').join('|'), '"λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"|"3 : ℕ"|"5 : ℕ"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"9 : ℕ"|"λ x0 → suc (suc x0) : ℕ → ℕ"|"λ x0 → suc (ackermann 1 x0) : ℕ → ℕ"')
 const plus = 'def plus:\n  ℕ → ℕ → ℕ\n  | 0 n = n\n  | (suc m) n = suc (plus m n)\n'
 m('"4 : ℕ"', plus + 'plus 2 2'); m('"refl : 4 ≡ 4"', plus + 'def p : plus 2 2 ≡ 4 = refl 4\np'); m('_t.hypha:6: expected 4 ≡ 5, got 4 ≡ 4', plus + 'def p : plus 2 2 ≡ 5 = refl 4')
 m('"U 1 : U 2"', 'U 1'); m(no('expected U 0, got U 1'), 'def t : U 0 = U 0'); m('"(x0 : U 0) → x0 → x0 : U 1"', 'Π (A : U 0) → A → A')
@@ -101,7 +101,7 @@ m(no('expected ℕ, got U 0'), 'suc ℕ'); m(no('not a function: this has type �
 m(no('fruit: unbound y'), 'λ (x : ℕ) → y'); m(no('untyped expression'), 'suc [1]'); m(no('expected (x : A) →'), 'λ x → x')
 m('"5 : ℕ"', 'def k : Π (A : U 0) → A → ℕ → A = λ (A : U 0) → λ (x : A) → λ (A : ℕ) → x\nk ℕ 5 6')            // shadowing a type's name
 m('"refl : (λ x0 → suc x0) ≡ (λ x0 → suc x0)"', 'def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f\neta suc')
-const wrong = src => { writeFileSync('_t.hypha', 'use "xtt/xtt.hypha"\n' + src + '\n'); is(src, /expected .*, got /.test(node('gen/hypha.vau', '_t.hypha')), true) }
+const wrong = src => { writeFileSync('_t.hypha', 'use "U≡/U≡.hypha"\n' + src + '\n'); is(src, /expected .*, got /.test(node('gen/hypha.vau', '_t.hypha')), true) }
 const j = n => `coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → ${n})`                                    // stuck, but it keeps what it is stuck on
 wrong(`def bad : Π (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → ${j('x')} ≡ ${j('y')} = λ (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → refl (${j('x')})`)
 wrong('def bad : Π (a : ℕ) → Π (b : ℕ) → a ≡ b = λ (a : ℕ) → λ (b : ℕ) → refl a')
@@ -117,7 +117,7 @@ m('"λ x0 → λ x1 → f x0 x1 : ℕ → ℕ → ℕ"', d('ℕ → ℕ → ℕ'
 m('"λ x0 → x0 (λ x1 → x1) : ((ℕ → ℕ) → ℕ) → ℕ"', 'λ (g : (ℕ → ℕ) → ℕ) → g (λ (x : ℕ) → (λ (y : ℕ) → y) x)')
 m('"λ x0 → λ x1 → x0 x1 : (ℕ → ℕ) → ℕ → ℕ"', 'λ (g : ℕ → ℕ) → g')
 m('"λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"', 'λ (A : U 0) → λ (x : A) → (λ (y : A) → y) x')
-const ends = (want, src) => { writeFileSync('_t.hypha', 'use "xtt/xtt.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/:\d+: /, ': '), '_t.hypha: ' + want) }
+const ends = (want, src) => { writeFileSync('_t.hypha', 'use "U≡/U≡.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/:\d+: /, ': '), '_t.hypha: ' + want) }
 ends('f might not terminate', d('ℕ → ℕ', 'n = f n')); ends('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = f (suc n)'))
 ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', 'm n = f n m')); ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = f n'))
 ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = 0', '(suc m) (suc n) = f (suc m) (suc n)'))
@@ -127,7 +127,7 @@ ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('not a pattern 
 wrong(d('Π (n : ℕ) → n ≡ 0', '0 = refl 0', '(suc n) = refl 0'))
 
 // paths and quotients
-is('paths', node('gen/hypha.vau', 'xtt/paths.hypha'), '"5 : ℕ"')
+is('paths', node('gen/hypha.vau', 'U≡/paths.hypha'), '"5 : ℕ"')
 const pairs = 'data Pair:\n  U 0\n  | pair : ℕ → ℕ → Pair\n  | swap : Π (m n : ℕ) → pair m n ≡ pair n m\n'
 const first = (...cases) => pairs + 'def first:\n  Pair → ℕ\n  | (pair m n) = m\n' + cases.map(c => `  | ${c}\n`).join('')
 ends('expected m ≡ n, got m ≡ m', first('(swap m n) = refl m')); ends("first doesn't cover every case", first())
@@ -149,22 +149,22 @@ ends('this pattern is for n, not suc _', same + d('Π (n : ℕ) → Same n (suc 
 ends('this pattern is for suc n, not n', same + d('Π (n : ℕ) → Next n n → ℕ', 'n next = n'))
 ends('not a pattern for Next 0 1', same + d('Next 0 1 → ℕ', '(same n) = n')); ends('this constructor needs more patterns', d('ℕ → ℕ', 'suc = 0')); ends('too many patterns for ℕ', d('ℕ → ℕ', '(suc m n) = 0'))
 
-// normalization inside xtt: the proof, and versions of it that must fail
-const nbe = readFileSync('xtt/nbe.hypha', 'utf8')
-is('nbe', node('gen/hypha.vau', 'xtt/nbe.hypha').split('\n').slice(1).join(), '"n_tt : NF 𝔹","n_ff : NF 𝔹"')
+// normalization inside U≡: the proof, and versions of it that must fail
+const nbe = readFileSync('U≡/nbe.hypha', 'utf8')
+is('nbe', node('gen/hypha.vau', 'U≡/nbe.hypha').split('\n').slice(1).join(), '"n_tt : NF 𝔹","n_ff : NF 𝔹"')
 const broken = (a, b, why) => {
   if (!nbe.includes(a)) throw Error(a)
-  writeFileSync('xtt/_n.hypha', nbe.replace(a, b)); is(`nbe with ${b}`, node('gen/hypha.vau', 'xtt/_n.hypha').includes(why), true); rmSync('xtt/_n.hypha')
+  writeFileSync('U≡/_n.hypha', nbe.replace(a, b)); is(`nbe with ${b}`, node('gen/hypha.vau', 'U≡/_n.hypha').includes(why), true); rmSync('U≡/_n.hypha')
 }
 broken('| _ n_tt = tt', '| _ n_tt = ff', 'expected ff ≡ tt, got tt ≡ tt')
 broken('0 (~ i) (eval A x)', '0 (~ i) (eval B y)', 'expected P A x, got P B y')
 broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (B ⇒ A) (n_k1 A B x)', 'stability might not terminate')
 broken('  | A t (nf n e) = e', '  | A t (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
 
-// lmtt: code as a value, and repr
-is('lmtt demo', node('gen/hypha.vau', 'lmtt/demo.hypha').split('\n').join('|'), ['6 : ℕ', '6402373705728000 : ℕ', 'box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)', '8000 : ℕ',
+// U□: code as a value, and repr
+is('U□ demo', node('gen/hypha.vau', 'U□/demo.hypha').split('\n').join('|'), ['6 : ℕ', '6402373705728000 : ℕ', 'box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)', '8000 : ℕ',
   'box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0) : □ (ℕ → ℕ)', '75 : ℕ', 'box (times 2 3) : □ ℕ'].map(x => `"${x}"`).join('|'))
-const l = (want, src) => { writeFileSync('_t.hypha', 'use "lmtt/lmtt.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
+const l = (want, src) => { writeFileSync('_t.hypha', 'use "U□/U□.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
 l("n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box n'); l('no code inside code', 'box (box 0)'); l('not code: this has type ℕ', '$ 3')
 l("$ can't use a variable of the code around it", 'def g : ℕ → □ ℕ = λ (n : ℕ) → box 0\nbox (λ (x : ℕ) → $ (g x))')
 l('expected box (plus 1 1) ≡ box 2, got box 2 ≡ box 2', 'def p : box (plus 1 1) ≡ box 2 = refl (box 2)'); l('"refl : 2 ≡ 2"', 'def p : $ (box (plus 1 1)) ≡ 2 = refl 2\np')
@@ -185,8 +185,8 @@ l('"0 : ℕ"|"2 : ℕ"', 'repr plus (λ (m n) 0)\nrun (plus 1 1)\nplus 1 1'); l(
 const bit = 'data Bit:\n  U 0\n  | o : Bit\n  | i : Bit\n', reprs = 'repr o false\nrepr i true\n', flip = 'def flip:\n  Bit → Bit\n  | o = i\n  | i = o\n'
 l('"i : Bit"', bit + flip + 'run (flip o)'); l('"#t : Bit"', bit + reprs + 'repr Bit (λ (b) (if b | i | o))\n' + flip + 'run (flip o)')
 l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)'); l('"i : Bit"|"#t : Bit"', bit + flip + 'run (flip o)\n' + reprs + 'repr Bit (λ (b) (if b | i | o))\nrun (flip o)')   // from there on
-{ // definitions of a file that knows nothing of lmtt run too
-  const l2 = (want, src) => { writeFileSync('_t.hypha', 'use "lmtt/lmtt.hypha"\nuse "xtt/paths.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').split('\n').join('|'), want) }
+{ // definitions of a file that knows nothing of U□ run too
+  const l2 = (want, src) => { writeFileSync('_t.hypha', 'use "U□/U□.hypha"\nuse "U≡/paths.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').split('\n').join('|'), want) }
   l2('"5 : ℕ"|"5 : ℕ"|"pair 2 3 : Pair"', 'run (plus 2 3)\nrun (total (pair 2 3))\nrun (pair 2 3)'); l2('"7 : ℕ"|"5 : ℕ"', 'repr plus (λ (m n) 7)\nrun (total (pair 2 3))\ntotal (pair 2 3)')
 }
 l("box can't use i", 'def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)')                                     // or 0 ≡ 1: they are different code
