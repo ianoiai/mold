@@ -221,6 +221,7 @@ every('"λ x0 → refl : ÷ (2 ≡ 3) → 2 ≡ 3"', 'λ (p : ÷ (2 ≡ 3)) → 
 every('_t.hypha:9: since can\'t say which one x ≡ x is about', 'λ (p : ÷ ℕ) → since p (λ (n : ℕ) → refl n)')
 every('"λ x0 → λ x1 → λ x2 → λ x3 → irr : (x0 : U 0) → (x1 : U 0) → (x0 ≡ x1) → ÷ x0 → ÷ x1"', 'λ (A B : U 0) (p : A ≡ B) (x : ÷ A) → coe (⟨ i ⟩ ÷ (p @ i)) 0 1 x')
 every('"mk 2 irr refl : P"', 'data P:\n  U 0\n  | mk : Π (n : ℕ) → ÷ ℕ → n ≡ n → P\nrun (mk 2 (irr 3) (refl 2))')
+every('"U 1 : U 2"|"ℕ → ℕ : U 0"|"0 ≡ 0 : U 0"|"ℕ : U 0"', 'run (U 1)\nrun (ℕ → ℕ)\nrun (0 ≡ 0)\nrun ℕ')
 every('"1 : ℕ"', 'def f:\n  □ ℕ → ℕ\n  | (box (suc n)) = 1\n  | c = 0\nf (box 3)')
 only('U⇓/U⇓.hypha', '"1099511627776 : ℕ"', 'repr plus (λ (m n) (m + n))\ndef power:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = power n (plus m m)\nrun (power 40 1)'); only('U⇓/U⇓.hypha', '_t.hypha:6: fruit: unbound □', '□ ℕ')
 rmSync('_t.hypha')
