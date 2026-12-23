@@ -1,8 +1,8 @@
 // node digamma/digamma.mjs gen/hypha.vau file.hypha             run it
 // node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha   print it as S-expressions of ϝ
-load "mycelium.vau" compile
-load "fruiting.vau" compile
-load "language.vau" compile
+load "mycelium.vau"
+load "fruiting.vau"
+load "language.vau"
 define _:
   let ((args (arguments))):
     let ((rewrite? (eq? (car args) "--rewrite"))):
@@ -11,5 +11,5 @@ define _:
           map:
             λ (x):
               if rewrite? (print (show x)):
-                let ((v (eval (compile x) e))) (if (eq? v void) void (print (show v)))
+                let ((v (eval x e))) (if (eq? v void) void (print (show v)))
             fruit-file file (new-scope hypha file)

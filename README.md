@@ -19,18 +19,14 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 
 File names in `use`, `grammar` and `syntax` are relative to the file they are in.
 
-## Compiling
+## Preparing code
 
-ϝ is interpreted unless asked otherwise. `(compile x)` prepares code once, so that running it again
-doesn't take it apart again:
+ϝ prepares every expression once, the first time it runs, and keeps the result with it: pairs never
+change. A call also keeps the code of the operative it last saw, and prepares it again if that changes,
+so redefining an operator is always safe.
 
-    (define fib (compile fib))       ; a function or operative: a compiled copy
-    (eval (compile '(+ x 1)) e)      ; an expression
-    (load "file.vau" compile)        ; a file, form by form
-
-Results don't change, even if an operator is redefined later. hypha and the tools compile everything.
-`(macro f)` makes an operative that evaluates whatever `f` rewrites its operands to; compiled code
-rewrites each use once.
+`(macro f)` makes an operative that evaluates whatever `f` rewrites its operands to. Each use is
+rewritten once; `λ`, `let`, `cond`, `and` and `or` are made this way.
 
 ## Changing a `.myc` file
 

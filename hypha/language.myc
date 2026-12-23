@@ -79,7 +79,7 @@ define load-hypha:                         // (scope . environment), each file o
     let ((key (string->symbol file))):
       if (bound? key loaded) (eval key loaded):
         let ((s (new-scope hypha file)) (e (extend runtime))):
-          map (λ (x) (eval (compile x) e)) (fruit-file file s)
+          map (λ (x) (eval x e)) (fruit-file file s)
           put loaded key (cons s e)
           cons s e
 
