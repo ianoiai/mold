@@ -3,8 +3,8 @@ import { writeFileSync, readFileSync, rmSync } from 'node:fs'
 const node = (...a) => { const r = spawnSync('node', ['digamma.mjs', ...a], { encoding: 'utf8' }); return (r.stdout + r.stderr).trim() }
 let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
-for (const f of ['mycelium', 'fruiting', 'atto']) is(`${f} rewrites itself`, node('rewrite.vau', f + '.myc'), readFileSync(f + '.vau', 'utf8').trim())
-const t = (want, src, prelude = 'use "prelude.atto"\n') => { writeFileSync('_t.atto', prelude + src + '\n'); is(src, node('atto.vau', '_t.atto'), want) }
+for (const f of ['mycelium', 'fruiting', 'atto']) is(`${f} rewrites itself`, node('rewrite.vau', f + '.myc'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
+const t = (want, src, prelude = 'use "prelude.atto"\n') => { writeFileSync('_t.atto', prelude + src + '\n'); is(src, node('gen/atto.vau', '_t.atto'), want) }
 const e = (line, why) => `_t.atto:${line}: fruit: ${why}`
 t('5', '1 * 2 + 3'); t('9', '10 - 3 + 2'); t('#t', '1 + 2 * 3 == 7'); t('"abc"', '"a" ++ "b" ++ "c"'); t('5', '10 - 3 - 2')
 t(e(2, 'no precedence between + and ++'), '1 + 2 ++ 3')
@@ -25,6 +25,6 @@ t('12', 'def f x:\n  macro m a = a + x\n  m 2\nf 10'); t('8', 'def f x:\n  def y
 t(e(4, 'unbound nope'), 'def f x:\n  x\n  nope'); t(e(2, 'if needs two alternatives'), 'if true | 1'); t(e(2, 'def can only start a line'), '1 + def'); t(e(2, 'missing body'), 'def x')
 t('line 2: unexpected (', '(1 + 2'); t('line 3: unexpected 2', '[1,\n        2, 3]'); t('120', 'def fact n:\n  if n == 0\n  | 1\n  | n * fact (n - 1)\nfact 5')
 t('1', 'if false\n| 0\n| if true\n  | 1\n  | 2')
-is('operator-lines', node('atto.vau', 'inuse.atto'), '15\n2')
-const vau = node('atto.vau', '--rewrite', 'ops.atto'); is('rewritten ops reads back', /%define rule/.test(vau), true)
+is('operator-lines', node('gen/atto.vau', 'inuse.atto'), '15\n2')
+const vau = node('gen/atto.vau', '--rewrite', 'ops.atto'); is('rewritten ops reads back', /%define rule/.test(vau), true)
 rmSync('_t.atto'); console.log(ok, 'ok')

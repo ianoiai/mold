@@ -7,12 +7,13 @@ Only `digamma.mjs` is JavaScript. It reads S-expressions; everything else is ϝ.
 
     node digamma.mjs                                  prompt
     node digamma.mjs demo.vau                         run S-expressions
-    node digamma.mjs atto.vau ops-demo.atto           run atto
-    node digamma.mjs atto.vau --rewrite ops.atto      print atto as S-expressions
-    node digamma.mjs rewrite.vau x.myc > x.vau        Mycelium to S-expressions
+    node digamma.mjs gen/atto.vau ops-demo.atto       run atto
+    node digamma.mjs gen/atto.vau --rewrite ops.atto  print atto as S-expressions
+    node digamma.mjs rewrite.vau x.myc > gen/x.vau    Mycelium to S-expressions
     node check.mjs; node test.mjs                     tests
 
-`.myc` files are sources in Mycelium notation; the `.vau` file of the same name is generated.
+`.myc` files are sources in Mycelium notation; the `.vau` file of the same name
+in `gen/` is generated from it.
 `demo.vau` and `rewrite.vau` are written by hand.
 
 | Source | Contents |
@@ -27,8 +28,8 @@ Only `digamma.mjs` is JavaScript. It reads S-expressions; everything else is ϝ.
 
 It rewrites itself, so keep a working copy until the new one reproduces itself:
 
-    cp mycelium.vau old.vau
-    node digamma.mjs rewrite.vau mycelium.myc > new.vau && mv new.vau mycelium.vau
+    cp gen/mycelium.vau old.vau
+    node digamma.mjs rewrite.vau mycelium.myc > new.vau && mv new.vau gen/mycelium.vau
     node check.mjs
 
-Never redirect straight onto `mycelium.vau`: the shell empties it before it is read.
+Never redirect straight onto `gen/mycelium.vau`: the shell empties it before it is read.

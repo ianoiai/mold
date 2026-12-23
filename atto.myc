@@ -1,5 +1,5 @@
-// node digamma.mjs atto.vau file.atto             run it
-// node digamma.mjs atto.vau --rewrite file.atto   print it as S-expressions of ϝ
+// node digamma.mjs gen/atto.vau file.atto             run it
+// node digamma.mjs gen/atto.vau --rewrite file.atto   print it as S-expressions of ϝ
 load "mycelium.vau"
 load "fruiting.vau"
 define _:
