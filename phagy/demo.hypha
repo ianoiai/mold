@@ -1,8 +1,8 @@
 use "../hypha/prelude.hypha"
-keywords "partial.hypha"
+keywords "phagy.hypha"
 
 def power x n = if n == 0 | 1 | x * power x (n - 1)
-def cube = partial (\x -> power x 3)
+def cube = phagy (\x -> power x 3)
 cube 5                                  // 125
 
 // An interpreter, for a small language with loops: an expression is a number, a variable's name or
@@ -36,5 +36,5 @@ def interpret program n = run program [["n", n], ["r", 0]] (look "r")
 interpret factorial 5                   // 120
 
 // Partial evaluation of an interpreter compiles: nothing of `run` is left in this but the loop.
-def compiled = partial (interpret factorial)
+def compiled = phagy (interpret factorial)
 compiled 5                              // 120

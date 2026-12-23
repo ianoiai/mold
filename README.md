@@ -9,7 +9,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | `mycelium/` | the notation: text to trees, and trees to S-expressions |
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
 | `hypha/` | a language on fruiting, with its operators and examples |
-| `partial/` | `partial e`, a hypha keyword: e, run as far as it can be before the program is |
+| `phagy/` | `phagy e`, a hypha keyword: e, run as far as it can be before the program is |
 | `mltt/` | a type checker as hypha keywords: Martin-Löf type theory with data types, and recursion that must terminate. Other files can add to it |
 | `xtt/` | `mltt/` with cubical paths and quotient types; `nbe.hypha` proves a normalizer correct in it |
 | `lmtt/` | `xtt/` with code as a value, after layered modal type theory: programs that write and read programs, and `repr`, which says what a name is when a program runs |
@@ -19,7 +19,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
     node digamma/digamma.mjs digamma/demo.vau                       run S-expressions
     node digamma/digamma.mjs gen/hypha.vau hypha/ops-demo.hypha       run hypha
     node digamma/digamma.mjs gen/hypha.vau --rewrite hypha/ops.hypha  print hypha as S-expressions
-    node digamma/digamma.mjs gen/hypha.vau partial/demo.hypha      compile with an interpreter
+    node digamma/digamma.mjs gen/hypha.vau phagy/demo.hypha        compile with an interpreter
     node digamma/digamma.mjs gen/hypha.vau xtt/nbe.hypha           check a proof
     node digamma/digamma.mjs gen/hypha.vau lmtt/demo.hypha         write, read and run code
     node check.mjs; node digamma/test.mjs                           tests
@@ -86,18 +86,20 @@ in a type: `⇒` and `⇐` are operatives, which evaluate their operands where t
 
 ## Partial evaluation
 
-`partial e` is replaced, while rewriting, by what is left of `e` when all that is known already has been done:
+`phagy e` is replaced, while rewriting, by what is left of `e` when all that is known already has been done:
 
-    keywords "partial/partial.hypha"
+    keywords "phagy/phagy.hypha"
     def power x n = if n == 0 | 1 | x * power x (n - 1)
-    def cube = partial (\x -> power x 3)           // \x -> x * (x * (x * 1))
-    def compiled = partial (interpret factorial)   // no interpreter left: see partial/demo.hypha
+    def cube = phagy (\x -> power x 3)             // \x -> x * (x * (x * 1))
+    def compiled = phagy (interpret factorial)     // no interpreter left: see phagy/demo.hypha
 
-The second is Futamura's first projection (1971): an interpreter and a program make a compiled program. `gen/`
+It is named after autophagy: a cell digests what it can spare of itself, and lives on what is left.
+
+`compiled` is Futamura's first projection (1971): an interpreter and a program make a compiled program. `gen/`
 keeps the result, like any translation, and its stamp covers everything it was made from. `--rewrite` shows it.
 
 It is the program's own code, evaluated in another environment, where a value can be unknown: a variable of a
-function around `partial` or inside `e`. Operatives cost nothing afterwards, if their operands and environment
+function around `phagy` or inside `e`. Operatives cost nothing afterwards, if their operands and environment
 are known. `e` can use what is defined above it, and files in `use`.
 
 A call that comes back to itself with the same known arguments becomes a function of the unknown ones, written
@@ -112,7 +114,7 @@ nothing twice that was done once. But:
   reach it. The same goes for calling something known that isn't a function.
 - What is left can be much larger than the program, and take long to make: each way through its unknown `if`s has
   code of its own, with all that comes after it if that is a function it is given. To avoid that, leave that function
-  unknown: `partial (\k -> walk tree k)`, and call the result with it.
+  unknown: `phagy (\k -> walk tree k)`, and call the result with it.
 - A number that only grows, such as a position in a program, is soon unknown. The demo's interpreter goes through
   the program itself instead.
 - What is known about a value is lost after an `if` on something unknown. An interpreter in continuation-passing

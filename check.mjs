@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'mltt/values', 'mltt/print', 'mltt/cases', 'mltt/rules', 'xtt/interval', 'lmtt/code', 'partial/partial'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'mltt/values', 'mltt/print', 'mltt/cases', 'mltt/rules', 'xtt/interval', 'lmtt/code', 'phagy/phagy'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
@@ -56,38 +56,38 @@ const unit = (want, src) => t(want, src, 'use "mltt/mltt.hypha"\nkeywords "_u.hy
 unit('"⊤ : U 0"', '⊤'); unit('_t.hypha:3: expected ℕ, got ⊤', 'def n : ℕ = ⋆')
 unit('"λ x0 → λ x1 → λ x2 → x2 : (x0 : ⊤ → U 0) → ⊤ → x0 unit → x0 unit"', 'def all : Π (P : ⊤ → U 0) (x : ⊤) → P x → P ⋆ = λ (P : ⊤ → U 0) (x : ⊤) (p : P x) → p\nall')
 rmSync('_u.hypha')
-// partial: what is left, and that it does the same
-is('partial demo', node('gen/hypha.vau', 'partial/demo.hypha').split('\n').join(), '125,120,120')
-const partly = 'use "hypha/prelude.hypha"\nkeywords "partial/partial.hypha"\n'
+// phagy: what is left, and that it does the same
+is('phagy demo', node('gen/hypha.vau', 'phagy/demo.hypha').split('\n').join(), '125,120,120')
+const partly = 'use "hypha/prelude.hypha"\nkeywords "phagy/phagy.hypha"\n'
 const p = (want, src, value) => {
   writeFileSync('_t.hypha', partly + src + '\n')
   is(src, node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1), want)
   if (value !== undefined) is(src, node('gen/hypha.vau', '_t.hypha').split('\n').at(-1), value)
 }
 const pow = 'def pow x n = if n == 0 | 1 | x * pow x (n - 1)\n'
-p('(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))', pow + 'partial (\\x -> pow x 3)'); p('8', pow + 'partial (pow 2 3)')
-p('(((%λ () (%define %f0 (%λ (%2) (%if ((== %2) 0) 1 ((* 2) (%f0 ((- %2) 1)))))) (%λ (%1) (%f0 %1)))) 10)', pow + 'partial (\\n -> pow 2 n) 10', '1024')
-p('(%λ (%1) (%λ (%2) ((pow %1) %2)))', pow + 'partial (\\x -> \\n -> pow x n)')                                  // nothing to gain
-p('(%λ (%1) (%λ (%2) ((+ %2) 1)))', 'def look k env = if head (head env) == k | head (tail (head env)) | look k (tail env)\npartial (\\a -> \\b -> look "y" [["x", a], ["y", b + 1]])')
-p('(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\npartial (\\x -> or2 (x == 1) (x + 1))')
-p('((%λ (%1) (%if %1 (head (%list)) 2)) false)', 'partial (\\x -> if x | head [] | 2) false', '2'); p('(%λ (%1) ((%λ (_) 1) (head %1)))', 'partial (\\x -> (\\y -> 1) (head x))')   // it can still fail
-p('((%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1))) 2)', 'partial (\\x -> (\\y -> y * y) (x + 1)) 2', '9')                           // once
+p('(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))', pow + 'phagy (\\x -> pow x 3)'); p('8', pow + 'phagy (pow 2 3)')
+p('(((%λ () (%define %f0 (%λ (%2) (%if ((== %2) 0) 1 ((* 2) (%f0 ((- %2) 1)))))) (%λ (%1) (%f0 %1)))) 10)', pow + 'phagy (\\n -> pow 2 n) 10', '1024')
+p('(%λ (%1) (%λ (%2) ((pow %1) %2)))', pow + 'phagy (\\x -> \\n -> pow x n)')                                  // nothing to gain
+p('(%λ (%1) (%λ (%2) ((+ %2) 1)))', 'def look k env = if head (head env) == k | head (tail (head env)) | look k (tail env)\nphagy (\\a -> \\b -> look "y" [["x", a], ["y", b + 1]])')
+p('(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\nphagy (\\x -> or2 (x == 1) (x + 1))')
+p('((%λ (%1) (%if %1 (head (%list)) 2)) false)', 'phagy (\\x -> if x | head [] | 2) false', '2'); p('(%λ (%1) ((%λ (_) 1) (head %1)))', 'phagy (\\x -> (\\y -> 1) (head x))')   // it can still fail
+p('((%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1))) 2)', 'phagy (\\x -> (\\y -> y * y) (x + 1)) 2', '9')                           // once
 const left = src => { writeFileSync('_t.hypha', partly + src + '\n'); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
-is('it stops when arguments grow', left('def up n x = if x == n | n | up (n + 1) x\npartial (\\x -> up 0 x)').match(/up \d+/g)?.join(), 'up 1')
-t('15', 'def walk t k = if kind t == "number" | k t | walk (head t) (\\l -> walk (head (tail t)) (\\r -> k (l + r)))\ndef a = partial (\\t -> walk t (\\x -> x))\na [[1, 2], [3, [4, 5]]]', partly)   // or continuations do
+is('it stops when arguments grow', left('def up n x = if x == n | n | up (n + 1) x\nphagy (\\x -> up 0 x)').match(/up \d+/g)?.join(), 'up 1')
+t('15', 'def walk t k = if kind t == "number" | k t | walk (head t) (\\l -> walk (head (tail t)) (\\r -> k (l + r)))\ndef a = phagy (\\t -> walk t (\\x -> x))\na [[1, 2], [3, [4, 5]]]', partly)   // or continuations do
 // a continuation is written once, however deep they are nested
-p('(%λ (%1) ((%λ (%7) ((tree %1) %7)) (%λ (%2) ((%λ (%5) ((tree %2) %5)) (%λ (%3) ((* %3) %3))))))', 'def tree n k = if n < 2 | k n | tree (n - 1) (\\l -> tree (n - 2) (\\r -> k (l + r)))\npartial (\\n -> tree n (\\a -> tree a (\\b -> b * b)))')
-p('(%λ (%1) ((%λ (%2) ((%λ (%3) (%if (empty %2) (%list %3 3) ((%λ (%5) ((%λ (%7) ((rev %5) %7)) (%list (head %2) %3 3))) (tail %2)))) (head %1))) (tail %1)))', 'def rev xs ys = if empty xs | ys | rev (tail xs) (cons (head xs) ys)\npartial (\\xs -> rev (tail xs) (cons (head xs) [3]))')
-t('(12 28)', 'def up f n x = if x < n | f n | up f (n + 1) x\ndef a = partial (\\x -> up (\\y -> y * 4) 0 x)\n[a 2, a 6]', partly)                       // and one that stays the same is known
-t('(1 0)', 'def f k n = if n == 0 | k n | f (\\x -> k (x + 1)) (n - 1)\ndef a = partial (\\n -> f (\\x -> x) n)\n[a 1, a 5 - 5]', partly)
+p('(%λ (%1) ((%λ (%7) ((tree %1) %7)) (%λ (%2) ((%λ (%5) ((tree %2) %5)) (%λ (%3) ((* %3) %3))))))', 'def tree n k = if n < 2 | k n | tree (n - 1) (\\l -> tree (n - 2) (\\r -> k (l + r)))\nphagy (\\n -> tree n (\\a -> tree a (\\b -> b * b)))')
+p('(%λ (%1) ((%λ (%2) ((%λ (%3) (%if (empty %2) (%list %3 3) ((%λ (%5) ((%λ (%7) ((rev %5) %7)) (%list (head %2) %3 3))) (tail %2)))) (head %1))) (tail %1)))', 'def rev xs ys = if empty xs | ys | rev (tail xs) (cons (head xs) ys)\nphagy (\\xs -> rev (tail xs) (cons (head xs) [3]))')
+t('(12 28)', 'def up f n x = if x < n | f n | up f (n + 1) x\ndef a = phagy (\\x -> up (\\y -> y * 4) 0 x)\n[a 2, a 6]', partly)                       // and one that stays the same is known
+t('(1 0)', 'def f k n = if n == 0 | k n | f (\\x -> k (x + 1)) (n - 1)\ndef a = phagy (\\n -> f (\\x -> x) n)\n[a 1, a 5 - 5]', partly)
 { // a long program is compiled to the end, in code that grows with it
-  const demo = readFileSync('partial/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"partial.', '"partial/partial.')
-  const size = n => { writeFileSync('_t.hypha', demo + `def long = [["set", "r", "n"], ${Array(n).fill('["set", "n", ["+", "n", 3]], ["while", ["<", 0, "n"], body]').join(', ')}]\npartial (interpret long)\n`); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
+  const demo = readFileSync('phagy/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"phagy.', '"phagy/phagy.')
+  const size = n => { writeFileSync('_t.hypha', demo + `def long = [["set", "r", "n"], ${Array(n).fill('["set", "n", ["+", "n", 3]], ["while", ["<", 0, "n"], body]').join(', ')}]\nphagy (interpret long)\n`); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
   is('a long program', /run|step|value|look/.test(size(16)) || size(16).length > 3 * size(6).length, false)
 }
-p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1)))) (%list 1 2))', 'def tail x = x\npartial (\\xs -> map (+ 1) xs) [1, 2]')   // names mean what they did
-t('_t.hypha:5: fact means something else here', 'def fact n = if n == 0 | 1 | n * fact (n - 1)\ndef h n = fact n\ndef g fact = partial (h fact)', partly)
-t('_t.hypha:3: partial: an operative would have to be code', 'partial (ϝ x e -> x)', partly)
+p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1)))) (%list 1 2))', 'def tail x = x\nphagy (\\xs -> map (+ 1) xs) [1, 2]')   // names mean what they did
+t('_t.hypha:5: fact means something else here', 'def fact n = if n == 0 | 1 | n * fact (n - 1)\ndef h n = fact n\ndef g fact = phagy (h fact)', partly)
+t('_t.hypha:3: phagy: an operative would have to be code', 'phagy (ϝ x e -> x)', partly)
 t('((* 2) 10)', 'def twice = operative \\xs e -> [symbol "*", 2, eval (head xs) e]\n[[symbol "*", 2], reset (\\_ -> 1 + shift \\k -> k (k 8))]')
 
 // xtt: what must be accepted, and what must not
