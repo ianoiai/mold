@@ -1,4 +1,5 @@
 use "U□.hypha"
+use "../U⇓/U⇓.hypha"
 
 // ---- repr: another meaning for a name, when a program runs ----
 def plus:

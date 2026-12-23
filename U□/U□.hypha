@@ -7,8 +7,3 @@ data Maybe (A : U 0):
   U 0
   | none : Maybe A
   | some : A → Maybe A
-
-// when running, these are numbers of the host: JavaScript's, so exact only up to 2^53
-repr zero 0
-repr suc (λ (x) (x + 1))
-repr ℕ (λ (n) (if n == 0 | zero | suc (n - 1)))

@@ -26,6 +26,7 @@ def builtin x = reference x                                 // code for somethin
 //   same t a b k        are a, b : t equal?
 //   text d, grade       normal code for a type, which is the list d, as text, and 2 if it is infix, 1 if a call
 //   wrong               what something should have been, if it has no such type
+//   pattern s t p       what the pattern p for a t is, if it isn't a name or a constructor: see "cases" in rules.hypha
 //   makes, respects     for constructors of such a type: see "data types" in rules.hypha
 def formers = extend false
 def former x table:                                         // [name, function] each
@@ -60,6 +61,8 @@ def data v = cons (symbol "%list") v                        // code for a list
 def call f args k = if empty args | f | call [f, quote (at 0 (head args)) (at 1 (head args)) k] (tail args) k
 def under t k f = let x = symbol ("x" ++ show k): lambda x (f (variable_of t x) (k + 1))
 def lambda x b = [symbol "%λ", [x], b]
+def abstracted xs c = if empty xs | c | lambda (head xs) (abstracted (tail xs) c)
+def as_constant v = [symbol "%constant", v]
 def variable_of t x = unquote t (\_ -> x)
 
 // Equal means equal normal code, but little of it is written: values that are shared are equal, others are

@@ -196,8 +196,8 @@ def after s a ps trees shapes xs p:
 def pattern s t p
   | kind (head (words p)) == "symbol" and known s (facts_of (head (words p))) = constructed s t (evaluate s (facts_of (head (words p)))) (tail (words p))
   | kind p == "symbol" = let v = assume s p t: [at 0 v, "x", [[at 1 v]], [at 1 v, []], []]
-  | otherwise = head (term s [symbol "%pattern", t, p])
-def no_pattern s ts = complain s ("not a pattern for " ++ type_text (head ts))
+  | otherwise = how (tag t) "pattern" no_pattern s t p
+def no_pattern s t _ = complain s ("not a pattern for " ++ type_text t)
 def constructed s t c ps:                                   // c: [symbol, number of parameters, type, data type]
   tag t == "made" and at 1 t == at 3 c or complain s ("not a pattern for " ++ type_text t)
   def params = take (at 1 c) (at 2 t)
@@ -273,4 +273,4 @@ def positive d t
 
 def keywords:
   [["U", universe], ["Π", under_binders product], ["λ", under_binders abstraction], ["→", reading 2 function]
-    , ["def", definition], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown], ["%pattern", no_pattern]]
+    , ["def", definition], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown]]
