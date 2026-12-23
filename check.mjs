@@ -44,7 +44,7 @@ t('6', 'let x = 2:\n  let y = x + 1:\n    x * y'); t('1', 'let x = 1:\n  let y =
 // mltt: what must be accepted, and what must not
 const m = (want, src) => t(want, src, 'use "mltt/mltt.hypha"\n')
 const no = why => `_t.hypha:2: ${why}`
-is('mltt demo', node('gen/hypha.vau', 'mltt/demo.hypha').split('\n').filter(l => /^\d|refl/.test(l)).join(), '3,5,("refl")')
+is('mltt demo', node('gen/hypha.vau', 'mltt/demo.hypha').split('\n').join(), '3,"(x0 : U 0) → x0 → x0",5,"(x0 : ℕ) → plus x0 0 ≡ x0",("refl"),9,"λ x0 → suc (suc x0)","λ x0 → suc (ackermann 1 x0)"')
 const plus = 'natrec (λ (_ : ℕ) → ℕ) 2 (λ (_ : ℕ) → λ (r : ℕ) → suc r) 2'
 m('4', plus); m('("refl")', `def p : ${plus} ≡ 4 = refl 4\np`); m(no('expected 4 ≡ 5, got 4 ≡ 4'), `def p : ${plus} ≡ 5 = refl 4`)
 m('"U 2"', 'type_of (U 1)'); m(no('expected U 0, got U 1'), 'def t : U 0 = U 0'); m('"U 1"', 'type_of (Π (A : U 0) → A → A)')
@@ -60,5 +60,21 @@ wrong('def bad : Π (n : ℕ) → natrec (λ (_ : ℕ) → ℕ) 0 (λ (_ : ℕ) 
 wrong('def bad : Π (A : U 0) → Π (B : U 0) → A → B = λ (A : U 0) → λ (B : U 0) → λ (x : A) → x')
 wrong('def bad : Π (n : ℕ) → n ≡ suc n = λ (n : ℕ) → refl n')
 wrong('def bad : (λ (x : ℕ) → x) ≡ (λ (x : ℕ) → suc x) = refl (λ (x : ℕ) → x)')
+
+// recursion: what covers everything and terminates, and what doesn't
+const d = (type, ...cases) => `def f:\n  ${type}\n` + cases.map(c => `  | ${c}\n`).join('')
+m('13', d('ℕ → ℕ', '0 = 0', '1 = 1', '(suc (suc n)) = natrec (λ (_ : ℕ) → ℕ) (f n) (λ (_ : ℕ) → λ (r : ℕ) → suc r) (f (suc n))') + 'f 7')      // fibonacci
+m('"λ x0 → λ x1 → f x0 x1"', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) n = f n m') + 'normal f')          // swaps, but shrinks
+m('"λ x0 → x0 (λ x1 → x1)"', 'normal (λ (g : (ℕ → ℕ) → ℕ) → g (λ (x : ℕ) → (λ (y : ℕ) → y) x))')
+m('"λ x0 → λ x1 → x0 x1"', 'normal (λ (g : ℕ → ℕ) → g)')
+m('"λ x0 → λ x1 → x1"', 'normal (λ (A : U 0) → λ (x : A) → (λ (y : A) → y) x)')
+const ends = (want, src) => { writeFileSync('_t.hypha', 'use "mltt/mltt.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/:\d+: /, ': '), '_t.hypha: ' + want) }
+ends('f might not terminate', d('ℕ → ℕ', 'n = f n')); ends('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = f (suc n)'))
+ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', 'm n = f n m')); ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = f n'))
+ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = 0', '(suc m) (suc n) = f (suc m) (suc n)'))
+ends('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = natrec (λ (_ : ℕ) → ℕ) 0 (λ (_ : ℕ) → f) n'))
+ends("f doesn't cover every case", d('ℕ → ℕ', '0 = 0')); ends("f doesn't cover every case", d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = m', '(suc m) (suc (suc n)) = n'))
+ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('only ℕ has cases, not U 0', d('U 0 → ℕ', '0 = 0')); ends('every case needs the same number of patterns', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) = suc'))
+wrong(d('Π (n : ℕ) → n ≡ 0', '0 = refl 0', '(suc n) = refl 0'))
 rmSync('_t.hypha')
 console.log(ok, 'ok')

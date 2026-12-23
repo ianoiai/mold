@@ -9,7 +9,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | `mycelium/` | the notation: text to trees, and trees to S-expressions |
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
 | `hypha/` | a language on fruiting, with its operators and examples |
-| `mltt/` | a type checker for Martin-Löf type theory, as hypha keywords |
+| `mltt/` | a type checker for Martin-Löf type theory, with recursion that must terminate, as hypha keywords |
 | `gen/` | generated: each `.myc` source as S-expressions, which is what runs |
 
     node digamma/digamma.mjs                                        prompt

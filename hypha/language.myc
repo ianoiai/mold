@@ -127,6 +127,7 @@ map:
       list 'tail cdr
       list 'name (λ (t) (if (symbol? t) (symbol->string t) (name t)))
       list 'symbol string->symbol
+      list 'stem (λ (s) (substring s 0 (match-at "[^%]*" s 0)))   // a name without what follows %
       list 'kind kind
       list 'show show
       list 'symbolic (λ (s) (if (match-at op s 0) #t #f))
