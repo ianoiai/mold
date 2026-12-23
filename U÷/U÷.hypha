@@ -1,0 +1,3 @@
+// use this file to write typed programs with irrelevant proofs; see irrelevant.hypha
+use "../UΠ/UΠ.hypha"
+keywords "irrelevant.hypha"

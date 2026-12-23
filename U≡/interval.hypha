@@ -10,7 +10,7 @@ use "../UΠ/rules.hypha"
 // ends, so all paths of a type are equal.
 former "≡" [["arguments", \t -> [[type, at 1 t], [type, at 2 t], [at 1 t, at 3 t], [at 2 t, at 4 t]]]
     , ["element", \t _ _ -> ["path", at 3 t, at 4 t]]
-    , ["read", \_ _ _ -> data ["refl"]], ["same", \_ _ _ _ -> true]
+    , ["read", \_ _ _ -> data ["refl"]], ["same", \_ _ _ _ -> true], ["irrelevant", true]
     , ["text", \d -> inside 1 (at 3 d) ++ " ≡ " ++ inside 1 (at 4 d)], ["grade", 2], ["wrong", "a path"]
     , ["cast", \_ b _ -> ["path", at 3 b, at 4 b]]
     , ["makes", \s t -> if equal type (at 1 t) (at 2 t) | at 1 t | complain s "both ends of a constructor must have the same type"]

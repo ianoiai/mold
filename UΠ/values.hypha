@@ -25,6 +25,7 @@ def builtin x = reference x                                 // code for somethin
 //   read t v k          normal code for v : t
 //   same t a b k        are a, b : t equal?
 //   text d, grade       normal code for a type, which is the list d, as text, and 2 if it is infix, 1 if a call
+//   irrelevant          true if all values of such a type are equal
 //   wrong               what something should have been, if it has no such type
 //   pattern s t p       what the pattern p for a t is, if it isn't a name or a constructor: see "cases" in rules.hypha
 //   makes, respects     for constructors of such a type: see "data types" in rules.hypha
