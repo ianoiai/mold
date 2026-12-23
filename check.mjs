@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'U⇓/run', 'phagy/phagy'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
@@ -209,6 +209,19 @@ const id = 'data Id (a : ℕ):\n  ℕ → U 0\n  | yes : Id a a\ndef cong:\n  Π
 only('UΠ/UΠ.hypha', '"λ x0 → zero_right x0 : (x0 : ℕ) → Id (plus x0 0) x0"', id + 'def zero_right:\n  Π (n : ℕ) → Id (plus n 0) n\n  | 0 = yes 0\n  | (suc n) = cong (plus n 0) n (zero_right n)\nzero_right')
 only('U□/U□.hypha', '"box (λ x0 → plus x0 (plus x0 1)) : □ (ℕ → ℕ)"', 'def times:\n  ℕ → □ (ℕ → ℕ)\n  | 0 = box (λ (x : ℕ) → 1)\n  | (suc n) = box (λ (x : ℕ) → plus x ($ (times n) x))\ntimes 2')
 only('U□/U□.hypha', '_t.hypha:6: fruit: unbound ≡', 'def p : □ ℕ ≡ □ ℕ = 0'); only('U□/U□.hypha', '_t.hypha:6: fruit: unbound run', 'run 0')
+is('U÷ demo', node('gen/hypha.vau', 'U÷/demo.hypha').split('\n').join('|'), '"fin 3 0 irr : Fin 3"|"fin 4 1 irr : Fin 4"')
+const empty = 'data Empty:\n  U 0\n', bad = (type, how) => `def bad:\n  ${type}\n  ${how}`
+only('U÷/U÷.hypha', '_t.hypha:8: since is only for what is irrelevant itself, not ℕ', bad('÷ ℕ → ℕ', 'λ (p : ÷ ℕ) → since p (λ (n : ℕ) → n)'))
+only('U÷/U÷.hypha', '_t.hypha:10: bad might not terminate', empty + bad('ℕ → ÷ Empty', '| n = since (bad n) (λ (e : Empty) → irr e)'))            // what isn't evaluated still counts
+only('U÷/U÷.hypha', '_t.hypha:10: bad might not terminate', empty + bad('ℕ → ÷ Empty', '| n = since (irr 0) (λ (m : ℕ) → bad m)'))
+only('U÷/U÷.hypha', '_t.hypha:10: expected ÷ Empty, got ÷ ℕ', empty + bad('÷ Empty', 'irr 0'))
+// all of them together, in another order
+const every = (want, src) => only('U⇓/U⇓.hypha', want, 'use "U÷/U÷.hypha"\nuse "U□/U□.hypha"\nuse "U≡/U≡.hypha"\n' + src)
+every('"λ x0 → refl : ÷ (2 ≡ 3) → 2 ≡ 3"', 'λ (p : ÷ (2 ≡ 3)) → since p (λ (q : 2 ≡ 3) → q)')
+every('_t.hypha:9: since can\'t say which one x ≡ x is about', 'λ (p : ÷ ℕ) → since p (λ (n : ℕ) → refl n)')
+every('"λ x0 → λ x1 → λ x2 → λ x3 → irr : (x0 : U 0) → (x1 : U 0) → (x0 ≡ x1) → ÷ x0 → ÷ x1"', 'λ (A B : U 0) (p : A ≡ B) (x : ÷ A) → coe (⟨ i ⟩ ÷ (p @ i)) 0 1 x')
+every('"mk 2 irr refl : P"', 'data P:\n  U 0\n  | mk : Π (n : ℕ) → ÷ ℕ → n ≡ n → P\nrun (mk 2 (irr 3) (refl 2))')
+every('"1 : ℕ"', 'def f:\n  □ ℕ → ℕ\n  | (box (suc n)) = 1\n  | c = 0\nf (box 3)')
 only('U⇓/U⇓.hypha', '"1099511627776 : ℕ"', 'repr plus (λ (m n) (m + n))\ndef power:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = power n (plus m m)\nrun (power 40 1)'); only('U⇓/U⇓.hypha', '_t.hypha:6: fruit: unbound □', '□ ℕ')
 rmSync('_t.hypha')
 console.log(ok, 'ok')

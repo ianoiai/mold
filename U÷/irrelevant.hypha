@@ -1,0 +1,33 @@
+keywords "../hypha/rule.hypha"
+use "../UΠ/rules.hypha"
+
+// Proofs that only matter by being there, on top of UΠ, after Pfenning 2001:
+//   ÷ A          that there is an A, no matter which: all its values are equal
+//   irr a        there is one, as a is one
+//   since p f    for p : ÷ A and f : A → B, if B is irrelevant too, as its former says with ["irrelevant", true]
+//
+// ["irr"] is the only value there is, so an a is never evaluated: irr is an operative. But it stays in the code, as
+// a definition that needs itself there would prove anything.
+former "÷" [["arguments", \t -> [[type, at 1 t]]]
+    , ["element", \_ _ _ -> ["irr"]], ["read", \_ _ _ -> data ["irr"]], ["same", \_ _ _ _ -> true], ["irrelevant", true]
+    , ["cast", \_ _ x -> x], ["text", \d -> "÷ " ++ inside 0 (at 1 d)], ["wrong", "irrelevant"]]
+def irr = ϝ _ _ -> ["irr"]
+def since = ϝ b _ _ e -> let t = eval b e: unquote t (\k -> quote t (someone t) k)
+
+def irrelevant_type = rule A:
+  A ⇒ U n
+  data ["÷", A] ⇒ ["U", n]
+def irr_rule = rule a:
+  a ⇒ A
+  [reference "irr", a] ⇒ ["÷", A]
+def since_rule s p f:
+  def a = at 1 (must_be s "÷" (type_of s p))
+  def t = must_be s "Π" (type_of s f)
+  def g = expect s ["Π", a, at 2 t] f
+  def x = unique (symbol "x")
+  def b = at 2 t (variable_of a x)
+  how (tag b) "irrelevant" false or complain s ("since is only for what is irrelevant itself, not " ++ type_text b)
+  mentions x (quote type b 0) and complain s ("since can't say which one " ++ type_text b ++ " is about")
+  typed (applied (reference "since") [quote type b 0, code p, code g]) b
+
+def keywords = [["÷", reading 1 irrelevant_type], ["irr", reading 1 irr_rule], ["since", reading 2 since_rule]]
