@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'mltt/values', 'mltt/print', 'mltt/cases', 'mltt/rules', 'xtt/interval', 'lmtt/code'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'mltt/values', 'mltt/print', 'mltt/cases', 'mltt/rules', 'xtt/interval', 'lmtt/code', 'partial/partial'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
@@ -56,6 +56,27 @@ const unit = (want, src) => t(want, src, 'use "mltt/mltt.hypha"\nkeywords "_u.hy
 unit('"⊤ : U 0"', '⊤'); unit('_t.hypha:3: expected ℕ, got ⊤', 'def n : ℕ = ⋆')
 unit('"λ x0 → λ x1 → λ x2 → x2 : (x0 : ⊤ → U 0) → ⊤ → x0 unit → x0 unit"', 'def all : Π (P : ⊤ → U 0) (x : ⊤) → P x → P ⋆ = λ (P : ⊤ → U 0) (x : ⊤) (p : P x) → p\nall')
 rmSync('_u.hypha')
+// partial: what is left, and that it does the same
+is('partial demo', node('gen/hypha.vau', 'partial/demo.hypha').split('\n').join(), '125,120,120')
+const partly = 'use "hypha/prelude.hypha"\nkeywords "partial/partial.hypha"\n'
+const p = (want, src, value) => {
+  writeFileSync('_t.hypha', partly + src + '\n')
+  is(src, node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1), want)
+  if (value !== undefined) is(src, node('gen/hypha.vau', '_t.hypha').split('\n').at(-1), value)
+}
+const pow = 'def pow x n = if n == 0 | 1 | x * pow x (n - 1)\n'
+p('(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))', pow + 'partial (\\x -> pow x 3)'); p('8', pow + 'partial (pow 2 3)')
+p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if ((== %3) 0) 1 ((* 2) (%2 ((- %3) 1)))))) (%2 %1)))) 10)', pow + 'partial (\\n -> pow 2 n) 10', '1024')
+p('(%λ (%1) (%λ (%2) ((pow %1) %2)))', pow + 'partial (\\x -> \\n -> pow x n)')                                  // nothing to gain
+p('(%λ (%1) (%λ (%2) ((+ %2) 1)))', 'def look k env = if head (head env) == k | head (tail (head env)) | look k (tail env)\npartial (\\a -> \\b -> look "y" [["x", a], ["y", b + 1]])')
+p('(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\npartial (\\x -> or2 (x == 1) (x + 1))')
+p('((%λ (%1) (%if %1 (head (%list)) 2)) false)', 'partial (\\x -> if x | head [] | 2) false', '2'); p('(%λ (%1) ((%λ (_) 1) (head %1)))', 'partial (\\x -> (\\y -> 1) (head x))')   // it can still fail
+p('((%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1))) 2)', 'partial (\\x -> (\\y -> y * y) (x + 1)) 2', '9')                           // once
+is('it stops when arguments grow', (node('gen/hypha.vau', '--rewrite', (writeFileSync('_t.hypha', partly + 'def up n x = if x == n | n | up (n + 1) x\npartial (\\x -> up 0 x)\n'), '_t.hypha')).match(/up 11/g) ?? []).length, 1)
+p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1)))) (%list 1 2))', 'def tail x = x\npartial (\\xs -> map (+ 1) xs) [1, 2]')   // names mean what they did
+t('_t.hypha:5: fact means something else here', 'def fact n = if n == 0 | 1 | n * fact (n - 1)\ndef h n = fact n\ndef g fact = partial (h fact)', partly)
+t('_t.hypha:3: partial: an operative would have to be code', 'partial (ϝ x e -> x)', partly)
+t('((* 2) 10)', 'def twice = operative \\xs e -> [symbol "*", 2, eval (head xs) e]\n[[symbol "*", 2], reset (\\_ -> 1 + shift \\k -> k (k 8))]')
 
 // xtt: what must be accepted, and what must not
 const m = (want, src) => t(want, src, 'use "xtt/xtt.hypha"\n')

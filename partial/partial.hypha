@@ -1,0 +1,295 @@
+use "../hypha/prelude.hypha"
+
+// partial e: e, as far as it can be run before the program is. Partial evaluation is running the same code
+// in another environment, `root`, where some values are unknown: only code for them is there. What needs one
+// becomes code too. A name is unknown if it is a variable of a function around `partial`.
+//
+// An unknown value is a function noted [code, true]: applying it writes a call. Any other function noted
+// [code, false] can be written as that code; one without a note is written by applying it to something unknown.
+def unknown c = noted (\a -> residual [c, lift a]) [c, true]
+def known f c = noted f [c, false]
+def is_unknown v = let n = note v: n and at 1 n
+def is_open v = kind v == "function" and not (note v)
+def is_pair v = kind v == "list" and not (empty v)
+def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
+def reverse xs ys = if empty xs | ys | reverse (tail xs) (cons (head xs) ys)
+
+// ---- state, for one run ----
+//   scope    where to complain, or false if a value is wanted, and not code: then what needs code is `stuck`
+//   count    of variables made
+//   guard    how many ifs and λs that may never run are around
+//   active   for each definition, its calls being evaluated: [arguments, name or false, guard, growth], innermost first
+//   loops    calls known to come back to themselves: [code, arguments]
+def state = extend false
+def current = symbol "current"
+put state current false
+def now x = eval (symbol x) (eval current state)
+def set x v = put (eval current state) (symbol x) v
+def again = symbol "%again"
+def stuck = symbol "%stuck"
+def given_up c = c == again or c == stuck
+def attempt scope go:
+  def before = eval current state
+  def go_on loops:                      // each time, one more loop is known
+    put state current (extend false)
+    set "scope" scope
+    set "count" 0
+    set "guard" 0
+    set "active" (extend false)
+    set "loops" loops
+    let v = reset go: if v == again | go_on (now "loops") | v
+  def v = go_on []
+  put state current before
+  v
+
+// ---- writing code ----
+def lambda xs c = [symbol "%λ", xs, c]
+def functions xs c = if empty xs | c | lambda [head xs] (functions (tail xs) c)
+def calls f cs = if empty cs | f | calls [f, head cs] (tail cs)
+def variable _:
+  set "count" (now "count" + 1)
+  symbol ("%" ++ show (now "count"))
+def residual c                          // code whose value is needed here: it gets a name in the code around it
+  | not (now "scope") = shift \_ -> stuck
+  | is_pair c = shift \k -> let x = variable 0: named x c (k (unknown x))
+  | otherwise = unknown c
+def apart go:                           // code for what may not run, or runs later
+  def guard = now "guard"
+  set "guard" (guard + 1)
+  def c = reset \_ -> lift (go 0)
+  set "guard" guard
+  if given_up c | shift (\_ -> c) | c
+def lift v                              // code for a value
+  | note v = head (note v)
+  | is_list v = cons (symbol "%list") (map lift v)
+  | kind v == "list" = calls (symbol "%cons") [lift (head v), lift (tail v)]
+  | kind v == "function" = let x = variable 0: lambda [x] (apart \_ -> v (unknown x))
+  | kind v == "symbol" = [symbol "%constant", v]
+  | kind v == "undefined" = [symbol "%begin"]
+  | kind v == "environment" or kind v == "operative" = complain (now "scope") ("partial: an " ++ kind v ++ " would have to be code")
+  | otherwise = v
+def is_list v = if is_pair v | is_list (tail v) | kind v == "list"
+
+// let x = c: b, with c put in its place if that changes neither what is evaluated nor in which order
+def named x c b:
+  def n = if given_up b | 0 - 1 | uses x b
+  def answer
+    | n < 0 or n == 0 and seek x c == "pass" = b
+    | n == 1 and seek x b == "found" = replace x c b
+    | otherwise = [lambda [if n == 0 | symbol "_" | x] b, c]
+  answer
+def uses x c = if is_pair c | uses x (head c) + uses x (tail c) | (if x == c | 1 | 0)
+def replace x a c = if is_pair c | cons (replace x a (head c)) (replace x a (tail c)) | (if x == c | a | c)
+def is_value c = kind (head c) == "symbol" and any (== (name (head c))) ["%λ", "%constant", "%own", "%of", "%from"]
+def is_form n c = head c == symbol n
+def seek x c                            // found: x is evaluated before anything that matters. pass: nothing in c matters
+  | not (is_pair c) = (if x == c | "found" | "pass")
+  | is_value c = "pass"
+  | is_form "%if" c = seek_all x [at 1 c] "stop"
+  | is_form "%list" c = seek_all x (tail c) "pass"
+  | empty (tail c) or is_form "%begin" c = "stop"
+  | is_pair (head c) and is_form "%λ" (head c) = seek_all x [at 1 c, at 2 (head c)] "pass"
+  | otherwise = seek_all x c (if harmless c | "pass" | "stop")
+def seek_all x cs end = if empty cs | end | (let r = seek x (head cs): if r == "pass" | seek_all x (tail cs) end | r)
+def harmless c:                         // a call of a primitive that can't fail, or that needs more arguments
+  def two = is_pair (head c)
+  def p = if two | head (head c) | head c
+  kind p == "symbol" and bound p primitives and (let n = eval p primitives: not two and head n == 2 or at 1 n)
+
+// ---- calls ----
+// A definition is [code, function, name or false, id]: its λs, their value, code for it if it is at the top of a
+// file. Calls are evaluated, unless one is made again, with the same arguments, while it is being evaluated. Then
+// evaluation starts over, and writes that call as a function of what is unknown in its arguments.
+def arity x = if is_pair x and is_form "%λ" x and length (at 1 x) == 1 | 1 + arity (at 2 x) | 0
+def length xs = if empty xs | 0 | 1 + length (tail xs)
+def definition x f name = let g = awaiting [x, f, name, symbol (show (fresh 0))] (arity x) []: if name | known g name | g
+def awaiting d n args = \a -> let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all
+def call d args:
+  def key = shape (\f -> f) args
+  def outer = calls_of d
+  def same = find key outer
+  def growth = growing key outer
+  def rough = [at 0 d, shape (\_ -> "function") args]
+  def answer
+    | same and at 1 same = residual (applied (at 1 same) (holes args))
+    | same = let _ = set "loops" (cons rough (now "loops")): shift \_ -> again
+    | limit < growth and not (is_vague key) = call d (map vague args)
+    | not (any (== rough) (now "loops")) = within d args [key, false, now "guard", growth]
+    | at 2 d and is_vague key = residual (calls (at 2 d) (holes args))
+    | otherwise = loop d args key growth
+  answer
+def calls_of d = if bound (at 3 d) (now "active") | eval (at 3 d) (now "active") | []
+def within d args entry:                // evaluate a call, knowing that it is being evaluated
+  def active = now "active"
+  def outer = calls_of d
+  put active (at 3 d) (cons entry outer)
+  def v = apply (at 1 d) args
+  put active (at 3 d) outer
+  v
+def apply f args = if empty args | f | apply (f (head args)) (tail args)
+def loop d args key growth:
+  def f = variable 0
+  def inside = fill args
+  def xs = holes inside
+  def c = apart \_ -> within d inside [key, f, now "guard", growth]
+  def made = [symbol "%define", f, if empty xs | lambda [] c | functions xs c]
+  residual (if uses f c == 0 | replace_all xs (holes args) c | [[symbol "%λ", [], made, applied f (holes args)]])
+def replace_all xs cs c = if empty xs | c | replace_all (tail xs) (tail cs) (replace (head xs) (head cs) c)
+def applied f cs = if empty cs | [f] | calls f cs
+def find key es = if empty es | false | (if head (head es) == key | head es | find key (tail es))
+
+// a call inside itself, and inside one more if or λ, is suspicious when its arguments didn't get smaller
+def limit = 10
+def growing key outer
+  | empty outer = 0
+  | at 2 (head outer) == now "guard" or size key < size (head (head outer)) = at 3 (head outer)
+  | otherwise = 1 + at 3 (head outer)
+def size v
+  | is_pair v = size (head v) + size (tail v)
+  | kind v == "number" = (if v < 0 | 0 - v | v)
+  | otherwise = 1
+
+// arguments, with what is unknown in them taken out, or in
+def hole = extend false
+def shape f v
+  | is_unknown v = hole
+  | is_pair v = cons (shape f (head v)) (shape f (tail v))
+  | is_open v = f v
+  | otherwise = v
+def holes v = if is_unknown v | [head (note v)] | (if is_pair v | append (holes (head v)) (holes (tail v)) | [])
+def fill v = if is_unknown v | unknown (variable 0) | (if is_pair v | cons (fill (head v)) (fill (tail v)) | v)
+def vague v = if is_unknown v | v | residual (lift v)
+def is_vague key = not (any (\v -> not (v == hole)) key)
+
+// ---- the environment ----
+def here = (ϝ _ e -> e) 0
+def quote = ϝ c e -> c
+def root = extend false
+def meaning x v = put root (symbol x) v
+map (\x -> meaning x (eval (symbol x) here)) ["%ϝ", "%λ", "%list", "%typed", "%begin", "%constant", "true", "false", "otherwise"]
+def choice xs e:
+  def c = eval (head xs) e
+  def no _ = eval (if empty (tail (tail xs)) | [symbol "%begin"] | at 2 xs) e
+  if is_unknown c
+  | residual [symbol "%if", head (note c), apart (\_ -> eval (at 1 xs) e), apart no]
+  | (if c | eval (at 1 xs) e | no 0)
+meaning "%if" (operative choice)
+def defining xs e:
+  def x = at 1 xs
+  def name = if e == eval self e | eval naming e (head xs) | false
+  def value
+    | 0 < arity x = definition x (eval x e) name
+    | name = at_top (attempt false \_ -> eval x e) name
+    | otherwise = eval x e
+  put e (head xs) value
+meaning "%define" (operative defining)
+def at_top v name = if v == stuck | unknown name | (if is_open v | known v name | v)
+
+// primitives are written %name, until it is clear what name means where the code goes
+def primitives = extend false           // [number of arguments, can't it fail?, name]
+def host x = symbol ("%" ++ x)
+def primitive n total ready f x:
+  def run args = if ready args | apply f args | residual (calls (host x) (map lift args))
+  put primitives (host x) [n, total, symbol x]
+  meaning x (known (if n == 1 | \a -> run [a] | \a b -> run [a, b]) (host x))
+def as_usual n total ready x = primitive n total ready (eval (symbol x) here) x
+def every p xs = not (any (\x -> not (p x)) xs)
+def is_string v = kind v == "string"
+def is_symbol v = kind v == "symbol"
+def is_env v = kind v == "environment"
+def is_settled v = if is_pair v | is_settled (head v) and is_settled (tail v) | not (kind v == "function")
+map (as_usual 2 false (every (\v -> kind v == "number" or is_string v))) ["+", "-", "*", "<", "++"]
+map (as_usual 1 false (every is_pair)) ["head", "tail"]
+map (as_usual 1 true (every (\v -> not (is_unknown v)))) ["empty", "not", "kind"]
+map (as_usual 1 false (every is_string)) ["symbol", "stem", "symbolic"]
+as_usual 2 true (\_ -> true) "cons"
+as_usual 1 true (every is_settled) "show"
+as_usual 1 false (every is_symbol) "name"
+as_usual 1 false (every is_env) "extend"
+as_usual 2 false (\xs -> not (is_unknown (head xs)) and is_env (at 1 xs)) "eval"
+as_usual 2 false (\xs -> is_symbol (head xs) and is_env (at 1 xs)) "bound"
+def alike a b
+  | is_unknown a or is_unknown b = "maybe"                         // even x == x: NaN isn't
+  | is_pair a and is_pair b = let r = alike (head a) (head b): r and both r (alike (tail a) (tail b))
+  | otherwise = a == b
+def both a b = if a == true | b | b and a
+primitive 2 true (\xs -> not (alike (head xs) (at 1 xs) == "maybe")) alike "=="
+def later x:
+  put primitives (host x) [0, false, symbol x]
+  meaning x (unknown (host x))
+map later ["same", "put", "import", "operative", "noted", "note", "reset", "shift", "fruit", "term", "expression", "group", "block", "enter", "variable"
+  , "declare", "assign", "evaluate", "known", "complain", "fresh", "top", "used", "expressions", "agree"]
+
+// these are evaluated like any program, so a known function is written into them
+def written x c:
+  meaning x (definition c (eval c root) (host x))
+  put primitives (host x) [2, false, symbol x]
+written "map" $ quote \f xs -> if empty xs | [] | cons (f (head xs)) (map f (tail xs))
+written "append" $ quote \xs ys -> if empty xs | ys | cons (head xs) (append (tail xs) ys)
+written "any" $ quote \p xs -> if empty xs | false | (let x = p (head xs): if x | x | any p (tail xs))
+written "filter" $ quote \p xs -> if empty xs | [] | (if p (head xs) | cons (head xs) (filter p (tail xs)) | filter p (tail xs))
+
+// ---- files ----
+// The definitions of a file, evaluated like this. Its environment knows itself, the file's scope, how to name what
+// is in it, the path from the program (what each `use` calls the next), and the files on such paths: [scope, environment].
+def self = symbol "%self"
+def scope_of = symbol "%scope"
+def naming = symbol "%naming"
+def path_to = symbol "%path"
+def files = symbol "%files"
+def file_env scope path known_files name:
+  def outside = extend root
+  def e = extend outside
+  put outside self e
+  put outside scope_of scope
+  put outside path_to path
+  put outside files known_files
+  put outside naming name
+  put known_files files (cons [scope, e] (eval files known_files))
+  e
+def from e names = if empty names | eval self e | from (beyond e (head names)) (tail names)   // where they lead to from e's file
+def beyond e x:
+  def scope = used (eval scope_of e) x
+  def path = append (eval path_to e) [x]
+  def seen = find scope (eval files (eval files e))
+  def new _ = file_env scope path (eval files e) (\x -> cons (symbol "%of") (append path [x]))
+  if seen | at 1 seen | evaluated (reverse (expressions scope) []) (new 0)
+def evaluated xs e:
+  map (\x -> if is_form "%define" x or is_form "%use" x | eval x e | false) (filter is_pair xs)
+  e
+meaning "%use" (operative \xs e -> import (from e xs) e)
+meaning "%of" (operative \xs e -> let ys = reverse xs []: eval (head ys) (from e (reverse (tail ys) [])))
+meaning "%from" (operative \xs _ -> unknown (cons (symbol "%from") xs))
+meaning "%runtime" (operative \xs _ -> eval (head xs) root)
+
+def programs = extend false
+put programs files []                   // [scope, environment, expressions evaluated]
+def so_far s:
+  def scope = top s
+  def seen = find scope (eval files programs)
+  def e = if seen | at 1 seen | file_env scope [] (let fs = extend false: let _ = put fs files []: fs) \x -> [symbol "%own", x]
+  evaluated (since (if seen | at 2 seen | []) (expressions s) []) e
+  put programs files (cons [scope, e, expressions s] (eval files programs))
+  e
+def since done xs new = if empty xs or xs == done | new | since done (tail xs) (cons (head xs) new)
+
+// ---- the keyword ----
+def partial s ts:
+  def r = term s ts
+  def e = extend (so_far s)
+  locals s e (head r)
+  [tidy s (attempt s \_ -> lift (eval (head r) e)), at 1 r]
+def is_local s x = not (agree s (top s) x)
+def locals s e c
+  | is_pair c = let _ = locals s e (head c): locals s e (tail c)
+  | kind c == "symbol" and is_local s c = put e c (unknown c)
+  | otherwise = false
+def tidy s c                            // the shortest names that mean the right thing in s
+  | kind c == "symbol" and bound c primitives = (let x = at 2 (eval c primitives): if agree s (module s "../hypha/prelude.hypha") x | x | [symbol "%runtime", x])
+  | not (is_pair c) or is_form "%constant" c = c
+  | is_form "%own" c = (if is_local s (at 1 c) | complain s (name (at 1 c) ++ " means something else here") | at 1 c)
+  | is_form "%of" c = (let r = reverse (tail c) []: if agree s (lead (top s) (reverse (tail r) [])) (head r) | head r | c)
+  | otherwise = cons (tidy s (head c)) (tidy s (tail c))
+def lead s names = if empty names | s | lead (used s (head names)) (tail names)
+
+def keywords = [["partial", partial]]

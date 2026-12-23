@@ -9,6 +9,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | `mycelium/` | the notation: text to trees, and trees to S-expressions |
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
 | `hypha/` | a language on fruiting, with its operators and examples |
+| `partial/` | `partial e`, a hypha keyword: e, run as far as it can be before the program is |
 | `mltt/` | a type checker as hypha keywords: Martin-Löf type theory with data types, and recursion that must terminate. Other files can add to it |
 | `xtt/` | `mltt/` with cubical paths and quotient types; `nbe.hypha` proves a normalizer correct in it |
 | `lmtt/` | `xtt/` with code as a value, after layered modal type theory: programs that write and read programs, and `repr`, which says what a name is when a program runs |
@@ -18,6 +19,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
     node digamma/digamma.mjs digamma/demo.vau                       run S-expressions
     node digamma/digamma.mjs gen/hypha.vau hypha/ops-demo.hypha       run hypha
     node digamma/digamma.mjs gen/hypha.vau --rewrite hypha/ops.hypha  print hypha as S-expressions
+    node digamma/digamma.mjs gen/hypha.vau partial/demo.hypha      compile with an interpreter
     node digamma/digamma.mjs gen/hypha.vau xtt/nbe.hypha           check a proof
     node digamma/digamma.mjs gen/hypha.vau lmtt/demo.hypha         write, read and run code
     node check.mjs; node digamma/test.mjs                           tests
@@ -32,6 +34,8 @@ so redefining an operator is always safe.
 
 `(macro f)` makes an operative that evaluates whatever `f` rewrites its operands to. Each use is
 rewritten once; `λ`, `let`, `cond` and `and` are made this way.
+
+`(noted f x)` is the function `f` with `x` said about it, and `(note f)` is that `x`, or `#f`.
 
 ## Extending hypha
 
@@ -52,6 +56,9 @@ These functions are for such files:
 | `reference "x"` | an expression for this file's `x`, usable anywhere |
 | `module s "file"` | a scope inside another file, for text that belongs there |
 | `complain s why` | stop, with the file and line |
+| `top s`, `used s "file"` | the scope of the whole file, and of one it uses |
+| `expressions s` | what the file was rewritten to, up to here, the last line first |
+| `agree s t x` | does `x` mean the same in both scopes? |
 | `name`, `symbol`, `kind`, `show`, `fresh` | look at terms and values, and make new ones |
 
 Keywords named `%apply`, `%literal` and `%line` are asked for every call, every number or string, and every
@@ -61,7 +68,10 @@ line that is just an expression.
 
 `ϝ x y e -> b` is an operative: `x` and `y` are its operands as code, already rewritten to S-expressions, and
 `e` is the environment it is used in. `eval c e` runs code. An ordinary function that is given an operative
-passes on its own code, so this is for programs about code.
+passes on its own code, so this is for programs about code. `operative f` is one that gets all its operands at
+once: `f xs e`, with `xs` a list.
+
+`reset (\_ -> e)` and `shift (\k -> e)` are ϝ's, as functions, and so are `noted f x` and `note f`.
 
 `hypha/rule.hypha` uses it for typing rules in the style of Turnstile:
 
@@ -72,6 +82,33 @@ passes on its own code, so this is for programs about code.
 
 The lines are premises, then the conclusion. A name for an expression means its code before `⇒`, and its value
 in a type: `⇒` and `⇐` are operatives, which evaluate their operands where the names mean that.
+
+## Partial evaluation
+
+`partial e` is replaced, while rewriting, by what is left of `e` when all that is known already has been done:
+
+    keywords "partial/partial.hypha"
+    def power x n = if n == 0 | 1 | x * power x (n - 1)
+    def cube = partial (\x -> power x 3)           // \x -> x * (x * (x * 1))
+    def compiled = partial (interpret factorial)   // no interpreter left: see partial/demo.hypha
+
+The second is Futamura's first projection (1971): an interpreter and a program make a compiled program. `gen/`
+keeps the result, like any translation, and its stamp covers everything it was made from. `--rewrite` shows it.
+
+It is the program's own code, evaluated in another environment, where a value can be unknown: a variable of a
+function around `partial` or inside `e`. Operatives cost nothing afterwards, if their operands and environment
+are known. `e` can use what is defined above it, and files in `use`.
+
+A call that comes back to itself with the same known arguments becomes a function of the unknown ones. If its
+known arguments keep growing instead, they are treated as unknown after ten rounds. What is left gives the
+same results, fails in the same way, and does nothing twice that was done once. But:
+
+- A loop that uses only known values and never ends doesn't end here either, even where the program wouldn't
+  reach it. The same goes for calling something known that isn't a function.
+- What is known about a value is lost after an `if` on something unknown. An interpreter in continuation-passing
+  style, like the demo's, keeps it.
+- An environment or an operative can't be left over, and functions for keywords, such as `fresh`, always are.
+- It is for hypha, not for the languages of `mltt/`, `xtt/` and `lmtt/`, whose definitions are of another kind.
 
 ## Adding to the type theory
 

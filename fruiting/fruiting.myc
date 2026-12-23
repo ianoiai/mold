@@ -99,7 +99,11 @@ define declared?:                         // keywords are operators only if a fa
   λ (x facts): if (null? facts) #f (or (same x (second (car facts))) (declared? x (cdr facts)))
 // ---- blocks and files ----
 define stage:                             // declare everything first, then rewrite in order
-  λ (gs s): filter (λ (x) x) (map (λ (finish) (finish)) (map (λ (g) (announce g s)) gs))
+  λ (gs s): filter (λ (x) x) (map (λ (finish) (record (finish) s)) (map (λ (g) (announce g s)) gs))
+define record:                            // a file keeps its expressions so far, the last one first
+  λ (x s):
+    if (and x (eq? s (get 'exports s))) (set 'code (cons x (get 'code s)) s) #f
+    x
 define announce:
   λ ((_ line . ts) s):
     set 'line line s
@@ -127,6 +131,7 @@ define new-scope:                         // for one file, on top of a language
       put records 'line 0
       put records 'facts ()
       put records 'rule #f
+      put records 'code ()
       put records 'memo (extend #f)
       let ((outer (extend s))):
         put outer '%file records
