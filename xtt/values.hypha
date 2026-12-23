@@ -71,7 +71,7 @@ def rigid t x info args
 
 // A function f by cases: [patterns, right side as a function of their variables] each. The first that
 // matches counts, unless a variable is in the way. t is the type of what is left. A pattern is "x" or
-// [constructor, number of parameters, patterns].
+// [constructor, number of parameters, patterns, view], where view makes ["made", ...] of a value.
 def clauses f size cs args t:
   if size == 0
   | choose (call f args) cs (map (at 1) args) t
@@ -88,5 +88,4 @@ def match p v                                               // the variables' va
   | p == "x" = [v]
   | kind p == "function" = p v                              // a pattern of some other kind
   | tag v == "stuck" = "stuck"
-  | at 0 p == at 1 v = match_all (at 2 p) (map (at 1) (drop (at 1 p) (at 2 v)))
-  | otherwise = "no"
+  | otherwise = let w = at 3 p v: (if at 0 p == at 1 w | match_all (at 2 p) (map (at 1) (drop (at 1 p) (at 2 w))) | "no")

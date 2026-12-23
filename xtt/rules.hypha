@@ -1,6 +1,9 @@
 use "values.hypha"
 use "print.hypha"
 use "cases.hypha"
+keywords "../hypha/rule.hypha"
+infix ⇒
+infix ⇐
 
 // XTT as keywords, after Turnstile: a rule rewrites its terms to erased code, and gives that code a type.
 // Types are compared by running code while rewriting, with variables standing for themselves.
@@ -17,8 +20,10 @@ def is_typed e = kind e == "list" and not (empty e) and name (head e) == "%typed
 def type_of s e = if is_typed e | at 1 e | complain s "untyped expression"
 def code e = at 2 e
 def value s e = evaluate s (code e)
-def expect s t e:                                           // e, if its type is t
-  if equal type t (type_of s e) | e | complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type_of s e))
+def expect s t e                                            // e, if its type is t; a hole decides what it is
+  | tag (type_of s e) == "hole" = at 1 (type_of s e) s t
+  | equal type t (type_of s e) = e
+  | otherwise = complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type_of s e))
 def must_be s what t = if tag t == what | t | complain s (wrong what ++ type_text t)
 def wrong what
   | what == "U" = "not a type: this has type "
@@ -33,6 +38,18 @@ def level_of t                                              // the same, for a t
   | otherwise = at 1 (at 2 t)
 def shown s e = if is_typed e | text (quote (at 1 e) (value s e) 0) ++ " : " ++ type_text (at 1 e) | e
 
+// What premises and conclusions mean; see hypha/rule.hypha. A name for a typed expression means its code
+// before ⇒, and its value in a type. So these are operatives: they look at their operands, and evaluate them
+// where those names mean something else.
+def ⇒ = ϝ c t e -> typed (seen code c e) (seen (value (eval (symbol "s") e)) t e)
+def ⇐ = ϝ x t e -> expect (eval (symbol "s") e) (seen (value (eval (symbol "s") e)) t e) (eval x e)
+def seen how c e = let inside = extend e: let _ = look how c e inside: eval c inside
+def look how c e inside
+  | kind c == "symbol" and bound c e and is_typed (eval c e) = put inside c (how (eval c e))
+  | kind c == "list" = map (\d -> look how d e inside) c
+  | otherwise = false
+def infer s x what f = if what == "" | f (type_of s x) | give f (tail (must_be s what (type_of s x)))
+
 // Every variable gets a symbol of its own, x%7 for x, so code can move between scopes.
 def unique x = symbol (name x ++ "%" ++ show (fresh 0))
 def someone t = variable_of t (unique (symbol "y"))
@@ -46,9 +63,9 @@ def assume s x t:                                           // [a scope with a v
   def inside = enter s
   def u = unique x
   introduce inside x u t (variable_of t u)
-  assign inside (local_of u) true
+  assign inside (symbol "%locals") (append (locals s) [[u, t]])
   [inside, u]
-def local_of u = symbol (name u ++ "%local")
+def locals s = if known s (symbol "%locals") | evaluate s (symbol "%locals") | []
 
 // (x y : A) (z : B) ...  gives  [scope, [[symbol, type's code, level] ...], unused terms]
 def words p                                                 // what is in a pair of parentheses; 2 is (suc 1)
@@ -72,8 +89,8 @@ def products ps c = if empty ps | c | data ["Π", at 1 (head ps), lambda (at 0 (
 
 // ---- rules ----
 // A keyword takes a scope and the terms after it, and gives [expression, unused terms]. Most rules only
-// need the next n expressions: rule n f reads them for f. Those with binders get what is under them.
-def rule n f s ts = if n == 0 | [f s, ts] | (let r = term s ts: rule (n - 1) (\_ -> f s (head r)) s (at 1 r))
+// need the next n expressions: reading n f reads them for f. Those with binders get what is under them.
+def reading n f s ts = if n == 0 | [f s, ts] | (let r = term s ts: reading (n - 1) (\_ -> f s (head r)) s (at 1 r))
 def under_binders f s ts:
   let b = telescope s ts []:
     if empty (at 1 b) or empty (at 2 b) or not (name (head (at 2 b)) == "→")
@@ -83,8 +100,14 @@ def under_binders f s ts:
 def universe s ts = [typed (data ["U", head ts]) ["U", head ts + 1], tail ts]
 def product _ inside ps b = typed (products ps (code b)) ["U", largest (cons (level inside b) (map (at 2) ps))]
 def abstraction s inside ps b = typed (lambdas ps (code b)) (evaluate s (products ps (quote type (type_of inside b) 0)))
-def function s a b = typed (data ["Π", code a, lambda (symbol "_") (code b)]) ["U", larger (level s a) (level s b)]
-def application s f a = let t = must_be s "Π" (type_of s f): typed [code f, code (expect s (at 1 t) a)] (at 2 t (value s a))
+def function = rule a b:
+  a ⇒ U m
+  b ⇒ U n
+  data ["Π", a, lambda (symbol "_") b] ⇒ ["U", larger m n]
+def application = rule f a:
+  f ⇒ Π A B
+  a ⇐ A
+  [f, a] ⇒ B a
 def number s n
   | not (kind n == "number") = complain s "only numbers can be written here"
   | n == 0 = head (term s [symbol "zero"])
@@ -93,7 +116,10 @@ def number s n
 // ---- paths ----
 // Two things under ⟨ i ⟩ are equal if they are at both ends. So the body is checked twice, with 0 and
 // with 1 for i, and that is all there is to a path: i never appears in a value.
-def path s a b = typed (data ["path", code a, code b]) ["≡", type_of s a, type_of s b, value s a, value s b]
+def path = rule a b:
+  a ⇒ A
+  b ⇒ B
+  data ["path", a, b] ⇒ ["≡", A, B, a, b]
 def path_lambda s ts:
   def side n:
     def inside = enter s
@@ -108,16 +134,23 @@ def corner s e                                              // a point of the in
   | code e == code (number s 1) = 1
   | otherwise = complain s "expected 0, 1 or a variable from ⟨ i ⟩"
 def flip s r = typed (1 - corner s r) ["I"]
-def end_of s p r = let t = must_be s "≡" (type_of s p): typed [[builtin "end", corner s r], code p] (at (corner s r + 1) t)
-def coercion s l r r2 x:
-  def a = end_of s l r
-  def b = end_of s l r2
-  level s a
-  expect s (value s a) x
-  typed (if code a == code b | code x | [[[builtin "cast", code a], code b], code x]) (value s b)
-def between s a b x y = typed (data ["≡", code a, code b, code (expect s (value s a) x), code (expect s (value s b) y)]) ["U", level s a]
-def path_type s l x y = between s (end_of s l (number s 0)) (end_of s l (number s 1)) x y
-def equation s x y = let a = typed (quote type (type_of s x) 0) ["U", level_of (type_of s x)]: between s a a x y
+def end_of = rule p r:
+  p ⇒ ≡ A B a b
+  n = corner s r
+  [[builtin "end", n], p] ⇒ (if n == 0 | A | B)
+def coercion = rule l r q a:
+  A = end_of s l r
+  B = end_of s l q
+  A ⇒ U n
+  a ⇐ A
+  (if A == B | a | [[[builtin "cast", A], B], a]) ⇒ B
+def between = rule A B a b:
+  A ⇒ U n
+  a ⇐ A
+  b ⇐ B
+  data ["≡", A, B, a, b] ⇒ ["U", n]
+def path_type s l a b = between s (end_of s l (number s 0)) (end_of s l (number s 1)) a b
+def equation s a b = let t = type_of s a: let A = typed (quote type t 0) ["U", level_of t]: between s A A a b
 
 // ---- definitions ----
 //   def x : A = a        def x:        def x:
@@ -176,7 +209,7 @@ def one_case s a alt:
   | let c = side (evaluate here (at 1 p)): [at 2 p, at 3 p, c, data [data (map pattern_code (at 3 p)), lambdas (at 4 p) c]]
   | [at 2 p, at 3 p, \f -> side (respecting (give f (map (\q -> evaluate here (at 0 q)) (take (length (at 2 p) - 1) (at 2 p)))) (at 5 p))]
 def respecting f ends = ["≡", at 0 ends, at 1 ends, f (at 2 ends), f (at 3 ends)]
-def pattern_code p = if p == "x" | p | (if at 0 p == "other" | at 1 p | data [[symbol "%constant", at 0 p], at 1 p, data (map pattern_code (at 2 p))])
+def pattern_code p = if p == "x" | p | (if at 0 p == "other" | at 1 p | data [[symbol "%constant", at 0 p], at 1 p, data (map pattern_code (at 2 p)), at 4 p])
 
 // Patterns for the arguments of something of type a, which is code, as later patterns can decide what its
 // variables are. Gives [scope, type of what is left, trees, patterns, variables, ends]: the last pattern can
@@ -212,7 +245,7 @@ def constructed s t c ps:                                   // c: [symbol, numbe
   tag made == "Π" and complain s "this constructor needs more patterns"
   solve here (at 2 t) (at 2 (point made))
   def tree = [applied (call (at 0 c) params 0) (map head (at 2 p)), at 2 p]
-  [here, [at 0 c, at 1 c, at 3 p, evaluate s (siblings_of (at 3 c))], at 4 p, tree, if tag made == "≡" | [at 3 made, at 4 made] | []]
+  [here, [at 0 c, at 1 c, at 3 p, evaluate s (siblings_of (at 3 c)), view_of (at 3 c)], at 4 p, tree, if tag made == "≡" | [at 3 made, at 4 made] | []]
 def point t = if tag t == "≡" | at 1 t | t                  // the type of what a constructor makes, or makes equal
 def instance t vs = if empty vs | t | instance (at 2 t (head vs)) (tail vs)
 def applied f xs = if empty xs | f | applied [f, head xs] (tail xs)
@@ -232,6 +265,7 @@ def solve_one s t a b
 //     | p : Π (a : A) → c a ≡ c a   a constructor that is a path: a quotient
 def siblings_of d = symbol (name d ++ "%all")
 def facts_of c = symbol (name c ++ "%con")
+def view_of d = symbol (name d ++ "%view")                  // makes ["made", ...] of a value of d, which here it is already
 def data_type s ts:
   def b = telescope s (tail ts) []
   empty (at 2 b) and complain s "expected data D:"
@@ -244,7 +278,8 @@ def data_type s ts:
   introduce s (head ts) d t (rigid t d [n] [])
   def cs = map (constructor s (at 0 b) (at 1 b) d n) (if empty (at 1 r) | [] | tail (head (at 1 r)))
   assign s (siblings_of d) (map head cs)
-  [append [symbol "%begin", rigid_code d a [n]] (map (at 1) cs), []]
+  assign s (view_of d) (\v -> v)
+  [append [symbol "%begin", rigid_code d a [n], [symbol "%define", view_of d, lambda (symbol "v") (symbol "v")]] (map (at 1) cs), []]
 def rigid_code x a info = [symbol "%define", x, [[[[builtin "rigid", a], [symbol "%constant", x]], data info], data []]]
 def unroll t args                                           // [what t ends in, its arguments, as variables]
   | tag t == "Π" = let y = someone (at 1 t): unroll (at 2 t y) (append args [[at 1 t, y]])
@@ -274,7 +309,7 @@ def positive d t
   | otherwise = not (any (mentions d) (if tag t == "made" and at 1 t == d | codes (at 2 t) | [quote type t 0]))
 
 def keywords:
-  [["U", universe], ["Π", under_binders product], ["λ", under_binders abstraction], ["→", rule 2 function]
-    , ["⟨", path_lambda], ["refl", rule 1 reflexivity], ["@", rule 2 end_of], ["~", rule 1 flip]
-    , ["≡", rule 2 equation], ["Path", rule 3 path_type], ["coe", rule 4 coercion]
+  [["U", universe], ["Π", under_binders product], ["λ", under_binders abstraction], ["→", reading 2 function]
+    , ["⟨", path_lambda], ["refl", reading 1 reflexivity], ["@", reading 2 end_of], ["~", reading 1 flip]
+    , ["≡", reading 2 equation], ["Path", reading 3 path_type], ["coe", reading 4 coercion]
     , ["def", definition], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown], ["%pattern", no_pattern]]

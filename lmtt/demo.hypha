@@ -34,9 +34,9 @@ run ($ (power 3) 20)
 // the derivative of a polynomial, from how it is written; what isn't x, + or * counts as constant
 def derivative:
   □ (ℕ → ℕ) → □ (ℕ → ℕ)
-  | (box (λ x → x)) = box (λ (x : ℕ) → 1)
-  | (box (λ x → plus f g)) = box (λ (x : ℕ) → plus ($ (derivative f) x) ($ (derivative g) x))
-  | (box (λ x → times f g)) = box (λ (x : ℕ) → plus (times ($ (derivative f) x) ($ g x)) (times ($ f x) ($ (derivative g) x)))
+  | (box (λ (x : ℕ) → x)) = box (λ (x : ℕ) → 1)
+  | (box (λ (x : ℕ) → plus f g)) = box (λ (x : ℕ) → plus ($ (derivative f) x) ($ (derivative g) x))
+  | (box (λ (x : ℕ) → times f g)) = box (λ (x : ℕ) → plus (times ($ (derivative f) x) ($ g x)) (times ($ f x) ($ (derivative g) x)))
   | f = box (λ (x : ℕ) → 0)
 derivative (box (λ (x : ℕ) → plus (times x x) 3))
 run ($ (derivative (power 3)) 5)

@@ -56,19 +56,36 @@ These functions are for such files:
 Keywords named `%apply`, `%literal` and `%line` are asked for every call, every number or string, and every
 line that is just an expression.
 
+## ϝ in hypha, and typing rules
+
+`ϝ x y e -> b` is an operative: `x` and `y` are its operands as code, already rewritten to S-expressions, and
+`e` is the environment it is used in. `eval c e` runs code. An ordinary function that is given an operative
+passes on its own code, so this is for programs about code.
+
+`hypha/rule.hypha` uses it for typing rules in the style of Turnstile:
+
+    def application = rule f a:
+      f ⇒ Π A B
+      a ⇐ A
+      [f, a] ⇒ B a
+
+The lines are premises, then the conclusion. A name for an expression means its code before `⇒`, and its value
+in a type: `⇒` and `⇐` are operatives, which evaluate their operands where the names mean that.
+
 ## Code and `repr`
 
 `□ A` is the type of code for an `A`, `box a` is such code, and `$ c` is what it means, or, inside a box,
 where it goes. Code is only equal to code written the same, and `(box p)` in a case looks at how it is
-written. A box holds no code, and may only use what is defined at the top and its own variables.
+written: `p` is code too, where names that aren't defined at the top stand for any code. A box holds no code, and may only use what is defined at the top and its own variables.
 
     repr zero 0
     repr suc (λ (x) (x + 1))
     repr ℕ (λ (n) (if n == 0 | zero | suc (n - 1)))
     repr plus (λ (m n) (m + n))
 
-A `repr` is hypha, and is what the name is when `run` runs a program. For a data type it takes a value
-apart, for the cases of a function. Nothing checks it against the definition. The checker never uses it,
+A `repr` is hypha, and is what the name is when `run` runs a program: `run` evaluates the same code as the
+checker, in another environment. For a data type it takes a value apart, for the cases of a function. The ones
+for a data type and its constructors come right after it. Nothing checks it against the definition. The checker never uses it,
 so a wrong one gives wrong answers but proves nothing; nor does a right one make checking faster.
 
 ## Building

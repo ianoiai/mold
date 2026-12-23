@@ -28,6 +28,14 @@ define hypha (extend #f)
 define keyword (λ (name f) (declare name f hypha))
 put hypha (string->symbol "\\"):
   ϝ (t s) _: let (((ps . r) (split '-> t))) (cons (function ps r s) ())
+put hypha 'ϝ:                             // ϝ x y e -> b: gets its operands as code, one at a time, then the caller's environment
+  ϝ (t s) _:
+    let (((ps . r) (split '-> t)) (inside (extend s))):
+      map (λ (p) (variable p inside)) ps
+      cons (operative ps (body r inside)) ()
+define operative:
+  λ (ps x):
+    if (one? (cdr ps)) (list '%ϝ (list (car ps)) (second ps) x) (list '%ϝ (list (car ps)) '_ (operative (cdr ps) x))
 put hypha 'if:
   ϝ (t s) _:
     let (((c . u) (fruit t s #f))):
@@ -149,7 +157,7 @@ define declarations:                      // what `announce` needs of a file, wi
   λ (file s):
     map:
       λ ((group line . ts)) (append (list group line) (if (or (eq? (car ts) 'def) (eq? (car ts) 'macro)) (car (split '= ts)) ts))
-      filter (λ ((_ _ . ts)) (declaration? (car ts) s)) (parse-file file)
+      filter (λ ((_ _ . ts)) (or (declaration? (car ts) s) (declaration? (car ts) hypha))) (parse-file file)   // a file can define `keywords` and use it
 
 // ---- what rewritten programs can use ----
 define runtime (extend #f)
@@ -162,7 +170,7 @@ define counter (extend #f)
 put counter 'n 0
 map:
   λ ((n v)) (put runtime n v)
-  list (list '%λ λ) (list '%define define) (list '%if if) (list '%list list):
+  list (list '%ϝ ϝ) (list '%λ λ) (list '%define define) (list '%if if) (list '%list list):
     list '%use (ϝ (name) e (import (cdr (load-hypha (beside (eval '%here e) name))) e))
     list '%from (ϝ (file name) _ (eval name (cdr (load-hypha file))))
     list '%typed (ϝ (_ x) e (eval x e))   // an expression carrying a type
@@ -186,11 +194,15 @@ map:
       λ ((n f)) (list n (two f))
       list (list '+ +) (list '- -) (list '* *) (list '< <) (list '== equal?) (list '++ string-append):
         list 'cons cons
+        list 'eval eval
+        list 'bound bound?
         list 'append append
         list 'map map
         list 'filter filter
         list 'any any
         list 'same same
+    // for operatives
+    list (list 'extend extend) (list 'put (three put))
     // for keywords: a scope comes first; results are [expression, unused terms]
     list:
       list 'fruit (two (λ (s ts) (let (((x . t) (fruit ts s #f))) (list x t))))

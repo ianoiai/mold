@@ -5,9 +5,9 @@
 //   an operative          a keyword: takes (terms scope), returns (expression . unused terms)
 //   (%declaration . f)    f takes (terms scope), declares, and returns a function finishing the job,
 //                         whose result is an expression, or #f for none
-// Three names are hooks: %apply, a function of (function argument scope), and %literal, of (value scope),
+// Some names are hooks: %apply, a function of (function argument scope), and %literal, of (value scope),
 // make the expressions for calls and for numbers and strings; %line, of (expression scope), changes a line
-// that is just an expression.
+// that is just an expression; %unbound is a keyword for names that aren't.
 // %values is an environment for running code while rewriting.
 //
 // A language supplies its keywords this way (see hypha/language.myc). Fruiting itself only writes calls,
@@ -51,6 +51,7 @@ define primary:
           | (operative? m): (wrap m) (cdr ts) s
           | (is 'variable m): ts
           | m: oops (string-append (symbol->string (car ts)) " can only start a line") s
+          | (bound? '%unbound s): (wrap (eval '%unbound s)) ts s
           | else: oops (string-append "unbound " (symbol->string (car ts))) s
     | (bound? '%literal s): cons ((eval '%literal s) (car ts) s) (cdr ts)
     | else: ts

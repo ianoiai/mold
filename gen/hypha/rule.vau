@@ -1,0 +1,10 @@
+"498ee4079fbabc7fe80cae400c4465f6dae9032a"
+((#%group 1 use "prelude.hypha") (#%group 13 def rule s ts) (#%group 18 def last xs) (#%group 19 def but_last xs) (#%group 20 def under xs c) (#%group 22 def lines s gs) (#%group 23 def premise s g ts more) (#%group 35 def keywords))
+(%use "prelude.hypha")
+(%define rule (%λ (s) (%λ (ts) ((%λ () (%define xs ((cons (symbol "s")) (but_last ts))) (%define inside (enter s)) ((map (variable inside)) xs) (%list ((under xs) ((lines inside) (tail (last ts)))) (%list)))))))
+(%define last (%λ (xs) (%if (empty (tail xs)) (head xs) (last (tail xs)))))
+(%define but_last (%λ (xs) (%if (empty (tail xs)) (%list) ((cons (head xs)) (but_last (tail xs))))))
+(%define under (%λ (xs) (%λ (c) (%if (empty xs) c (%list (symbol "%λ") (%list (head xs)) ((under (tail xs)) c))))))
+(%define lines (%λ (s) (%λ (gs) (%if (empty (tail gs)) ((group s) (head gs)) ((((premise s) (head gs)) (tail (tail (head gs)))) (tail gs))))))
+(%define premise (%λ (s) (%λ (g) (%λ (ts) (%λ (more) ((%λ () (%define x (head ts)) (%define mark (%if (empty (tail ts)) "" (name (head (tail ts))))) (%define rest (tail (tail ts))) (%define bind (%λ (ys) ((%λ (_) ((under ys) ((lines s) more))) ((map (variable s)) ys)))) (%define by_mark (%if ((== mark) "⇒") (%list (%list (%list (%list (symbol "infer") (symbol "s")) x) (%if (empty (tail rest)) "" (name (head rest)))) (bind (%if (empty (tail rest)) rest (tail rest)))) (%if ((== mark) "⇐") ((%λ (e) (%list (bind (%list x)) e)) ((group s) g)) (%if ((== mark) "=") ((%λ (e) (%list (bind (%list x)) e)) ((expression s) rest)) (%if otherwise ((%λ (e) (%list (bind (%list (symbol "_"))) e)) ((group s) g))))))) by_mark)))))))
+(%define keywords (%list (%list "rule" rule)))

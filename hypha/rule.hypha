@@ -1,0 +1,35 @@
+use "prelude.hypha"
+
+// Typing rules as in Turnstile (Chang, Knauth and Greenman 2017): `rule x y: ...` is a function of a scope s
+// and typed expressions x and y. Its lines are premises, then the conclusion:
+//   x ⇒ A            the type of x is A
+//   x ⇒ Π A B        the type of x is a Π, of A and B
+//   x ⇐ t            x has type t; from here on, x is what checking made of it
+//   x = e            a name
+//   c ⇒ t            the conclusion: code c, of type t
+// This only binds names. What a premise means is up to the file using it, which defines ⇒ and ⇐ as
+// operatives, and infer: scope, expression, tag or "", function of the type or its parts.
+
+def rule s ts:
+  def xs = cons (symbol "s") (but_last ts)
+  def inside = enter s
+  map (variable inside) xs
+  [under xs (lines inside (tail (last ts))), []]
+def last xs = if empty (tail xs) | head xs | last (tail xs)
+def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
+def under xs c = if empty xs | c | [symbol "%λ", [head xs], under (tail xs) c]
+
+def lines s gs = if empty (tail gs) | group s (head gs) | premise s (head gs) (tail (tail (head gs))) (tail gs)
+def premise s g ts more:
+  def x = head ts
+  def mark = if empty (tail ts) | "" | name (head (tail ts))
+  def rest = tail (tail ts)
+  def bind ys = let _ = map (variable s) ys: under ys (lines s more)
+  def by_mark
+    | mark == "⇒" = [[[[symbol "infer", symbol "s"], x], if empty (tail rest) | "" | name (head rest)], bind (if empty (tail rest) | rest | tail rest)]
+    | mark == "⇐" = let e = group s g: [bind [x], e]
+    | mark == "=" = let e = expression s rest: [bind [x], e]
+    | otherwise = let e = group s g: [bind [symbol "_"], e]
+  by_mark
+
+def keywords = [["rule", rule]]

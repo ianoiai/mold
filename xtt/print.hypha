@@ -8,7 +8,6 @@ def text c
   | not (kind c == "list") = show c
   | name (head c) == "%λ" = "λ " ++ text (head (at 1 c)) ++ " → " ++ text (at 2 c)
   | name (head c) == "%from" = text (at 2 c)
-  | name (head c) == "%typed" = text (at 1 c)               // code to be shown as other code
   | name (head c) == "%list" = data_text (tail c)
   | is_infix c = inside 1 (at 1 (head c)) ++ " " ++ text (head (head c)) ++ " " ++ inside 1 (at 1 c)
   | otherwise = inside 1 (head c) ++ " " ++ inside 0 (at 1 c)
@@ -28,5 +27,4 @@ def grade c                                                 // 0 for a word, 1 f
   | 0 < numeral c 1 or not (kind c == "list") or name (head c) == "%from" = 0
   | name (head c) == "%list" = (if empty (tail (tail c)) | 0 | (if at 1 c == "U" | 1 | 2))
   | name (head c) == "%λ" or is_infix c = 2
-  | name (head c) == "%typed" = grade (at 1 c)
   | otherwise = 1
