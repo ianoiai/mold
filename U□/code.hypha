@@ -8,6 +8,7 @@ use "../UΠ/rules.hypha"
 //   $ c          what the code c means; inside box, c's code goes in this place
 //   (box p)      a pattern: p is code too, where names that aren't defined at the top stand for any code. Under
 //                a λ, that is code of a function of its variables
+//   same a b     for code a and b: some of a path between them if they are written the same, or else none
 //   repr x e     when running, x is e, which is hypha
 //   run a        a's value when running
 //
@@ -72,6 +73,24 @@ def closed s c xs                                           // c, if it can be c
   | any (\l -> at 0 l == c) (locals s) and not (any (== c) xs) = complain s (stem (name c) ++ " is not code, so box can't use it")
   | is_atom c or is_splice c = c
   | otherwise = map (\d -> closed s d (if is_λ c | append xs (at 1 c) | xs)) c
+
+// ---- comparing ----
+// Code for a and b, of type t: yes if it is written the same, no if it isn't and all of it is known. m is their type.
+def same_code t m yes no a b
+  | equal t a b = yes
+  | is_known a and is_known b = no
+  | otherwise = unquote m (call (reference "same_code") [[type, t], [type, m], [m, yes], [m, no], [t, a], [t, b]])
+def is_known v = not (is_unknown v) and all_known (at 1 v)
+def all_known c = is_atom c or not (is_splice c) and not (any (\d -> not (all_known d)) c)
+def same_rule s a b:                                        // checked like any use of some and none, whatever those are here
+  def t = must_be s "□" (type_of s a)
+  def c = expect s t b
+  def p = ["≡", t, t, value s a, value s c]
+  def of_path x = application s (head (term s [symbol x])) (typed (quote type p 0) ["U", level_of t])
+  def yes = application s (of_path "some") (typed (data ["path", code a, code c]) p)
+  def m = type_of s yes
+  def no = expect s m (of_path "none")
+  typed (applied (reference "same_code") [quote type t 0, quote type m 0, code yes, code no, code a, code c]) m
 
 // ---- patterns ----
 // A pattern is elaborated like any code, except that a name that isn't defined is a hole. A hole gets its type
@@ -173,5 +192,5 @@ def host_lambda s ts:
   [abstracted (words (head ts)) (head r), at 1 r]
 
 def keywords:
-  [["□", reading 1 code_type], ["box", at_depth 1 box_rule], ["$", at_depth 0 splice_rule], ["%pattern", code_pattern]
+  [["□", reading 1 code_type], ["box", at_depth 1 box_rule], ["$", at_depth 0 splice_rule], ["%pattern", code_pattern], ["same", reading 2 same_rule]
     , ["repr", repr], ["run", run_rule]]

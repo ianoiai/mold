@@ -192,6 +192,13 @@ l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)');
 l("box can't use i", 'def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)')                                     // or 0 ≡ 1: they are different code
 l("box can't use i", '⟨ i ⟩ box ($ (box (refl 0 @ i)))')
 l('"λ x0 → λ x1 → λ x2 → refl : (x0 : □ ℕ) → (x1 : □ ℕ) → (x0 ≡ x1) → box (suc ($ x0)) ≡ box (suc ($ x1))"', 'def c : Π (a b : □ ℕ) → a ≡ b → box (suc ($ a)) ≡ box (suc ($ b)) = λ (a b : □ ℕ) (p : a ≡ b) → ⟨ i ⟩ box (suc ($ (p @ i)))\nc')
+l('"some (box 2 ≡ box 2) refl : Maybe (box 2 ≡ box 2)"|"none (box 2 ≡ box (plus 1 1)) : Maybe (box 2 ≡ box (plus 1 1))"', 'same (box 2) (box 2)\nsame (box 2) (box (plus 1 1))')
+l('"some (box (λ x0 → x0) ≡ box (λ x0 → x0)) refl : Maybe (box (λ x0 → x0) ≡ box (λ x0 → x0))"', 'same (box (λ (x : ℕ) → x)) (box (λ (y : ℕ) → y))')
+const is_same = 'def is:\n  Π (P : U 0) → Maybe P → ℕ\n  | P none = 0\n  | P (some p) = 1\ndef g : □ ℕ → □ ℕ → ℕ = λ (c d : □ ℕ) → is (c ≡ d) (same c d)\n'
+l('"0 : ℕ"|"1 : ℕ"|"λ x0 → 1 : □ ℕ → ℕ"', is_same + 'g (box 1) (box 2)\nrun (g (box 1) (box 1))\nλ (c : □ ℕ) → g (box (suc ($ c))) (box (suc ($ c)))')
+is('unknown code may be the same', /expected .*same_code.* ≡ 0, got/.test((writeFileSync('_t.hypha', 'use "U□/U□.hypha"\n' + is_same + 'def p : Π (c d : □ ℕ) → g c d ≡ 0 = λ (c d : □ ℕ) → refl 0\n'), node('gen/hypha.vau', '_t.hypha'))), true)
+l('expected □ ℕ, got □ (U 0)', 'same (box 2) (box ℕ)'); l('not code: this has type ℕ', 'same 2 2'); l('expected U 0, got U 1', 'same (box ℕ) (box ℕ)')
+l('expected ℕ, got U 0', 'data Sly:\n  U 0\n  | some : ℕ → Sly\nsame (box 2) (box 2)')                                                    // some and none can be anything, and are checked
 const list = 'data List (A : U 0):\n  U 0\n  | nil : List A\n  | cons : A → List A → List A\n', len = 'def len:\n  Π (A : U 0) → List A → ℕ\n  | A nil = 0\n  | A (cons x xs) = suc (len A xs)\ndef l : List ℕ = cons ℕ 5 (cons ℕ 6 (nil ℕ))\nrun l\nrun (len ℕ l)'
 l('"cons 5 (cons 6 nil) : List ℕ"|"2 : ℕ"', list + len)
 l('"(5 6) : List ℕ"|"2 : ℕ"', list + 'repr nil []\nrepr cons (λ (x xs) (cons x xs))\nrepr List (λ (xs) (if empty xs | nil | cons (head xs) (tail xs)))\n' + len)

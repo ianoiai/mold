@@ -144,6 +144,9 @@ written: `p` is code too, where names that aren't defined at the top stand for a
 may only use what is defined at the top and its own variables, so no `i` from around it either: equal things can
 have different code.
 
+`same a b` compares code: it is `some` of a path between `a` and `b` if they are written the same, or else `none`, and
+waits while code in them is unknown. It has type `Maybe (a ≡ b)`, so it is for code of types in `U 0`.
+
     repr zero 0
     repr suc (λ (x) (x + 1))
     repr ℕ (λ (n) (if n == 0 | zero | suc (n - 1)))
