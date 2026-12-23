@@ -157,6 +157,6 @@ def tt_is_not_ff:
 def identity:
   Π (A : Ty) → Tm (arr A A)
   λ (A : Ty) → s2 A (arr A A) A (k A (arr A A)) (k A A)
-normal (norm (arr bool bool) (identity bool))
-normal (norm bool (app bool bool (identity bool) tt))
-normal (norm bool (app bool bool (app bool (arr bool bool) (k bool bool) ff) (app bool bool (identity bool) tt)))
+norm (arr bool bool) (identity bool)
+norm bool (app bool bool (identity bool) tt)
+norm bool (app bool bool (app bool (arr bool bool) (k bool bool) ff) (app bool bool (identity bool) tt))

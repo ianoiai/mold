@@ -5,8 +5,9 @@
 //   an operative          a keyword: takes (terms scope), returns (expression . unused terms)
 //   (%declaration . f)    f takes (terms scope), declares, and returns a function finishing the job,
 //                         whose result is an expression, or #f for none
-// Two names are hooks: %apply, a function of (function argument scope), and %literal, of (value scope),
-// make the expressions for calls and for numbers and strings.
+// Three names are hooks: %apply, a function of (function argument scope), and %literal, of (value scope),
+// make the expressions for calls and for numbers and strings; %line, of (expression scope), changes a line
+// that is just an expression.
 // %values is an environment for running code while rewriting.
 //
 // A language supplies its keywords this way (see hypha/language.myc). Fruiting itself only writes calls,

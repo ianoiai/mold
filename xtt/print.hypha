@@ -1,27 +1,28 @@
 use "values.hypha"
 
-// ---- printing normal code ----
-def type_text t = text (quote_type t 0)
-def text c:
-  if kind c == "symbol"
-  | stem (name c)
-  | (if kind c == "list" | list_text c | show c)
-def list_text c
+// ---- normal code as text ----
+def type_text t = text (quote type t 0)
+def text c
+  | 0 < numeral c 1 = show (numeral c 1 - 1)
+  | kind c == "symbol" = stem (name c)
+  | not (kind c == "list") = show c
   | name (head c) == "%λ" = "λ " ++ text (head (at 1 c)) ++ " → " ++ text (at 2 c)
   | name (head c) == "%from" = text (at 2 c)
   | name (head c) == "%list" = data_text (tail c)
-  | otherwise = function_text (head c) ++ " " ++ argument c
-def argument c = parenthesized (at 1 c)
-def function_text f = if kind f == "list" and simple_call f | text f | parenthesized f
-def simple_call f = name (head f) == "%from" or not (name (head f) == "%λ" or name (head f) == "%list")
-def parenthesized c = if kind c == "list" and not (short c) | "(" ++ text c ++ ")" | text c
-def short c = name (head c) == "%from" or name (head c) == "%list" and empty (tail (tail c))
+  | otherwise = inside 1 (head c) ++ " " ++ inside 0 (at 1 c)
 def data_text d
-  | head d == "U" = "U " ++ show (at 1 d)
   | head d == "Π" = product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))
-  | head d == "≡" = function_text (at 3 d) ++ " ≡ " ++ function_text (at 4 d)
-  | otherwise = head d
-def product_text a x b:
-  if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ") → " ++ text b | parenthesized a ++ " → " ++ text b
+  | head d == "≡" = inside 1 (at 3 d) ++ " ≡ " ++ inside 1 (at 4 d)
+  | otherwise = head d ++ (if empty (tail d) | "" | " " ++ show (at 1 d))
+def product_text a x b = (if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ")" | inside 1 a) ++ " → " ++ text b
 def mentions x c = c == x or kind c == "list" and any (mentions x) c
-
+def numeral c n                                             // n + its value; 0 if it has none
+  | kind c == "list" = (if stem (name (head c)) == "suc" | numeral (at 1 c) (n + 1) | 0)
+  | kind c == "symbol" and stem (name c) == "zero" = n
+  | otherwise = 0
+def inside n c = if n < grade c | "(" ++ text c ++ ")" | text c
+def grade c                                                 // 0 for a word, 1 for a call, 2 for the rest
+  | 0 < numeral c 1 or not (kind c == "list") or name (head c) == "%from" = 0
+  | name (head c) == "%list" = (if empty (tail (tail c)) | 0 | (if at 1 c == "U" | 1 | 2))
+  | name (head c) == "%λ" = 2
+  | otherwise = 1

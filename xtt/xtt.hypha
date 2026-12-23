@@ -4,3 +4,9 @@ keywords "rules.hypha"
 infixr →
 infix ≡ ~over →
 infixl @ ~over ≡
+
+// numbers are short for these
+data ℕ:
+  U 0
+  | zero : ℕ
+  | suc : ℕ → ℕ

@@ -28,7 +28,7 @@ change. A call also keeps the code of the operative it last saw, and prepares it
 so redefining an operator is always safe.
 
 `(macro f)` makes an operative that evaluates whatever `f` rewrites its operands to. Each use is
-rewritten once; `λ`, `let`, `cond`, `and` and `or` are made this way.
+rewritten once; `λ`, `let`, `cond` and `and` are made this way.
 
 ## Extending hypha
 
@@ -50,7 +50,8 @@ These functions are for such files:
 | `complain s why` | stop, with the file and line |
 | `name`, `symbol`, `kind`, `show`, `fresh` | look at terms and values, and make new ones |
 
-Keywords named `%apply` and `%literal` are asked for every call, number and string.
+Keywords named `%apply`, `%literal` and `%line` are asked for every call, every number or string, and every
+line that is just an expression.
 
 ## Building
 

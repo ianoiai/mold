@@ -1,51 +1,40 @@
 use "values.hypha"
 
-// Are a function's cases enough, and does it stop? Patterns here are trees, as in values.hypha,
-// but ["con", constructor, parameters, patterns, [[constructor, arguments] ...]] knows its siblings.
+// Are a function's cases enough, and does it stop?
 
 // ---- coverage: split on the first column until nothing is left to tell apart ----
+// Patterns are as in values.hypha, with all constructors of the type at the end: [constructor, arguments] each.
 def covers rows
   | empty rows = false
   | empty (head rows) = true
-  | otherwise = covers_by rows (filter (\p -> not (p == "x" or p == "_")) (map head rows))
+  | otherwise = covers_by rows (filter (\p -> not (p == "x")) (map head rows))
 def covers_by rows ps
   | empty ps = covers (map tail rows)
-  | tag (head ps) == "con" = every (\c -> covers (concat (map (those_of c) rows))) (at 4 (head ps))
-  | otherwise = covers (concat (map zeros rows)) and covers (concat (map successors rows))
-def every f xs = not (any (\x -> not (f x)) xs)
+  | otherwise = not (any (\c -> not (covers (concat (map (those_of c) rows)))) (at 3 (head ps)))
 def those_of c r
-  | tag (head r) == "con" = (if at 1 (head r) == at 0 c | [append (at 3 (head r)) (tail r)] | [])
-  | otherwise = [append (map (\_ -> "x") (range (at 1 c))) (tail r)]
-def zeros r = if tag (head r) == "suc" | [] | [tail r]
-def successors r
-  | tag (head r) == "suc" = [cons (at 1 (head r)) (tail r)]
-  | head r == 0 = []
-  | otherwise = [cons "x" (tail r)]
+  | head r == "x" = [append (map (\_ -> "x") (range (at 1 c))) (tail r)]
+  | at 0 (head r) == at 0 c = [append (at 2 (head r)) (tail r)]
+  | otherwise = []
+def range n = if n == 0 | [] | append (range (n - 1)) [n - 1]
 
 // ---- termination: the size-change principle (Lee, Jones and Ben-Amram 2001) ----
 // A call is a table: how does its argument j compare with parameter i? 2 smaller, 1 the same, 0 unknown.
 // If a function ran forever, some combination of calls would repeat forever; so each combination that
 // repeats must make some argument smaller every time.
-def range n = if n == 0 | [] | append (range (n - 1)) [n - 1]
+def table n f = map (\i -> map (f i) (range n)) (range n)
 def call_sizes f trees c = map (sizes trees) (calls f c)    // trees: each pattern as [code, trees of its arguments]
 def calls f c                                               // the arguments of every call of f in the code c
-  | c == f = [[]]
-  | not (kind c == "list") = []
-  | otherwise = let u = unwind c []: (if at 0 u == f | cons (at 1 u) (concat (map (calls f) (at 1 u))) | concat (map (calls f) c))
+  | not (kind c == "list") = (if c == f | [[]] | [])
+  | otherwise = let u = unwind c []: append (if at 0 u == f | [at 1 u] | []) (concat (map (calls f) (if at 0 u == f | at 1 u | c)))
 def unwind c args = if kind c == "list" and length c == 2 | unwind (head c) (cons (at 1 c) args) | [c, args]
-def sizes trees args = map (\p -> map (\j -> if j < length args | compare (at j args) p | 0) (range (length trees))) trees
+def sizes trees args = table (length trees) (\i j -> if j < length args | compare (at j args) (at i trees) | 0)
 def compare a p = if a == at 0 p | 1 | (if part_of a p | 2 | 0)
 def part_of a p = any (\q -> a == at 0 q or part_of a q) (at 1 p)
 
-def terminates n tables = not (any (\t -> after n t t == t and not (any (\i -> at i (at i t) == 2) n)) (combinations n tables))
-def after n a b = map (\i -> map (\k -> largest (map (\j -> through (at j (at i a)) (at k (at j b))) n)) n) n
-def through x y = if x == 0 or y == 0 | 0 | max x y
-def largest xs = if empty xs | 0 | max (head xs) (largest (tail xs))
+def terminates n tables = not (any (\t -> after n t t == t and not (any (\i -> at i (at i t) == 2) (range n))) (combinations n tables))
+def after n a b = table n (\i k -> largest (map (\j -> through (at j (at i a)) (at k (at j b))) (range n)))
+def through x y = if x == 0 or y == 0 | 0 | larger x y
 def combinations n ts:
   let more = add ts (concat (map (\a -> map (after n a) ts) ts)):
     if length more == length ts | ts | combinations n more
-def add ts new
-  | empty new = ts
-  | any (== (head new)) ts = add ts (tail new)
-  | otherwise = add (append ts [head new]) (tail new)
-
+def add ts new = if empty new | ts | add (if any (== (head new)) ts | ts | append ts [head new]) (tail new)

@@ -1,8 +1,10 @@
 use "xtt.hypha"
 
-def id : Π (A : U 0) → A → A = λ (A : U 0) → λ (x : A) → x
+def id:
+  Π (A : U 0) → A → A
+  λ (A : U 0) (x : A) → x
+id
 id ℕ 3
-type_of id
 
 // by cases, which must cover everything and terminate
 def plus:
@@ -14,18 +16,12 @@ plus 2 3
 // computing is enough here
 def two_plus_two : plus 2 2 ≡ 4 = refl 4
 def left_zero : Π (n : ℕ) → plus 0 n ≡ n = λ (n : ℕ) → refl n
-
-def cong_suc:
-  Π (a : ℕ) → Π (b : ℕ) → a ≡ b → suc a ≡ suc b
-  λ (a : ℕ) → λ (b : ℕ) → λ (e : a ≡ b) → J (λ (y : ℕ) → λ (_ : a ≡ y) → suc a ≡ suc y) (refl (suc a)) b e
-
 // but this one needs induction, which is just recursion
 def right_zero:
   Π (n : ℕ) → plus n 0 ≡ n
   | 0 = refl 0
-  | (suc n) = cong_suc (plus n 0) n (right_zero n)
-type_of right_zero
-right_zero 3
+  | (suc n) = ⟨ i ⟩ suc (right_zero n @ i)
+right_zero
 
 // no single argument always shrinks here, but the two together do
 def ackermann:
@@ -36,5 +32,5 @@ def ackermann:
 ackermann 2 3
 
 // normal forms, by evaluation
-normal (λ (n : ℕ) → plus 2 n)
-normal (λ (n : ℕ) → ackermann 1 (suc n))
+λ (n : ℕ) → plus 2 n
+λ (n : ℕ) → ackermann 1 (suc n)

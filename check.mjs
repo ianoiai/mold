@@ -46,41 +46,41 @@ t('6', 'let x = 2:\n  let y = x + 1:\n    x * y'); t('1', 'let x = 1:\n  let y =
 // xtt: what must be accepted, and what must not
 const m = (want, src) => t(want, src, 'use "xtt/xtt.hypha"\n')
 const no = why => `_t.hypha:2: ${why}`
-is('xtt demo', node('gen/hypha.vau', 'xtt/demo.hypha').split('\n').join(), '3,"(x0 : U 0) → x0 → x0",5,"(x0 : ℕ) → plus x0 0 ≡ x0",("path" 3 3),9,"λ x0 → suc (suc x0)","λ x0 → suc (ackermann 1 x0)"')
-const plus = 'natrec (λ (_ : ℕ) → ℕ) 2 (λ (_ : ℕ) → λ (r : ℕ) → suc r) 2'
-m('4', plus); m('("path" 4 4)', `def p : ${plus} ≡ 4 = refl 4\np`); m(no('expected 4 ≡ 5, got 4 ≡ 4'), `def p : ${plus} ≡ 5 = refl 4`)
-m('"U 2"', 'type_of (U 1)'); m(no('expected U 0, got U 1'), 'def t : U 0 = U 0'); m('"U 1"', 'type_of (Π (A : U 0) → A → A)')
+is('xtt demo', node('gen/hypha.vau', 'xtt/demo.hypha').split('\n').join('|'), '"λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"|"3 : ℕ"|"5 : ℕ"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"9 : ℕ"|"λ x0 → suc (suc x0) : ℕ → ℕ"|"λ x0 → suc (ackermann 1 x0) : ℕ → ℕ"')
+const plus = 'def plus:\n  ℕ → ℕ → ℕ\n  | 0 n = n\n  | (suc m) n = suc (plus m n)\n'
+m('"4 : ℕ"', plus + 'plus 2 2'); m('"refl : 4 ≡ 4"', plus + 'def p : plus 2 2 ≡ 4 = refl 4\np'); m('_t.hypha:6: expected 4 ≡ 5, got 4 ≡ 4', plus + 'def p : plus 2 2 ≡ 5 = refl 4')
+m('"U 1 : U 2"', 'U 1'); m(no('expected U 0, got U 1'), 'def t : U 0 = U 0'); m('"(x0 : U 0) → x0 → x0 : U 1"', 'Π (A : U 0) → A → A')
 m(no('expected ℕ, got U 0'), 'suc ℕ'); m(no('not a function: this has type ℕ'), '3 4'); m(no('not a type: this has type ℕ'), 'λ (x : 3) → x')
 m(no('fruit: unbound y'), 'λ (x : ℕ) → y'); m(no('untyped expression'), 'suc [1]'); m(no('expected (x : A) →'), 'λ x → x')
-m('5', 'def k : Π (A : U 0) → A → ℕ → A = λ (A : U 0) → λ (x : A) → λ (A : ℕ) → x\nk ℕ 5 6')            // shadowing a type's name
-m('("path" #<applicative> #<applicative>)', 'def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f\neta suc')
+m('"5 : ℕ"', 'def k : Π (A : U 0) → A → ℕ → A = λ (A : U 0) → λ (x : A) → λ (A : ℕ) → x\nk ℕ 5 6')            // shadowing a type's name
+m('"refl : (λ x0 → suc x0) ≡ (λ x0 → suc x0)"', 'def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f\neta suc')
 const wrong = src => { writeFileSync('_t.hypha', 'use "xtt/xtt.hypha"\n' + src + '\n'); is(src, /expected .*, got /.test(node('gen/hypha.vau', '_t.hypha')), true) }
-const j = n => `J (λ (y : ℕ) → λ (_ : a ≡ y) → ℕ) ${n} b e`
-wrong(`def bad : Π (a : ℕ) → Π (b : ℕ) → Π (e : a ≡ b) → ${j(0)} ≡ ${j(1)} = λ (a : ℕ) → λ (b : ℕ) → λ (e : a ≡ b) → refl (${j(0)})`)
+const j = n => `coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → ${n})`                                    // stuck, but it keeps what it is stuck on
+wrong(`def bad : Π (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → ${j('x')} ≡ ${j('y')} = λ (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → refl (${j('x')})`)
 wrong('def bad : Π (a : ℕ) → Π (b : ℕ) → a ≡ b = λ (a : ℕ) → λ (b : ℕ) → refl a')
-wrong('def bad : Π (n : ℕ) → natrec (λ (_ : ℕ) → ℕ) 0 (λ (_ : ℕ) → λ (r : ℕ) → suc r) n ≡ n = λ (n : ℕ) → refl n')
+wrong(plus + 'def bad : Π (n : ℕ) → plus n 0 ≡ n = λ (n : ℕ) → refl n')
 wrong('def bad : Π (A : U 0) → Π (B : U 0) → A → B = λ (A : U 0) → λ (B : U 0) → λ (x : A) → x')
 wrong('def bad : Π (n : ℕ) → n ≡ suc n = λ (n : ℕ) → refl n')
 wrong('def bad : (λ (x : ℕ) → x) ≡ (λ (x : ℕ) → suc x) = refl (λ (x : ℕ) → x)')
 
 // recursion: what covers everything and terminates, and what doesn't
 const d = (type, ...cases) => `def f:\n  ${type}\n` + cases.map(c => `  | ${c}\n`).join('')
-m('13', d('ℕ → ℕ', '0 = 0', '1 = 1', '(suc (suc n)) = natrec (λ (_ : ℕ) → ℕ) (f n) (λ (_ : ℕ) → λ (r : ℕ) → suc r) (f (suc n))') + 'f 7')      // fibonacci
-m('"λ x0 → λ x1 → f x0 x1"', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) n = f n m') + 'normal f')          // swaps, but shrinks
-m('"λ x0 → x0 (λ x1 → x1)"', 'normal (λ (g : (ℕ → ℕ) → ℕ) → g (λ (x : ℕ) → (λ (y : ℕ) → y) x))')
-m('"λ x0 → λ x1 → x0 x1"', 'normal (λ (g : ℕ → ℕ) → g)')
-m('"λ x0 → λ x1 → x1"', 'normal (λ (A : U 0) → λ (x : A) → (λ (y : A) → y) x)')
+m('"13 : ℕ"', plus + d('ℕ → ℕ', '0 = 0', '1 = 1', '(suc (suc n)) = plus (f (suc n)) (f n)') + 'f 7')      // fibonacci
+m('"λ x0 → λ x1 → f x0 x1 : ℕ → ℕ → ℕ"', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) n = f n m') + 'f')          // swaps, but shrinks
+m('"λ x0 → x0 (λ x1 → x1) : ((ℕ → ℕ) → ℕ) → ℕ"', 'λ (g : (ℕ → ℕ) → ℕ) → g (λ (x : ℕ) → (λ (y : ℕ) → y) x)')
+m('"λ x0 → λ x1 → x0 x1 : (ℕ → ℕ) → ℕ → ℕ"', 'λ (g : ℕ → ℕ) → g')
+m('"λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"', 'λ (A : U 0) → λ (x : A) → (λ (y : A) → y) x')
 const ends = (want, src) => { writeFileSync('_t.hypha', 'use "xtt/xtt.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/:\d+: /, ': '), '_t.hypha: ' + want) }
 ends('f might not terminate', d('ℕ → ℕ', 'n = f n')); ends('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = f (suc n)'))
 ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', 'm n = f n m')); ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = f n'))
 ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = 0', '(suc m) (suc n) = f (suc m) (suc n)'))
-ends('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = natrec (λ (_ : ℕ) → ℕ) 0 (λ (_ : ℕ) → f) n'))
+ends('f might not terminate', 'def ap : (ℕ → ℕ) → ℕ → ℕ = λ (g : ℕ → ℕ) (n : ℕ) → g n\n' + d('ℕ → ℕ', '0 = 0', '(suc n) = ap f n'))
 ends("f doesn't cover every case", d('ℕ → ℕ', '0 = 0')); ends("f doesn't cover every case", d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = m', '(suc m) (suc (suc n)) = n'))
 ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('not a pattern for U 0', d('U 0 → ℕ', '0 = 0')); ends('every case needs the same number of patterns', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) = suc'))
 wrong(d('Π (n : ℕ) → n ≡ 0', '0 = refl 0', '(suc n) = refl 0'))
 
 // paths and quotients
-is('paths', node('gen/hypha.vau', 'xtt/paths.hypha'), '5')
+is('paths', node('gen/hypha.vau', 'xtt/paths.hypha'), '"5 : ℕ"')
 const pairs = 'data Pair:\n  U 0\n  | pair : ℕ → ℕ → Pair\n  | swap : Π (m n : ℕ) → pair m n ≡ pair n m\n'
 const first = (...cases) => pairs + 'def first:\n  Pair → ℕ\n  | (pair m n) = m\n' + cases.map(c => `  | ${c}\n`).join('')
 ends('expected m ≡ n, got m ≡ m', first('(swap m n) = refl m')); ends("first doesn't cover every case", first())
@@ -89,11 +89,19 @@ ends('first might not terminate', pairs + 'def ap:\n  Π (f : Pair → ℕ) (m n
 ends("a constructor can't take functions from its own data type", 'data Bad:\n  U 0\n  | bad : (Bad → ℕ) → Bad'); ends('big is too big for U 0', 'data Big:\n  U 0\n  | big : U 0 → Big')
 ends('expected 0 ≡ 1, got 0 ≡ 0', 'def x : 0 ≡ 1 = ⟨ i ⟩ 0'); ends('expected ℕ → ℕ, got ℕ', 'coe (⟨ i ⟩ ℕ → ℕ) 0 1 3'); ends('not a path: this has type ℕ', '2 @ 0')
 const vec = 'data Vec (A : U 0):\n  ℕ → U 0\n  | nil : Vec A 0\n  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\n'
-m('2', vec + 'def len:\n  Π (n : ℕ) → Vec ℕ n → ℕ\n  | _ nil = 0\n  | _ (cons n x xs) = suc (len n xs)\nlen 2 (cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)))')
+m('"2 : ℕ"', vec + 'def len:\n  Π (n : ℕ) → Vec ℕ n → ℕ\n  | _ nil = 0\n  | _ (cons n x xs) = suc (len n xs)\nlen 2 (cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)))')
+
+// what a constructor's type says about earlier patterns
+const same = 'data Same:\n  ℕ → ℕ → U 0\n  | same : Π (n : ℕ) → Same n n\ndata Next (n : ℕ):\n  ℕ → U 0\n  | next : Next n (suc n)\n'
+m('"3 : ℕ"', same + d('Π (m n : ℕ) → Same m n → ℕ', '_ _ (same k) = k') + 'f 3 3 (same 3)')
+m('"λ x0 → λ x1 → λ x2 → refl : (x0 : ℕ) → (x1 : ℕ) → Same x0 x1 → x0 ≡ x1"', same + d('Π (m n : ℕ) → Same m n → m ≡ n', '_ _ (same k) = refl k') + 'f')
+ends('this pattern is for n, not suc _', same + d('Π (n : ℕ) → Same n (suc n) → ℕ', '_ (same n) = n'))
+ends('this pattern is for suc n, not n', same + d('Π (n : ℕ) → Next n n → ℕ', 'n next = n'))
+ends('not a pattern for Next 0 1', same + d('Next 0 1 → ℕ', '(same n) = n')); ends('this constructor needs more patterns', d('ℕ → ℕ', 'suc = 0')); ends('too many patterns for ℕ', d('ℕ → ℕ', '(suc m n) = 0'))
 
 // normalization inside xtt: the proof, and versions of it that must fail
 const nbe = readFileSync('xtt/nbe.hypha', 'utf8')
-is('nbe', node('gen/hypha.vau', 'xtt/nbe.hypha').split('\n').slice(1).join(), '"n_tt","n_ff"')
+is('nbe', node('gen/hypha.vau', 'xtt/nbe.hypha').split('\n').slice(1).join(), '"n_tt : NF bool","n_ff : NF bool"')
 const broken = (a, b, why) => {
   if (!nbe.includes(a)) throw Error(a)
   writeFileSync('xtt/_n.hypha', nbe.replace(a, b)); is(`nbe with ${b}`, node('gen/hypha.vau', 'xtt/_n.hypha').includes(why), true); rmSync('xtt/_n.hypha')

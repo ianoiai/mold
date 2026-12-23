@@ -1,25 +1,21 @@
 use "../hypha/prelude.hypha"
 
-// Values and their normal code. Equality is cubical, as in XTT (Sterling, Angiuli and Gratzer 2019):
-// a path is known by its two ends, so any two paths between the same ends are equal.
-//
-// A type is ["U", n], ["Π", A, function], ["ℕ"], ["≡", A, B, a, b] for paths from a : A to b : B, or
-// ["made", ...]. A term is a function, a number, ["suc", v], ["path", a, b], or
-//   ["made", x, args, info]   the constructor or data type x: args are [type, value] pairs
+// Values, and reading them back as normal code. A type is ["U", n], ["Π", A, function],
+// ["≡", A, B, a, b] for paths from a : A to b : B, or data. A term is a function, ["path", a, b], or data.
+//   ["made", x, args, info]   data: the type or constructor x, with [type, value] pairs
 //   ["stuck", u, t]           u, of type t, waits for a variable
+// Equality is that of XTT (Sterling, Angiuli and Gratzer 2019): a path is known by its two ends.
 
 def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
-def tag v = if kind v == "list" | head v | kind v
-def max a b = if a < b | b | a
-def concat xss = if empty xss | [] | append (head xss) (concat (tail xss))
+def tag v = if kind v == "list" and not (empty v) | head v | kind v
 def length xs = if empty xs | 0 | 1 + length (tail xs)
 def take n xs = if n == 0 or empty xs | [] | cons (head xs) (take (n - 1) (tail xs))
 def drop n xs = if n == 0 or empty xs | xs | drop (n - 1) (tail xs)
+def concat xss = if empty xss | [] | append (head xss) (concat (tail xss))
+def largest xs = if empty xs | 0 | larger (head xs) (largest (tail xs))
+def larger a b = if a < b | b | a
 
-def pi a b = ["Π", a, b]
-def arrow a b = pi a (\_ -> b)
-def nat = ["ℕ"]
-def path a b x y = ["≡", a, b, x, y]
+def type = ["U", 0]                                         // for reading back a type, in any universe
 def builtin x = reference x                                 // code for something in this file
 
 // ---- normalization by evaluation, after Altenkirch and Kaposi 2016 ----
@@ -32,90 +28,64 @@ def unquote t u
   | otherwise = ["stuck", u, t]
 def quote t v k
   | tag t == "Π" = under (at 1 t) k (\x -> quote (at 2 t x) (v x))
-  | tag t == "U" = quote_type v k
-  | tag t == "≡" = [symbol "%list", "refl"]
+  | tag t == "≡" = data ["refl"]
   | tag v == "stuck" = at 1 v k
-  | tag v == "suc" = [reference "suc", quote t (at 1 v) k]
   | tag v == "made" = call (at 1 v) (at 2 v) k
-  | otherwise = v
-def quote_type t k
-  | tag t == "stuck" = at 1 t k
-  | tag t == "made" = call (at 1 t) (at 2 t) k
-  | tag t == "Π" = product_code (quote_type (at 1 t) k) (under (at 1 t) k (\x -> quote_type (at 2 t x)))
-  | tag t == "≡":
-      [symbol "%list", "≡", quote_type (at 1 t) k, quote_type (at 2 t) k, quote (at 1 t) (at 3 t) k, quote (at 2 t) (at 4 t) k]
-  | otherwise = cons (symbol "%list") t
-def under t k f:                                            // λ x, f x, with x : t new in world k
-  def x = symbol ("x" ++ show k)
-  [symbol "%λ", [x], f (variable_of t x) (k + 1)]
-def product_code a b = [symbol "%list", "Π", a, b]
-def variable_of t x = unquote t (\_ -> x)
+  | tag v == "Π" = data ["Π", quote type (at 1 v) k, under (at 1 v) k (\x -> quote type (at 2 v x))]
+  | tag v == "≡" = data ["≡", quote type (at 1 v) k, quote type (at 2 v) k, quote (at 1 v) (at 3 v) k, quote (at 2 v) (at 4 v) k]
+  | otherwise = data v
+def data v = cons (symbol "%list") v                        // code for a list
 def call f args k = if empty args | f | call [f, quote (at 0 (head args)) (at 1 (head args)) k] (tail args) k
+def under t k f = let x = symbol ("x" ++ show k): lambda x (f (variable_of t x) (k + 1))
+def lambda x b = [symbol "%λ", [x], b]
+def variable_of t x = unquote t (\_ -> x)
 
 // Equal means equal normal code. The values may already mention some x0, x1 ..., so start far away.
-def elsewhere _ = fresh 0 * 1000
-def equal_type a b = let k = elsewhere 0: quote_type a k == quote_type b k
-def equal t a b = let k = elsewhere 0: quote t a k == quote t b k
+def equal t a b = let k = fresh 0 * 1000: quote t a k == quote t b k
 
 // ---- what computes ----
-def suc n = if kind n == "number" | n + 1 | ["suc", n]
-def natrec p z s n
-  | n == 0 = z
-  | tag n == "number" = s (n - 1) (natrec p z s (n - 1))
-  | tag n == "suc" = s (at 1 n) (natrec p z s (at 1 n))
-  | otherwise = unquote (p n) (call (reference "natrec") [[arrow nat ["U", 0], p], [p 0, z], [step p, s], [nat, n]])
-def step p = pi nat (\n -> arrow (p n) (p (suc n)))
 def end r p = at (r + 1) p                                  // a path's end, r = 0 or 1
-def transport t p r b e:                                    // J, for a motive p of type t: along a path from a to b
-  let a = at 3 (at 1 (at 2 t b)): cast (p a ["path", a, a]) (p b e) r
 
 // x : a as an element of b, when there is a path from a to b
 def cast a b x
-  | equal_type a b = x
+  | equal type a b = x
   | tag b == "Π" and tag a == "Π" = \y -> cast_result a b x y (cast (at 1 b) (at 1 a) y)
   | tag b == "≡" = ["path", at 3 b, at 4 b]
-  | tag b == "made" and tag a == "made" and tag x == "made" and at 1 a == at 1 b:
-      let r = remake (at 1 (at 3 x)) (take (at 0 (at 3 x)) (at 2 b)) (at 2 x) []:
-        (if equal_type (at 1 r) b | ["made", at 1 x, at 0 r, at 3 x] | cast_stuck a b x)
-  | otherwise = cast_stuck a b x
+  | tag x == "made" and tag b == "made" = recast a b x (remake (at 1 (at 3 x)) (take (at 0 (at 3 x)) (at 2 b)) (at 2 x) [])
+  | otherwise = stuck_cast a b x
 def cast_result a b f y z = cast (at 2 a z) (at 2 b y) (f z)
-def cast_stuck a b x = unquote b (call (reference "cast") [[["U", 0], a], [["U", 0], b], [a, x]])
+def recast a b x r = if equal type (at 1 r) b | ["made", at 1 x, at 0 r, at 3 x] | stuck_cast a b x
+def stuck_cast a b x = unquote b (call (reference "cast") [[type, a], [type, b], [a, x]])
 // arguments for a constructor of type t: new parameters, and the others cast. Gives [arguments, their result type]
 def remake t params args done
   | empty args = [done, t]
-  | otherwise = remake_with t params args done (if empty params | cast (at 0 (head args)) (at 1 t) (at 1 (head args)) | at 1 (head params))
-def remake_with t params args done v = remake (at 2 t v) (drop 1 params) (tail args) (append done [[at 1 t, v]])
+  | otherwise = remade t (drop 1 params) args done (if empty params | cast (at 0 (head args)) (at 1 t) (at 1 (head args)) | at 1 (head params))
+def remade t params args done v = remake (at 2 t v) params (tail args) (append done [[at 1 t, v]])
 
-// A data type or a constructor x : t. A constructor's info is [number of parameters, its type],
-// a data type's is [its universe]. Constructors that are paths are just their ends.
+// The type or constructor x : t, waiting for its arguments. A constructor that is a path is just its ends.
+// info is [universe] for a type, and [number of parameters, t] for a constructor.
 def rigid t x info args
   | tag t == "Π" = \a -> rigid (at 2 t a) x info (append args [[at 1 t, a]])
   | tag t == "≡" = ["path", at 3 t, at 4 t]
   | otherwise = ["made", x, args, info]
 
-// ---- running cases: the first that matches, or stuck if a variable is in the way ----
-def clauses f t size cs = collect f t size cs [] t
-def collect f t size cs args rest:
+// A function f by cases: [patterns, right side as a function of their variables] each. The first that
+// matches counts, unless a variable is in the way. t is the type of what is left. A pattern is "x" or
+// [constructor, number of parameters, patterns].
+def clauses f size cs args t:
   if size == 0
-  | choose f cs args rest
-  | \a -> collect f t (size - 1) cs (append args [[at 1 rest, a]]) (at 2 rest a)
-def choose f cs args rest:
-  let m = match_all (at 0 (head cs)) (map (at 1) args):
+  | choose (call f args) cs (map (at 1) args) t
+  | \a -> clauses f (size - 1) cs (append args [[at 1 t, a]]) (at 2 t a)
+def choose u cs vs t:                                       // u is code for when we can't choose yet
+  let m = match_all (at 0 (head cs)) vs:
     if m == "no"
-    | choose f (tail cs) args rest
-    | (if m == "stuck" | unquote rest (call f args) | supply (at 1 (head cs)) m)
-def supply f xs = if empty xs | f [] | give f xs
+    | choose u (tail cs) vs t
+    | (if m == "stuck" | unquote t u | give (at 1 (head cs)) m)
 def give f xs = if empty xs | f | give (f (head xs)) (tail xs)
-def match_all ps vs
-  | empty ps = []
-  | otherwise = let m = match (head ps) (head vs): (if kind m == "string" | m | match_rest m (match_all (tail ps) (tail vs)))
-def match_rest m n = if kind n == "string" | n | append m n
-// A pattern is "x", "_" for something forced, 0, ["suc", p] or ["con", constructor, parameters, patterns].
+def match_all ps vs = if empty ps | [] | both (match (head ps) (head vs)) (match_all (tail ps) (tail vs))
+def both m n = if kind m == "string" | m | (if kind n == "string" | n | append m n)
 def match p v                                               // the variables' values, "no" or "stuck"
   | p == "x" = [v]
-  | p == "_" = []
   | tag v == "stuck" = "stuck"
-  | tag p == "con" = (if at 1 p == at 1 v | match_all (at 3 p) (map (at 1) (drop (at 2 p) (at 2 v))) | "no")
-  | p == 0 or v == 0 = (if p == v | [] | "no")
-  | otherwise = match (at 1 p) (if kind v == "number" | v - 1 | at 1 v)
-
+  | at 0 p == at 1 v = match_all (at 2 p) (map (at 1) (drop (at 1 p) (at 2 v)))
+  | otherwise = "no"
