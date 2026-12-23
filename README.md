@@ -38,7 +38,8 @@ so redefining an operator is always safe.
 rewritten once; `λ`, `let`, `cond` and `and` are made this way.
 
 `(noted f x)` is the function `f` with `x` said about it, and `(note f)` is that `x`, or `#f`. `(closure f)` is what
-`ϝ` made `f` from, its parameters and body, with the environment it was made in, or `#f` for a primitive.
+`ϝ` made `f` from, its parameters and body, with the environment it was made in, or `#f` for a primitive. For what
+`macro` made, it is the operative that rewrites.
 
 ## Extending hypha
 
@@ -123,6 +124,11 @@ nothing twice that was done once. But:
   style, like the demo's, keeps it.
 - An environment or an operative can't be left over, and functions for keywords, such as `fresh`, always are.
 - It is for hypha, not for the languages of `UΠ/` and the theories on it, whose definitions are of another kind.
+
+`phagy/phageskein.hypha` does this to functions of ϝ, as values: `phageskein f` is `f` with the functions it calls
+unfolded in it, and `left_of place x` is code for the one named `x`. It needs no scopes, so it works on hypha's own
+translator. Functions are taken to stay what they are; any other global can change. What it leaves has only ϝ's own
+forms, which are easy to compile, but ϝ runs it no faster than before: the parser takes up to a third longer.
 
 ## Adding to the type theory
 

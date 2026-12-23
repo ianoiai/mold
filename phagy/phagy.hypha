@@ -41,6 +41,7 @@ def fields = ["scope", "count", "guard", "active", "loops", "shared", "written"]
 def fresh_run scope = zip set fields [scope, 0, 0, extend false, [], [], []]
 fresh_run false
 set "files" []
+set "function" (\v -> let x = variable 0: functions [x] (apart (v (unknown x))))      // how `lift` writes one
 def keeping xs go:                      // go 0, and then these fields are as before
   def before = map now xs
   def v = go 0
@@ -75,7 +76,7 @@ def lift v                              // code for a value
   | note v and head (note v) = head (note v)
   | is_list v = cons (symbol "%list") (map lift v)
   | kind v == "list" = calls (symbol "%cons") [lift (head v), lift (tail v)]
-  | kind v == "function" = let x = variable 0: functions [x] (apart (v (unknown x)))
+  | kind v == "function" = now "function" v
   | kind v == "symbol" = [symbol "%constant", v]
   | kind v == "undefined" = [symbol "%begin"]
   | is_env v or kind v == "operative" = complain (now "scope") ("phagy: an " ++ kind v ++ " would have to be code")

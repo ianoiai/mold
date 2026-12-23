@@ -93,13 +93,13 @@ const equal = (a, b) => a === b || (a instanceof Pair && b instanceof Pair && eq
 define(applicative, {
   wrap: c => new App(c), unwrap: c => c.of, 'operative?': x => x instanceof Op,
   noted: (f, x) => new App(f.of, x), note: f => f instanceof App && f.note,       // f, with something said about it
-  closure: f => f instanceof App ? f.of.from ?? false : f.from,                  // what ϝ made f from: ((parameters . body) . environment)
+  closure: f => f instanceof App ? f.of.from ?? false : f.from,                  // what ϝ made f from: ((parameters . body) . environment), or the operative in macro
   // (macro f): an operative that evaluates, in the caller's environment, what f makes of its operands.
   // f sees only the operands, so it is asked once for each place the operative is used.
   macro: f => new Op(xs => {
     let run
     return (e, k) => run ? run(e, k) : combine(f, xs)(e, x => { run = code(x); return () => run(e, k) })
-  }),
+  }, f),
   extend: e => new Env(e || null),                     // (extend #f) is an empty environment
   'bound?': (s, e) => !!owner(s, e),
   import: (from, to) => { for (const [s, v] of from.names) to.names.set(s, v) },
