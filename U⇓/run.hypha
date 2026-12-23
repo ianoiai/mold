@@ -15,7 +15,9 @@ def run_rule s ts:
   def h = if eval scope running | eval scope running | enter (module s "../hypha/prelude.hypha")
   put running scope h
   load h (code (head r))
-  [written (type_of s (head r)) (evaluate h (code (head r))) ++ " : " ++ type_text (type_of s (head r)), at 1 r]
+  def t = type_of s (head r)
+  def v = evaluate h (code (head r))
+  [(if tag t == "U" | type_text (value s (head r)) | written t v) ++ " : " ++ type_text t, at 1 r]    // a type is only that
 def load h c                                                // define what c needs, once
   | kind c == "list" = map (load h) c
   | not (kind c == "symbol" and bound c program) or known h c = c

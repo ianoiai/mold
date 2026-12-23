@@ -1,11 +1,11 @@
-"5e5533ba21923d7108a6f8fd131df88bec77fde5"
-((#%group 1 use "../UΠ/rules.hypha") (#%group 9 def reprs) (#%group 10 def running) (#%group 11 def scope) (#%group 13 def run_rule s ts) (#%group 19 def load h c) (#%group 24 def written t v) (#%group 30 def words_of args) (#%group 31 def word t v) (#%group 33 def repr s ts) (#%group 47 def needs_view s d) (#%group 48 def no_view s d v) (#%group 49 def ignoring n v) (#%group 50 def plain_constructor s inside c) (#%group 53 def host_lambda s ts) (#%group 59 def keywords))
+"281ef70735ea4360913bdd47863aebe57e1ca841"
+((#%group 1 use "../UΠ/rules.hypha") (#%group 9 def reprs) (#%group 10 def running) (#%group 11 def scope) (#%group 13 def run_rule s ts) (#%group 21 def load h c) (#%group 26 def written t v) (#%group 32 def words_of args) (#%group 33 def word t v) (#%group 35 def repr s ts) (#%group 49 def needs_view s d) (#%group 50 def no_view s d v) (#%group 51 def ignoring n v) (#%group 52 def plain_constructor s inside c) (#%group 55 def host_lambda s ts) (#%group 61 def keywords))
 (%use "../UΠ/rules.hypha")
 (%define reprs (extend false))
 (%define running (extend false))
 (%define scope (symbol "scope"))
 (((put running) scope) false)
-(%define run_rule (%λ (s) (%λ (ts) ((%λ () (%define r ((fruit s) ts)) (%define h (%if ((eval scope) running) ((eval scope) running) (enter ((module s) "../hypha/prelude.hypha")))) (((put running) scope) h) ((load h) (code (head r))) (%list ((++ ((written ((type_of s) (head r))) ((evaluate h) (code (head r))))) ((++ " : ") (type_text ((type_of s) (head r))))) ((at 1) r)))))))
+(%define run_rule (%λ (s) (%λ (ts) ((%λ () (%define r ((fruit s) ts)) (%define h (%if ((eval scope) running) ((eval scope) running) (enter ((module s) "../hypha/prelude.hypha")))) (((put running) scope) h) ((load h) (code (head r))) (%define t ((type_of s) (head r))) (%define v ((evaluate h) (code (head r)))) (%list ((++ (%if ((== (tag t)) "U") (type_text ((value s) (head r))) ((written t) v))) ((++ " : ") (type_text t))) ((at 1) r)))))))
 (%define load (%λ (h) (%λ (c) (%if ((== (kind c)) "list") ((map (load h)) c) (%if (%macro-or (%λ () (not (%macro-and (%λ () ((== (kind c)) "symbol")) (%λ () ((bound c) program))))) (%λ () ((known h) c))) c (%if ((bound c) reprs) (((assign h) c) ((eval c) reprs)) (%if otherwise ((%λ (_) ((%λ (_) ((evaluate h) (%list (symbol "%define") c ((eval c) program)))) ((load h) ((eval c) program)))) (((assign h) c) "itself")))))))))
 (%define written (%λ (t) (%λ (v) (%if (((how (tag t)) "irrelevant") false) (text (((quote t) v) 0)) (%if ((== (kind v)) "function") "a function" (%if ((== (tag v)) "stuck") (text (((at 1) v) 0)) (%if ((== (tag v)) "made") ((++ (stem (name ((at 1) v)))) (words_of ((drop (head ((at 3) v))) ((at 2) v)))) (%if otherwise (show v)))))))))
 (%define words_of (%λ (args) (%if (empty args) "" ((++ " ") ((++ ((word ((at 0) (head args))) ((at 1) (head args)))) (words_of (tail args)))))))
