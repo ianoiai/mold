@@ -1,5 +1,5 @@
 // use this file to write typed programs with paths; see interval.hypha
-use "../mltt/mltt.hypha"
+use "../UΠ/UΠ.hypha"
 keywords "interval.hypha"
 infix ≡ ~over →
 infixl @ ~over ≡

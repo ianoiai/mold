@@ -1,4 +1,4 @@
-use "xtt.hypha"
+use "U≡.hypha"
 infixr ⇒
 
 // Normalization by evaluation, proved correct, in the style of Altenkirch and Kaposi: terms are typed
