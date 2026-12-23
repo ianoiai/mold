@@ -5,11 +5,12 @@ use "../hypha/prelude.hypha"
 // becomes code too. A name is unknown if it is a variable of a function around `partial`.
 //
 // An unknown value is a function noted [code, true]: applying it writes a call. Any other function noted
-// [code, false] can be written as that code; one without a note is written by applying it to something unknown.
+// [code, false] can be written as that code. The rest are open: they are written by applying them to something
+// unknown. An open function noted [false, false, d, args] is the definition d with some of its arguments.
 def unknown c = noted (\a -> residual [c, lift a]) [c, true]
 def known f c = noted f [c, false]
 def is_unknown v = let n = note v: n and at 1 n
-def is_open v = kind v == "function" and not (note v)
+def is_open v = kind v == "function" and (let n = note v: not (n and head n))
 def is_pair v = kind v == "list" and not (empty v)
 def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
 def reverse xs ys = if empty xs | ys | reverse (tail xs) (cons (head xs) ys)
@@ -18,29 +19,41 @@ def reverse xs ys = if empty xs | ys | reverse (tail xs) (cons (head xs) ys)
 //   scope    where to complain, or false if a value is wanted, and not code: then what needs code is `stuck`
 //   count    of variables made
 //   guard    how many ifs and λs that may never run are around
-//   active   for each definition, its calls being evaluated: [arguments, name or false, guard, growth], innermost first
+//   active   for each definition, its calls being evaluated: [arguments, name or false, guard, bound], innermost first
 //   loops    calls known to come back to themselves: [code, arguments]
+//   shared   functions written for such calls, that can be used anywhere: [[code, arguments], name]
+//   written  their definitions
 def state = extend false
 def current = symbol "current"
 put state current false
 def now x = eval (symbol x) (eval current state)
 def set x v = put (eval current state) (symbol x) v
-def again = symbol "%again"
 def stuck = symbol "%stuck"
-def given_up c = c == again or c == stuck
+def again guard = [symbol "%again", guard]                  // start over what is inside that many ifs and λs: a loop was found
+def is_again c = kind c == "list" and not (empty c) and head c == symbol "%again"
 def attempt scope go:
   def before = eval current state
-  def go_on loops:                      // each time, one more loop is known
-    put state current (extend false)
-    set "scope" scope
-    set "count" 0
-    set "guard" 0
-    set "active" (extend false)
-    set "loops" loops
-    let v = reset go: if v == again | go_on (now "loops") | v
-  def v = go_on []
+  put state current (extend false)
+  set "scope" scope
+  set "count" 0
+  set "guard" 0
+  set "active" (extend false)
+  set "loops" []
+  set "shared" []
+  set "written" []
+  def c = tried go
+  def v = if empty (now "written") | c | [append [symbol "%λ", []] (append (reverse (now "written") []) [c])]
   put state current before
   v
+def tried go:                                               // go 0, or what stops it, with nothing left to start over here
+  def before = map now ["guard", "active", "count"]
+  let v = reset go:
+    if is_again v | restored before | 0
+    if v == again (now "guard") | tried go | v
+def restored before:
+  set "guard" (at 0 before)
+  set "active" (at 1 before)
+  set "count" (at 2 before)
 
 // ---- writing code ----
 def lambda xs c = [symbol "%λ", xs, c]
@@ -54,13 +67,13 @@ def residual c                          // code whose value is needed here: it g
   | is_pair c = shift \k -> let x = variable 0: named x c (k (unknown x))
   | otherwise = unknown c
 def apart go:                           // code for what may not run, or runs later
-  def guard = now "guard"
-  set "guard" (guard + 1)
-  def c = reset \_ -> lift (go 0)
-  set "guard" guard
+  set "guard" (now "guard" + 1)
+  def c = tried \_ -> lift (go 0)
+  set "guard" (now "guard" - 1)
   if given_up c | shift (\_ -> c) | c
+def given_up c = c == stuck or is_again c
 def lift v                              // code for a value
-  | note v = head (note v)
+  | note v and head (note v) = head (note v)
   | is_list v = cons (symbol "%list") (map lift v)
   | kind v == "list" = calls (symbol "%cons") [lift (head v), lift (tail v)]
   | kind v == "function" = let x = variable 0: lambda [x] (apart \_ -> v (unknown x))
@@ -103,63 +116,123 @@ def harmless c:                         // a call of a primitive that can't fail
 def arity x = if is_pair x and is_form "%λ" x and length (at 1 x) == 1 | 1 + arity (at 2 x) | 0
 def length xs = if empty xs | 0 | 1 + length (tail xs)
 def definition x f name = let g = awaiting [x, f, name, symbol (show (fresh 0))] (arity x) []: if name | known g name | g
-def awaiting d n args = \a -> let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all
+def awaiting d n args:
+  noted (\a -> let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all) [false, false, d, args]
 def call d args:
-  def key = shape (\f -> f) args
   def outer = calls_of d
-  def same = find key outer
-  def growth = growing key outer
-  def rough = [at 0 d, shape (\_ -> "function") args]
+  def similar = filter (\e -> is_like (head e) args) outer
+  def same = find matches args similar
+  def bound_on = if empty outer | 0 | at 3 (head outer)
+  def before = if empty outer or at 2 (head outer) == now "guard" | false | suspect outer similar bound_on args
   def answer
     | same and at 1 same = residual (applied (at 1 same) (holes args))
-    | same = let _ = set "loops" (cons rough (now "loops")): shift \_ -> again
-    | limit < growth and not (is_vague key) = call d (map vague args)
-    | not (any (== rough) (now "loops")) = within d args [key, false, now "guard", growth]
-    | at 2 d and is_vague key = residual (calls (at 2 d) (holes args))
-    | otherwise = loop d args key growth
+    | same = let _ = set "loops" (cons [at 0 d, outline args] (now "loops")): shift \_ -> again (at 2 same)
+    | before and any has_open args = call d (map without_functions args)
+    | before and differ (head before) args = call d (common (head before) args)
+    | not (is_loop d args) = within d args [args, false, now "guard", if empty outer | allowed args | bound_on]
+    | at 2 d and every is_unknown args = residual (calls (at 2 d) (holes args))
+    | otherwise = loop d args (if empty outer | allowed args | bound_on)
   answer
+def is_loop d args = any (\l -> at 0 l == at 0 d and at 1 l == outline args) (now "loops")
 def calls_of d = if bound (at 3 d) (now "active") | eval (at 3 d) (now "active") | []
 def within d args entry:                // evaluate a call, knowing that it is being evaluated
   def active = now "active"
-  def outer = calls_of d
-  put active (at 3 d) (cons entry outer)
+  def inside = extend active
+  put inside (at 3 d) (cons entry (calls_of d))
+  set "active" inside
   def v = apply (at 1 d) args
-  put active (at 3 d) outer
+  set "active" active
   v
 def apply f args = if empty args | f | apply (f (head args)) (tail args)
-def loop d args key growth:
+def loop d args bound_on                                    // write a function for it: once for all, if it needs nothing from around it
+  | not (at 2 d) or any has_open args = residual (local_function d args bound_on)
+  | otherwise = let e = find (==) [at 0 d, outline args] (now "shared"): residual (applied (if e | at 1 e | shared_function d args bound_on) (holes args))
+def has_open v = is_open v or is_pair v and (has_open (head v) or has_open (tail v))
+def local_function d args bound_on:
   def f = variable 0
   def inside = fill args
   def xs = holes inside
-  def c = apart \_ -> within d inside [key, f, now "guard", growth]
-  def made = [symbol "%define", f, if empty xs | lambda [] c | functions xs c]
-  residual (if uses f c == 0 | replace_all xs (holes args) c | [[symbol "%λ", [], made, applied f (holes args)]])
+  def c = apart \_ -> within d inside [inside, f, now "guard", bound_on]
+  if uses f c == 0 | replace_all xs (holes args) c | [[symbol "%λ", [], defining_code f xs c, applied f (holes args)]]
+def shared_function d args bound_on:
+  def f = symbol ("%f" ++ show (1 + length (now "shared")))
+  set "shared" (cons [[at 0 d, outline args], f] (now "shared"))
+  def before = map now ["guard", "active", "count"]
+  set "guard" 0
+  set "active" (extend false)
+  set "count" 0
+  def inside = fill args
+  def c = tried \_ -> lift (within d inside [inside, f, 0, bound_on])
+  restored before
+  if given_up c | shift (\_ -> c) | 0
+  set "written" (cons (defining_code f (holes inside) c) (now "written"))
+  f
+def defining_code f xs c = [symbol "%define", f, if empty xs | lambda [] c | functions xs c]
 def replace_all xs cs c = if empty xs | c | replace_all (tail xs) (tail cs) (replace (head xs) (head cs) c)
 def applied f cs = if empty cs | [f] | calls f cs
-def find key es = if empty es | false | (if head (head es) == key | head es | find key (tail es))
+def find like args es = if empty es | false | (if like (head (head es)) args | head es | find like args (tail es))
+def matches a b                                             // the same, but for what is unknown in both
+  | a == b = true
+  | is_pair a and is_pair b = matches (head a) (head b) and matches (tail a) (tail b)
+  | otherwise = is_unknown a and is_unknown b
 
-// a call inside itself, and inside one more if or λ, is suspicious when its arguments didn't get smaller
-def limit = 10
-def growing key outer
-  | empty outer = 0
-  | at 2 (head outer) == now "guard" or size key < size (head (head outer)) = at 3 (head outer)
-  | otherwise = 1 + at 3 (head outer)
+// A call inside itself, and inside one more if or λ, might go on forever. It can't if what it is given stays small,
+// counting what functions have captured, and never comes back. So it is suspect if it is much larger than the first
+// such call, or like an earlier one but for larger numbers and what its functions have captured. Then the functions
+// it is given are unknown, or if there are none, whatever differs from that call and isn't smaller.
+def allowed args = 3 * size args
+def suspect outer similar bound_on args = if bound_on < size args | head outer | not (empty similar) and head similar
+def not_larger a b = a == b or kind a == "number" and kind b == "number" and size a < size b
+def is_like a b
+  | not_larger a b = true
+  | is_pair a and is_pair b = is_like (head a) (head b) and is_like (tail a) (tail b)
+  | is_open a and is_open b = code_of a == code_of b and size a == size b
+  | otherwise = is_unknown a and is_unknown b
+def code_of f = let n = note f: if n | [at 0 (at 2 n), at 3 n] | (let c = closure f: if c | head c | f)
 def size v
   | is_pair v = size (head v) + size (tail v)
   | kind v == "number" = (if v < 0 | 0 - v | v)
+  | is_open v = size_of_function v
   | otherwise = 1
+def differ old v = if is_unknown v or v == old | false | (if is_pair v and is_pair old | differ_each old v | not (size v < size old))
+def differ_each old v = differ (head old) (head v) or differ (tail old) (tail v)
+def without_functions v = if is_open v | residual (lift v) | (if is_pair v and has_open v | cons (without_functions (head v)) (without_functions (tail v)) | v)
+def common old v
+  | not (differ old v) = v
+  | is_pair v and is_pair old = cons (common (head old) (head v)) (common (tail old) (tail v))
+  | otherwise = residual (lift v)
+
+// What a function has captured: the values of the names in its code that aren't its file's.
+def captured f:
+  def n = note f
+  if n | append (at 3 n) (captured (at 1 (at 2 n))) | (let c = closure f: if c and bound self (at 1 c) | values (at 0 c) (at 1 c) (head (at 0 c)) [] | [])
+def values c e own found                                    // own: names that are bound in the code itself
+  | is_pair c and is_form "%λ" c = values (at 2 c) e (append (at 1 c) own) found
+  | is_pair c = values (tail c) e own (values (head c) e own found)
+  | not (kind c == "symbol" and bound c e) or any (== c) own or is_top c e = found
+  | otherwise = let v = eval c e: (if any (== v) found | found | cons v found)
+def is_top x e = let top = eval self e: bound x top and eval x top == eval x e
+def sizes = symbol "%sizes"                                 // of the functions made in an environment, kept there
+def size_of_function f:
+  def e = at 1 (closure (if note f | at 1 (at 2 (note f)) | f))
+  def known_sizes = if bound sizes e | eval sizes e | []
+  def seen = find_size f known_sizes
+  if seen
+  | at 1 seen
+  | let _ = put e sizes (cons [f, 1] known_sizes):          // so that a function in itself counts once
+      let n = 1 + size (captured f):
+        let _ = put e sizes (cons [f, n] known_sizes): n
+def find_size f es = if empty es | false | (if head (head es) == f | head es | find_size f (tail es))
 
 // arguments, with what is unknown in them taken out, or in
 def hole = extend false
-def shape f v
+def outline v                                               // what two calls of the same loop have in common
   | is_unknown v = hole
-  | is_pair v = cons (shape f (head v)) (shape f (tail v))
-  | is_open v = f v
+  | is_pair v = cons (outline (head v)) (outline (tail v))
+  | is_open v = "function"
   | otherwise = v
 def holes v = if is_unknown v | [head (note v)] | (if is_pair v | append (holes (head v)) (holes (tail v)) | [])
 def fill v = if is_unknown v | unknown (variable 0) | (if is_pair v | cons (fill (head v)) (fill (tail v)) | v)
-def vague v = if is_unknown v | v | residual (lift v)
-def is_vague key = not (any (\v -> not (v == hole)) key)
 
 // ---- the environment ----
 def here = (ϝ _ e -> e) 0
@@ -217,7 +290,7 @@ primitive 2 true (\xs -> not (alike (head xs) (at 1 xs) == "maybe")) alike "=="
 def later x:
   put primitives (host x) [0, false, symbol x]
   meaning x (unknown (host x))
-map later ["same", "put", "import", "operative", "noted", "note", "reset", "shift", "fruit", "term", "expression", "group", "block", "enter", "variable"
+map later ["same", "put", "import", "operative", "noted", "note", "closure", "reset", "shift", "fruit", "term", "expression", "group", "block", "enter", "variable"
   , "declare", "assign", "evaluate", "known", "complain", "fresh", "top", "used", "expressions", "agree"]
 
 // these are evaluated like any program, so a known function is written into them
@@ -251,7 +324,7 @@ def from e names = if empty names | eval self e | from (beyond e (head names)) (
 def beyond e x:
   def scope = used (eval scope_of e) x
   def path = append (eval path_to e) [x]
-  def seen = find scope (eval files (eval files e))
+  def seen = find (==) scope (eval files (eval files e))
   def new _ = file_env scope path (eval files e) (\x -> cons (symbol "%of") (append path [x]))
   if seen | at 1 seen | evaluated (reverse (expressions scope) []) (new 0)
 def evaluated xs e:
@@ -266,7 +339,7 @@ def programs = extend false
 put programs files []                   // [scope, environment, expressions evaluated]
 def so_far s:
   def scope = top s
-  def seen = find scope (eval files programs)
+  def seen = find (==) scope (eval files programs)
   def e = if seen | at 1 seen | file_env scope [] (let fs = extend false: let _ = put fs files []: fs) \x -> [symbol "%own", x]
   evaluated (since (if seen | at 2 seen | []) (expressions s) []) e
   put programs files (cons [scope, e, expressions s] (eval files programs))

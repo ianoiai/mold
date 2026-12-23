@@ -210,7 +210,7 @@ map:
     list (list 'extend extend) (list 'put (three put)) (list 'import (two import)):
       list 'operative (λ (f) (ϝ xs e ((f xs) e)))   // gets all its operands in one list
     // for functions about control, and about functions
-    list (list 'noted (two noted)) (list 'note note):
+    list (list 'noted (two noted)) (list 'note note) (list 'closure (λ (f) (let ((c (closure f))) (if c (list (car c) (cdr c)) c)))):
       list 'reset (λ (f) (reset (f void)))
       list 'shift (λ (f) (shift k (f k)))
     // for keywords: a scope comes first; results are [expression, unused terms]

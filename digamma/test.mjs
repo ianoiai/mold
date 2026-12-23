@@ -30,6 +30,8 @@ t('(define swap (macro (ϝ (f a b) _ (list f b a)))) (define x 10) ((λ (x) (swa
 t('(define unless (macro (ϝ (c x) _ (list if c #f x)))) (define f (λ (n) (unless (< n 3) n))) (list (f 1) (f 5))', '(#f 5)')
 t('(define or (or #f 5)) or', '5'); t('(define else 1) (or #f else)', '1')
 t('(define k2 (reset ((λ (a) (shift k k) (+ a 1)) 1))) (list (k2 0) (k2 0))', '(2 2)')
+// what a function was made from
+t('(define f ((λ (y) (λ (x) (+ x y))) 5)) (list (car (car (closure f))) (eval (list (quote f) 1) (extend (cdr (closure f)))) (closure car))', '((x) 6 #f)')
 // long chains of returns don't grow the stack
 t('(define f (λ (n) (if (< n 1) #t (if (f (- n 1)) #t #f)))) (f 100000)', '#t')
 t('(define f (λ (n) (if (< n 1) 1 ((λ () (f (- n 1)) 2))))) (f 100000)', '2')

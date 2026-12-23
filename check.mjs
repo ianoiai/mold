@@ -66,13 +66,21 @@ const p = (want, src, value) => {
 }
 const pow = 'def pow x n = if n == 0 | 1 | x * pow x (n - 1)\n'
 p('(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))', pow + 'partial (\\x -> pow x 3)'); p('8', pow + 'partial (pow 2 3)')
-p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if ((== %3) 0) 1 ((* 2) (%2 ((- %3) 1)))))) (%2 %1)))) 10)', pow + 'partial (\\n -> pow 2 n) 10', '1024')
+p('(((%λ () (%define %f1 (%λ (%1) (%if ((== %1) 0) 1 ((* 2) (%f1 ((- %1) 1)))))) (%λ (%1) (%f1 %1)))) 10)', pow + 'partial (\\n -> pow 2 n) 10', '1024')
 p('(%λ (%1) (%λ (%2) ((pow %1) %2)))', pow + 'partial (\\x -> \\n -> pow x n)')                                  // nothing to gain
 p('(%λ (%1) (%λ (%2) ((+ %2) 1)))', 'def look k env = if head (head env) == k | head (tail (head env)) | look k (tail env)\npartial (\\a -> \\b -> look "y" [["x", a], ["y", b + 1]])')
 p('(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\npartial (\\x -> or2 (x == 1) (x + 1))')
 p('((%λ (%1) (%if %1 (head (%list)) 2)) false)', 'partial (\\x -> if x | head [] | 2) false', '2'); p('(%λ (%1) ((%λ (_) 1) (head %1)))', 'partial (\\x -> (\\y -> 1) (head x))')   // it can still fail
 p('((%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1))) 2)', 'partial (\\x -> (\\y -> y * y) (x + 1)) 2', '9')                           // once
-is('it stops when arguments grow', (node('gen/hypha.vau', '--rewrite', (writeFileSync('_t.hypha', partly + 'def up n x = if x == n | n | up (n + 1) x\npartial (\\x -> up 0 x)\n'), '_t.hypha')).match(/up 11/g) ?? []).length, 1)
+const left = src => { writeFileSync('_t.hypha', partly + src + '\n'); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
+is('it stops when arguments grow', left('def up n x = if x == n | n | up (n + 1) x\npartial (\\x -> up 0 x)').match(/up \d+/g)?.join(), 'up 1')
+t('15', 'def walk t k = if kind t == "number" | k t | walk (head t) (\\l -> walk (head (tail t)) (\\r -> k (l + r)))\ndef a = partial (\\t -> walk t (\\x -> x))\na [[1, 2], [3, [4, 5]]]', partly)   // or continuations do
+t('(1 0)', 'def f k n = if n == 0 | k n | f (\\x -> k (x + 1)) (n - 1)\ndef a = partial (\\n -> f (\\x -> x) n)\n[a 1, a 5 - 5]', partly)
+{ // a long program is compiled to the end, in code that grows with it
+  const demo = readFileSync('partial/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"partial.', '"partial/partial.')
+  const size = n => { writeFileSync('_t.hypha', demo + `def long = [["set", "r", "n"], ${Array(n).fill('["set", "n", ["+", "n", 3]], ["while", ["<", 0, "n"], body]').join(', ')}]\npartial (interpret long)\n`); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
+  is('a long program', /run|step|value|look/.test(size(16)) || size(16).length > 3 * size(6).length, false)
+}
 p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1)))) (%list 1 2))', 'def tail x = x\npartial (\\xs -> map (+ 1) xs) [1, 2]')   // names mean what they did
 t('_t.hypha:5: fact means something else here', 'def fact n = if n == 0 | 1 | n * fact (n - 1)\ndef h n = fact n\ndef g fact = partial (h fact)', partly)
 t('_t.hypha:3: partial: an operative would have to be code', 'partial (ϝ x e -> x)', partly)

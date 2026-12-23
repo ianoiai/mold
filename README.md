@@ -35,7 +35,8 @@ so redefining an operator is always safe.
 `(macro f)` makes an operative that evaluates whatever `f` rewrites its operands to. Each use is
 rewritten once; `λ`, `let`, `cond` and `and` are made this way.
 
-`(noted f x)` is the function `f` with `x` said about it, and `(note f)` is that `x`, or `#f`.
+`(noted f x)` is the function `f` with `x` said about it, and `(note f)` is that `x`, or `#f`. `(closure f)` is what
+`ϝ` made `f` from, its parameters and body, with the environment it was made in, or `#f` for a primitive.
 
 ## Extending hypha
 
@@ -71,7 +72,7 @@ line that is just an expression.
 passes on its own code, so this is for programs about code. `operative f` is one that gets all its operands at
 once: `f xs e`, with `xs` a list.
 
-`reset (\_ -> e)` and `shift (\k -> e)` are ϝ's, as functions, and so are `noted f x` and `note f`.
+`reset (\_ -> e)` and `shift (\k -> e)` are ϝ's, as functions, and so are `noted f x`, `note f` and `closure f`.
 
 `hypha/rule.hypha` uses it for typing rules in the style of Turnstile:
 
@@ -99,12 +100,19 @@ It is the program's own code, evaluated in another environment, where a value ca
 function around `partial` or inside `e`. Operatives cost nothing afterwards, if their operands and environment
 are known. `e` can use what is defined above it, and files in `use`.
 
-A call that comes back to itself with the same known arguments becomes a function of the unknown ones. If its
-known arguments keep growing instead, they are treated as unknown after ten rounds. What is left gives the
-same results, fails in the same way, and does nothing twice that was done once. But:
+A call that comes back to itself with the same known arguments becomes a function of the unknown ones, written
+once. A call can also keep coming back with other arguments, and never end. It is suspect when it is like one it is
+inside of, but for larger numbers or what its functions have captured, or when it is over three times as large as the
+first. Then the functions it is given become unknown, and only if there are none, what differs. So a known program
+stays known to its interpreter, however long it is. What is left gives the same results, fails in the same way, and
+does nothing twice that was done once. But:
 
 - A loop that uses only known values and never ends doesn't end here either, even where the program wouldn't
   reach it. The same goes for calling something known that isn't a function.
+- What is left can be much larger than the program, and take long to make: each way through its unknown `if`s has
+  code of its own, with all that comes after it if that is a function it is given.
+- A number that only grows, such as a position in a program, is soon unknown. The demo's interpreter goes through
+  the program itself instead.
 - What is known about a value is lost after an `if` on something unknown. An interpreter in continuation-passing
   style, like the demo's, keeps it.
 - An environment or an operative can't be left over, and functions for keywords, such as `fresh`, always are.

@@ -3,7 +3,7 @@
 // ---- data: numbers, strings, booleans, symbols, null, and ----
 class Pair { constructor(a, d) { this.a = a; this.d = d; this.code = undefined } }   // never changes, so its code is kept
 class Env { constructor(up) { this.names = new Map; this.up = up } }
-class Op { constructor(of) { this.of = of } }          // operative: operands -> code
+class Op { constructor(of, from = false) { this.of = of; this.from = from } }     // operative: operands -> code
 class App { constructor(of, note = false) { this.of = of; this.note = note } }   // applicative: evaluates operands, then acts as `of`
 const cons = (a, d) => new Pair(a, d)
 const list = (...xs) => xs.reduceRight((d, a) => cons(a, d), null)
@@ -69,7 +69,7 @@ const define = (wrap, fs) => { for (const name in fs) ground.names.set(Symbol.fo
 define(of => new Op(of), {
   'ϝ': ({ a: ps, d: { a: ep, d: xs } }) => {
     const run = body(xs)
-    return (e, k) => k(new Op(xs => (caller, k) => () => run(bind(ep, caller, bind(ps, xs, new Env(e))), k)))
+    return (e, k) => k(new Op(xs => (caller, k) => () => run(bind(ep, caller, bind(ps, xs, new Env(e))), k), cons(cons(ps, xs), e)))
   },
   define: ({ a: p, d: { a: x } }) => (e, k) => code(x)(e, v => () => { bind(p, v, e); return k() }),
   if: ({ a: c, d: { a: t, d: f } }) => {
@@ -93,6 +93,7 @@ const equal = (a, b) => a === b || (a instanceof Pair && b instanceof Pair && eq
 define(applicative, {
   wrap: c => new App(c), unwrap: c => c.of, 'operative?': x => x instanceof Op,
   noted: (f, x) => new App(f.of, x), note: f => f instanceof App && f.note,       // f, with something said about it
+  closure: f => f instanceof App ? f.of.from ?? false : f.from,                  // what ϝ made f from: ((parameters . body) . environment)
   // (macro f): an operative that evaluates, in the caller's environment, what f makes of its operands.
   // f sees only the operands, so it is asked once for each place the operative is used.
   macro: f => new Op(xs => {
