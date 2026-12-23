@@ -1,4 +1,4 @@
-// 804eaf9687ca047d8e1b84759e5b6b82c598b261
+// a6d5f6198aab6149bd65e2bc9bb035e15c623bea digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v63, v64) => {return list(v65("%typed"), v64, v63)}, v1f = made(v1, 2)   // typed
 const v2 = (v66) => {return (v67(v68(v66), "list") !== false ? (v69(v70(v66)) !== false ? v67(v71(v72(v66)), "%typed") : false) : false)}, v2f = made(v2, 1)   // is_typed
 const v3 = (v73, v74) => {if (v2(v74) !== false) {return v75(1, v74)} else {return v76(v73, "untyped expression")}}, v3f = made(v3, 2)   // type_of

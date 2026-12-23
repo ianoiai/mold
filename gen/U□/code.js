@@ -1,4 +1,4 @@
-// 8ff319f1803b8bf695e5abc93ce6dbc714fcdc22
+// 85cbb85aa59647b8c08bfdef650c58d437588a44 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v27, v28) => {return v29(1, v30(v27, "□", v28))}, v1f = made(v1, 2)   // content
 const v2 = (v31) => {return v32(v33(v31), "stuck")}, v2f = made(v2, 1)   // is_unknown
 const v3 = (v34) => {if (v6(v34) !== false) {return v4(v34)} else {return list("code", v34)}}, v3f = made(v3, 1)   // code_value

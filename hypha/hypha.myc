@@ -18,10 +18,12 @@ define definitions:                      // [name, is it a function?] for each
     | (member (car (car xs)) '(define %define)): cons (list (second (car xs)) (function? (second (cdr (car xs))))) (definitions (cdr xs))
     | else: definitions (cdr xs)
 define function? (λ (x) (if (pair? x) (if (member (car x) '(λ %λ)) #t #f) #f))
+define compiler:                         // a change in any of these can change what it makes
+  list "digamma/digamma.mjs" "mycelium/mycelium.myc" "fruiting/fruiting.myc" "hypha/language.myc" "hypha/hypha.myc" "hypha/ops.hypha" "hypha/let.hypha" "hypha/prelude.hypha" "phagy/phagy.hypha" "phagy/js.hypha"
 define js:
   λ (source env hypha?):
     let ((file-for (eval 'file_for (cdr (load-hypha "phagy/js.hypha"))))):
-      print (string-append "// " (digest source) "\n" ((((file-for mycelium) env) hypha?) (definitions (filter pair? (read source)))))
+      print (string-append "// " (digest (join (cons source (map file-text compiler)))) (join (map (λ (f) (string-append " " f)) compiler)) "\n" ((((file-for mycelium) env) hypha?) (definitions (filter pair? (read source)))))
 define _:
   let ((args (arguments))):
     cond

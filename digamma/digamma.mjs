@@ -202,9 +202,13 @@ if (globalThis.process?.argv[1]?.endsWith('digamma.mjs')) {
   lend({ print: s => { console.log(s) }, 'file-text': text, beside, generated, digest, arguments: () => list(...args) })
   // The definitions of a file in gen/, with functions that phagy/js.hypha compiled, if it did that for this source.
   // They still show what they were made from, which also says where: what they refer to is found there.
+  // Its first line says what it was made with, all of which must still be the same: a digest, and files next to gen/.
+  const makers = {}, maker = f => makers[f] ??= (g => existsSync(g) ? text(g) : '')(join(dirname(file), '..', f))
   const compiled = (f, source, forms) => {
     const js = existsSync(f) && text(f)
-    if (!js || !js.startsWith(`// ${digest(source)}\n`)) return forms
+    if (!js) return forms
+    const [, stamp, ...makers] = js.slice(0, js.indexOf('\n')).split(' ')
+    if (stamp !== digest([source, ...makers.map(maker)].join(''))) return forms
     let made
     const make = e => new Function('symbol', 'cons', 'list', 'value', 'primitive', 'evaluate', 'direct', 'made', `${js}//# sourceURL=${f}`)(
       Symbol.for, cons, list, s => value(s, e), s => ground.names.get(s), x => evaluate(x, e), direct, (f, n = 1) => n > 1 ? curried(applicative(f), n) : applicative(f))

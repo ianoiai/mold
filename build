@@ -3,7 +3,6 @@
 set -e
 cd "$(dirname "$0")"
 digamma() { node digamma/digamma.mjs "$@"; }
-[ $# -gt 0 ] || find gen -name "*.js" -exec rm {} +         # what is compiled mustn't matter, or be needed
 for f in mycelium/mycelium mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha; do      # mycelium twice: it rewrites itself
 	digamma mycelium/rewrite.vau $f.myc > new && mv new gen/${f#*/}.vau
 done
