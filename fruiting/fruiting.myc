@@ -1,0 +1,119 @@
+// Fruiting: rewrites trees once into S-expressions, for any language described by a scope.
+//
+// A scope is an environment that says what each name means while rewriting:
+//   (variable)            an ordinary name
+//   an operative          a keyword: takes (terms scope), returns (expression . unused terms)
+//   (%declaration . f)    f takes (terms scope), declares, and returns a function finishing the job,
+//                         whose result is an expression, or #f for none
+//
+// A language supplies its keywords this way (see atto/language.myc). Fruiting itself only writes calls,
+// (%list x ...) for brackets, and ((%λ () x ...)) for a block. Names starting with % can't be spelled
+// in a source file, so they never clash with a program's own.
+
+// ---- a file's own records: line, facts, rule, memo ----
+define get (λ (field s) (eval field (eval '%file s)))
+define set (λ (field v s) (put (eval '%file s) field v))
+define oops (λ (why s) (error (join (list (get 'name s) ":" (show (get 'line s)) ": fruit: " why))))
+
+// ---- names ----
+define meaning (λ (name s) (if (bound? name s) (eval name s) #f))
+define variable (λ (name s) (put s name (list 'variable)))
+define declare (λ (name f s) (put s name (cons '%declaration f)))
+define declaration? (λ (t s) (if (symbol? t) (is '%declaration (meaning t s)) #f))
+define id (λ (name s) (cons '%id (cons name s)))
+define same:
+  λ (a b):
+    if (and (is '%id a) (is '%id b)):
+      let (((_ x . s) a) ((_ y . s2) b)):
+        let ((m (meaning x s)) (n (meaning y s2))) (if (or m n) (eq? m n) (eq? x y))
+      #f
+
+// ---- fruiting: terms -> (expression . unused terms) ----
+define expression:                        // a group's terms, all of them
+  λ (ts s): let (((x . t) (fruit ts s #f))) (if (null? t) x (oops "leftover terms" s))
+define ends (λ (ts) (or (null? ts) (or (is 'block (car ts)) (is 'alts (car ts)))))
+define primary:
+  λ (ts s):
+    cond
+    | (ends ts): oops "expected an expression" s
+    | (is 'parens (car ts)):
+        if (one? (cdr (car ts))) (cons (inner (second (car ts)) s) (cdr ts)) (oops "expected one expression in ()" s)
+    | (is 'brackets (car ts)): cons (cons '%list (map (λ (g) (inner g s)) (cdr (car ts)))) (cdr ts)
+    | (symbol? (car ts)):
+        let ((m (meaning (car ts) s))):
+          cond
+          | (operative? m): (wrap m) (cdr ts) s
+          | (is 'variable m): ts
+          | m: oops (string-append (symbol->string (car ts)) " can only start a line") s
+          | else: oops (string-append "unbound " (symbol->string (car ts))) s
+    | else: ts
+define inner (λ ((_ line . ts) s) (set 'line line s) (expression ts s))
+define fruit:                             // last: operator waiting for this operand, or #f
+  λ (ts s last): let (((f . t) (primary ts s))) (grow f t s last)
+define grow:
+  λ (f t s last):
+    if (ends t) (cons f t):
+      let ((verdict (if (symbol? (car t)) (ask (id (car t) s) last s) "operand"))):
+        cond
+        | (eq? verdict "operand"): let (((a . t) (primary t s))) (grow (list f a) t s last)
+        | (eq? verdict "take"):
+            let (((g . _) (primary (list (car t)) s)) ((b . u) (fruit (cdr t) s (id (car t) s)))):
+              grow (list (list g f) b) u s last
+        | (eq? verdict "stop"): cons f t
+        | else: oops (join (list verdict " " (name last) " and " (symbol->string (car t)))) s
+define name (λ (t) (if (is '%id t) (symbol->string (second t)) ""))
+
+define ask:                               // the grammar's verdict, remembered until its facts change
+  λ (next last s):
+    let ((rule (get 'rule s)) (facts (get 'facts s)) (seen (get 'memo s))):
+      if (not rule) "operand":
+        or (recall facts last next seen):
+          let ((verdict (((rule facts) last) next))):
+            set 'memo (cons (list facts last next verdict) seen) s
+            verdict
+define recall:
+  λ (facts last next seen):
+    if (null? seen) #f:
+      let (((f l n verdict) (car seen))):
+        if (and (eq? f facts) (and (same n next) (if last (same l last) (not l)))) verdict:
+          recall facts last next (cdr seen)
+
+// ---- blocks and files ----
+define stage:                             // declare everything first, then rewrite in order
+  λ (gs s): filter (λ (x) x) (map (λ (finish) (finish)) (map (λ (g) (announce g s)) gs))
+define announce:
+  λ ((_ line . ts) s):
+    set 'line line s
+    let ((finish (if (declaration? (car ts) s) ((cdr (meaning (car ts) s)) (cdr ts) s) (λ () (expression ts s))))):
+      λ () (set 'line line s) (finish)
+define scoped:                            // lines in a scope of their own
+  λ (gs s):
+    let ((xs (stage gs (extend s)))):
+      if (and (one? gs) (not (declaration? (second (cdr (car gs))) s))) (car xs) (list (append '(%λ ()) xs))
+define split:                             // (terms before the mark or a block . the rest)
+  λ (mark ts):
+    if (or (ends ts) (eq? (car ts) mark)) (cons () ts):
+      let (((a . r) (split mark (cdr ts)))) (cons (cons (car ts) a) r)
+define filter:
+  λ (p xs):
+    cond
+    | (null? xs): ()
+    | (p (car xs)): cons (car xs) (filter p (cdr xs))
+    | else: filter p (cdr xs)
+define new-scope:                         // for one file, on top of a language
+  λ (language file):
+    let ((s (extend language)) (records (extend #f))):
+      put records 'name file
+      put records 'line 0
+      put records 'facts ()
+      put records 'rule #f
+      put records 'memo ()
+      let ((outer (extend s))):
+        put outer '%file records
+        let ((scope (extend outer))):
+          put records 'exports scope
+          scope
+define fruit-file:                        // a file's text, as expressions
+  λ (file s):
+    put mycelium 'current-file file
+    stage (parse (file-text file) plain-table) s

@@ -94,7 +94,7 @@ applicative('error', why => { throw Error(why) })
 
 // the outside world, lent by whoever runs this
 export const host = {}
-for (const name of ['print', 'file-text', 'arguments']) applicative(name, (...xs) => host[name](...xs))
+for (const name of ['print', 'file-text', 'beside', 'arguments']) applicative(name, (...xs) => host[name](...xs))
 
 // ---- text ----
 export const read = text => {
@@ -169,11 +169,12 @@ export const environment = () => { const e = child(ground); run(prelude, e); ret
 
 // ---- node digamma.mjs [file argument ...]: run a file, or start a prompt ----
 if (globalThis.process?.argv[1]?.endsWith('digamma.mjs')) {
-  const { readFileSync } = await import('node:fs'), { dirname, resolve } = await import('node:path')
+  const { readFileSync } = await import('node:fs'), { dirname, isAbsolute, join, resolve } = await import('node:path')
   const e = environment(), [file, ...args] = process.argv.slice(2)
   const print = v => { if (v !== undefined) console.log(show(v)) }
   host.print = s => { console.log(s) }
   host['file-text'] = f => readFileSync(f, 'utf8')
+  host.beside = (from, f) => isAbsolute(f) ? f : join(dirname(from), f)     // f, as the file `from` means it
   host.arguments = () => list(...args)
   // (load file): run a file of S-expressions here; paths are relative to the first one
   operative('load', ({ a }, e, k) => ev(a, e, f => evBody(list(...read(readFileSync(resolve(dirname(file), f), 'utf8'))), e, _ => k(undefined))))

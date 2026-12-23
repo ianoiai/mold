@@ -1,0 +1,112 @@
+// atto: a small functional language, as keywords for fruiting and functions to run with.
+//   atto       the scope every atto file starts from
+//   runtime    the environment its rewritten expressions are evaluated in
+
+// ---- bodies ----
+define body:
+  λ (ts s):
+    cond
+    | (null? ts): oops "missing body" s
+    | (is 'block (car ts)): scoped (cdr (car ts)) s
+    | (is 'alts (car ts)): guards (cdr (car ts)) s
+    | else: expression (cdr ts) s         // after = or ->
+define guards:
+  λ (alts s):
+    let ((((_ (_ line . ts)) . more) alts)):
+      set 'line line s
+      let (((test . r) (split '= ts))):
+        append (list '%if (expression test s) (body r s)) (if (null? more) () (list (guards more s)))
+define function:
+  λ (ps r s):
+    let ((inside (extend s))):
+      map (λ (p) (variable p inside)) ps
+      curried ps (body r inside)
+define curried (λ (ps x) (if (null? ps) x (list '%λ (list (car ps)) (curried (cdr ps) x))))
+
+// ---- atto's keywords ----
+define atto (extend #f)
+define keyword (λ (name f) (declare name f atto))
+put atto (string->symbol "\\"):
+  ϝ (t s) _: let (((ps . r) (split '-> t))) (cons (function ps r s) ())
+put atto 'if:
+  ϝ (t s) _:
+    let (((c . u) (fruit t s #f))):
+      if (if (null? u) #f (and (is 'alts (car u)) (and (pair? (cdr (car u))) (one? (cdr (cdr (car u)))))))
+      | let ((((_ (_ . a) (_ . b)) . r) u)) (cons (list '%if c (scoped a s) (scoped b s)) r)
+      | oops "if needs two alternatives" s
+keyword 'def:
+  λ ((n . t) s):
+    variable n s
+    λ () (let (((ps . r) (split '= t))) (list '%define n (function ps r s)))
+keyword 'macro:                           // a function of delayed arguments, under a name of its own
+  λ ((n . t) s):
+    let (((ps . r) (split '= t)) (f (string->symbol (string-append "%macro-" (symbol->string n))))):
+      put s n (ϝ (t here) _ (let (((xs . u) (delayed ps t here))) (cons (cons f xs) u)))
+      λ ():
+        let ((inside (extend s))):
+          map (λ (p) (put inside p (ϝ (t _) _ (cons (list p) t)))) ps
+          list '%define f (list '%λ ps (body r inside))
+define delayed:
+  λ (ps t here):
+    if (null? ps) (cons () t):
+      let (((x . _) (primary (if (null? t) t (list (car t))) here))):
+        let (((xs . u) (delayed (cdr ps) (cdr t) here))) (cons (cons (list '%λ () x) xs) u)
+
+// ---- files and operators ----
+keyword 'syntax (λ (_ _) (λ () #f))       // the parser has already applied it
+keyword 'use:
+  λ ((name) s):
+    let ((file (beside (get 'name s) name))):
+      let (((theirs . _) (load-atto file))):
+        import (get 'exports theirs) s
+        set 'facts (append (get 'facts theirs) (get 'facts s)) s
+        if (get 'rule theirs) (set 'rule (get 'rule theirs) s) #f
+        λ () (list '%use file)
+keyword 'grammar:                         // each keyword records its terms as a fact
+  λ ((name . keywords) s):
+    set 'rule (eval 'rule (cdr (load-atto (beside (get 'name s) name)))) s
+    map (λ (k) (declare k (recorder (symbol->string k)) s)) keywords
+    λ () #f
+define recorder:
+  λ (keyword):
+    λ (t s):
+      set 'facts (cons (cons keyword (map (λ (x) (if (symbol? x) (id x s) x)) t)) (get 'facts s)) s
+      λ () #f
+
+define loaded (extend #f)
+define load-atto:                         // (scope . environment), each file once
+  λ (file):
+    let ((key (string->symbol file))):
+      if (bound? key loaded) (eval key loaded):
+        let ((s (new-scope atto file)) (e (extend runtime))):
+          map (λ (x) (eval x e)) (fruit-file file s)
+          put loaded key (cons s e)
+          cons s e
+
+// ---- what rewritten programs can use ----
+define runtime (extend #f)
+define any (λ (p xs) (if (null? xs) #f (or (p (car xs)) (any p (cdr xs)))))
+define two (λ (f) (λ (a) (λ (b) (f a b))))
+map:
+  λ ((n v)) (put runtime n v)
+  list (list '%λ λ) (list '%define define) (list '%if if) (list '%list list):
+    list '%use (ϝ (file) e (import (cdr (load-atto file)) e))
+map:
+  λ ((n v)):
+    variable n atto
+    put runtime n v
+  append:
+    list (list 'true #t) (list 'false #f) (list 'otherwise #t) (list 'not not) (list 'empty null?):
+      list 'head car
+      list 'tail cdr
+      list 'name name
+      list 'symbolic (λ (s) (if (match-at op s 0) #t #f))
+    map:
+      λ ((n f)) (list n (two f))
+      list (list '+ +) (list '- -) (list '* *) (list '< <) (list '== equal?) (list '++ string-append):
+        list 'cons cons
+        list 'append append
+        list 'map map
+        list 'filter filter
+        list 'any any
+        list 'same same

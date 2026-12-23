@@ -92,7 +92,7 @@ define with:                              // a table extended by (token rule) pa
     let ((new (extend table))):
       map (λ ((name rule)) (put new (string->symbol name) rule)) rules
       new
-define atto-table:
+define plain-table:
   with #f (list "%atom" (cons atom never)) (list ":" (cons block never)):
     list "(" (cons (nest 'parens ")") never)
     list "[" (cons (nest 'brackets "]") never)
@@ -110,7 +110,7 @@ define atto-table:
 define learn:                             //  syntax "file"  extends the table for the rest of its block
   λ ((_ _ . ts) table):
     if (and (eq? (if (pair? ts) (car ts) #f) 'syntax) (one? (cdr ts)))
-    | (eval 'extend-table (load-mycelium (second ts))) table
+    | (eval 'extend-table (load-mycelium (beside current-file (second ts)))) table
     | table
 define parse:
   λ (text table):
@@ -137,7 +137,7 @@ define spore:
       | (eq? w "'"): let ((((x . ts) . v) (terms u c))) (cons (cons (list 'quote x) ts) v)
       | (eq? w "."): then-more '%dot u c
       | else: then-more (car (read w)) u c
-define mycelium-table (with atto-table (list "%atom" (cons spore never)))
+define mycelium-table (with plain-table (list "%atom" (cons spore never)))
 
 // ---- trees to S-expressions ----
 define lower:
@@ -163,9 +163,10 @@ define element:
 define rewrite (λ (text) (map lower (parse text mycelium-table)))
 
 // ---- files ----
-define directory ""
+define mycelium (here)
+define current-file ""                    // the one being parsed; names in it are relative to it
 define load-mycelium:                     // run a Mycelium file of ϝ in its own environment
   λ (file):
     let ((e (extend (here)))):
-      map (λ (x) (eval x e)) (rewrite (file-text (string-append directory file)))
+      map (λ (x) (eval x e)) (rewrite (file-text file))
       e

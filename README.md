@@ -3,33 +3,27 @@
 Mycelium, a small notation after Rhombus's shrubbery, and atto, a language in it,
 hosted on ϝ: operatives, first-class environments and shift/reset.
 
-Only `digamma.mjs` is JavaScript. It reads S-expressions; everything else is ϝ.
-
-    node digamma.mjs                                  prompt
-    node digamma.mjs demo.vau                         run S-expressions
-    node digamma.mjs gen/atto.vau ops-demo.atto       run atto
-    node digamma.mjs gen/atto.vau --rewrite ops.atto  print atto as S-expressions
-    node digamma.mjs rewrite.vau x.myc > gen/x.vau    Mycelium to S-expressions
-    node check.mjs; node test.mjs                     tests
-
-`.myc` files are sources in Mycelium notation; the `.vau` file of the same name
-in `gen/` is generated from it.
-`demo.vau` and `rewrite.vau` are written by hand.
-
-| Source | Contents |
+| Directory | Contents |
 |---|---|
-| `mycelium.myc` | the parser, and trees to S-expressions |
-| `fruiting.myc` | atto: rewriting its trees to S-expressions |
-| `atto.myc` | the command above |
-| `ops.atto`, `prelude.atto` | what `infixl` means, and the usual operators |
-| `operator-lines.myc` | an example of `syntax "file"` |
+| `digamma/` | the ϝ interpreter: the only JavaScript, and it reads only S-expressions |
+| `mycelium/` | the notation: text to trees, and trees to S-expressions |
+| `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
+| `atto/` | a language on fruiting, with its operators and examples |
+| `gen/` | generated: each `.myc` source as S-expressions, which is what runs |
 
-## Changing the parser
+    node digamma/digamma.mjs                                        prompt
+    node digamma/digamma.mjs digamma/demo.vau                       run S-expressions
+    node digamma/digamma.mjs gen/atto.vau atto/ops-demo.atto        run atto
+    node digamma/digamma.mjs gen/atto.vau --rewrite atto/ops.atto   print atto as S-expressions
+    node check.mjs; node digamma/test.mjs                           tests
 
-It rewrites itself, so keep a working copy until the new one reproduces itself:
+File names in `use`, `grammar` and `syntax` are relative to the file they are in.
 
-    cp gen/mycelium.vau old.vau
-    node digamma.mjs rewrite.vau mycelium.myc > new.vau && mv new.vau gen/mycelium.vau
+## Changing a `.myc` file
+
+    node digamma/digamma.mjs mycelium/rewrite.vau atto/language.myc > new.vau && mv new.vau gen/language.vau
     node check.mjs
 
-Never redirect straight onto `gen/mycelium.vau`: the shell empties it before it is read.
+Never redirect straight into `gen/`: the shell empties the file before it is read.
+`mycelium.myc` rewrites itself, so do it twice, and keep a copy of `gen/mycelium.vau` until
+`check.mjs` passes.
