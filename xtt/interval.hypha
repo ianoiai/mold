@@ -27,10 +27,11 @@ def path = rule a b:
 def path_lambda s ts:
   def side n:
     def inside = enter s
-    declare inside (head ts) (constant (typed n ["I"]))
+    declare inside (head ts) (\here us -> if depth s < depth here | complain here ("box can't use " ++ name (head ts)) | [typed n ["I"], us])
     fruit inside (tail (tail ts))
   length ts < 2 or not (name (at 1 ts) == "⟩") and complain s "expected ⟨ i ⟩"
   let a = side 0: [path s (head a) (head (side 1)), at 1 a]
+def depth s = if known s (symbol "%depth") | evaluate s (symbol "%depth") | 0     // more where equal things may differ: in code
 def reflexivity s a = path s a a
 def corner s e                                              // a point of the interval: 0 or 1
   | tag (type_of s e) == "I" = code e

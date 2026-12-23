@@ -156,6 +156,9 @@ l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)');
   const l2 = (want, src) => { writeFileSync('_t.hypha', 'use "lmtt/lmtt.hypha"\nuse "xtt/paths.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').split('\n').join('|'), want) }
   l2('"5 : ℕ"|"5 : ℕ"|"pair 2 3 : Pair"', 'run (plus 2 3)\nrun (total (pair 2 3))\nrun (pair 2 3)'); l2('"7 : ℕ"|"5 : ℕ"', 'repr plus (λ (m n) 7)\nrun (total (pair 2 3))\ntotal (pair 2 3)')
 }
+l("box can't use i", 'def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)')                                     // or 0 ≡ 1: they are different code
+l("box can't use i", '⟨ i ⟩ box ($ (box (refl 0 @ i)))')
+l('"λ x0 → λ x1 → λ x2 → refl : (x0 : □ ℕ) → (x1 : □ ℕ) → (x0 ≡ x1) → box (suc ($ x0)) ≡ box (suc ($ x1))"', 'def c : Π (a b : □ ℕ) → a ≡ b → box (suc ($ a)) ≡ box (suc ($ b)) = λ (a b : □ ℕ) (p : a ≡ b) → ⟨ i ⟩ box (suc ($ (p @ i)))\nc')
 const list = 'data List (A : U 0):\n  U 0\n  | nil : List A\n  | cons : A → List A → List A\n', len = 'def len:\n  Π (A : U 0) → List A → ℕ\n  | A nil = 0\n  | A (cons x xs) = suc (len A xs)\ndef l : List ℕ = cons ℕ 5 (cons ℕ 6 (nil ℕ))\nrun l\nrun (len ℕ l)'
 l('"cons 5 (cons 6 nil) : List ℕ"|"2 : ℕ"', list + len)
 l('"(5 6) : List ℕ"|"2 : ℕ"', list + 'repr nil []\nrepr cons (λ (x xs) (cons x xs))\nrepr List (λ (xs) (if empty xs | nil | cons (head xs) (tail xs)))\n' + len)

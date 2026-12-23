@@ -91,7 +91,9 @@ Nothing checks these files: a wrong one makes the theory wrong.
 
 `□ A` is the type of code for an `A`, `box a` is such code, and `$ c` is what it means, or, inside a box,
 where it goes. Code is only equal to code written the same, and `(box p)` in a case looks at how it is
-written: `p` is code too, where names that aren't defined at the top stand for any code. A box holds no code, and may only use what is defined at the top and its own variables.
+written: `p` is code too, where names that aren't defined at the top stand for any code. A box holds no code, and
+may only use what is defined at the top and its own variables, so no `i` from around it either: equal things can
+have different code.
 
     repr zero 0
     repr suc (λ (x) (x + 1))
