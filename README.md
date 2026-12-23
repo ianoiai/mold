@@ -33,7 +33,7 @@ File names in `use`, `grammar` and `syntax` are relative to the file they are in
 `phagy/js.hypha` writes JavaScript for the functions of a file, in ϝ or hypha. Macros are expanded, a function that takes
 its arguments one at a time gets them all at once where it is called with all, and `and` and `or` are written in place.
 `./build` does this for hypha itself, and for the type checkers: the files in its list `compiled`. `gen/a.js` is used with
-`gen/a.vau` if it was made from that text, and without it everything still works, more slowly. Parsing is 20 times
+`gen/a.vau` if it was made from that text, by the compiler as it is now, and without it everything still works, more slowly. Parsing is 20 times
 faster, and checking proofs about 5 times. `digamma/digamma.mjs` is still the only JavaScript written by hand.
 
 What uses an operative that isn't a macro, such as `⇒`, isn't compiled. The rest call each other directly, so they need
