@@ -1,0 +1,3 @@
+; node digamma.mjs rewrite.vau file.myc > file.vau: Mycelium to S-expressions, by Mycelium
+(load "mycelium.vau")
+(define _ (map (λ (x) (print (show x))) (rewrite (file-text (car (arguments))))))

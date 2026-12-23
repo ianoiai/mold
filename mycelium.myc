@@ -1,0 +1,171 @@
+// Mycelium in ϝ: text -> trees -> S-expressions. This file rewrites itself: see README.
+// A tree is an atom or (parens group ...), (brackets group ...), (block group ...), (alts block ...);
+// a group is (#%group line term ...).
+
+define put (λ (e s v) (eval (list define s (list quote v)) e))
+define is (λ (kind t) (if (pair? t) (eq? (car t) kind) #f))
+define second (λ (x) (car (cdr x)))
+define one? (λ (xs) (if (pair? xs) (null? (cdr xs)) #f))
+define join (λ (xs) (apply string-append xs))
+
+// ---- tokens: each knows how to find the next ----
+define blanks "(?:\\s|//[^\\n]*)*"
+define newline "[^\\n]*\\n"
+define op "[^\\p{L}\\p{N}\\[\\]\\s(),;\\x22`_]"
+define token:
+  join:
+    list "\\d+|\\x22(?:\\\\.|[^\\x22\\\\])*\\x22|[\\[\\](),;]|[\\p{L}_][\\p{L}\\p{N}_']*|":
+      op
+      "*(?!:)"
+      op
+      "|:+|$|[^]"
+define new-lines:                         // the line, and where it starts, after moving from i to j
+  λ (text i j line start):
+    let ((k (match-at newline text i))):
+      if (and k (not (< j k))) (new-lines text k j (+ line 1) k) (list line start)
+define lex:
+  λ (text i line start fresh):
+    let ((from (match-at blanks text i))):
+      let (((line2 start2) (new-lines text i from line start)) (to (match-at token text from))):
+        list (substring text from to) line2 (- from start2) (or fresh (< line line2)) from to:
+          λ () (lex text to line2 start2 #f)
+define text (λ ((v . _)) v)
+define line (λ ((_ l . _)) l)
+define col (λ ((_ _ c . _)) c)
+define fresh? (λ ((_ _ _ f . _)) f)
+define next (λ ((_ _ _ _ _ _ n)) (n))
+define touching? (λ ((_ _ _ _ _ to _) (_ _ _ _ from . _)) (eq? to from))
+define stray:
+  λ (t):
+    error (join (list "line " (show (line t)) ": unexpected " (if (eq? (text t) "") "end of file" (text t))))
+
+// ---- grammar: a table (an environment) from token to rule ----
+// A rule is 'end, 'separator, or (terms . joins?): terms parses from its token to the end of the group;
+// joins? says whether it may start a line without ending the group. A context is (table column end?).
+// Every parser takes a token and a context, and returns (result . next token).
+define lookup:
+  λ (name table): let ((s (string->symbol name))) (eval (if (bound? s table) s '%atom) table)
+define rule (λ (t (table . _)) (lookup (text t) table))
+define ends? (λ (t c) (or (eq? (rule t c) 'end) ((second (cdr c)) t)))
+define never (λ _ #f)
+
+define groups:                            // all at one column, right of min
+  λ (t min at c):
+    cond
+    | (ends? t c): cons () t
+    | (eq? (rule t c) 'separator): groups (next t) min at c
+    | (and (fresh? t) (or (not (< min (col t))) (and at (< (col t) at)))): cons () t
+    | (and (fresh? t) (and at (< at (col t)))): stray t
+    | else:
+        let ((at (or at (col t))) ((table _ end?) c)):
+          let (((ts . u) (terms t (list table at end?)))):
+            let ((g (cons '#%group (cons (line t) ts)))):
+              let (((gs . v) (groups u min at (list (learn g table) at end?)))) (cons (cons g gs) v)
+define terms (λ (t c) ((car (rule t c)) t c))
+define more:                              // the rest of a group
+  λ (t c):
+    if (or (ends? t c) (or (eq? (rule t c) 'separator) (and (fresh? t) (not ((cdr (rule t c)) t c)))))
+    | cons () t
+    | terms t c
+define then-more (λ (x t c) (let (((ts . u) (more t c))) (cons (cons x ts) u)))
+define atom (λ (t c) (then-more (car (read (text t))) (next t) c))
+define block:
+  λ (t c): let (((gs . u) (groups (next t) (second c) #f c))) (cons (list (cons 'block gs)) u)
+define nest:
+  λ (kind close):
+    λ (t c):
+      let (((gs . u) (groups (next t) -1 #f (list (car c) 0 never)))):
+        if (eq? (text u) close) (then-more (cons kind gs) (next u) c) (stray (if (eq? (text u) "") t u))
+define bar? (λ (t) (eq? (text t) "|"))
+define alts:                              // inline, or each at column at
+  λ (t at c):
+    if (and (bar? t) (or (not (fresh? t)) (eq? (col t) at)))
+    | let (((gs . u) (groups (next t) at #f (list (car c) at (outer at (second (cdr c))))))):
+        let (((bs . v) (alts u at c))) (cons (cons (cons 'block gs) bs) v)
+    | cons () t
+define outer:                             // does a bar belong outside the alternative at this column?
+  λ (at end?):
+    λ (t) (or (end? t) (and (bar? t) (or (not (fresh? t)) (not (< at (col t))))))
+
+define with:                              // a table extended by (token rule) pairs
+  λ (table . rules):
+    let ((new (extend table))):
+      map (λ ((name rule)) (put new (string->symbol name) rule)) rules
+      new
+define atto-table:
+  with #f (list "%atom" (cons atom never)) (list ":" (cons block never)):
+    list "(" (cons (nest 'parens ")") never)
+    list "[" (cons (nest 'brackets "]") never)
+    list ")" 'end
+    list "]" 'end
+    list "" 'end
+    list "," 'separator
+    list ";" 'separator
+    list "`" (cons (λ (t c) (stray t)) never)
+    list "\u0022" (cons (λ (t c) (stray t)) never)
+    list "|":
+      cons:
+        λ (t c) (let (((bs . u) (alts t (col t) c))) (cons (list (cons 'alts bs)) u))
+        λ (t c) (not (< (col t) (second c)))
+define learn:                             //  syntax "file"  extends the table for the rest of its block
+  λ ((_ _ . ts) table):
+    if (and (eq? (if (pair? ts) (car ts) #f) 'syntax) (one? (cdr ts)))
+    | (eval 'extend-table (load-mycelium (second ts))) table
+    | table
+define parse:
+  λ (text table):
+    let (((gs . t) (groups (lex text 0 1 0 #t) -1 #f (list table 0 never)))) (if (eq? (first t) "") gs (stray t))
+define first car
+
+// ---- words: atoms that touch, such as match-at, #t or 'x, are read as one ----
+define word?:
+  λ (t u table):
+    and (touching? t u):
+      and (eq? (lookup (text u) table) (eval '%atom table)) (not (match-at "\\x22" (text u) 0))
+define word:
+  λ (t sofar table):
+    let ((u (next t))):
+      cond
+      | (word? t u table): word u (string-append sofar (text u)) table
+      | (and (touching? t u) (and (eq? (text u) ":") (word? u (next u) table))):
+          word u (string-append sofar ":") table
+      | else: cons sofar u
+define spore:
+  λ (t c):
+    let (((w . u) (word t (text t) (car c)))):
+      cond
+      | (eq? w "'"): let ((((x . ts) . v) (terms u c))) (cons (cons (list 'quote x) ts) v)
+      | (eq? w "."): then-more '%dot u c
+      | else: then-more (car (read w)) u c
+define mycelium-table (with atto-table (list "%atom" (cons spore never)))
+
+// ---- trees to S-expressions ----
+define lower:
+  λ (t):
+    cond
+    | (is '#%group t): let ((ts (elements (cdr (cdr t))))) (if (one? ts) (car ts) ts)
+    | (or (is 'parens t) (is 'brackets t)):
+        if (one? (cdr t)) (elements (cdr (cdr (second t)))) (map lower (cdr t))
+    | (is 'quote t): list 'quote (lower (second t))
+    | else: t
+define elements:
+  λ (ts):
+    cond
+    | (null? ts): ()
+    | (eq? (car ts) '%dot): lower (second ts)
+    | else: append (element (car ts)) (elements (cdr ts))
+define element:
+  λ (t):
+    cond
+    | (is 'block t): map lower (cdr t)
+    | (is 'alts t): map (λ ((_ . gs)) (if (one? gs) (lower (car gs)) (list (append '(λ ()) (map lower gs))))) (cdr t)
+    | else: list (lower t)
+define rewrite (λ (text) (map lower (parse text mycelium-table)))
+
+// ---- files ----
+define directory ""
+define load-mycelium:                     // run a Mycelium file of ϝ in its own environment
+  λ (file):
+    let ((e (extend (here)))):
+      map (λ (x) (eval x e)) (rewrite (file-text (string-append directory file)))
+      e
