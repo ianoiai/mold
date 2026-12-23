@@ -1,0 +1,49 @@
+use "mltt.hypha"
+
+// functions that agree everywhere are equal
+def funext:
+  Π (A : U 0) → Π (B : U 0) → Π (f : A → B) → Π (g : A → B) → (Π (x : A) → f x ≡ g x) → f ≡ g
+  λ (A : U 0) → λ (B : U 0) → λ (f : A → B) → λ (g : A → B) → λ (h : Π (x : A) → f x ≡ g x) → ⟨ i ⟩ λ (x : A) → h x @ i
+
+def sym:
+  Π (A : U 0) → Π (a : A) → Π (b : A) → a ≡ b → b ≡ a
+  λ (A : U 0) → λ (a : A) → λ (b : A) → λ (p : a ≡ b) → ⟨ i ⟩ p @ ~ i
+def trans:
+  Π (A : U 0) → Π (a : A) → Π (b : A) → Π (c : A) → a ≡ b → b ≡ c → a ≡ c
+  λ (A : U 0) → λ (a : A) → λ (b : A) → λ (c : A) → λ (p : a ≡ b) → λ (q : b ≡ c) → coe (⟨ i ⟩ a ≡ q @ i) 0 1 p
+
+// any two proofs of an equation are the same
+def unique:
+  Π (A : U 0) → Π (a : A) → Π (b : A) → Π (p : a ≡ b) → Π (q : a ≡ b) → p ≡ q
+  λ (A : U 0) → λ (a : A) → λ (b : A) → λ (p : a ≡ b) → λ (q : a ≡ b) → refl p
+
+// a quotient: unordered pairs of numbers
+data Pair:
+  U 0
+  | pair : ℕ → ℕ → Pair
+  | swap : Π (m : ℕ) → Π (n : ℕ) → pair m n ≡ pair n m
+
+def plus:
+  ℕ → ℕ → ℕ
+  | 0 n = n
+  | (suc m) n = suc (plus m n)
+def plus_zero:
+  Π (n : ℕ) → plus n 0 ≡ n
+  | 0 = refl 0
+  | (suc n) = ⟨ i ⟩ suc (plus_zero n @ i)
+def plus_suc:
+  Π (m : ℕ) → Π (n : ℕ) → plus m (suc n) ≡ suc (plus m n)
+  | 0 n = refl (suc n)
+  | (suc m) n = ⟨ i ⟩ suc (plus_suc m n @ i)
+def plus_comm:
+  Π (m : ℕ) → Π (n : ℕ) → plus m n ≡ plus n m
+  | 0 n = sym ℕ (plus n 0) n (plus_zero n)
+  | (suc m) n = trans ℕ (suc (plus m n)) (suc (plus n m)) (plus n (suc m)) (⟨ i ⟩ suc (plus_comm m n @ i)) (sym ℕ (plus n (suc m)) (suc (plus n m)) (plus_suc n m))
+
+// a function on it has to treat both orders alike
+def total:
+  Pair → ℕ
+  | (pair m n) = plus m n
+  | (swap m n) = plus_comm m n
+total (pair 2 3)
+def same_total : total (pair 1 2) ≡ total (pair 2 1) = ⟨ i ⟩ total (swap 1 2 @ i)

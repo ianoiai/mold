@@ -1,5 +1,6 @@
 // use this file to write typed programs; see rules.hypha
-grammar "../hypha/ops.hypha" infixr infix
+grammar "../hypha/ops.hypha" infixl infixr infix
 keywords "rules.hypha"
 infixr →
 infix ≡ ~over →
+infixl @ ~over ≡

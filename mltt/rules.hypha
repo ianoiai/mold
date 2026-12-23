@@ -1,98 +1,14 @@
-use "../hypha/prelude.hypha"
+use "values.hypha"
+use "print.hypha"
+use "cases.hypha"
 
 // Martin-Löf type theory as keywords, after Turnstile: a rule rewrites its terms to erased code,
 // and gives that code a type. Types are compared by running code while rewriting, with variables
-// standing for themselves, and reading the values back as normal code.
+// standing for themselves, and reading the values back as normal code: see values.hypha.
 //
 //   U 0, U 1 ...            universes          ℕ, 0, 1 ..., suc, natrec P
-//   Π (x : A) → B, A → B                       a ≡ b, refl a, J P
-//   λ (x : A) → b, f a                         def x : A = a, or by cases: see `by_cases`
-
-def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
-def tag v = if kind v == "list" | head v | kind v
-def max a b = if a < b | b | a
-def concat xss = if empty xss | [] | append (head xss) (concat (tail xss))
-def range n = if n == 0 | [] | append (range (n - 1)) [n - 1]
-def length xs = if empty xs | 0 | 1 + length (tail xs)
-
-// ---- normalization by evaluation, after Altenkirch and Kaposi 2016 ----
-// A type is ["U", n], ["Π", A, function], ["ℕ"] or ["≡", A, a, b]. A term is a function, a number,
-// ["suc", v], ["refl"], or ["stuck", u, t]: u, of type t, waits for a variable.
-//
-// Normal code depends on a world: how many binders k are around it. They are named x0, x1 ..., so a
-// variable keeps its name in every later world, where the paper needs a renaming. Code for all worlds
-// is a function of k. `quote` takes a value to normal code, `unquote` takes stuck code to a value.
-
-def pi a b = ["Π", a, b]
-def arrow a b = pi a (\_ -> b)
-def nat = ["ℕ"]
-def equality t a b = ["≡", t, a, b]
-
-def unquote t u
-  | tag t == "Π" = \a -> unquote (at 2 t a) (\k -> [u k, quote (at 1 t) a k])
-  | otherwise = ["stuck", u, t]
-def quote t v k
-  | tag t == "Π" = under (at 1 t) k (\x -> quote (at 2 t x) (v x))
-  | tag t == "U" = quote_type v k
-  | tag v == "stuck" = at 1 v k
-  | tag v == "suc" = [reference "suc", quote t (at 1 v) k]
-  | tag v == "refl" = [symbol "%list", "refl"]
-  | otherwise = v
-def quote_type t k
-  | tag t == "stuck" = at 1 t k
-  | tag t == "Π" = product_code (quote_type (at 1 t) k) (under (at 1 t) k (\x -> quote_type (at 2 t x)))
-  | tag t == "≡" = [symbol "%list", "≡", quote_type (at 1 t) k, quote (at 1 t) (at 2 t) k, quote (at 1 t) (at 3 t) k]
-  | otherwise = cons (symbol "%list") t
-def under t k f:                                            // λ x, f x, with x : t new in world k
-  def x = symbol ("x" ++ show k)
-  [symbol "%λ", [x], f (variable_of t x) (k + 1)]
-def product_code a b = [symbol "%list", "Π", a, b]
-def variable_of t x = unquote t (\_ -> x)
-
-// a stuck call: f with [type, argument] pairs
-def call f args k = if empty args | f | call [f, quote (at 0 (head args)) (at 1 (head args)) k] (tail args) k
-
-def suc n = if kind n == "number" | n + 1 | ["suc", n]
-def natrec p z s n
-  | n == 0 = z
-  | tag n == "number" = s (n - 1) (natrec p z s (n - 1))
-  | tag n == "suc" = s (at 1 n) (natrec p z s (at 1 n))
-  | otherwise = unquote (p n) (call (reference "natrec") [[arrow nat ["U", 0], p], [p 0, z], [step p, s], [nat, n]])
-def step p = pi nat (\n -> arrow (p n) (p (suc n)))
-def transport t p r b e                                     // J, for a motive p of type t
-  | tag e == "refl" = r
-  | otherwise = stuck_transport t (at 1 (at 2 t b)) p r b e
-def stuck_transport t q p r b e:                            // q is a ≡ b
-  unquote (p b e) (call (reference "transport") [[["U", 0], t], [t, p], [p (at 2 q) ["refl"], r], [at 1 t, b], [q, e]])
-
-// Equal means equal normal code. World 0 will do unless the values mention some x0, x1 ... already.
-def equal_type a b = quote_type a 0 == quote_type b 0
-def equal t a b = quote t a 0 == quote t b 0
-
-// ---- printing normal code ----
-def type_text t = text (quote_type t 0)
-def text c:
-  if kind c == "symbol"
-  | stem (name c)
-  | (if kind c == "list" | list_text c | show c)
-def list_text c
-  | name (head c) == "%λ" = "λ " ++ text (head (at 1 c)) ++ " → " ++ text (at 2 c)
-  | name (head c) == "%from" = text (at 2 c)
-  | name (head c) == "%list" = data_text (tail c)
-  | otherwise = function_text (head c) ++ " " ++ argument c
-def argument c = parenthesized (at 1 c)
-def function_text f = if kind f == "list" and simple_call f | text f | parenthesized f
-def simple_call f = name (head f) == "%from" or not (name (head f) == "%λ" or name (head f) == "%list")
-def parenthesized c = if kind c == "list" and not (short c) | "(" ++ text c ++ ")" | text c
-def short c = name (head c) == "%from" or name (head c) == "%list" and empty (tail (tail c))
-def data_text d
-  | head d == "U" = "U " ++ show (at 1 d)
-  | head d == "Π" = product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))
-  | head d == "≡" = function_text (at 2 d) ++ " ≡ " ++ function_text (at 3 d)
-  | otherwise = head d
-def product_text a x b:
-  if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ") → " ++ text b | parenthesized a ++ " → " ++ text b
-def mentions x c = c == x or kind c == "list" and any (mentions x) c
+//   Π (x : A) → B, A → B                       a ≡ b, refl a, J P, and more under "paths"
+//   λ (x : A) → b, f a                         def and data: see "definitions", "cases" and "data types"
 
 // ---- expressions with types ----
 def typed code t = [symbol "%typed", t, code]
@@ -110,6 +26,7 @@ def level_of t                                              // the universe of a
   | tag t == "Π" = max (level_of (at 1 t)) (level_of (at 2 t (variable_of (at 1 t) (symbol "y"))))
   | tag t == "≡" = level_of (at 1 t)
   | tag t == "stuck" = at 1 (at 2 t)
+  | tag t == "made" = head (at 3 t)
   | otherwise = 0
 
 // Every variable gets a symbol of its own, x%7 for x, so code can move between scopes.
@@ -128,11 +45,21 @@ def with s u v c:                                           // what the code c i
   evaluate inside c
 
 // ---- rules: scope, terms -> [typed expression, unused terms] ----
-def binder s ts:                                            // (x : A) → ...   gives   [x, A, terms after →]
-  def inside = if kind (head ts) == "list" | tail (tail (at 1 (head ts))) | []
-  if empty inside or empty (tail inside) or empty (tail ts) or not (name (at 1 ts) == "→")
+// (x : A) → ...  gives  [x, A, terms after →]. For more names or binders, those terms start with `again`:
+// λ (x y : A) (z : B) → b  is  λ (x : A) → λ (y : A) → λ (z : B) → b
+def binder s ts again:
+  def inside = if not (empty ts) and kind (head ts) == "list" | words (head ts) | []
+  if length inside < 2 or empty (tail ts)
   | complain s "expected (x : A) →"
-  | [head inside, group s (at 1 (at 1 inside)), tail (tail ts)]
+  | if name (at 1 ts) == "→" and length inside == 2
+    | [head inside, group s (at 1 (at 1 inside)), tail (tail ts)]
+    | if length inside == 2 and kind (at 1 ts) == "list"
+      | [head inside, group s (at 1 (at 1 inside)), cons again (tail ts)]
+      | if length inside == 2
+        | complain s "expected (x : A) →"
+        | [head inside, group s (at 1 (last inside)), append [again, rebound (head ts) (tail inside)] (tail ts)]
+def last xs = if empty (tail xs) | head xs | last (tail xs)
+def rebound t names = [head t, append (take 2 (at 1 t)) names]     // the same parentheses around fewer names
 
 def universe s ts:
   if not (empty ts) and kind (head ts) == "number"
@@ -140,7 +67,7 @@ def universe s ts:
   | complain s "expected a number after U"
 
 def product s ts:
-  def b = binder s ts
+  def b = binder s ts (symbol "Π")
   def i = level s (at 1 b)
   def v = assume s (head b) (value s (at 1 b))
   def r = fruit (at 0 v) (at 2 b)
@@ -153,7 +80,7 @@ def function s ts:                                          // infix →
   [typed (product_code (code (head l)) [symbol "%λ", [symbol "_"], code (head r)]) u, at 1 r]
 
 def lambda s ts:
-  def b = binder s ts
+  def b = binder s ts (symbol "λ")
   level s (at 1 b)
   def t = value s (at 1 b)
   def v = assume s (head b) t
@@ -174,33 +101,87 @@ def equation s ts:                                          // infix ≡
   def t = type s (head l)
   def r = term s (at 1 l)
   expect s t (head r)
-  [typed [symbol "%list", "≡", quote_type t 0, code (head l), code (head r)] ["U", level_of t], at 1 r]
-
-def reflexivity s ts:
-  def r = term s ts
-  def v = value s (head r)
-  [typed [symbol "%list", "refl"] (equality (type s (head r)) v v), at 1 r]
+  [typed (path_code (quote_type t 0) (quote_type t 0) (code (head l)) (code (head r))) ["U", level_of t], at 1 r]
+def path_code a b x y = [symbol "%list", "≡", a, b, x, y]
 
 def recursion s ts:                                         // natrec P : P 0 → (Π n, P n → P (suc n)) → Π n, P n
   def r = term s ts
   def t = type s (head r)
   def p = value s (head r)
   if tag t == "Π" and equal_type (at 1 t) nat and tag (at 2 t 0) == "U"
-  | [typed [reference "natrec", code (head r)] (arrow (p 0) (arrow (step p) (pi nat p))), at 1 r]
+  | [typed [builtin "natrec", code (head r)] (arrow (p 0) (arrow (step p) (pi nat p))), at 1 r]
   | complain s ("natrec needs a function from ℕ to types, got " ++ type_text t)
 
 def elimination s ts:                                       // J P : P a refl → Π b (e : a ≡ b), P b e
   def r = term s ts
   def t = type s (head r)
   if tag t == "Π" and based t (variable_of (at 1 t) (symbol "y"))
-  | [typed [[reference "transport", quote_type t 0], code (head r)] (eliminated (value s (head r)) t), at 1 r]
+  | [typed [[builtin "transport", quote_type t 0], code (head r)] (eliminated (value s (head r)) t), at 1 r]
   | complain s ("J needs a function from y and a ≡ y to types, got " ++ type_text t)
 def based t y:
   let q = at 2 t y:
-    tag q == "Π" and tag (at 1 q) == "≡" and equal (at 1 t) (at 3 (at 1 q)) y and tag (at 2 q ["refl"]) == "U"
+    tag q == "Π" and tag (at 1 q) == "≡" and same_ends t (at 1 q) y and tag (at 2 q ["path", y, y]) == "U"
+def same_ends t q y = equal_type (at 1 q) (at 1 t) and equal_type (at 2 q) (at 1 t) and equal (at 1 t) (at 4 q) y
 def eliminated p t:
-  def a = at 2 (at 1 (at 2 t (variable_of (at 1 t) (symbol "y"))))
-  arrow (p a ["refl"]) (pi (at 1 t) (\b -> pi (equality (at 1 t) a b) (p b)))
+  def a = at 3 (at 1 (at 2 t (variable_of (at 1 t) (symbol "y"))))
+  arrow (p a ["path", a, a]) (pi (at 1 t) (\b -> pi (path (at 1 t) (at 1 t) a b) (p b)))
+
+// ---- paths ----
+//   ⟨i⟩ a          a path, i from 0 to 1       p @ r           a path at r: 0, 1, i or ~i
+//   refl a         a path that stands still    coe L r r' x    x : L @ r, carried to L @ r'
+//   Path L a b     paths over L from a to b
+// Two things under ⟨i⟩ are equal if they are at both ends. So the body is checked twice, with 0 and
+// with 1 for i, and that is all there is to a path: i never appears in a value.
+def path_lambda s ts:
+  if empty ts or empty (tail ts) or not (name (at 1 ts) == "⟩")
+  | complain s "expected ⟨i⟩"
+  | paths s (corner_of s ts 0) (corner_of s ts 1)
+def corner_of s ts n:
+  def inside = enter s
+  declare inside (head ts) (constant (typed n ["I"]))
+  fruit inside (tail (tail ts))
+def paths s a b:
+  def ends = path (type s (head a)) (type s (head b)) (value s (head a)) (value s (head b))
+  [typed [symbol "%list", "path", code (head a), code (head b)] ends, at 1 a]
+def corner s e:                                             // 0 or 1
+  if type s e == ["I"] or (code e == 0 or code e == 1)
+  | code e
+  | complain s "expected 0, 1 or a variable from ⟨i⟩"
+def flip s ts = let r = term s ts: [typed (1 - corner s (head r)) ["I"], at 1 r]
+def line s e:                                               // e, if it is a path
+  if tag (type s e) == "≡" | e | complain s ("not a path: this has type " ++ type_text (type s e))
+def at_corner s ts:                                         // infix @
+  def l = term s ts
+  def r = term s (at 1 l)
+  def n = corner s (head r)
+  [typed [[builtin "end", n], code (line s (head l))] (at (n + 1) (type s (head l))), at 1 r]
+def reflexivity s ts:
+  def r = term s ts
+  def t = type s (head r)
+  def v = value s (head r)
+  [typed [symbol "%list", "path", code (head r), code (head r)] (path t t v v), at 1 r]
+def type_line s e:                                          // e, if it is a path between types
+  if tag (at 1 (type s (line s e))) == "U" | e | complain s ("not a path between types: " ++ type_text (type s e))
+def coercion s ts:
+  def l = term s ts
+  def r = term s (at 1 l)
+  def r2 = term s (at 1 r)
+  def x = term s (at 1 r2)
+  def ends = value s (type_line s (head l))
+  def from = corner s (head r)
+  def to = corner s (head r2)
+  expect s (end from ends) (head x)
+  def side n = [[builtin "end", n], code (head l)]
+  [typed (if from == to | code (head x) | [[[builtin "cast", side from], side to], code (head x)]) (end to ends), at 1 x]
+def path_type s ts:
+  def l = term s ts
+  def a = term s (at 1 l)
+  def b = term s (at 1 a)
+  def ends = value s (type_line s (head l))
+  def side n = [[builtin "end", n], code (head l)]
+  expect s (end 0 ends) (head a)
+  expect s (end 1 ends) (head b)
+  [typed (path_code (side 0) (side 1) (code (head a)) (code (head b))) ["U", at 1 (at 1 (type s (head l)))], at 1 b]
 
 def constant e = \_ ts -> [e, ts]
 def show_type s ts = let r = fruit s ts: [type_text (type s (head r)), at 1 r]
@@ -233,8 +214,13 @@ def finish s x u t c:
   declare s x (constant (typed u t))
   [[symbol "%define", u, c], []]
 
-// A pattern is a variable, a number or (suc p). While the cases are checked, x itself is opaque;
-// only once they cover everything and are known to terminate does it get a value.
+// ---- cases ----
+// A pattern is a variable, a number, (suc p) or (c p ...) for a constructor c, whose parameters are left out.
+// Write _ where a later pattern leaves no choice, as in  | _ (app A B f x) = ...
+//
+// While the cases are checked, x itself is opaque; only once they cover everything and are known to
+// terminate does it get a value. A case for a constructor that is a path comes after that: it must be
+// a path between what the function gives at its two ends, or the function wouldn't respect it.
 def by_cases s x a alts:
   level s a
   def t = value s a
@@ -242,106 +228,185 @@ def by_cases s x a alts:
   def inside = enter s
   introduce inside x u t
   def cases = map (one_case inside t) alts
+  def points = filter (\c -> empty (at 4 c)) cases
   def size = length (at 0 (head cases))
   if any (\c -> not (length (at 0 c) == size)) cases or size == 0
   | complain s "every case needs the same number of patterns"
   | if not (covers (map (at 1) cases))
     | complain s (name x ++ " doesn't cover every case")
-    | if not (terminates (range size) (concat (map (call_sizes u size) cases)))
-      | complain s (name x ++ " might not terminate")
-      | finish s x u t [[[[reference "clauses", [symbol "%constant", u]], code a], size], cons (symbol "%list") (map (at 2) cases)]
+    | stopping s x (range size) (concat (map (\c -> call_sizes u (at 0 c) (at 3 c)) points))
+  def c = [[[[builtin "clauses", [symbol "%constant", u]], code a], size], cons (symbol "%list") (map (at 2) points)]
+  assign s u (evaluate s c)
+  assign inside u (evaluate s u)
+  def respects = map (\c -> respect inside u c) (filter (\c -> not (empty (at 4 c))) cases)
+  stopping s x (range size) (concat (map (\c -> call_sizes u (at 0 c) (at 3 c)) (append points respects)))
+  finish s x u t c
+def stopping s x n sizes = if terminates n sizes | true | complain s (name x ++ " might not terminate")
 
-def one_case s t alt:                                       // [patterns as code, their shapes, code, right side]
+// [pattern trees, shapes, code for the case, its right side, what is left to do if it is a path]
+def one_case s t alt:
   def parts = cut (tail (tail (at 1 alt)))
   if empty (at 1 parts) | complain s "a case needs an =" | patterns s t (head parts) [] [] [] (tail (at 1 parts))
-def patterns s t ps codes shapes xs body
-  | empty ps = case_body s t codes shapes xs body
-  | tag t == "Π" = next_pattern s t ps codes shapes xs body (pattern s (at 1 t) (head ps))
-  | otherwise = complain s ("too many patterns: what is left is " ++ type_text t)
-def next_pattern s t ps codes shapes xs body p:             // p: [scope, code, shape, variables]
-  patterns (at 0 p) (at 2 t (evaluate (at 0 p) (at 1 p))) (tail ps) (append codes [at 1 p]) (append shapes [at 2 p]) (append xs (at 3 p)) body
-def case_body s t codes shapes xs body:
+def patterns s t ps trees shapes xs body
+  | empty ps = case_body s t trees shapes xs body
+  | not (tag t == "Π") = complain s ("too many patterns: what is left is " ++ type_text t)
+  | otherwise = next_pattern s t (settle s t ps) trees shapes xs body
+def next_pattern s t ps trees shapes xs body:
+  if tag (head ps) == "%forced"
+  | patterns (at 1 (head ps)) (at 2 t (at 2 (head ps))) (tail ps) (append trees [[at 3 (head ps), []]]) (append shapes ["_"]) xs body
+  | matched t (if tag (head ps) == "%ready" | at 1 (head ps) | pattern s (at 1 t) (head ps)) (tail ps) trees shapes xs body
+// p: [scope, shape, variables, tree, its type]
+def matched t p ps trees shapes xs body:
+  def s = head p
+  def trees2 = append trees [at 3 p]
+  def shapes2 = append shapes [at 1 p]
+  def xs2 = append xs (at 2 p)
+  def made = if is_path p | at 1 (at 4 p) | at 4 p
+  if not (equal_type made (at 1 t))
+  | complain s ("this pattern has type " ++ type_text made ++ ", not " ++ type_text (at 1 t))
+  | if not (is_path p)
+    | patterns s (at 2 t (evaluate s (at 0 (at 3 p)))) ps trees2 shapes2 xs2 body
+    | if empty ps
+      | [trees2, shapes2, 0, 0, [s, at 2 t (at 3 (at 4 p)), at 2 t (at 4 (at 4 p)), at 3 (at 4 p), at 4 (at 4 p), map (at 0) trees, body]]
+      | complain s "a case for a path must have it as the last pattern"
+def is_path p = tag (at 1 p) == "con" and tag (at 4 p) == "≡"         // a pattern for a constructor that is a path
+def respect s u c:
+  def r = at 4 c
+  def here = at 0 r
+  def f = give (evaluate s u) (map (evaluate here) (at 5 r))
+  def e = expect here (path (at 1 r) (at 2 r) (f (at 3 r)) (f (at 4 r))) (expression here (at 6 r))
+  [at 0 c, at 1 c, 0, code e, []]
+def case_body s t trees shapes xs body:
   def c = code (expect s t (expression s body))
-  [codes, shapes, [symbol "%list", cons (symbol "%list") (map shape_code shapes), abstract xs c], c]
+  [trees, shapes, [symbol "%list", cons (symbol "%list") (map shape_code shapes), abstract xs c], c, []]
 def abstract xs c = if empty xs | [symbol "%λ", [symbol "_"], c] | nested xs c
 def nested xs c = if empty xs | c | [symbol "%λ", [head xs], nested (tail xs) c]
 
+// If the first pattern is _, and a later constructor's type decides what it is, work that out now:
+// _ becomes ["%forced", scope, value, code], and the constructor ["%ready", pattern].
+def settle s t ps
+  | not (name (head ps) == "_") = ps
+  | otherwise = let x = symbol ("_%" ++ show (fresh 0)): settle_by s t ps x (seek s (at 2 t (variable_of (at 1 t) x)) (tail ps) x 1)
+def settle_by s t ps x found                                // found: [] or [which pattern, which argument of its type, its type]
+  | empty found = ps
+  | otherwise = settle_with t ps found (pattern s (at 2 found) (at (at 0 found) ps))
+def settle_with t ps found p:
+  def result = if tag (at 4 p) == "≡" | at 1 (at 4 p) | at 4 p
+  def v = at 1 (at (at 1 found) (at 2 result))
+  append (cons ["%forced", at 0 p, v, quote (at 1 t) v 0] (take (at 0 found - 1) (tail ps))) (cons ["%ready", p] (drop (at 0 found + 1) ps))
+def seek s t ps x n
+  | empty ps or not (tag t == "Π") = []
+  | is_constructor s (at 1 t) (head ps) and mentioned x (at 1 t) = [n, index_of x (at 2 (at 1 t)) 0, at 1 t]
+  | otherwise = seek s (at 2 t (variable_of (at 1 t) (symbol ("_%" ++ show (fresh 0))))) (tail ps) x (n + 1)
+def mentioned x t = any (\a -> quote (at 0 a) (at 1 a) 0 == x) (at 2 t)
+def index_of x args n = if quote (at 0 (head args)) (at 1 (head args)) 0 == x | n | index_of x (tail args) (n + 1)
+
+// what a constructor is called, [symbol, number of parameters, type, data type, arguments], is kept as c%con
+def facts_of c = symbol (name c ++ "%con")
+def words p = if kind p == "list" | tail (tail (at 1 p)) | [p]
+def is_constructor s t p = tag t == "made" and not (empty (words p)) and kind (head (words p)) == "symbol" and known s (facts_of (head (words p)))
+
 def pattern s t p
-  | kind p == "symbol" = let v = assume s p t: [at 0 v, at 1 v, "x", [at 1 v]]
-  | not (equal_type t nat) = complain s ("only ℕ has cases, not " ++ type_text t)
-  | kind p == "number" = [s, p, numeral p, []]
-  | otherwise = successor s t (tail (tail (at 1 p)))
-def successor s t ps
-  | empty (tail ps) = pattern s t (head ps)
-  | name (head ps) == "suc" and empty (tail (tail ps)):
-      let q = pattern s t (at 1 ps): [at 0 q, [reference "suc", at 1 q], ["suc", at 2 q], at 3 q]
-  | otherwise = complain s "expected a variable, a number or (suc p) as a pattern"
+  | is_constructor s t p = constructed s t (evaluate s (facts_of (head (words p)))) (tail (words p))
+  | kind p == "symbol" = let v = assume s p t: [at 0 v, "x", [at 1 v], [at 1 v, []], t]
+  | kind p == "list" and empty (tail (words p)) = pattern s t (head (words p))
+  | not (equal_type t nat) = complain s ("not a pattern for " ++ type_text t)
+  | kind p == "number" = [s, numeral p, [], [p, []], t]
+  | name (head (words p)) == "suc" and empty (tail (tail (words p))):
+      let q = pattern s t (at 1 (words p)): [at 0 q, ["suc", at 1 q], at 2 q, [[builtin "suc", at 0 (at 3 q)], [at 3 q]], t]
+  | otherwise = complain s "not a pattern for ℕ"
 def numeral n = if n == 0 | 0 | ["suc", numeral (n - 1)]
-def shape_code p = if kind p == "list" | [symbol "%list", "suc", shape_code (at 1 p)] | p
+def constructed s t c ps:
+  if not (at 3 c == at 1 t)
+  | complain s ("this constructor doesn't make a " ++ type_text t)
+  | let params = take (at 1 c) (at 2 t):
+      arguments s (give_type (at 2 c) (map (at 1) params)) ps (call (at 0 c) params 0) [] [] [] c
+def give_type t vs = if empty vs | t | give_type (at 2 t (head vs)) (tail vs)
+def arguments s t ps c shapes xs trees con
+  | empty ps and tag t == "Π" = complain s "this constructor needs more patterns"
+  | empty ps = [s, ["con", at 0 con, at 1 con, shapes, evaluate s (siblings_of (at 3 con))], xs, [c, trees], t]
+  | not (tag t == "Π") = complain s "too many patterns for this constructor"
+  | otherwise = let q = pattern s (at 1 t) (head ps): one_argument t q (tail ps) c shapes xs trees con
+def one_argument t q ps c shapes xs trees con:
+  if is_path q
+  | complain (at 0 q) "a case for a path can't be inside another pattern"
+  | arguments (at 0 q) (at 2 t (evaluate (at 0 q) (at 0 (at 3 q)))) ps [c, at 0 (at 3 q)] (append shapes [at 1 q]) (append xs (at 2 q)) (append trees [at 3 q]) con
+def shape_code p
+  | tag p == "suc" = [symbol "%list", "suc", shape_code (at 1 p)]
+  | tag p == "con" = [symbol "%list", "con", [symbol "%constant", at 1 p], at 2 p, cons (symbol "%list") (map shape_code (at 3 p))]
+  | otherwise = p
 
-// ---- running cases: the first that matches, or stuck if a variable is in the way ----
-def clauses f t size cs = collect f t size cs [] t
-def collect f t size cs args rest:
-  if size == 0
-  | choose f cs args rest
-  | \a -> collect f t (size - 1) cs (append args [[at 1 rest, a]]) (at 2 rest a)
-def choose f cs args rest:
-  let m = match_all (at 0 (head cs)) (map (at 1) args):
-    if m == "no"
-    | choose f (tail cs) args rest
-    | (if m == "stuck" | unquote rest (call f args) | supply (at 1 (head cs)) m)
-def supply f xs = if empty xs | f [] | give f xs
-def give f xs = if empty xs | f | give (f (head xs)) (tail xs)
-def match_all ps vs
-  | empty ps = []
-  | otherwise = let m = match (head ps) (head vs): (if kind m == "string" | m | match_rest m (match_all (tail ps) (tail vs)))
-def match_rest m n = if kind n == "string" | n | append m n
-def match p v                                               // the variables' values, "no" or "stuck"
-  | p == "x" = [v]
-  | tag v == "stuck" = "stuck"
-  | p == 0 or v == 0 = (if p == v | [] | "no")
-  | otherwise = match (at 1 p) (if kind v == "number" | v - 1 | at 1 v)
+// ---- data types ----
+//   data D (x : A) ...:        parameters, then the type of what is left: indices, ending in a universe
+//     B → U 0
+//     | c : A → D x b          a constructor
+//     | p : Π (a : A) → c a ≡ c a    a constructor that is a path: a quotient
+def siblings_of d = symbol (name d ++ "%all")
+def data s ts:
+  def parts = until_block (tail ts)
+  def ps = parameters s (concat (map singles (head parts))) []
+  def r = if empty (at 1 parts) | complain s "expected data D:" | fruit (head ps) (tail (tail (at 1 (head (at 1 parts)))))
+  def full = products (at 1 ps) (code (head r))
+  level (head ps) (head r)
+  def t = evaluate s full
+  def n = universe_after s t
+  def d = unique (head ts)
+  assign s d (rigid t d [n] [])
+  declare s (head ts) (constant (typed d t))
+  def con = constructor s (head ps) (at 1 ps) d t n
+  def cs = if empty (at 1 r) | [] | map con (tail (head (at 1 r)))
+  assign s (siblings_of d) (map (at 0) cs)
+  [append [symbol "%begin", [symbol "%define", d, rigid_code full d [symbol "%list", n]]] (map (at 1) cs), []]
+def until_block ts
+  | empty ts = [[], ts]
+  | kind (head ts) == "list" and name (head (head ts)) == "block" = [[], [at 0 ts]]
+  | otherwise = let r = until_block (tail ts): [cons (head ts) (at 0 r), at 1 r]
+def singles p = map (\x -> rebound p [x, last (words p)]) (take (length (words p) - 1) (words p))   // (x y : A) as (x : A) (y : A)
+def parameters s ps done:                                   // [scope, [[symbol, type's code] ...]]
+  if empty ps
+  | [s, done]
+  | let b = tail (tail (at 1 (head ps))):
+      let a = group s (at 1 (at 1 b)):
+        level s a
+        let v = assume s (head b) (value s a): parameters (at 0 v) (tail ps) (append done [[at 1 v, code a]])
+def products ps c = if empty ps | c | product_code (at 1 (head ps)) [symbol "%λ", [at 0 (head ps)], products (tail ps) c]
+def rigid_code t x info = [[[[builtin "rigid", t], [symbol "%constant", x]], info], [symbol "%list"]]
+def someone t = variable_of t (symbol ("y%" ++ show (fresh 0)))
+def universe_after s t
+  | tag t == "Π" = universe_after s (at 2 t (someone (at 1 t)))
+  | tag t == "U" = at 1 t
+  | otherwise = complain s "a data type must end in a universe"
 
-// ---- coverage: split on the first column until nothing is left to tell apart ----
-def covers rows
-  | empty rows = false
-  | empty (head rows) = true
-  | not (any (\r -> not (head r == "x")) rows) = covers (map tail rows)
-  | otherwise = covers (concat (map zeros rows)) and covers (concat (map successors rows))
-def zeros r = if head r == "x" or head r == 0 | [tail r] | []
-def successors r
-  | head r == "x" = [r]
-  | head r == 0 = []
-  | otherwise = [cons (at 1 (head r)) (tail r)]
-
-// ---- termination: the size-change principle (Lee, Jones and Ben-Amram 2001) ----
-// A call is a table: how does its argument j compare with parameter i? 2 smaller, 1 the same, 0 unknown.
-// If a function ran forever, some combination of calls would repeat forever; so each combination that
-// repeats must make some argument smaller every time.
-def call_sizes f size c = map (sizes (at 0 c) size) (calls f (at 3 c))
-def calls f c                                               // the arguments of every call of f in the code c
-  | c == f = [[]]
-  | not (kind c == "list") = []
-  | otherwise = let u = unwind c []: (if at 0 u == f | cons (at 1 u) (concat (map (calls f) (at 1 u))) | concat (map (calls f) c))
-def unwind c args = if kind c == "list" and length c == 2 | unwind (head c) (cons (at 1 c) args) | [c, args]
-def sizes ps size args = map (\p -> map (\j -> if j < length args | compare (at j args) p | 0) (range size)) ps
-def compare a p = if a == p | 1 | (if part_of a p | 2 | 0)
-def part_of a p = kind p == "list" and (a == at 1 p or part_of a (at 1 p))
-
-def terminates n tables = not (any (\t -> after n t t == t and not (any (\i -> at i (at i t) == 2) n)) (combinations n tables))
-def after n a b = map (\i -> map (\k -> largest (map (\j -> through (at j (at i a)) (at k (at j b))) n)) n) n
-def through x y = if x == 0 or y == 0 | 0 | max x y
-def largest xs = if empty xs | 0 | max (head xs) (largest (tail xs))
-def combinations n ts:
-  let more = add ts (concat (map (\a -> map (after n a) ts) ts)):
-    if length more == length ts | ts | combinations n more
-def add ts new
-  | empty new = ts
-  | any (== (head new)) ts = add ts (tail new)
-  | otherwise = add (append ts [head new]) (tail new)
+def constructor s inside ps d t n alt:                      // [[symbol, number of arguments], definition]
+  def ts = tail (tail (at 1 alt))
+  def e = if length ts == 2 and kind (at 1 ts) == "list" | group inside (at 1 (at 1 ts)) | complain s "expected c : type"
+  def full = products ps (code e)
+  def v = evaluate s full
+  def c = unique (head ts)
+  def size = check_constructor s d t (length ps) [] v 0
+  if n < level inside e
+  | complain s (name (head ts) ++ " is too big for U " ++ show n)
+  | declare s (head ts) (constant (typed c v))
+  assign s c (rigid v c [length ps, v] [])
+  assign s (facts_of (head ts)) [c, length ps, v, d]
+  [[c, size], [symbol "%define", c, rigid_code full c [symbol "%list", length ps, full]]]
+def check_constructor s d t n params v size                 // counts the arguments
+  | tag v == "Π" and length params < n:
+      let y = someone (at 1 v): check_constructor s d t n (append params [quote (at 1 v) y 0]) (at 2 v y) size
+  | tag v == "Π" and positive d (at 1 v) = check_constructor s d t n params (at 2 v (someone (at 1 v))) (size + 1)
+  | tag v == "Π" = complain s "a constructor can't take functions from its own data type"
+  | tag v == "≡" and equal_type (at 1 v) (at 2 v) = check_constructor s d t n params (at 1 v) size
+  | tag v == "made" and at 1 v == d and map (\a -> quote (at 0 a) (at 1 a) 0) (take n (at 2 v)) == params = size
+  | otherwise = complain s ("a constructor must make its own data type, not " ++ type_text v)
+def positive d t
+  | tag t == "Π" = not (mentions d (quote_type (at 1 t) 0)) and positive d (at 2 t (someone (at 1 t)))
+  | tag t == "made" and at 1 t == d = not (any (\a -> mentions d (quote (at 0 a) (at 1 a) 0)) (at 2 t))
+  | otherwise = not (mentions d (quote_type t 0))
 
 def keywords:
   [["U", universe], ["Π", product], ["λ", lambda], ["→", function], ["≡", equation]
-    , ["ℕ", constant (typed [symbol "%list", "ℕ"] ["U", 0])], ["suc", constant (typed (reference "suc") (arrow nat nat))]
+    , ["ℕ", constant (typed [symbol "%list", "ℕ"] ["U", 0])], ["suc", constant (typed (builtin "suc") (arrow nat nat))]
     , ["natrec", recursion], ["refl", reflexivity], ["J", elimination]
-    , ["def", definition], ["type_of", show_type], ["normal", normal_form], ["%apply", application], ["%literal", literal]]
+    , ["⟨", path_lambda], ["@", at_corner], ["~", flip], ["coe", coercion], ["Path", path_type]
+    , ["def", definition], ["data", data], ["type_of", show_type], ["normal", normal_form]
+    , ["%apply", application], ["%literal", literal]]

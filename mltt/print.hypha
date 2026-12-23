@@ -1,0 +1,27 @@
+use "values.hypha"
+
+// ---- printing normal code ----
+def type_text t = text (quote_type t 0)
+def text c:
+  if kind c == "symbol"
+  | stem (name c)
+  | (if kind c == "list" | list_text c | show c)
+def list_text c
+  | name (head c) == "%λ" = "λ " ++ text (head (at 1 c)) ++ " → " ++ text (at 2 c)
+  | name (head c) == "%from" = text (at 2 c)
+  | name (head c) == "%list" = data_text (tail c)
+  | otherwise = function_text (head c) ++ " " ++ argument c
+def argument c = parenthesized (at 1 c)
+def function_text f = if kind f == "list" and simple_call f | text f | parenthesized f
+def simple_call f = name (head f) == "%from" or not (name (head f) == "%λ" or name (head f) == "%list")
+def parenthesized c = if kind c == "list" and not (short c) | "(" ++ text c ++ ")" | text c
+def short c = name (head c) == "%from" or name (head c) == "%list" and empty (tail (tail c))
+def data_text d
+  | head d == "U" = "U " ++ show (at 1 d)
+  | head d == "Π" = product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))
+  | head d == "≡" = function_text (at 3 d) ++ " ≡ " ++ function_text (at 4 d)
+  | otherwise = head d
+def product_text a x b:
+  if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ") → " ++ text b | parenthesized a ++ " → " ++ text b
+def mentions x c = c == x or kind c == "list" and any (mentions x) c
+

@@ -108,6 +108,7 @@ define any (λ (p xs) (if (null? xs) #f (or (p (car xs)) (any p (cdr xs)))))
 define two (λ (f) (λ (a) (λ (b) (f a b))))
 define three (λ (f) (λ (a) (λ (b) (λ (c) (f a b c)))))
 define join-lists (λ xss (if (null? xss) () (append (car xss) (apply join-lists (cdr xss)))))
+define body-in (λ (xs e) (if (null? xs) void (let ((_ (eval (car xs) e))) (body-in (cdr xs) e))))
 define counter (extend #f)
 put counter 'n 0
 map:
@@ -116,6 +117,7 @@ map:
     list '%use (ϝ (file) e (import (cdr (load-hypha file)) e))
     list '%from (ϝ (file name) _ (eval name (cdr (load-hypha file))))
     list '%typed (ϝ (_ x) e (eval x e))   // an expression carrying a type
+    list '%begin (ϝ xs e (body-in xs e))
     list '%constant (ϝ (v) _ v)           // a value already computed
 map:
   λ ((n v)):
@@ -156,6 +158,7 @@ map:
       list 'declare (three (λ (s x f) (put s x (by-function f))))
       list 'assign (three (λ (s x v) (put (eval '%values s) x v)))
       list 'evaluate (two (λ (s x) (eval x (eval '%values s))))
+      list 'known (two (λ (s x) (bound? x (eval '%values s))))
       list 'complain (two (λ (s why) (complain why s)))
       list 'fresh:                        // a number never given before
         λ (_):
