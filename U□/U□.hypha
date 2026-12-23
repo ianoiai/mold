@@ -1,9 +1,3 @@
 // use this file to write typed programs with code in them; see code.hypha
-use "../U≡/U≡.hypha"
+use "../UΠ/UΠ.hypha"
 keywords "code.hypha"
-
-// what same gives
-data Maybe (A : U 0):
-  U 0
-  | none : Maybe A
-  | some : A → Maybe A
