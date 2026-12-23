@@ -33,7 +33,32 @@ writeFileSync('_t.vau', `(load "gen/mycelium.vau") (load "gen/fruiting.vau")
 (define tiny (extend #f)) (variable 'f tiny) (variable 'x tiny)
 (put tiny 'twice (ϝ (t s) _ (let (((x . u) (primary t s))) (cons (list '+ x x) u))))
 (declare 'let (λ ((n _ . t) s) (variable n s) (λ () (list 'define n (expression t s)))) tiny)
-(print (show (fruit-file "_t.hypha" (new-scope tiny "_t.hypha"))))`)
+(print (show (fruit-file "_t.hypha" (new-scope tiny (extend #f) "_t.hypha"))))`)
 writeFileSync('_t.hypha', 'let y = f [x, twice (f x)]\nf y')
 is('another language on the same pass', node('_t.vau'), '((define y (f (%list x (+ (f x) (f x))))) (f y))')
-rmSync('_t.vau'); rmSync('_t.hypha'); console.log(ok, 'ok')
+rmSync('_t.vau'); rmSync('_t.hypha'); 
+// infix keywords, let, and keywords written in hypha
+t('#f', '1 == 2 and head []'); t('#t', '1 == 1 and 2 == 2 or head []'); t('9', 'let x = 1 + 2: x * x')
+t('6', 'let x = 2:\n  let y = x + 1:\n    x * y'); t('1', 'let x = 1:\n  let y = x:\n    let x = 5: y')
+
+// mltt: what must be accepted, and what must not
+const m = (want, src) => t(want, src, 'use "mltt/mltt.hypha"\n')
+const no = why => `_t.hypha:2: ${why}`
+is('mltt demo', node('gen/hypha.vau', 'mltt/demo.hypha').split('\n').filter(l => /^\d|refl/.test(l)).join(), '3,5,("refl")')
+const plus = 'natrec (λ (_ : ℕ) → ℕ) 2 (λ (_ : ℕ) → λ (r : ℕ) → suc r) 2'
+m('4', plus); m('("refl")', `def p : ${plus} ≡ 4 = refl 4\np`); m(no('expected 4 ≡ 5, got 4 ≡ 4'), `def p : ${plus} ≡ 5 = refl 4`)
+m('"U 2"', 'type_of (U 1)'); m(no('expected U 0, got U 1'), 'def t : U 0 = U 0'); m('"U 1"', 'type_of (Π (A : U 0) → A → A)')
+m(no('expected ℕ, got U 0'), 'suc ℕ'); m(no('not a function: this has type ℕ'), '3 4'); m(no('not a type: this has type ℕ'), 'λ (x : 3) → x')
+m(no('fruit: unbound y'), 'λ (x : ℕ) → y'); m(no('untyped expression'), 'suc [1]'); m(no('expected (x : A) →'), 'λ x → x')
+m('5', 'def k : Π (A : U 0) → A → ℕ → A = λ (A : U 0) → λ (x : A) → λ (A : ℕ) → x\nk ℕ 5 6')            // shadowing a type's name
+m('("refl")', 'def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f\neta suc')
+const wrong = src => { writeFileSync('_t.hypha', 'use "mltt/mltt.hypha"\n' + src + '\n'); is(src, /expected .*, got /.test(node('gen/hypha.vau', '_t.hypha')), true) }
+const j = n => `J (λ (y : ℕ) → λ (_ : a ≡ y) → ℕ) ${n} b e`
+wrong(`def bad : Π (a : ℕ) → Π (b : ℕ) → Π (e : a ≡ b) → ${j(0)} ≡ ${j(1)} = λ (a : ℕ) → λ (b : ℕ) → λ (e : a ≡ b) → refl (${j(0)})`)
+wrong('def bad : Π (a : ℕ) → Π (b : ℕ) → a ≡ b = λ (a : ℕ) → λ (b : ℕ) → refl a')
+wrong('def bad : Π (n : ℕ) → natrec (λ (_ : ℕ) → ℕ) 0 (λ (_ : ℕ) → λ (r : ℕ) → suc r) n ≡ n = λ (n : ℕ) → refl n')
+wrong('def bad : Π (A : U 0) → Π (B : U 0) → A → B = λ (A : U 0) → λ (B : U 0) → λ (x : A) → x')
+wrong('def bad : Π (n : ℕ) → n ≡ suc n = λ (n : ℕ) → refl n')
+wrong('def bad : (λ (x : ℕ) → x) ≡ (λ (x : ℕ) → suc x) = refl (λ (x : ℕ) → x)')
+rmSync('_t.hypha')
+console.log(ok, 'ok')

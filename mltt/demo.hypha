@@ -1,0 +1,23 @@
+use "mltt.hypha"
+
+def id : Π (A : U 0) → A → A = λ (A : U 0) → λ (x : A) → x
+id ℕ 3
+type_of id
+
+def plus : ℕ → ℕ → ℕ = λ (m : ℕ) → λ (n : ℕ) → natrec (λ (_ : ℕ) → ℕ) n (λ (_ : ℕ) → λ (r : ℕ) → suc r) m
+plus 2 3
+
+// computing is enough here
+def two_plus_two : plus 2 2 ≡ 4 = refl 4
+def left_zero : Π (n : ℕ) → plus 0 n ≡ n = λ (n : ℕ) → refl n
+
+def cong_suc:
+  Π (a : ℕ) → Π (b : ℕ) → a ≡ b → suc a ≡ suc b
+  λ (a : ℕ) → λ (b : ℕ) → λ (e : a ≡ b) → J (λ (y : ℕ) → λ (_ : a ≡ y) → suc a ≡ suc y) (refl (suc a)) b e
+
+// but this one needs induction
+def right_zero:
+  Π (n : ℕ) → plus n 0 ≡ n
+  natrec (λ (n : ℕ) → plus n 0 ≡ n) (refl 0) (λ (n : ℕ) → λ (ih : plus n 0 ≡ n) → cong_suc (plus n 0) n ih)
+type_of right_zero
+right_zero 3

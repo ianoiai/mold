@@ -1,0 +1,220 @@
+use "../hypha/prelude.hypha"
+
+// Martin-Löf type theory as keywords, after Turnstile: a rule rewrites its terms to erased code,
+// and gives that code a type. Types are computed by running code while rewriting.
+//
+//   U 0, U 1 ...   universes            ℕ, 0, 1 ..., suc, natrec P
+//   Π (x : A) → B, A → B                a ≡ b, refl a, J P
+//   λ (x : A) → b, f a                  def x : A = a
+
+// ---- values ----
+// A type is ["U", n], ["Π", A, function], ["ℕ"] or ["≡", A, a, b]. A term is a function, a number,
+// ["suc", v] or ["refl"]. Anything stuck on a variable is neutral: a function that also answers `probe`
+// with its type and [what, stuck part, arguments with their types].
+
+def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
+def tag v = if kind v == "list" | head v | kind v
+def pi a b = ["Π", a, b]
+def arrow a b = pi a (\_ -> b)
+def nat = ["ℕ"]
+def equality t a b = ["≡", t, a, b]
+
+def probe = ["probe"]
+def ask v = v probe
+def neutral t stuck a
+  | a == probe = [t, stuck]
+  | otherwise = neutral (at 2 t a) ["app", stuck, [[at 1 t, a]]]
+def generic x t = neutral t [x, fresh 0, []]              // a new variable
+
+def suc n = if kind n == "number" | n + 1 | ["suc", n]
+def natrec p z s n
+  | n == 0 = z
+  | tag n == "number" = s (n - 1) (natrec p z s (n - 1))
+  | tag n == "suc" = s (at 1 n) (natrec p z s (at 1 n))
+  | otherwise = neutral (p n) ["natrec", at 1 (ask n), [[arrow nat ["U", 0], p], [p 0, z], [step p, s]]]
+def step p = pi nat (\n -> arrow (p n) (p (suc n)))
+def transport t p r b e                                    // J, once its motive p and p's type t are known
+  | tag e == "refl" = r
+  | otherwise = neutral (p b e) ["J", at 1 (ask e), [[t, p], [at 1 t, b], [p (start t b) ["refl"], r]]]
+def start t b = at 2 (at 1 (at 2 t b))                     // the a in t = Π b, a ≡ b → U
+
+// ---- equality of values, directed by type ----
+def equal t a b
+  | tag t == "Π" = equal_at (generic "x" (at 1 t)) t a b
+  | tag t == "U" = equal_type a b
+  | tag a == "function" or tag b == "function" = tag a == tag b and equal_stuck (at 1 (ask a)) (at 1 (ask b))
+  | tag a == "suc" and tag b == "suc" = equal t (at 1 a) (at 1 b)
+  | otherwise = a == b
+def equal_at x t a b = equal (at 2 t x) (a x) (b x)
+def equal_type a b
+  | tag a == "function" and tag b == "function" = equal_stuck (at 1 (ask a)) (at 1 (ask b))
+  | tag a == "Π" and tag b == "Π" = equal_type (at 1 a) (at 1 b) and equal_family (generic "x" (at 1 a)) a b
+  | tag a == "≡" and tag b == "≡":
+      equal_type (at 1 a) (at 1 b) and equal (at 1 a) (at 2 a) (at 2 b) and equal (at 1 a) (at 3 a) (at 3 b)
+  | otherwise = a == b
+def equal_family x a b = equal_type (at 2 a x) (at 2 b x)
+def equal_stuck a b
+  | empty (at 2 a) or empty (at 2 b) = a == b              // variables: a name and a number
+  | otherwise = at 0 a == at 0 b and equal_stuck (at 1 a) (at 1 b) and equal_all (at 2 a) (at 2 b)
+def equal_all as bs
+  | empty as = true
+  | otherwise = equal (at 0 (head as)) (at 1 (head as)) (at 1 (head bs)) and equal_all (tail as) (tail bs)
+
+// ---- printing ----
+def type_text t
+  | tag t == "U" = "U " ++ show (at 1 t)
+  | tag t == "Π" = pi_text (generic "x" (at 1 t)) t
+  | tag t == "≡" = text (at 1 t) (at 2 t) ++ " ≡ " ++ text (at 1 t) (at 3 t)
+  | tag t == "function" = stuck_text (at 1 (ask t))
+  | otherwise = head t
+def pi_text x t = "(" ++ variable_text x ++ " : " ++ type_text (at 1 t) ++ ") → " ++ type_text (at 2 t x)
+def variable_text x = stuck_text (at 1 (ask x))
+def text t v
+  | tag t == "Π" = lambda_text (generic "x" (at 1 t)) t v
+  | tag t == "U" = type_text v
+  | tag v == "function" = stuck_text (at 1 (ask v))
+  | tag v == "suc" = "(suc " ++ text t (at 1 v) ++ ")"
+  | tag v == "refl" = "refl"
+  | otherwise = show v
+def lambda_text x t v = "(λ " ++ variable_text x ++ " → " ++ text (at 2 t x) (v x) ++ ")"
+def stuck_text s
+  | empty (at 2 s) = at 0 s ++ show (at 1 s)
+  | at 0 s == "app" = "(" ++ stuck_text (at 1 s) ++ " " ++ text (at 0 (head (at 2 s))) (at 1 (head (at 2 s))) ++ ")"
+  | otherwise = "(" ++ at 0 s ++ " … " ++ stuck_text (at 1 s) ++ ")"
+
+// ---- expressions with types ----
+def typed code t = [symbol "%typed", t, code]
+def type s e = if kind e == "list" and not (empty e) and name (head e) == "%typed" | at 1 e | complain s "untyped expression"
+def code e = at 2 e
+def value s e = evaluate s (code e)
+def expect s t e:                                          // e, if its type is t
+  if equal_type t (type s e)
+  | e
+  | complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type s e))
+def level s e:                                             // e must be a type: which universe is it in?
+  if tag (type s e) == "U" | at 1 (type s e) | complain s ("not a type: this has type " ++ type_text (type s e))
+def max a b = if a < b | b | a
+def level_of t                                             // the universe of a type we only have as a value
+  | tag t == "U" = at 1 t + 1
+  | tag t == "Π" = max (level_of (at 1 t)) (level_of (at 2 t (generic "x" (at 1 t))))
+  | tag t == "≡" = level_of (at 1 t)
+  | tag t == "function" = at 1 (head (ask t))
+  | otherwise = 0
+
+// s with x : t, standing for v
+def assume s x t v:
+  def inside = enter s
+  declare inside x (\_ ts -> [typed x t, ts])
+  assign inside x v
+  inside
+
+// ---- rules: scope, terms -> [typed expression, unused terms] ----
+def binder s ts:                                           // (x : A) → ...   gives   [x, A, terms after →]
+  def inside = if kind (head ts) == "list" | tail (tail (at 1 (head ts))) | []
+  if empty inside or empty (tail inside) or empty (tail ts) or not (name (at 1 ts) == "→")
+  | complain s "expected (x : A) →"
+  | [head inside, group s (at 1 (at 1 inside)), tail (tail ts)]
+
+def universe s ts:
+  if not (empty ts) and kind (head ts) == "number"
+  | [typed [symbol "%list", "U", head ts] ["U", head ts + 1], tail ts]
+  | complain s "expected a number after U"
+
+def product s ts:
+  def b = binder s ts
+  def a = at 1 b
+  def i = level s a
+  def t = value s a
+  def inside = assume s (head b) t (generic (name (head b)) t)
+  def r = fruit inside (at 2 b)
+  [typed (product_code (code a) (head b) (code (head r))) ["U", max i (level inside (head r))], at 1 r]
+def product_code a x b = [symbol "%list", "Π", a, [symbol "%λ", [x], b]]
+
+def function s ts:                                         // infix →
+  def l = term s ts
+  def r = term s (at 1 l)
+  def u = ["U", max (level s (head l)) (level s (head r))]
+  [typed (product_code (code (head l)) (symbol "_") (code (head r))) u, at 1 r]
+
+def lambda s ts:
+  def b = binder s ts
+  level s (at 1 b)
+  def t = value s (at 1 b)
+  def body v = fruit (assume s (head b) t v) (at 2 b)
+  def r = body (generic (name (head b)) t)
+  // the result type at v is the type of the body, checked again with v for x
+  [typed [symbol "%λ", [head b], code (head r)] (pi t (\v -> type s (head (body v)))), at 1 r]
+
+def application s f a:
+  def t = type s f
+  if tag t == "Π"
+  | typed [code f, code (expect s (at 1 t) a)] (at 2 t (value s a))
+  | complain s ("not a function: this has type " ++ type_text t)
+
+def literal s v = if kind v == "number" | typed v nat | complain s "only numbers are typed"
+
+def equation s ts:                                         // infix ≡
+  def l = term s ts
+  def t = type s (head l)
+  def r = term s (at 1 l)
+  expect s t (head r)
+  [typed (equation_code s t (code (head l)) (code (head r))) ["U", level_of t], at 1 r]
+def equation_code s t a b = [symbol "%list", "≡", [symbol "%constant", t], a, b]
+
+def reflexivity s ts:
+  def r = term s ts
+  def v = value s (head r)
+  [typed [symbol "%list", "refl"] (equality (type s (head r)) v v), at 1 r]
+
+def recursion s ts:                                        // natrec P : P 0 → (Π n, P n → P (suc n)) → Π n, P n
+  def r = term s ts
+  def t = type s (head r)
+  if tag t == "Π" and equal_type (at 1 t) nat and tag (at 2 t 0) == "U"
+  | recursion_at (value s (head r)) r
+  | complain s ("natrec needs a function from ℕ to types, got " ++ type_text t)
+def recursion_at p r:
+  [typed [reference "natrec", code (head r)] (arrow (p 0) (arrow (step p) (pi nat p))), at 1 r]
+
+def elimination s ts:                                      // J P : P a refl → Π b (e : a ≡ b), P b e
+  def r = term s ts
+  def t = type s (head r)
+  def bad _ = complain s ("J needs a function from y and a ≡ y to types, got " ++ type_text t)
+  if not (tag t == "Π")
+  | bad 0
+  | let y = generic "y" (at 1 t):
+      let q = at 2 t y:
+        if tag q == "Π" and tag (at 1 q) == "≡" and equal (at 1 t) (at 3 (at 1 q)) y and tag (at 2 q ["refl"]) == "U"
+        | elimination_at (value s (head r)) t (at 2 (at 1 q)) r
+        | bad 0
+def elimination_at p t a r:
+  def result = arrow (p a ["refl"]) (pi (at 1 t) (\b -> pi (equality (at 1 t) a b) (p b)))
+  [typed [[reference "transport", [symbol "%constant", t]], code (head r)] result, at 1 r]
+
+def constant e = \_ ts -> [e, ts]
+
+def definition s ts:                                       // x : A = a,  or a block of A and then a
+  def gs = if empty ts or empty (tail ts) or not (kind (at 1 ts) == "list") | [] | tail (at 1 ts)
+  def one = if empty gs | [] | cut (tail (tail (head gs)))
+  if empty gs or (empty (tail gs) and empty (at 1 one))
+  | complain s "expected def x : A = a"
+  | if empty (tail gs)
+    | define s (head ts) (expression s (at 0 one)) (\_ -> expression s (tail (at 1 one)))
+    | define s (head ts) (group s (at 0 gs)) (\_ -> group s (at 1 gs))
+def cut ts                                                 // [terms before =, the rest]
+  | empty ts or name (head ts) == "=" = [[], ts]
+  | otherwise = let r = cut (tail ts): [cons (head ts) (at 0 r), at 1 r]
+def define s x a body:
+  level s a
+  def t = value s a
+  def e = expect s t (body 0)
+  assign s x (value s e)
+  declare s x (constant (typed x t))
+  [[symbol "%define", x, code e], []]
+
+def show_type s ts = let r = fruit s ts: [type_text (type s (head r)), at 1 r]
+
+def keywords:
+  [["U", universe], ["Π", product], ["λ", lambda], ["→", function], ["≡", equation]
+    , ["ℕ", constant (typed [symbol "%list", "ℕ"] ["U", 0])], ["suc", constant (typed (reference "suc") (arrow nat nat))]
+    , ["natrec", recursion], ["refl", reflexivity], ["J", elimination]
+    , ["def", definition], ["type_of", show_type], ["%apply", application], ["%literal", literal]]
