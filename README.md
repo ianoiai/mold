@@ -5,7 +5,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 
 | Directory | Contents |
 |---|---|
-| `digamma/` | the ϝ interpreter: the only JavaScript, and it reads only S-expressions |
+| `digamma/` | the ϝ interpreter: the only JavaScript written by hand |
 | `mycelium/` | the notation: text to trees, and trees to S-expressions |
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
 | `hypha/` | a language on fruiting, with its operators and examples |
@@ -27,6 +27,17 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
     node check.mjs; node digamma/test.mjs                           tests
 
 File names in `use`, `grammar` and `syntax` are relative to the file they are in.
+
+## Compiled code
+
+`phagy/js.hypha` writes JavaScript for functions of ϝ, from what `phageskein` makes of them with only macros expanded.
+`./build` does this for hypha's own three files. `load` uses `gen/a.js` for the functions of `gen/a.vau`, if it was
+made from that text, and without it everything still works, more slowly. Parsing is 20 times faster, and what reads
+and rewrites a file about twice as fast. `digamma/digamma.mjs` is still the only JavaScript written by hand.
+
+Such functions call each other directly, so they need JavaScript's stack: a block of several thousand lines is too
+long for them. And `shift` can't get past them: that is an error. A function that calls what it is given is only
+compiled for the others in its file, so that `map`, say, works with `shift` in programs.
 
 ## Preparing code
 

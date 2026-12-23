@@ -4,7 +4,8 @@
 class Pair { constructor(a, d) { this.a = a; this.d = d; this.code = undefined } }   // never changes, so its code is kept
 class Env { constructor(up) { this.names = new Map; this.up = up } }
 class Op { constructor(of, from = false) { this.of = of; this.from = from } }     // operative: operands -> code
-class App { constructor(of, note = false) { this.of = of; this.note = note } }   // applicative: evaluates operands, then acts as `of`
+// applicative: evaluates operands, then acts as `of`. js is the same as a JavaScript function, if there is one
+class App { constructor(of, note = false, js) { this.of = of; this.note = note; this.js = js } }
 const cons = (a, d) => new Pair(a, d)
 const list = (...xs) => xs.reduceRight((d, a) => cons(a, d), null)
 const fail = (why, x) => { throw Error(x === undefined ? why : `${why}: ${show(x)}`) }
@@ -23,7 +24,7 @@ const bind = (p, v, e) =>                              // match a tree of names 
 // A step is a thunk, run by the loop in `evaluate`. A continuation that goes on to other code returns one,
 // so that neither calls nor returns grow the stack.
 const code = x =>
-  typeof x === 'symbol' ? (e, k) => k((owner(x, e) ?? fail('unbound', x)).names.get(x))
+  typeof x === 'symbol' ? (e, k) => k(value(x, e))
   : x instanceof Pair ? x.code ??= call(x)
   : (_, k) => k(x)
 const call = ({ a, d }) => {                           // keeps the code of the operative it last saw
@@ -54,15 +55,19 @@ const body = xs => {
 let outer = null
 const leave = v => { const { k, next } = outer; outer = next; return () => k(v) }
 const within = (k, go) => { outer = { k, next: outer }; return go() }
-export const evaluate = (x, e) => {
+const finish = start => {                             // run to the end, as one big reset
+  const before = outer
   let result
-  outer = { k: v => { result = v }, next: null }        // the program itself is one big reset
-  for (let step = code(x)(e, leave); step; ) step = step()
+  outer = { k: v => { result = v }, next: null, called: before !== null }
+  try { for (let step = start(leave); step; ) step = step() } finally { outer = before }
   return result
 }
+export const evaluate = (x, e) => finish(k => code(x)(e, k))
+// f, to be called from JavaScript, which no shift in f can get past
+const direct = f => f instanceof App ? f.js ??= (...vs) => finish(k => combine(f.of, list(...vs))(null, k)) : fail('not a combiner', f)
 
 // ---- primitives ----
-const applicative = f => new App(new Op(xs => (_, k) => { const vs = []; for (; xs; xs = xs.d) vs.push(xs.a); return () => k(f(...vs)) }))
+const applicative = f => new App(new Op(xs => (_, k) => { const vs = []; for (; xs; xs = xs.d) vs.push(xs.a); return () => k(f(...vs)) }), false, f)
 const ground = new Env(null)
 const define = (wrap, fs) => { for (const name in fs) ground.names.set(Symbol.for(name), wrap(fs[name])) }
 
@@ -81,10 +86,11 @@ define(of => new Op(of), {
   reset: xs => { const run = body(xs); return (e, k) => within(k, () => run(e, leave)) },
   shift: ({ a: name, d: xs }) => {
     const run = body(xs), resume = k => new App(new Op(({ a: v }) => (_, k2) => within(k2, () => k(v))))
-    return (e, k) => run(bind(name, resume(k), new Env(e)), leave)
+    return (e, k) => outer.called ? fail('shift without a reset, called from JavaScript') : run(bind(name, resume(k), new Env(e)), leave)
   },
 })
-define(of => new App(new Op(of)), {
+const value = (s, e) => (owner(s, e) ?? fail('unbound', s)).names.get(s)
+define(of => new App(new Op(of), false, (x, e) => typeof x === 'symbol' ? value(x, e) : evaluate(x, e)), {
   eval: ({ a: x, d: { a: e } }) => (_, k) => code(x)(e, k),
 })
 
@@ -92,7 +98,7 @@ const patterns = {}                                    // text positions are str
 const equal = (a, b) => a === b || (a instanceof Pair && b instanceof Pair && equal(a.a, b.a) && equal(a.d, b.d))
 define(applicative, {
   wrap: c => new App(c), unwrap: c => c.of, 'operative?': x => x instanceof Op,
-  noted: (f, x) => new App(f.of, x), note: f => f instanceof App && f.note,       // f, with something said about it
+  noted: (f, x) => new App(f.of, x, f.js), note: f => f instanceof App && f.note,       // f, with something said about it
   closure: f => f instanceof App ? f.of.from ?? false : f.from,                  // what ϝ made f from: ((parameters . body) . environment), or the operative in macro
   // (macro f): an operative that evaluates, in the caller's environment, what f makes of its operands.
   // f sees only the operands, so it is asked once for each place the operative is used.
@@ -184,7 +190,20 @@ if (globalThis.process?.argv[1]?.endsWith('digamma.mjs')) {
   const digest = s => createHash('sha1').update(s).digest('hex')
   lend({ print: s => { console.log(s) }, 'file-text': text, beside, generated, digest, arguments: () => list(...args) })
   // (load file): run a file of S-expressions here; paths are relative to the first one
-  define(of => new Op(of), { load: ({ a: f }) => (e, k) => body(list(...read(text(beside(file, f)))))(e, _ => k()) })
+  // with the functions that phagy/js.hypha made of it, in a .js file beside it, if they were made of this text
+  const compiled = (f, source, e) => {
+    const g = f.replace(/\.vau$/, '.js'), js = existsSync(g) && text(g)
+    return js && js.startsWith(`// ${digest(source)}\n`) ? new Function('symbol', 'cons', 'list', 'value', 'direct', 'made', js)(Symbol.for, cons, list, s => value(s, e), direct, applicative) : {}
+  }
+  define(of => new Op(of), { load: ({ a: f }) => (e, k) => {
+    const from = beside(file, f), source = text(from), made = compiled(from, source, e)
+    const swap = g => applicative(f => { g.of.from = f.of.from; return g })     // g still shows what it was made from
+    const forms = read(source).map(x => {
+      const g = x.a === Symbol.for('define') && typeof x.d.a === 'symbol' && Object.hasOwn(made, Symbol.keyFor(x.d.a)) && made[Symbol.keyFor(x.d.a)]
+      return g ? list(x.a, x.d.a, list(swap(g), x.d.d.a)) : x
+    })
+    return body(list(...forms))(e, _ => k())
+  } })
   const e = environment(), attempt = (text, failed) => {
     try { for (const x of read(text)) { const v = evaluate(x, e); if (v !== undefined) console.log(show(v)) } } catch (err) { failed(err.message) }
   }
