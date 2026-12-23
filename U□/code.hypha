@@ -1,19 +1,15 @@
 keywords "../hypha/rule.hypha"
 use "../UΠ/rules.hypha"
 
-// Code as a value, and names that mean something else when a program runs: layered modal type theory (Hu and
-// Pientka 2024) on top of U≡.
+// Code as a value: layered modal type theory (Hu and Pientka 2024), on top of UΠ.
 //   □ A          the type of code for an A
 //   box a        code for a. It can use what is defined at the top, and its own variables
 //   $ c          what the code c means; inside box, c's code goes in this place
 //   (box p)      a pattern: p is code too, where names that aren't defined at the top stand for any code. Under
 //                a λ, that is code of a function of its variables
 //   same a b     for code a and b: some of a path between them if they are written the same, or else none
-//   repr x e     when running, x is e, which is hypha
-//   run a        a's value when running
 //
-// Both halves are ϝ's idea: box is an operative, which gets its operand as code; and a program runs by
-// evaluating the same code in another environment.
+// This is ϝ's idea: box is an operative, which gets its operand as code.
 
 // ---- code ----
 // ["□", A] is the type of code for an A, and ["code", c] is such code. Code that isn't known yet is stuck, and stays
@@ -22,14 +18,12 @@ former "□" [["arguments", \t -> [[type, at 1 t]]]
     , ["read", \t v k -> if tag v == "code" | [reference "box", renamed (\v j -> at 1 v j) (at 1 v) k []] | read_data t v k]
     , ["same", \t a b k -> quote t a k == quote t b k]
     , ["text", \d -> "□ " ++ inside 0 (at 1 d)], ["wrong", "code"]]
-def is_code t = tag t == "□"
 def content s t = at 1 (must_be s "□" t)
 def is_unknown v = tag v == "stuck"
 
 def box = ϝ c e -> code_value (filled c e)
 def $ = ϝ c e -> let v = eval c e: if is_unknown v | unquote (content [] (at 2 v)) (\k -> [reference "$", at 1 v k]) | eval (at 1 v) e
 def code_value c = if is_splice c | unknown_in c | ["code", c]
-def as_constant v = [symbol "%constant", v]
 def unknown_in c = at 1 (at 1 c)
 
 def is_pair c = kind c == "list" and length c == 2
@@ -95,9 +89,9 @@ def same_rule s a b:                                        // checked like any 
 // ---- patterns ----
 // A pattern is elaborated like any code, except that a name that isn't defined is a hole. A hole gets its type
 // where it is checked: under variables ys, for a t, x is code of a function from ys to t, and the hole $ x ys.
-def code_pattern s ts:
-  def ps = words (at 1 ts)
-  is_code (head ts) and length ps == 2 and name (head ps) == "box" or no_pattern s ts
+former "□" [["pattern", \s t p -> code_pattern s t (words p)]]
+def code_pattern s t ps:
+  length ps == 2 and name (head ps) == "box" or complain s ("a pattern for " ++ type_text t ++ " is a name or (box p)")
   def outside = locals s
   def here = enter s
   def reading = enter here
@@ -105,16 +99,16 @@ def code_pattern s ts:
   declare reading (symbol "%unbound") (hole here)
   declare reading (symbol "_") (hole here)
   def e = expression reading (tail ps)
-  def c = code (if tag (type_of s e) == "hole" | expect reading (content s (head ts)) e | e)
+  def c = code (if tag (type_of s e) == "hole" | expect reading (content s t) e | e)
   mentions unknown_hole c and complain s "can't tell the type of a variable in this pattern"
-  tag (type_of s e) == "hole" or agree here (content s (head ts)) (type_of s e)
+  tag (type_of s e) == "hole" or agree here (content s t) (type_of s e)
   closed s c []
   def xs = evaluate here (symbol "%holes")
   assign here (symbol "%locals") (append outside xs)
   def trees = map (\x -> [head x, []]) xs
   def shape = if is_splice c | "x" | ["other", [reference "match_code", as_constant c], [], [["anything else", 0]]]
   def tree = if is_splice c | head trees | [[reference "box", c], trees]
-  [[here, shape, map (take 1) xs, tree, []], []]
+  [here, shape, map (take 1) xs, tree, []]
 def unknown_hole = as_constant "hole"
 def hole here _ ts = [typed unknown_hole ["hole", \s t -> filled_hole here (head ts) s t], tail ts]
 def filled_hole here x s t:
@@ -136,61 +130,6 @@ def matches p c xs                                          // xs: p's variables
   | is_λ p and is_λ c = matches (at 2 p) (at 2 c) (append xs [[head (at 1 p), head (at 1 c)]])
   | otherwise = matches_each p c xs
 def matches_each ps cs xs = if empty ps | [] | both (matches (head ps) (head cs) xs) (matches_each (tail ps) (tail cs) xs)
-def abstracted xs c = if empty xs | c | lambda (head xs) (abstracted (tail xs) c)
-
-// ---- running ----
-// A program runs by evaluating the same code as the checker, in an environment of its own, where a repr can give
-// a definition another value. So the two never mix, and a wrong repr gives wrong answers, but proves nothing.
-def reprs = extend false                                    // these values, and ...
-def running = extend false                                  // ... under `scope`, where the last program ran
-def scope = symbol "scope"
-put running scope false
-def run_rule s ts:
-  def r = fruit s ts
-  def h = if eval scope running | eval scope running | enter (module s "../hypha/prelude.hypha")
-  put running scope h
-  load h (code (head r))
-  [written (evaluate h (code (head r))) ++ " : " ++ type_text (type_of s (head r)), at 1 r]
-def load h c                                                // define what c needs, once
-  | kind c == "list" = map (load h) c
-  | not (kind c == "symbol" and bound c program) or known h c = c
-  | bound c reprs = assign h c (eval c reprs)
-  | otherwise = let _ = assign h c "itself": let _ = load h (eval c program): evaluate h [symbol "%define", c, eval c program]
-def written v
-  | kind v == "function" = "a function"
-  | tag v == "stuck" = text (at 1 v 0)
-  | tag v == "path" = "refl"
-  | tag v == "made" = stem (name (at 1 v)) ++ words_of (map (at 1) (drop (head (at 3 v)) (at 2 v)))
-  | otherwise = show v
-def words_of vs = if empty vs | "" | " " ++ word (head vs) ++ words_of (tail vs)
-def word v = if tag v == "made" and head (at 3 v) < length (at 2 v) | "(" ++ written v ++ ")" | written v
-
-def repr s ts:
-  def x = head ts
-  def u = code (head (term s [x]))
-  def c = if known s (facts_of x) | evaluate s (facts_of x) | []
-  def inside = module s "../hypha/prelude.hypha"
-  def e _ = evaluate inside (expression inside (tail ts))
-  declare inside (symbol "λ") host_lambda
-  any (\l -> at 0 l == u) (locals s) and complain s "repr is for what is defined at the top"
-  def set
-    | known s (siblings_of u) = let _ = map (plain_constructor s inside) (evaluate s (siblings_of u)): put reprs (view_of u) (e 0)
-    | empty c = put reprs u (e 0)
-    | otherwise = let _ = needs_view s (at 3 c): put reprs u (ignoring (at 1 c) (e 0))
-  put running scope false
-  [[symbol "%begin"], []]
-def needs_view s d = bound (view_of d) reprs or put reprs (view_of d) (no_view s d)
-def no_view s d v = if tag v == "made" | v | complain s ("repr " ++ stem (name d) ++ " is missing, to take " ++ show v ++ " apart")
-def ignoring n v = if n == 0 | v | \_ -> ignoring (n - 1) v
-def plain_constructor s inside c:                           // for taking apart: the checker's, without parameters
-  def x = symbol (stem (name (head c)))
-  declare inside x (constant (as_constant (give (evaluate s (head c)) (map (\_ -> "type") (range (at 1 (evaluate s (facts_of x))))))))
-def host_lambda s ts:
-  def inside = enter s
-  map (variable inside) (words (head ts))
-  def r = fruit inside (tail ts)
-  [abstracted (words (head ts)) (head r), at 1 r]
 
 def keywords:
-  [["□", reading 1 code_type], ["box", at_depth 1 box_rule], ["$", at_depth 0 splice_rule], ["%pattern", code_pattern], ["same", reading 2 same_rule]
-    , ["repr", repr], ["run", run_rule]]
+  [["□", reading 1 code_type], ["box", at_depth 1 box_rule], ["$", at_depth 0 splice_rule], ["same", reading 2 same_rule]]
