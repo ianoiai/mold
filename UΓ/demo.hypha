@@ -1,0 +1,14 @@
+use "UΓ.hypha"
+use "../U≡/U≡.hypha"
+
+def plus:
+  ℕ → ℕ → ℕ
+  | 0 n = n
+  | (suc m) n = suc (plus m n)
+
+// ---- code with variables ----
+// x + y with 2 for x, and what it means is what it meant: by computing alone
+some (box ℕ) (box ℕ) ℕ (box (λ (x y : ℕ) → plus x y)) (box 2)
+def some_is_right:
+  Π (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) (d : $ Δ) → eval Δ A (some Γ Δ A c r) d ≡ $ c ($ r) d
+  λ (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) (d : $ Δ) → refl ($ c ($ r) d)
