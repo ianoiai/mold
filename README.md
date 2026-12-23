@@ -1,6 +1,6 @@
 # mold
 
-Mycelium, a small notation after Rhombus's shrubbery, and atto, a language in it,
+Mycelium, a small notation after Rhombus's shrubbery, and hypha, a language in it,
 hosted on ϝ: operatives, first-class environments and shift/reset.
 
 | Directory | Contents |
@@ -8,20 +8,20 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | `digamma/` | the ϝ interpreter: the only JavaScript, and it reads only S-expressions |
 | `mycelium/` | the notation: text to trees, and trees to S-expressions |
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
-| `atto/` | a language on fruiting, with its operators and examples |
+| `hypha/` | a language on fruiting, with its operators and examples |
 | `gen/` | generated: each `.myc` source as S-expressions, which is what runs |
 
     node digamma/digamma.mjs                                        prompt
     node digamma/digamma.mjs digamma/demo.vau                       run S-expressions
-    node digamma/digamma.mjs gen/atto.vau atto/ops-demo.atto        run atto
-    node digamma/digamma.mjs gen/atto.vau --rewrite atto/ops.atto   print atto as S-expressions
+    node digamma/digamma.mjs gen/hypha.vau hypha/ops-demo.hypha       run hypha
+    node digamma/digamma.mjs gen/hypha.vau --rewrite hypha/ops.hypha  print hypha as S-expressions
     node check.mjs; node digamma/test.mjs                           tests
 
 File names in `use`, `grammar` and `syntax` are relative to the file they are in.
 
 ## Changing a `.myc` file
 
-    node digamma/digamma.mjs mycelium/rewrite.vau atto/language.myc > new.vau && mv new.vau gen/language.vau
+    node digamma/digamma.mjs mycelium/rewrite.vau hypha/language.myc > new.vau && mv new.vau gen/language.vau
     node check.mjs
 
 Never redirect straight into `gen/`: the shell empties the file before it is read.

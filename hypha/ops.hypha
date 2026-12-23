@@ -1,5 +1,5 @@
 
-// What infixl, infixr and infix mean, written in plain (prefix) atto.
+// What infixl, infixr and infix mean, written in plain (prefix) hypha.
 // A fact is [keyword, operator, "~", kind, target, ..., "~", kind, ...]
 
 def op fact = head (tail fact)

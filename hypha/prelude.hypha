@@ -1,4 +1,4 @@
-grammar "ops.atto" infixl infixr infix
+grammar "ops.hypha" infixl infixr infix
 
 infixl * ~over +
 infixl + ~over ==

@@ -1,5 +1,5 @@
-// atto: a small functional language, as keywords for fruiting and functions to run with.
-//   atto       the scope every atto file starts from
+// hypha: a small functional language, as keywords for fruiting and functions to run with.
+//   hypha       the scope every hypha file starts from
 //   runtime    the environment its rewritten expressions are evaluated in
 
 // ---- bodies ----
@@ -23,12 +23,12 @@ define function:
       curried ps (body r inside)
 define curried (λ (ps x) (if (null? ps) x (list '%λ (list (car ps)) (curried (cdr ps) x))))
 
-// ---- atto's keywords ----
-define atto (extend #f)
-define keyword (λ (name f) (declare name f atto))
-put atto (string->symbol "\\"):
+// ---- hypha's keywords ----
+define hypha (extend #f)
+define keyword (λ (name f) (declare name f hypha))
+put hypha (string->symbol "\\"):
   ϝ (t s) _: let (((ps . r) (split '-> t))) (cons (function ps r s) ())
-put atto 'if:
+put hypha 'if:
   ϝ (t s) _:
     let (((c . u) (fruit t s #f))):
       if (if (null? u) #f (and (is 'alts (car u)) (and (pair? (cdr (car u))) (one? (cdr (cdr (car u)))))))
@@ -57,14 +57,14 @@ keyword 'syntax (λ (_ _) (λ () #f))       // the parser has already applied it
 keyword 'use:
   λ ((name) s):
     let ((file (beside (get 'name s) name))):
-      let (((theirs . _) (load-atto file))):
+      let (((theirs . _) (load-hypha file))):
         import (get 'exports theirs) s
         set 'facts (append (get 'facts theirs) (get 'facts s)) s
         if (get 'rule theirs) (set 'rule (get 'rule theirs) s) #f
         λ () (list '%use file)
 keyword 'grammar:                         // each keyword records its terms as a fact
   λ ((name . keywords) s):
-    set 'rule (eval 'rule (cdr (load-atto (beside (get 'name s) name)))) s
+    set 'rule (eval 'rule (cdr (load-hypha (beside (get 'name s) name)))) s
     map (λ (k) (declare k (recorder (symbol->string k)) s)) keywords
     λ () #f
 define recorder:
@@ -74,11 +74,11 @@ define recorder:
       λ () #f
 
 define loaded (extend #f)
-define load-atto:                         // (scope . environment), each file once
+define load-hypha:                         // (scope . environment), each file once
   λ (file):
     let ((key (string->symbol file))):
       if (bound? key loaded) (eval key loaded):
-        let ((s (new-scope atto file)) (e (extend runtime))):
+        let ((s (new-scope hypha file)) (e (extend runtime))):
           map (λ (x) (eval x e)) (fruit-file file s)
           put loaded key (cons s e)
           cons s e
@@ -90,10 +90,10 @@ define two (λ (f) (λ (a) (λ (b) (f a b))))
 map:
   λ ((n v)) (put runtime n v)
   list (list '%λ λ) (list '%define define) (list '%if if) (list '%list list):
-    list '%use (ϝ (file) e (import (cdr (load-atto file)) e))
+    list '%use (ϝ (file) e (import (cdr (load-hypha file)) e))
 map:
   λ ((n v)):
-    variable n atto
+    variable n hypha
     put runtime n v
   append:
     list (list 'true #t) (list 'false #f) (list 'otherwise #t) (list 'not not) (list 'empty null?):

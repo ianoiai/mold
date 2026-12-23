@@ -1,5 +1,5 @@
 
-// run: racket atto-demo.rkt
+// run: racket hypha-demo.rkt
 + 1 (* 2 3)                // 7
 
 def ∘ f g x = f (g x)

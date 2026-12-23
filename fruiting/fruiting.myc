@@ -6,7 +6,7 @@
 //   (%declaration . f)    f takes (terms scope), declares, and returns a function finishing the job,
 //                         whose result is an expression, or #f for none
 //
-// A language supplies its keywords this way (see atto/language.myc). Fruiting itself only writes calls,
+// A language supplies its keywords this way (see hypha/language.myc). Fruiting itself only writes calls,
 // (%list x ...) for brackets, and ((%λ () x ...)) for a block. Names starting with % can't be spelled
 // in a source file, so they never clash with a program's own.
 
