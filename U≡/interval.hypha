@@ -63,15 +63,8 @@ def coercion = rule l r q a:
   A ⇒ U n
   a ⇐ A
   (if A == B | a | [[[reference "cast", A], B], a]) ⇒ B
-def between = rule A B a b:
-  A ⇒ U n
-  a ⇐ A
-  b ⇐ B
-  data ["≡", A, B, a, b] ⇒ ["U", n]
-def path_type s l a b = between s (end_of s l (number s 0)) (end_of s l (number s 1)) a b
-former "≡":
-  formed s as = between s (at 0 as) (at 1 as) (at 2 as) (at 3 as)
-def equation s a b = let t = type_of s a: let A = typed (quote type t 0) ["U", level_of t]: between s A A a b
+def path_type s l a b = formed s "≡" [] [end_of s l (number s 0), end_of s l (number s 1), a, b]
+def equation s a b = let t = type_of s a: let A = typed (quote type t 0) ["U", level_of t]: formed s "≡" [] [A, A, a, b]
 
 // ---- coercion ----
 // x : a as an element of b, when there is a path from a to b

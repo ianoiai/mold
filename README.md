@@ -172,8 +172,9 @@ forms, which are easy to compile, but ϝ runs it no faster than before: the pars
 What ϝ is to hypha, `former` is to `UΠ/`: the checker only knows universes and data, and asks a table what any
 other type means. Functions are in that table too. A line `read t v k = ...` under `former "≡":` says how to write normal code for
 a value of such a type, when two of them are equal, and so on, or adds to what is there; `UΠ/values.hypha` lists
-the questions. The rules are ordinary keywords. `U≡/interval.hypha` is all that U≡ adds, and gives functions one
-more answer, for coercion. The theories don't need each other, so a type theory is a list of files:
+the questions. How a type is formed follows from what it says too: `forming "□" 1` reads one argument, checks it, and
+knows which universe the type is in. The other rules are ordinary keywords. `U≡/interval.hypha` is all that U≡ adds, and
+gives functions one more answer, for coercion. The theories don't need each other, so a type theory is a list of files:
 
     use "UΠ/UΠ.hypha"
     keywords "U≡/interval.hypha"
