@@ -361,9 +361,9 @@ def ending c f
   | not (every simple (at 2 c)) = (let r = split (at 2 c): ending ["let", at 0 r, at 1 r, [head c, at 1 c, at 2 r]] f)
   | is "call" c = ["d006", arguments_to (copies_of (at 2 c)) (at 2 c) f, its "back" f, "12", u (function_index (at 1 c))]
   | otherwise = control (at 2 (at 1 c)) (at 2 c) f
-// An argument that needs a call is evaluated before those that don't.
+// The first argument that does something, before the others. There is one that needs a call.
 def split args                          // [a variable, what it is, the arguments with it]
-  | simple (head args) = (let r = split (tail args): [at 0 r, at 1 r, cons (head args) (at 2 r)])
+  | kind (head args) == "symbol" or any (\n -> is n (head args)) ["constant", "value", "function", "fn"] = (let r = split (tail args): [at 0 r, at 1 r, cons (head args) (at 2 r)])
   | otherwise = let x = new_name 0: [x, head args, cons x (tail args)]
 def simple_ending c f
   | its "back" f = [to "any" (value c f), give_back (its "back" f)]

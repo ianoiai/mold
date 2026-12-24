@@ -349,6 +349,7 @@ def main _:
   def r = reset \\_ -> 1 + shift \\k -> k (k 2)
   write 1 (join [show_int (count (up 100000)), " ", show_int r, " ", show_int (twice (twice 10)), " ", show (each (\\a -> a + k) [4, 2])])`)
 await w('0.1 1e+21 5e-324 false', 'def main _ = write 1 (join [show_number (number_in "0.1"), " ", show_number (number_in "1e21"), " ", show_number (number_in "3e-324"), " ", if number_in "1.2.3" | "?" | "false"])')
+await w('1 5 5', 'def c = cell 1\ndef put_in f = f (\\n -> let _ = set_inside c n: n)\ndef main _ = write 1 (join [show_int c.inside, " ", show_int (put_in \\k -> k 5), " ", show_int c.inside])')    // from left to right
 await w('in main: unbound symbolic', 'def main _ = symbolic "x"')                                                          // what hypha has, but a program can't
 await w('defined twice: size', 'def size = 1\ndef main _ = size')
 await w('in main: 4294967296 needs more than 32 bits', 'def main _ = 4294967296')

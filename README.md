@@ -67,8 +67,7 @@ and `+` is for numbers of 31 bits. `wasm/machine.hypha` gives names to instructi
     struct tree: left right
     def flip t = if is_tree t | tree (flip t.right) (flip t.left) | t
 
-Functions with more than three arguments can't be values. An argument that needs a call is evaluated before those that
-don't. What a letter is, for regular expressions, is asked of the host that makes the program, as a compiler
+Functions with more than three arguments can't be values. What a letter is, for regular expressions, is asked of the host that makes the program, as a compiler
 knows what a newline is because the one before it did (Thompson, 1984). A node with a newer Unicode makes another file.
 
 What is different from `digamma.mjs`: `+` is only for numbers, and other mistakes that JavaScript lets pass can stop
