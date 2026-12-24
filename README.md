@@ -6,7 +6,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | Directory | Contents |
 |---|---|
 | `digamma/` | the ϝ interpreter, in hypha |
-| `wasm/` | hypha programs as WebAssembly, the interpreter among them |
+| `wasm/` | hypha programs as WebAssembly or JavaScript, the interpreter among them |
 | `mycelium/` | the notation: text to trees, and trees to S-expressions |
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
 | `hypha/` | a language on fruiting, with its operators and examples |
@@ -35,17 +35,19 @@ File names in `use`, `grammar` and `syntax` are relative to the file they are in
 `gen/digamma.wasm` is all that runs: the interpreter, and with it, compiled, the functions of the parser, the checkers and
 the compiler. It is WebAssembly with garbage collection and tail calls, and only needs WASI (preview 1). `digamma/digamma.mjs`
 gives it that in node. There is no other implementation: `gen/digamma.wasm` makes the next one, which takes `./build` 5 seconds,
-and `node check.mjs` that it makes itself. Older ones are in git, down
-to an interpreter written in JavaScript by hand.
+and `node check.mjs` that it makes itself. `--js` writes the same as JavaScript, which runs with
+`DIGAMMA=/path/to/it.mjs`, and makes the same `gen/digamma.wasm`, so either is enough to start from. The first one
+was made by an interpreter written in JavaScript by hand, which is in git.
 
     node digamma/digamma.mjs gen/hypha.vau --wasm program.hypha file ...  > program.wasm
+    node digamma/digamma.mjs gen/hypha.vau --js program.hypha file ...    > program.mjs
 
-A program is hypha on `wasm/machine.hypha`, whose instructions are functions, with their code next to them.
+A program is hypha on `wasm/machine.hypha`, whose instructions are functions, with their code in both languages next to them.
 Only what `main` uses is in the result: printing a line takes 1 KB. If the program is an interpreter like `digamma.hypha`,
 its `main` gets the functions of the files.
 
 `wasm/core.hypha` compiles functions of ϝ as they are after loading, so names are looked up and macros expanded by running
-them. It knows nothing of WebAssembly. A function that takes its arguments one at a time gets them all at once where it
+them. It knows nothing of either language. A function that takes its arguments one at a time gets them all at once where it
 is called with all. One that calls nothing but others like it, or itself at the end, returns as usual; the rest get a continuation (Steele 1978),
 so neither calls nor returns grow a stack, and `shift` gets past all of them. A function with an operative that isn't a macro, such as
 one made with `ϝ`, is left to the interpreter.

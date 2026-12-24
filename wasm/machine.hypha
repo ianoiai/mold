@@ -14,45 +14,45 @@ infixr or ~under ==
 macro and a b = if a | b | false
 macro or a b = (\t -> if t | t | b) a
 
-wasm any any -> test: == "d3"
+wasm any any -> test: == "d3" "a===b"
 wasm int int -> int:
-  + "6a"
-  - "6b"
-  * "6c"
-  over "6d"                             // divided by
-  rest_over "6f"
-  bits_and "71"
-wasm int int -> test: < "48"
+  + "6a" "(a+b)<<1>>1"
+  - "6b" "(a-b)<<1>>1"
+  * "6c" "Math.imul(a,b)<<1>>1"
+  over "6d" "a/b|0"                             // divided by
+  rest_over "6f" "a%b"
+  bits_and "71" "a&b"
+wasm int int -> test: < "48" "a<b"
 wasm any -> test:
-  empty "d1"
-  is_int "fb146c"
-  is_float "fb1402"
-  is_text "fb1400"
-  is_function "fb1405"
-wasm test -> test: not "45"
-wasm -> any: void "2302"
-wasm int -> int: as_int ""
+  empty "d1" "a===null"
+  is_int "fb146c" "Number.isInteger(a)&&a<<1>>1===a"
+  is_float "fb1402" "typeof a==='number'&&!(Number.isInteger(a)&&a<<1>>1===a)"
+  is_text "fb1400" "a instanceof Uint8Array"
+  is_function "fb1405" "a instanceof s_function"
+wasm test -> test: not "45" "!a"
+wasm -> any: void "2302" "undefined"
+wasm int -> int: as_int "" "a"
 wasm float float -> float:
-  float_add "a0"
-  float_sub "a1"
-  float_mul "a2"
-  float_div "a3"
+  float_add "a0" "a+b"
+  float_sub "a1" "a-b"
+  float_mul "a2" "a*b"
+  float_div "a3" "a/b"
 wasm float float -> test:
-  float_less "63"
-  float_same "61"
-wasm float -> float: round_down "9c"
-wasm int -> float: float_of "b7"
-wasm float -> int: int_of "fc02"
-wasm int -> text: new_text "fb0700"     // text is bytes: UTF-8
-wasm text -> int: size "fb0f"
-wasm text int -> int: byte_at "fb0d00"
-wasm text int int -> none: set_byte "fb0e00"
-wasm text int text int int -> none: copy_text "fb110000"         // to, where, from, where, how much
-wasm int -> int: from_memory "2d0000"   // which is only for talking to the system
+  float_less "63" "a<b"
+  float_same "61" "a===b"
+wasm float -> float: round_down "9c" "Math.floor(a)"
+wasm int -> float: float_of "b7" "a"
+wasm float -> int: int_of "fc02" "Math.trunc(a)"
+wasm int -> text: new_text "fb0700" "new Uint8Array(a)"     // text is bytes: UTF-8
+wasm text -> int: size "fb0f" "a.length"
+wasm text int -> int: byte_at "fb0d00" "a[b]"
+wasm text int int -> none: set_byte "fb0e00" "a[b]=c"
+wasm text int text int int -> none: copy_text "fb110000" "a.set(c.subarray(d,d+e),b)"         // to, where, from, where, how much
+wasm int -> int: from_memory "2d0000" "bytes[a]"   // which is only for talking to the system
 wasm int int -> none:
-  to_memory "3a0000"
-  set_word "360200"
-wasm int -> int: word_at "280200"
+  to_memory "3a0000" "bytes[a]=b"
+  set_word "360200" "words.setInt32(a,b,true)"
+wasm int -> int: word_at "280200" "words.getInt32(a,true)"
 
 struct pair: head tail kept             // kept: what digamma makes of it as code
 def cons a d = pair a d []
@@ -61,7 +61,7 @@ struct cell: inside
 // ---- functions ----
 // A function takes up to 3 arguments, or a list if its arity is 0. If it isn't clear which one is called, that is decided
 // here (Marlow and Peyton Jones 2004): `exactly` is a call with as many as it takes.
-wasm any -> int: arity "fb1605fb020500"
+wasm any -> int: arity "fb1605fb020500" "a.f0"
 wasm any any -> any: exactly1 ["exactly"]
 wasm any any any -> any: exactly2 ["exactly"]
 wasm any any any any -> any: exactly3 ["exactly"]

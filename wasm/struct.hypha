@@ -2,8 +2,8 @@ use "../hypha/prelude.hypha"
 
 // Keywords for programs that become WebAssembly: lines of names, as definitions.
 //   struct p: a b                   makes p a b, is_p x, the fields x.a and x.b, and set_a x v
-//   wasm int int -> test: < "48"      makes < an instruction, or more of them: a line for each
-// An instruction is a function that does nothing, noted ["wasm", types, type, bytes], or with a list for what
+//   wasm int int -> test: < "48" "a<b"      makes < an instruction, or more of them: a line for each
+// An instruction is a function that does nothing, noted ["wasm", types, type, bytes, JavaScript], or with a list for what
 // depends on the program.
 def struct s ts = defined s (fields_of (name (head ts)) (map name (line (head (tail (head (tail ts)))))))
 def line g = tail (tail g)
@@ -15,7 +15,7 @@ def fields_of p fields:
 def length xs = if empty xs | 0 | 1 + length (tail xs)
 def instructions s ts:
   def types = filter (\t -> not (t == "->")) (map name (but_last ts))
-  def one g = [name (head (line g)), but_last types, last types, listed (head (tail (line g)))]
+  def one g = append [name (head (line g)), but_last types, last types, listed (head (tail (line g)))] (tail (tail (line g)))
   defined s (map one (tail (last ts)))
 def listed t = if kind t == "list" | map (\g -> head (line g)) (tail t) | t
 def last xs = if empty (tail xs) | head xs | last (tail xs)
