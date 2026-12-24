@@ -16,7 +16,9 @@ def wake x s:
   def ps = filter waited (waiting s)
   if empty ps | [s] | each (\p -> p.goal) ps (with_waiting (filter (\p -> not (waited p)) (waiting s)) s)
 def each f xs s = if empty xs | [s] | then (f (head xs) s) (each f (tail xs))
-form "unknown" [["known", wake], ["conditions", \labels s -> map (\p -> map (filled labels s) p.shown) (filter (matters labels) (waiting s))]]
+former "unknown":
+  known = wake
+  conditions labels s = map (\p -> map (filled labels s) p.shown) (filter (matters labels) (waiting s))
 def matters labels p = not (head p.shown == "#") or not (any (\x -> kind x == "symbol" and not (bound x labels)) (tail p.shown))
 
 // what f, which has one answer at most, says already: true or false, or "maybe" if it would have to wait

@@ -9,13 +9,18 @@ use "../UΠ/rules.hypha"
 // ["≡", A, B, a, b] is the type of paths from a : A to b : B, and ["path", a, b] is one. A path is known by its two
 // ends, so all paths of a type are equal.
 record paths: form from_type to_type origin target
-former "≡" [["arguments", \t -> [argument type t.from_type, argument type t.to_type, argument t.from_type t.origin, argument t.to_type t.target]]
-    , ["element", \t _ _ -> ["path", t.origin, t.target]]
-    , ["read", \_ _ _ -> data ["refl"]], ["same", \_ _ _ _ -> true], ["irrelevant", true]
-    , ["text", \d -> inside 1 d.origin ++ " ≡ " ++ inside 1 d.target], ["grade", 2], ["wrong", "a path"]
-    , ["cast", \_ b _ -> ["path", b.origin, b.target]]
-    , ["makes", \s t -> if equal type t.from_type t.to_type | t.from_type | complain s "both ends of a constructor must have the same type"]
-    , ["respects", \t u f -> ["≡", u t.origin, u t.target, f t.origin, f t.target]]]
+former "≡":
+  arguments t = [argument type t.from_type, argument type t.to_type, argument t.from_type t.origin, argument t.to_type t.target]
+  element t _ _ = ["path", t.origin, t.target]
+  read _ _ _ = data ["refl"]
+  same _ _ _ _ = true
+  irrelevant = true
+  text d = inside 1 d.origin ++ " ≡ " ++ inside 1 d.target
+  grade = 2
+  wrong = "a path"
+  cast _ b _ = ["path", b.origin, b.target]
+  makes s t = if equal type t.from_type t.to_type | t.from_type | complain s "both ends of a constructor must have the same type"
+  respects t u f = ["≡", u t.origin, u t.target, f t.origin, f t.target]
 def end r p = at (r + 1) p                                  // a path's end, r = 0 or 1
 
 // ---- rules ----
@@ -65,7 +70,8 @@ def between = rule A B a b:
   b ⇐ B
   data ["≡", A, B, a, b] ⇒ ["U", n]
 def path_type s l a b = between s (end_of s l (number s 0)) (end_of s l (number s 1)) a b
-former "≡" [["formed", \s as -> between s (at 0 as) (at 1 as) (at 2 as) (at 3 as)]]
+former "≡":
+  formed s as = between s (at 0 as) (at 1 as) (at 2 as) (at 3 as)
 def equation s a b = let t = type_of s a: let A = typed (quote type t 0) ["U", level_of t]: between s A A a b
 
 // ---- coercion ----
@@ -75,7 +81,8 @@ def cast a b x
   | tag a == tag b and is_former (tag b) = how (tag b) "cast" stuck_cast a b x
   | tag x == "made" and tag b == "made" = recast a b x (remake x.info.built (take x.info.count b.operands) x.operands [])
   | otherwise = stuck_cast a b x
-former "Π" [["cast", \a b f -> \y -> let z = cast b.domain a.domain y: cast (a.family z) (b.family y) (f z)]]
+former "Π":
+  cast a b f = \y -> let z = cast b.domain a.domain y: cast (a.family z) (b.family y) (f z)
 def recast a b x r = if equal type r.reached b | made_value "made" x.atom r.remade_operands x.info | stuck_cast a b x
 def stuck_cast a b x = unquote b (call (reference "cast") [argument type a, argument type b, argument a x])
 // arguments for a constructor of type t: new parameters, and the others cast; and the type they reach

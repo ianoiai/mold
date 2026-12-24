@@ -1,5 +1,5 @@
-"11c527a9db68cbac3a4705701d78bd8929033ccf"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 3 use "waiting.hypha") (#%group 4 use "names.hypha") (#%group 8 record called (block (#%group 8 call callee operand))) (#%group 9 def · f a) (#%group 10 def walk_call s w) (#%group 15 def applied_to v f) (#%group 16 def is_call w) (#%group 17 def function_of f) (#%group 18 def as_function w) (#%group 19 def meet_call a b) (#%group 31 def guessed s) (#%group 32 def guess_one es s) (#%group 33 def sides s shown) (#%group 36 def one_side e) (#%group 37 def guess_for e s) (#%group 45 def any_of gs s) (#%group 48 def outline s t f) (#%group 54 def solve_calls n f))
+"714875f37650a10ca8dec5729ca2f7b32af1caa1"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 3 use "waiting.hypha") (#%group 4 use "names.hypha") (#%group 8 record called (block (#%group 8 call callee operand))) (#%group 9 def · f a) (#%group 10 def walk_call s w) (#%group 15 def applied_to v f) (#%group 16 def is_call w) (#%group 17 def function_of f) (#%group 18 def as_function w) (#%group 19 def meet_call a b) (#%group 37 def guessed s) (#%group 38 def guess_one es s) (#%group 39 def sides s shown) (#%group 42 def one_side e) (#%group 43 def guess_for e s) (#%group 51 def any_of gs s) (#%group 54 def outline s t f) (#%group 60 def solve_calls n f))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")
 (%use "waiting.hypha")
@@ -15,9 +15,9 @@
 (%define function_of (%λ (f) (%if (is_call f) (function_of (callee f)) (base f))))
 (%define as_function (%λ (w) ((bind (function_of w)) ((↦ (name_ "y")) (unknown_ 0)))))
 (%define meet_call (%λ (a) (%λ (b) (%if (is_call b) ((both ((≐ (callee a)) (callee b))) ((≐ (operand a)) (operand b))) (%if (is_tie b) ((meet b) a) (%if otherwise no))))))
-((form "%call") (%list (%list "walk" walk_call) (%list "meet" meet_call)))
-((form "%calling") (%list (%list "walk" walk_call) (%list "solve" (%λ (a) (%λ (b) ((both (as_function a)) ((≐ a) b))))) (%list "apart" (%λ (x) (%λ (w) ((both (as_function w)) ((# x) w))))) (%list "occurs" (%λ (s) (%λ (x) (%λ (w) (%macro-and (%λ () (((occurs s) x) (tail w))) (%λ () "maybe"))))))))
-((form "%λ") (%list (%list "extend" (%λ (a) (%λ (b) (((under_new a) b) (%λ (y) ((· b) y))))))))
+(%begin ((((%from "⊢/notation.hypha" says) (%list "%call")) "walk") ((%λ () (%define %answer walk_call) %answer))) ((((%from "⊢/notation.hypha" says) (%list "%call")) "meet") ((%λ () (%define %answer meet_call) %answer))))
+(%begin ((((%from "⊢/notation.hypha" says) (%list "%calling")) "walk") ((%λ () (%define %answer walk_call) %answer))) ((((%from "⊢/notation.hypha" says) (%list "%calling")) "solve") ((%λ () (%define %answer (%λ (a) (%λ (b) ((both (as_function a)) ((≐ a) b))))) %answer))) ((((%from "⊢/notation.hypha" says) (%list "%calling")) "apart") ((%λ () (%define %answer (%λ (x) (%λ (w) ((both (as_function w)) ((# x) w))))) %answer))) ((((%from "⊢/notation.hypha" says) (%list "%calling")) "occurs") ((%λ () (%define %answer (%λ (s) (%λ (x) (%λ (w) (%macro-and (%λ () (((occurs s) x) (tail w))) (%λ () "maybe")))))) %answer))))
+(%begin ((((%from "⊢/notation.hypha" says) (%list "%λ")) "extend") ((%λ () (%define %answer (%λ (a) (%λ (b) (((under_new a) b) (%λ (y) ((· b) y)))))) %answer))))
 (%define guessed (%λ (s) ((guess_one ((filter (%λ (e) (not (empty e)))) ((map (%λ (p) ((sides s) (shown p)))) (waiting s)))) s)))
 (%define guess_one (%λ (es) (%λ (s) (%if (empty es) (%list s) ((guess_for (head es)) s)))))
 (%define sides (%λ (s) (%λ (shown) (%if (not ((== (head shown)) "≐")) (%list) (%if otherwise ((%λ (e) ((append (one_side e)) (one_side (%list (head (tail e)) (head e))))) ((map (walk s)) (tail shown))))))))

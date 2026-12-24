@@ -20,10 +20,16 @@ def meet_call a b
   | is_call b = both (≐ a.callee b.callee) (≐ a.operand b.operand)
   | is_tie b = meet b a
   | otherwise = no
-form "%call" [["walk", walk_call], ["meet", meet_call]]
-form "%calling" [["walk", walk_call], ["solve", \a b -> both (as_function a) (≐ a b)], ["apart", \x w -> both (as_function w) (# x w)]
-    , ["occurs", \s x w -> occurs s x (tail w) and "maybe"]]
-form "%λ" [["extend", \a b -> under_new a b (\y -> b · y)]]
+former "%call":
+  walk = walk_call
+  meet = meet_call
+former "%calling":
+  walk = walk_call
+  solve a b = both (as_function a) (≐ a b)
+  apart x w = both (as_function w) (# x w)
+  occurs s x w = occurs s x (tail w) and "maybe"
+former "%λ":
+  extend a b = under_new a b (\y -> b · y)
 
 // What's left waiting, after Huet (1975): an equation b[v/x] ≐ t, where b isn't known, can have many answers, or infinitely
 // many. b is x, or calls it, or starts as t does. Two unknown sides are left as they are, since those have an answer if

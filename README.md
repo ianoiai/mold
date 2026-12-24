@@ -10,6 +10,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
 | `hypha/` | a language on fruiting, with its operators and examples |
 | `phagy/` | `phagy e`, a hypha keyword: e, run as far as it can be before the program is |
+| `⊢/` | `former`: what a type or a term means, as answers to questions, which any file can add to |
 | `UΠ/` | a type checker as hypha keywords: Martin-Löf type theory with data types, and recursion that must terminate. Other files can add to it |
 | `U≡/` | `UΠ/` with cubical paths and quotient types; `nbe.hypha` proves a normalizer correct in it |
 | `U□/` | `UΠ/` with code as a value, after layered modal type theory: programs that write and read programs |
@@ -169,7 +170,7 @@ forms, which are easy to compile, but ϝ runs it no faster than before: the pars
 ## Adding to the type theory
 
 What ϝ is to hypha, `former` is to `UΠ/`: the checker only knows universes and data, and asks a table what any
-other type means. Functions are in that table too. `former "≡" [["read", f], ...]` says how to write normal code for
+other type means. Functions are in that table too. A line `read t v k = ...` under `former "≡":` says how to write normal code for
 a value of such a type, when two of them are equal, and so on, or adds to what is there; `UΠ/values.hypha` lists
 the questions. The rules are ordinary keywords. `U≡/interval.hypha` is all that U≡ adds, and gives functions one
 more answer, for coercion. The theories don't need each other, so a type theory is a list of files:
