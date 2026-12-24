@@ -182,6 +182,7 @@ nothing twice that was done once. But:
 - What is known about a value is lost after an `if` on something unknown. An interpreter in continuation-passing
   style, like the demo's, keeps it.
 - An environment or an operative can't be left over, and functions for keywords, such as `fresh`, always are.
+- Instructions of `wasm/machine.hypha` are calls that are left, even if all their arguments are known.
 - It is for hypha, not for the languages of `UΠ/` and the theories on it, whose definitions are of another kind.
 
 `phagy/phageskein.hypha` does this to functions of ϝ, as values: `phageskein f` is `f` with the functions it calls
