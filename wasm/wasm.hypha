@@ -75,7 +75,6 @@ def place t f:                          // a new variable of type t
   n
 def params xs i f = if empty xs | f | let _ = put f (head xs) [i, "any"]: params (tail xs) (i + 1) f
 def captured c f = once (filter (\x -> kind x == "symbol" and bound x f) (leaves c []))
-def once xs = if empty xs | [] | cons (head xs) (once (filter (\x -> not (x == head xs)) (tail xs)))
 def unpacked xs self t i f              // its captured variables, from what it is called with
   | empty xs = []
   | otherwise = let n = place "any" f: let _ = put f (head xs) [n, "any"]: [self, "fb16", u t, "fb02", u t, u i, "21", u n, unpacked (tail xs) self t (i + 1) f]

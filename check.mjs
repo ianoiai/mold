@@ -126,6 +126,7 @@ p('(%λ (%1) ((%λ (%2) ((%λ (%3) (%if (empty %2) (%list %3 3) ((%λ (%5) ((%λ
 t('(12 28)', 'def up f n x = if x < n | f n | up f (n + 1) x\ndef a = phagy (\\x -> up (\\y -> y * 4) 0 x)\n[a 2, a 6]', partly)                       // and one that stays the same is known
 t('(1 0)', 'def f k n = if n == 0 | k n | f (\\x -> k (x + 1)) (n - 1)\ndef a = phagy (\\n -> f (\\x -> x) n)\n[a 1, a 5 - 5]', partly)
 t('(13024 27000)', 'def f n x = if n == 0 | x | (if x < 1000 | f (n - 1) (x * 2) | f (n - 1) (x + 1000))\ndef a = phagy (\\x -> f 22 x)\n[a 1, a 5000]', partly)   // 2^22 ways
+is('an unknown that is there twice is one parameter', left('def f n k a b = if n == 0 | k + a + b | f (n - 1) k a b\nphagy (\\n x -> f n 1 x x)').match(/%define %f0 ((\(%λ \(%\d+\) )+)/)?.[1].match(/λ/g).length, 2)
 { // a long program is compiled to the end, in code that grows with it
   const demo = readFileSync('phagy/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"phagy.', '"phagy/phagy.')
   const size = n => { writeFileSync('_t.hypha', demo + `def long = [["set", "r", "n"], ${Array(n).fill('["set", "n", ["+", "n", 3]], ["while", ["<", 0, "n"], body]').join(', ')}]\nphagy (interpret long)\n`); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
