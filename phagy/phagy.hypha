@@ -295,7 +295,7 @@ def size v
   | is_number v = (if v < 0 | 0 - v | v)
   | otherwise = 1
 def names c own found
-  | is_pair c and is_form "%λ" c = names (at 2 c) (append (at 1 c) own) found
+  | is_pair c and is_form "%λ" c = names (tail (tail c)) (append (at 1 c) own) found
   | is_pair c = names (tail c) own (names (head c) own found)
   | kind c == "symbol" and not (any (== c) own or any (== c) found) = cons c found
   | otherwise = found
