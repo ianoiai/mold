@@ -40,6 +40,7 @@ def state = extend false
 def now x = eval (symbol x) state
 def set x v = put state (symbol x) v
 def fields = ["scope", "count", "guard", "active", "loops", "shared", "written", "met", "floor"]
+set "plainly" false
 def fresh_run scope = zip set fields [scope, 0, 0, extend false, [], [], [], [], 0]
 fresh_run false
 set "files" []
@@ -49,7 +50,7 @@ def keeping xs go:                      // go 0, and then these fields are as be
   def v = go 0
   zip set xs before
   v
-def attempt scope go = keeping fields \_ -> let _ = fresh_run scope: finished (tried go)
+def left_by scope go = keeping fields \_ -> let _ = fresh_run scope: finished (tried go)
 def finished c = if empty (now "written") | c | [append [symbol "%λ", []] (append (reverse (now "written") []) [c])]
 def tried go:                           // go 0, or what stops it, starting over as long as that is up to this place
   def before = map now ["guard", "active", "count"]
@@ -67,6 +68,7 @@ def calls f cs = if empty cs | f | calls [f, head cs] (tail cs)
 def applied f cs = if empty cs | [f] | calls f cs
 def variable _ = let _ = set "count" (now "count" + 1): symbol ("%" ++ show (now "count"))
 def residual c                          // code whose value is needed here: it gets a name in the code around it
+  | now "plainly" = error "unknown"
   | not (now "scope") = shift \_ -> stuck
   | is_pair c = shift \k -> let x = variable 0: named x c (k (unknown x))
   | otherwise = unknown c
@@ -125,10 +127,14 @@ def harmless c:                         // a call of a primitive that can't fail
 // at every way out: evaluation starts over from the other call, with the function unknown. In any other case,
 // functions are given up here, or if there are none, what differs and isn't smaller.
 def arity x = if is_pair x and is_form "%λ" x and length (at 1 x) == 1 | 1 + arity (at 2 x) | 0
-def definition x f name = let g = awaiting [x, f, name, symbol (show (fresh 0))] (arity x) []: if name | known g name | g
+def definition x f name plainly:
+  def d = [x, f, name, symbol (show (fresh 0)), plainly]
+  def g = awaiting d (arity x) []
+  if name | noted g [name, false, d, []] | g
 def awaiting d n args:
   noted (\a -> let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all) [false, false, d, args]
-def call d args:
+def call d args = let r = done_plainly d args: if r | head r | call_apart d args
+def call_apart d args:                  // a call that has to be evaluated with what is unknown in mind
   def outer = calls_of d
   def crossed = not (empty outer) and not (at 2 (head outer) == now "guard")
   def like = if crossed | filter (\e -> all_grown (head e) args) outer | []
@@ -148,6 +154,26 @@ def call d args:
     | at 2 d and not (some is_open args) = residual (applied (shared_function d args) (holes args))
     | otherwise = let f = variable 0: residual [[symbol "%λ", [], function_for d f args written_apart, applied f (holes args)]]
   answer
+
+// Most calls only pass on what is unknown in their arguments, if there is any. ϝ evaluates those as they are, with
+// definitions that are kept for that, in `plain`. What needs to know something unknown fails there, as does what uses
+// a name that isn't in `plain`, and the definition is evaluated here from then on.
+def not_plain = extend false            // definitions that failed
+def done_plainly d args                 // [what the call gives], or false
+  | not (at 4 d) or bound (at 3 d) not_plain or any has_function args = false
+  | otherwise = checked d (plainly \_ -> apply (at 4 d) args)
+def plainly go:
+  set "plainly" true
+  def r = attempt (\_ -> [go 0]) (\_ -> [])
+  set "plainly" false
+  r
+def checked d r
+  | not (empty r) and not (has_function (head r)) = r
+  | otherwise = let _ = put not_plain (at 3 d) true: false
+def has_function v
+  | is_pair v = has_function (head v) or has_function (tail v)
+  | kind v == "function" = not (is_unknown v)
+  | otherwise = is_env v or kind v == "operative"
 def inside e = not (at 2 e < now "floor")
 def first_of xs = if empty xs | xs | [head xs]
 def last xs = if empty (tail xs) | head xs | last (tail xs)
@@ -236,10 +262,27 @@ def choice xs e:
 def defining xs e:
   def x = at 1 xs
   def name = if e == self e | code_at_top e (head xs) | false
-  put e (head xs) (if 0 < arity x | definition x (eval x e) name | (if name | at_top (attempt false \_ -> eval x e) name | eval x e))
+  def plainly = if name and is_pair x and is_form "%λ" x | eval x (plain_for e) | false
+  def value
+    | 0 < arity x = definition x (eval x e) name plainly
+    | name = at_top (left_by false \_ -> eval x e) name
+    | otherwise = eval x e
+  put e (head xs) value
+  if name | put (plain_for e) (head xs) (plainly or (if has_function value | unknown name | value)) | false
 def at_top v name = if v == stuck | unknown name | (if is_open v | known v name | v)
 
 // primitives are written %name, until it is clear what name means where the code goes
+def plain = extend false                // see `done_plainly`
+map (\x -> put plain (symbol x) (eval (symbol x) here)) ["%λ", "%list", "%begin", "%constant", "%define", "true", "false", "otherwise"
+  , "+", "-", "*", "<", "++", "head", "tail", "symbol", "stem", "symbolic", "name", "cons"]
+def sure v = if is_unknown v | error "unknown" | v
+def sure_of x f = put plain (symbol x) (\v -> f (sure v))
+sure_of "empty" empty
+sure_of "not" (\v -> not v)
+sure_of "kind" kind
+sure_of "show" (\v -> if some is_unknown v | error "unknown" | show v)
+put plain (symbol "==") (\a b -> let r = alike a b: if r == "maybe" | error "unknown" | r)
+put plain (symbol "%if") (operative (\xs e -> if sure (eval (head xs) e) | eval (at 1 xs) e | eval (if empty (tail (tail xs)) | [symbol "%begin"] | at 2 xs) e))
 def primitives = extend false           // [number of arguments, can't it fail?, name]
 def host x = symbol ("%" ++ x)
 def primitive x n total ready f:
@@ -275,10 +318,11 @@ map later ["same", "put", "import", "operative", "noted", "note", "closure", "re
 // program's scope, its own, and the path between them, which is what each `use` calls the next, or false for `root`.
 def about = symbol "%about"
 def self e = head (eval about e)
-put root about [root, false, false, false]
+put root about [root, false, false, false, plain]
+def plain_for e = at 4 (eval about e)
 def code_at_top e x = let path = at 3 (eval about e): if path == false | host (name x) | cons (symbol "%of") (append path [x])
 def about_file outside program scope path:                      // outside, so that `use` doesn't take it along
-  put outside about [extend outside, program, scope, path]
+  put outside about [extend outside, program, scope, path, extend plain]
   self outside
 def file_env program scope path:        // `files` has [program, scope, environment, the expressions evaluated there]
   def seen = first (\r -> at 0 r == program and at 1 r == scope) (now "files")
@@ -290,7 +334,7 @@ def since done xs new = if empty xs or xs == done | new | since done (tail xs) (
 def from e names                        // the file they lead to, from the one e belongs to
   | empty names = self e
   | otherwise = let r = eval about e: from (file_env (at 1 r) (used (at 2 r) (head names)) (append (at 3 r) [head names])) (tail names)
-map (\r -> meaning (head r) (operative (at 1 r))) [["%if", choice], ["%define", defining], ["%use", \xs e -> import (from e xs) e]
+map (\r -> meaning (head r) (operative (at 1 r))) [["%if", choice], ["%define", defining], ["%use", \xs e -> let f = from e xs: let _ = import (plain_for f) (plain_for e): import f e]
   , ["%of", \xs e -> let ys = reverse xs []: eval (head ys) (from e (reverse (tail ys) []))]
   , ["%from", \xs _ -> unknown (cons (symbol "%from") xs)], ["%runtime", \xs _ -> eval (head xs) root]]
 
@@ -305,7 +349,7 @@ def phagy s ts:
   def r = term s ts
   def e = extend (file_env (top s) (top s) [])
   map (\x -> if kind x == "symbol" and is_hidden s x | put e x (unknown x) | false) (leaves (head r) [])
-  [tidy s (attempt s \_ -> lift (eval (head r) e)), at 1 r]
+  [tidy s (left_by s \_ -> lift (eval (head r) e)), at 1 r]
 def is_hidden s x = not (agree s (top s) x)
 def tidy s c                            // the shortest names that mean the right thing in s
   | kind c == "symbol" and bound c primitives = (let x = at 2 (eval c primitives): if agree s (module s "../hypha/prelude.hypha") x | x | [symbol "%runtime", x])

@@ -79,7 +79,7 @@ def settle_function place x v:
   if any (== strange) (leaves c []) or not (every (same_value place v) xs) | false | unfold place x v c xs
 def unfold place x v c xs:
   map (settle place) xs
-  put (at 1 place) x (known (unfolding place x v (definition c (eval c (at 1 place)) x)) x)
+  put (at 1 place) x (known (unfolding place x v (definition c (eval c (at 1 place)) x false)) x)
 def bound_in found c = (let ys = leaves c []: once (filter (\x -> kind x == "symbol" and bound x found) ys))
 def same_value place v y = bound y (at 0 place) and eval y (at 0 place) == eval y (at 1 (closure v))
 // A function with patterns for parameters is unfolded if anything is known, and one that calls itself if it is given
@@ -139,7 +139,7 @@ def host_name c = let r = host_of c: if r | symbol (head r) | c
 
 // ---- phageskein ----
 // The code of the function v, and of the one that x means.
-def left v = keeping ["function"] \_ -> let _ = set "function" written: raw (attempt true \_ -> written v)
+def left v = keeping ["function"] \_ -> let _ = set "function" written: raw (left_by true \_ -> written v)
 def left_of place x:
   settle place x
   def f = eval x (at 0 place)
