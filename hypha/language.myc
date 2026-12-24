@@ -20,7 +20,8 @@ define function:
   λ (ps r s):
     let ((inside (extend s))):
       map (λ (p) (variable p inside)) ps
-      curried ps (body r inside)
+      let ((x (body r inside))):
+        curried ps (if (or (null? ps) (not (bound? 'first (eval '%file s)))) x (list (list '%λ '(_) x) (get 'first s)))   // for keywords: what every function does first
 define curried (λ (ps x) (if (null? ps) x (list '%λ (list (car ps)) (curried (cdr ps) x))))
 
 // ---- hypha's keywords ----
