@@ -82,11 +82,12 @@ def answer q s:
   def a = filled labels s q
   def conditions = how unknowns "conditions" (\_ _ -> []) labels s
   if empty conditions | a | append [a, "if"] conditions
+// Without a count in labels, names stay as they are.
 def filled labels s t = filled_in labels s (walk s t)
 def filled_in labels s w
   | is_form w = how (head w) "filled" (\in w -> map in (tail w)) (filled labels s) w
   | is_pair w = cons (filled labels s (head w)) (filled labels s (tail w))
-  | kind w == "symbol" and not (stem (name w) == name w or stem (name w) == "") = label labels w
+  | kind w == "symbol" and bound (symbol "count") labels and not (stem (name w) == name w or stem (name w) == "") = label labels w
   | otherwise = w
 def label labels x:                                         // x0 for x%12, and _0 for an unknown
   if bound x labels

@@ -1,8 +1,8 @@
-// c1ca501696e762c281419fb7ec95a207a289ff26 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// c1d4ffbfa86ac44a5a8a18ad2edf5e2f5d12d905 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v20, v21, v22) => {return list(v20, v21, v22)}, v1f = made(v1, 3)   // called
 const v2 = (v23) => {return direct((v24 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v23)}, v2f = made(v2, 1)   // call
 const v3 = (v25) => {return direct((v24 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v26 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v25))}, v3f = made(v3, 1)   // callee
-const v4 = (v27) => {return direct((v24 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v26 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(direct((v26 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v27)))}, v4f = made(v4, 1)   // operand
+const v4 = (v27) => {return direct((v24 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v26 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(direct((v26 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v27)))}, v4f = made(v4, 1)   // handed
 const v5 = (v28, v29) => {return v1(v30("%call"), v28, v29)}, v5f = made(v5, 2)   // ·
 const v6 = (v31, v32) => {const v33 = v34(v31, v3(v32)); if (v35(v33) !== false) {return v34(v31, v7(v4(v32), v33))} else {return v1(v30((v36(v9(v33)) !== false ? "%calling" : "%call")), v33, v4(v32))}}, v6f = made(v6, 2)   // walk_call
 const v7 = (v37, v38) => {if (v39(v38) !== false) {return v40(v41(v38), v37, v42(v38))} else {const v43 = v44(0); return v40(v43, v37, v45(v38, v43))}}, v7f = made(v7, 2)   // applied_to
@@ -72,5 +72,5 @@ const v122 = direct(primitive(symbol("kind")))
 const v125 = direct(value(symbol("solve")), 2)
 let v127
 const v131 = direct(primitive(symbol("eq?")))
-return {"solve_calls": v19f, "outline": v18f, "any_of": v17f, "guess_for": v16f, "one_side": v15f, "sides": v14f, "guess_one": v13f, "guessed": v12f, "meet_call": v11f, "as_function": v10f, "function_of": v9f, "is_call": v8f, "applied_to": v7f, "walk_call": v6f, "·": v5f, "operand": v4f, "callee": v3f, "call": v2f, "called": v1f}
+return {"solve_calls": v19f, "outline": v18f, "any_of": v17f, "guess_for": v16f, "one_side": v15f, "sides": v14f, "guess_one": v13f, "guessed": v12f, "meet_call": v11f, "as_function": v10f, "function_of": v9f, "is_call": v8f, "applied_to": v7f, "walk_call": v6f, "·": v5f, "handed": v4f, "callee": v3f, "call": v2f, "called": v1f}
 

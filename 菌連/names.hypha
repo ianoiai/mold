@@ -71,6 +71,8 @@ def apart_under x w = if is_plain w and bound_by w == x | yes | # x (open_at w (
 def occurs_under s x w = occurs s x (open_at w (private 0))
 def meet_tie a b
   | is_plain a and is_plain b and bound_by a == bound_by b = ≐ a.under_it b.under_it
+  | is_plain b = both (# (bound_by b) a) (≐ (open_at a (bound_by b)) b.under_it)      // only one side needs another name
+  | is_plain a and is_tie b = meet_tie b a
   | is_tie b = under_new a b (open_at b)
   | otherwise = how (symbol "%λ") "extend" (\_ _ -> no) a b
 def under_new a b b_of = let y = name_ (name (bound_by a)): both (both (# y a) (# y b)) (≐ (open_at a y) (b_of y))    // what is unknown can't have y

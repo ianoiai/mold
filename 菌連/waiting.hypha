@@ -6,6 +6,7 @@ use "search.hypha"
 record pause: on goal shown
 def pauses = symbol "%pauses"
 def waiting s = if bound pauses s | eval pauses s | []
+def is_unsolved s = any (\p -> head p.shown == "≐") (waiting s)       // does an equation still wait?
 def with_waiting ps s:
   def e = extend s
   put e pauses ps

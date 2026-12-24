@@ -1,4 +1,5 @@
 keywords "../hypha/rule.hypha"
+use "../菌連/calls.hypha"
 use "../UΠ/rules.hypha"
 
 // Code as a value: layered modal type theory (Hu and Pientka 2024), on top of UΠ.
@@ -115,18 +116,28 @@ def filled_hole here x s t:
 def give_code f xs = if empty xs | f | give_code [f, head xs] (tail xs)
 def agree s t u = if tag t == "made" and tag u == "made" and t.atom == u.atom | solve s t.operands u.operands | solve_one s type t u
 
-def match_code p v = if is_unknown v | "stuck" | matches p (renamed (\w _ -> as_constant w) v.contents far []) []
-def matches p c xs                                          // xs: p's variables, and c's for them
-  | from_splice p = filled_by (map (lookup xs) (tail (spine p))) (map new xs) c
-  | from_splice c = "stuck"
-  | kind p == "symbol" = (if c == lookup xs p | [] | "no")
-  | is_atom p or is_atom c or not (length p == length c) = (if p == c | [] | "no")
-  | is_λ p and is_λ c = matches (at 2 p) (at 2 c) (append xs [renaming (head (at 1 p)) (head (at 1 c))])
-  | otherwise = matches_each p c xs
-def filled_by ys xs c                                       // c for a hole that is given ys, of the variables xs
-  | not (any (\x -> mentions x c and not (any (== x) ys)) xs) = [code_value (abstracted ys c)]
-  | otherwise = (if all_known c | "no" | "stuck")
-def matches_each ps cs xs = if empty ps | [] | both (matches (head ps) (head cs) xs) (matches_each (tail ps) (tail cs) xs)
+// To match is to solve p ≐ c, with 菌連. A hole is an unknown, called with its variables, which can't have others of p's.
+def match_code p:
+  def hs = map (\h -> at 1 (head h)) (holes p)
+  map (\h -> put all_unknown h true) hs
+  def t = as_term hole_term p
+  def start = head (each (\h -> each (\x -> # x h) (binders p)) hs (extend false))
+  \v -> if is_unknown v | "stuck" | matched hs (≐ t (if all_known v.contents | v.contents | as_term stuck_term v.contents) start)
+def matched hs r
+  | empty r = "no"
+  | is_unsolved (head r) = "stuck"
+  | otherwise = map (\h -> code_value (filled_in (extend false) (head r) (walk (head r) h))) hs
+def as_term splice c = if from_splice c | splice (spine c) | (if is_atom c | c | map (as_term splice) c)
+def binders c = if is_atom c | [] | (if is_λ c | append (at 1 c) (binders (at 2 c)) | concat (map binders c))
+def hole_term xs = called_with (at 1 (head xs)) (tail xs)
+def called_with f xs = if empty xs | f | called_with (f · head xs) (tail xs)
+// Code that isn't known, and what it is called with: an equation that needs to know more waits.
+def stuck_term xs = append [symbol "%stuck", \_ -> head xs] (map (as_term stuck_term) (tail xs))
+former "%stuck":
+  solve a b = wait [] no ["≐", a, b]
+  apart x w s = if surely (each (# x) (tail w)) s == true | [s] | wait [] no ["≐", x, w] s
+  occurs _ _ _ = false
+  filled in w = give_code (at 1 w 0) (map in (drop 2 w))
 
 def keywords:
   [["□", reading 1 code_type], ["box", reading 1 box_rule], ["$", reading 1 splice_rule]]
