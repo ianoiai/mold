@@ -45,7 +45,7 @@ put hypha 'if:
 keyword 'def:
   λ ((n . t) s):
     variable n s
-    λ () (let (((ps . r) (split '= t))) (list '%define n (function ps r s)))
+    λ () (let (((ps . r) (split '= t))) (list (list '%define n (function ps r s))))
 keyword 'macro:                           // a function of delayed arguments, under a name of its own
   λ ((n . t) s):
     let (((ps . r) (split '= t)) (f (string->symbol (string-append "%macro-" (symbol->string n))))):
@@ -53,7 +53,7 @@ keyword 'macro:                           // a function of delayed arguments, un
       λ ():
         let ((inside (extend s))):
           map (λ (p) (put inside p (ϝ (t _) _ (cons (list p) t)))) ps
-          list '%define f (list '%λ ps (body r inside))
+          list (list '%define f (list '%λ ps (body r inside)))
 define delayed:
   λ (ps t here):
     if (null? ps) (cons () t):
@@ -64,7 +64,7 @@ define delayed:
 keyword 'syntax:                          // the parser has already applied it
   λ ((name) s):
     depend (digest (file-text (beside (get 'name s) name))) s
-    λ () #f
+    λ () ()
 keyword 'use:
   λ ((name) s):
     let (((theirs . _) (load-for name s))):
@@ -72,12 +72,12 @@ keyword 'use:
       import (eval '%values theirs) (eval '%values s)
       add-facts (get 'facts theirs) s
       if (get 'rule theirs) (set 'rule (get 'rule theirs) s) #f
-      λ () (list '%use name)
+      λ () (list (list '%use name))
 keyword 'grammar:                         // each keyword records its terms as a fact
   λ ((name . keywords) s):
     set 'rule (eval 'rule (cdr (load-for name s))) s
     map (λ (k) (declare k (recorder (symbol->string k)) s)) keywords
-    λ () #f
+    λ () ()
 keyword 'keywords:                        // a file whose list `keywords` pairs names with functions, run while rewriting
   λ ((name) s):
     map:
@@ -88,13 +88,13 @@ keyword 'keywords:                        // a file whose list `keywords` pairs 
           | (or (eq? n "%literal") (eq? n "%line")): λ (v s) ((f s) v)
           | else: by-function f
       eval 'keywords (cdr (load-for name s))
-    λ () #f
+    λ () ()
 define by-function (λ (f) (ϝ (t s) _ (let (((x u) ((f s) t))) (cons x u))))
 define recorder:
   λ (keyword):
     λ (t s):
       add-facts (list (cons keyword (map (λ (x) (if (symbol? x) (id x s) x)) t))) s
-      λ () #f
+      λ () ()
 
 
 // A module is (scope . environment). Its translation may be kept in gen/, as a stamp, its declarations
@@ -165,7 +165,6 @@ define runtime (extend #f)
 define any (λ (p xs) (if (null? xs) #f (or (p (car xs)) (any p (cdr xs)))))
 define two (λ (f) (curry f 2))
 define three (λ (f) (curry f 3))
-define join-lists (λ xss (if (null? xss) () (append (car xss) (apply join-lists (cdr xss)))))
 define body-in (λ (xs e) (if (null? xs) void (let ((_ (eval (car xs) e))) (body-in (cdr xs) e))))
 define named-in:
   λ (file (x . more)): if (null? more) (eval x (cdr (load-hypha file))) (named-in (beside file x) more)

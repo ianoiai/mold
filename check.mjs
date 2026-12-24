@@ -41,7 +41,7 @@ const vau = node('gen/hypha.vau', '--rewrite', 'hypha/ops.hypha'); is('rewritten
 writeFileSync('_t.vau', `(load "gen/mycelium.vau") (load "gen/fruiting.vau")
 (define tiny (extend #f)) (variable 'f tiny) (variable 'x tiny)
 (put tiny 'twice (ϝ (t s) _ (let (((x . u) (primary t s))) (cons (list '+ x x) u))))
-(declare 'let (λ ((n _ . t) s) (variable n s) (λ () (list 'define n (expression t s)))) tiny)
+(declare 'let (λ ((n _ . t) s) (variable n s) (λ () (list (list 'define n (expression t s))))) tiny)
 (print (show (stage (parse-file "_t.hypha") (new-scope tiny (extend #f) "_t.hypha"))))`)
 writeFileSync('_t.hypha', 'let y = f [x, twice (f x)]\nf y')
 is('another language on the same pass', node('_t.vau'), '((define y (f (%list x (+ (f x) (f x))))) (f y))')
