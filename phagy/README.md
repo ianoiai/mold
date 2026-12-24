@@ -45,8 +45,10 @@ nothing twice that was done once. But:
   unknown: `phagy (\k -> walk tree k)`, and call the result with it.
 - A number that only grows, such as a position in a program, is soon unknown. The demo's interpreter goes through
   the program itself instead.
-- What is known about a value is lost after an `if` on something unknown. An interpreter in continuation-passing
-  style, like the demo's, keeps it.
+- What is known about a value is lost after an `if` on something unknown, unless there is a function in it: then all that comes
+  after goes into both ways. An interpreter in continuation-passing style, like the demo's, never loses it.
+- `attempt` is evaluated too: after each step in it that may fail is an `if`, and what comes after a fault is in one of its ways.
+  `shift` and `reset` aren't: what they give is unknown, and evaluating a loop of them may never end.
 - An operative can't be left over, nor an environment, unless it is a definition of a file: that one is left as its name, and
   as it can change, nothing in it is known. Functions for keywords, such as `fresh`, always are left over.
 - Instructions of `wasm/machine.hypha` are calls that are left, even if all their arguments are known.
@@ -94,6 +96,8 @@ written as that code. The rest are open: they are written by applying them to so
 | `floor` | the guard where the function being written starts: nothing further out can start over from in it |
 | `files` | environments with the definitions of a file; see below |
 | `cut` | functions that were met inside themselves; see below |
+| `handler` | in `attempt`, what to do with a fault here, or false where a fault is left to the code around |
+| `givers` | the unknown `if`s that gave a function |
 | `function` | how `lift` writes a function |
 
 `keeping xs go` is `go 0`, and then these fields are as before. `tried go` is `go 0`, or what stops it, starting over as long as
@@ -104,6 +108,17 @@ it. `inside_that go` is `tried go`, one `if` or λ further in, and `apart a` is 
 changes neither what is evaluated nor in which order. To know that, `seek x c` says `"found"` if `x` is evaluated before anything
 that matters, and `"pass"` if nothing in `c` matters. `harmless c` is a call of a primitive that can't fail, or that needs more
 arguments.
+
+**Both ways.** What comes after a step is a continuation, and `split c yes no` writes an `if` with it in both ways (Danvy and
+Filinski 1990). `choice` does that if one way gives a function, as code for that would hide what it does. It is only found out by
+trying, once for each `if`. Otherwise the ways are code of their own, and what comes after is written once.
+
+`attempted go bad` does it for faults. Of code in `go` that can fail, `guarded c handler` leaves
+
+    let t = attempt (\_ -> [true, c]) (\why -> [false, why]): if t.head | ... | ...
+
+with what `bad` gives, and what comes after that, in the second way. In code that is apart, such as an `if` with no function in it,
+nothing is known of the `attempt` around it, so there it is the whole of that code that can fail.
 
 **Calls.** A definition is `[code, function, name or false, id, plainly]`: its λs, their value, code for it if it is at the top of a
 file, and what it is in `plain`. A call is evaluated, unless it comes back while it is. Then evaluation starts over, and a function

@@ -19,11 +19,12 @@ def each f v = if is_pair v | cons (each f (head v)) (each f (tail v)) | f v
 def state = extend false
 def now x = eval (symbol x) state
 def set x v = put state (symbol x) v
-def fields = ["scope", "count", "guard", "active", "loops", "shared", "written", "met", "floor"]
+def fields = ["scope", "count", "guard", "active", "loops", "shared", "written", "met", "floor", "handler"]
 set "plainly" false
-def fresh_run scope = zip set fields [scope, 0, 0, extend false, [], [], [], [], 0]
+def fresh_run scope = zip set fields [scope, 0, 0, extend false, [], [], [], [], 0, false]
 fresh_run false
 set "files" []
+set "givers" []
 set "function" (\v -> let x = variable 0: functions [x] (apart (v (unknown x))))
 def keeping xs go:
   def before = map now xs
@@ -40,7 +41,8 @@ def tried go:
 def again guard = [symbol "%again", guard]
 def is_again c = is_pair c and is_form "%again" c
 def stuck = symbol "%stuck"
-def is_stopped c = c == stuck or is_again c
+def giving = symbol "%giving"
+def is_stopped c = c == stuck or c == giving or is_again c
 
 def is_form n c = head c == symbol n
 def functions xs c = if empty xs | c | [symbol "%λ", [head xs], functions (tail xs) c]
@@ -50,13 +52,14 @@ def variable _ = let _ = set "count" (now "count" + 1): symbol ("%" ++ show (now
 def residual c
   | now "plainly" = error "unknown"
   | not (now "scope") = shift \_ -> stuck
+  | is_pair c and now "handler" and can_fail c = guarded c (now "handler")
   | is_pair c = shift \k -> let x = variable 0: named x c (k (unknown x))
   | otherwise = unknown c
 macro apart a = written_apart \_ -> a
 def written_apart go:
   def c = inside_that \_ -> lift (go 0)
   if is_stopped c | shift (\_ -> c) | c
-def inside_that go = keeping ["guard"] \_ -> let _ = set "guard" (now "guard" + 1): tried go
+def inside_that go = keeping ["guard", "handler", "active"] \_ -> let _ = zip set ["guard", "handler"] [now "guard" + 1, false]: tried go
 def lift v
   | note v and head (note v) = head (note v)
   | is_list v = cons (symbol "%list") (map lift v)
@@ -90,6 +93,32 @@ def harmless c:
   def two = is_pair (head c)
   def p = if two | head (head c) | head c
   kind p == "symbol" and bound p primitives and (let n = eval p primitives: not two and head n == 2 or at 1 n)
+
+def can_fail c
+  | not (is_pair c) or any (\n -> is_form n c) ["%λ", "%constant", "%of", "%from"] = false
+  | any (\n -> is_form n c) ["%if", "%list", "%begin"] = any can_fail (tail c)
+  | is_pair (head c) and is_form "%λ" (head c) = can_fail (at 1 c) or can_fail (at 2 (head c))
+  | otherwise = not (harmless c) or any can_fail c
+def guarded c handler:
+  set "handler" false
+  def why = variable 0
+  def t = residual (calls (host "attempt") [functions [symbol "_"] [symbol "%list", true, c], functions [why] [symbol "%list", false, why]])
+  shift \k -> split [host "head", head (note t)] (\_ -> let _ = set "handler" handler: k (unknown (second_of t))) (\_ -> handler (unknown (second_of t)))
+def second_of t = [host "head", [host "tail", head (note t)]]
+def split c yes no:
+  def before = map now ["active", "guard", "floor", "handler"]
+  def branch go = let _ = zip set ["active", "guard", "floor", "handler"] before: let _ = set "guard" (now "guard" + 1): tried go
+  def a = branch yes
+  def b = if is_stopped a | a | branch no
+  if is_stopped b | b | [symbol "%if", c, a, b]
+def attempted go bad = shift (attempted_in go bad)
+def attempted_in go bad k:
+  def fields = ["active", "floor", "handler"]
+  def before = map now fields
+  set "handler" (\why -> let _ = zip set fields before: k (bad why))
+  def v = go 0
+  set "handler" (at 2 before)
+  k v
 
 def arity x = if is_pair x and is_form "%λ" x and length (at 1 x) == 1 | 1 + arity (at 2 x) | 0
 def definition x f name plainly:
@@ -279,10 +308,21 @@ def meaning x v = put root (symbol x) v
 map (\x -> meaning x (eval (symbol x) here)) ["%ϝ", "%λ", "%list", "%typed", "%begin", "%constant", "true", "false", "otherwise"]
 def choice xs e:
   def c = eval (head xs) e
+  def yes _ = eval (at 1 xs) e
   def no _ = eval (if empty (tail (tail xs)) | [symbol "%begin"] | at 2 xs) e
-  if is_unknown c
-  | residual [symbol "%if", head (note c), apart (eval (at 1 xs) e), apart (no 0)]
-  | (if c | eval (at 1 xs) e | no 0)
+  if is_unknown c | either xs (head (note c)) yes no | (if c | yes 0 | no 0)
+def either xs c yes no:
+  def code = if any (== xs) (now "givers") | giving | joined c yes no
+  def answer
+    | code == giving = let _ = set "givers" (cons xs (now "givers")): shift \k -> split c (\_ -> k (yes 0)) (\_ -> k (no 0))
+    | is_stopped code = shift \_ -> code
+    | otherwise = residual code
+  answer
+def joined c yes no:
+  def a = inside_that \_ -> without_function (yes 0)
+  def b = if is_stopped a | a | inside_that \_ -> without_function (no 0)
+  if is_stopped b | b | [symbol "%if", c, a, b]
+def without_function v = if some is_open v | shift (\_ -> giving) | lift v
 def defining xs e:
   def x = at 1 xs
   def name = if e == self e | code_at_top e (head xs) | false
@@ -339,8 +379,11 @@ def alike a b
   | otherwise = a == b
 primitive "==" 2 true (\xs -> not (alike (head xs) (at 1 xs) == "maybe")) alike
 def later x = let _ = put primitives (host x) [0, false, symbol x]: meaning x (unknown (host x))
-map later ["same", "put", "import", "operative", "noted", "note", "closure", "reset", "shift", "attempt", "error", "fruit", "term", "expression", "group", "block", "enter"
+map later ["same", "put", "import", "operative", "noted", "note", "closure", "reset", "shift", "error", "fruit", "term", "expression", "group", "block", "enter"
   , "variable", "declare", "assign", "evaluate", "known", "complain", "fresh", "top", "used", "expressions", "agree"]
+
+put primitives (host "attempt") [2, false, symbol "attempt"]
+meaning "attempt" (known (\go -> \bad -> attempted go bad) (host "attempt"))
 
 def about = symbol "%about"
 def self e = head (eval about e)

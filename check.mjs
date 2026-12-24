@@ -135,6 +135,17 @@ const machine = 'def feed events a b = if empty events | [] | a (head events) \\
 is('behaviours leave a loop', left(machine + '[phagy (\\events -> feed events double flip), phagy (\\events -> feed events double (count 0))]').match(/feed|double|flip|flop|count|define/g).join(), 'define,define')
 t('((2 0 6 0) ((0 2) (1 4) (2 6)))', machine + 'def a = phagy (\\events -> feed events double flip)\ndef b = phagy (\\events -> feed events double (count 0))\n[a [1, 2, 3, 4], b [1, 2, 3]]', partly)
 t('(1 5)', 'def e = extend false\nput e (symbol "n") 1\ndef a = phagy (\\x -> let n = eval (symbol "n") e: let _ = put e (symbol "n") x: [n, eval (symbol "n") e])\na 5', partly)   // a file's environment can change
+// attempt, and an if on something unknown that gives a function: both ways get what comes after
+is('an if that gives a function', left('phagy (\\x -> (if x == 1 | \\z -> z + 1 | \\z -> z * 2) 4)'), '(%λ (%1) (%if ((== %1) 1) 5 8))')
+is('a caught fault', left('phagy (\\x -> (attempt (\\_ -> let y = head x: \\z -> [y, z]) (\\why -> \\z -> z)) 5)'), '(%λ (%1) ((%λ (%3) (%if (head %3) (%list (head (tail %3)) 5) 5)) ((attempt (%λ (_) (%list #t (head %1)))) (%λ (%2) (%list #f %2)))))')
+{
+  const both = ['attempt (\\_ -> attempt (\\_ -> head x) (\\w -> head (tail x))) (\\w -> [w, "out"])', 'attempt (\\_ -> if x == 1 | head x | [x]) (\\w -> ["bad", w])',
+    'attempt (\\_ -> let y = head x: attempt (\\_ -> y + 1) (\\_ -> error "in")) (\\w -> [w, "out"])', '(attempt (\\_ -> counting x 0) (\\w -> \\z -> [w, z]))',
+    'attempt (\\_ -> (if x == 1 | \\z -> head z | \\z -> z + x) 4) (\\w -> w)', 'attempt (\\_ -> 1) (\\w -> x)'].map(b => `(\\x -> ${b})`)
+  t(Array(both.length).fill('#t').join('\n'), `def counting x n = if empty x | n | attempt (\\_ -> counting (tail x) (n + head x)) (\\w -> [w, n])
+def all f = map (\\x -> attempt (\\_ -> f x) (\\w -> ["failed", w])) [1, [1, 2], [], ["a", 3], "s", [2, 5, "x"]]
+${both.map((b, i) => `def a${i} = ${b}\ndef b${i} = phagy ${b}\nshow (all a${i}) == show (all b${i})`).join('\n')}`, partly)
+}
 is('an unknown that is there twice is one parameter', left('def f n k a b = if n == 0 | k + a + b | f (n - 1) k a b\nphagy (\\n x -> f n 1 x x)').match(/%define %f0 ((\(%λ \(%\d+\) )+)/)?.[1].match(/λ/g).length, 2)
 { // a long program is compiled to the end, in code that grows with it
   const demo = readFileSync('phagy/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"phagy.', '"phagy/phagy.')
