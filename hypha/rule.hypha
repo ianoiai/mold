@@ -7,29 +7,51 @@ use "prelude.hypha"
 //   x ⇐ t            x has type t; from here on, x is what checking made of it
 //   x = e            a name
 //   c ⇒ t            the conclusion: code c, of type t
-// This only binds names. What a premise means is up to the file using it, which defines ⇒ and ⇐ as
-// operatives, and infer: scope, expression, tag or "", function of the type or its parts.
+// A name for a typed expression means its code before the ⇒ of a conclusion, and its value in a type. Which names
+// can be one is known here, so a rule is rewritten to plain functions once, and nothing looks for them when it runs.
+// The file using it says what is written, by defining
+//   typed c t         code c, of type t
+//   infer s x tag f   f of the type of x or, if tag isn't "", of the parts of a type with that tag
+//   expect s t x      what checking makes of x, if it has type t
+//   as_code x, as_value s x      what x means in code and in types; x itself, if it isn't a typed expression
 
 def rule s ts:
   def xs = cons (symbol "s") (but_last ts)
   def inside = enter s
   map (variable inside) xs
-  [under xs (lines inside (tail (last ts))), []]
+  [under xs (lines inside (tail xs) (tail (last ts))), []]
 def last xs = if empty (tail xs) | head xs | last (tail xs)
 def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
 def under xs c = if empty xs | c | [symbol "%λ", [head xs], under (tail xs) c]
 
-def lines s gs = if empty (tail gs) | group s (head gs) | premise s (head gs) (tail (tail (head gs))) (tail gs)
-def premise s g ts more:
+def lines s xs gs = if empty (tail gs) | conclusion s xs (head gs) | premise s xs (head gs) (tail (tail (head gs))) (tail gs)
+def premise s xs g ts more:                                 // xs are the names that can be typed expressions
   def x = head ts
   def mark = if empty (tail ts) | "" | name (head (tail ts))
   def rest = tail (tail ts)
-  def bind ys = let _ = map (variable s) ys: under ys (lines s more)
+  def bind ys zs = let _ = map (variable s) ys: under ys (lines s (append zs (without ys xs)) more)
   def by_mark
-    | mark == "⇒" = [[[[symbol "infer", symbol "s"], x], if empty (tail rest) | "" | name (head rest)], bind (if empty (tail rest) | rest | tail rest)]
-    | mark == "⇐" = let e = group s g: [bind [x], e]
-    | mark == "=" = let e = expression s rest: [bind [x], e]
-    | otherwise = let e = group s g: [bind [symbol "_"], e]
+    | mark == "⇒" = [[[[symbol "infer", symbol "s"], x], if empty (tail rest) | "" | name (head rest)], bind (if empty (tail rest) | rest | tail rest) []]
+    | mark == "⇐" = let t = as_type xs (expression s rest): [bind [x] [x], [[[symbol "expect", symbol "s"], t], x]]
+    | mark == "=" = let e = expression s rest: [bind [x] [x], e]
+    | otherwise = let e = group s g: [bind [symbol "_"] [], e]
   by_mark
+def conclusion s xs g:
+  def ts = tail (tail g)
+  def c = until_arrow ts
+  if length c == length ts
+  | group s g
+  | [[symbol "typed", meaning xs (symbol "as_code") (expression s c)], as_type xs (expression s (after (cons "⇒" c) ts))]
+def until_arrow ts = if empty ts or name (head ts) == "⇒" | [] | cons (head ts) (until_arrow (tail ts))
+def after xs ts = if empty xs | ts | after (tail xs) (tail ts)
+def length xs = if empty xs | 0 | 1 + length (tail xs)
+def without ys xs = filter (\x -> not (any (== x) ys)) xs
+
+def as_type xs t = meaning xs [symbol "as_value", symbol "s"] t
+def meaning xs how c                                        // c, where the names xs mean `how` of what they are
+  | empty xs = c
+  | mentions (head xs) c = [under [head xs] (meaning (tail xs) how c), [how, head xs]]
+  | otherwise = meaning (tail xs) how c
+def mentions x c = c == x or kind c == "list" and any (mentions x) c
 
 def keywords = [["rule", rule]]
