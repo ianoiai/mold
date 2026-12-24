@@ -115,7 +115,7 @@ def global_value v x e
   | v == true or v == false = ["constant", v]
   | kind v == "undefined" = void_constant
   | kind v == "function" = function_value v x e
-  | is_pair v and head v == lazy = ["global", global_unit x ["value", e] false]
+  | is_pair v and head v == lazy = ["global", global_unit x ["value", now "runtime"] false]
   | kind v == "operative" and not (closure v) = call "value" [constant (symbol (first (\n -> base n == v) ["define", "quote", "ϝ", "if", "or", "reset", "shift"])), ["global", ground_unit 0]]
   | owner x v e = held x (owner x v e)
   | otherwise = strange ["no name for it", x]

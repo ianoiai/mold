@@ -3,4 +3,22 @@ use "../wasm/machine.hypha"
 def ended t i = i == size t
 def before a b = a < b
 def next i = i + 1
-def bytes = [ended, byte_at, before, next, 256]
+
+def simulate rows yes regs i t = follow rows yes regs rows.head [] [] false i t
+def follow rows yes regs row others new best i t
+  | empty row and not (empty others) = follow rows yes others.head.tail (row_at rows others.head.head) others.tail new best i t
+  | empty row = (let ts = turned new []: if empty ts | best | follow rows yes ts.head.tail (row_at rows ts.head.head) ts.tail [] best (i + 1) t)
+  | state_after row.head < 0 and yes = regs
+  | state_after row.head < 0 = follow rows yes regs [] [] new (noted_at regs (notes_of row.head) i) i t
+  | leads row.head t i and not (is_there (state_after row.head) new) = follow rows yes regs row.tail others (cons (cons (state_after row.head) (noted_at regs (notes_of row.head) i)) new) best i t
+  | otherwise = follow rows yes regs row.tail others new best i t
+def state_after way = way.tail.tail.head
+def notes_of way = way.tail.tail.tail.head
+def leads way t i = i < size t and (let c = byte_at t i: not (c < way.head) and c < way.tail.head)
+def is_there k ts = if empty ts | false | k == ts.head.head or is_there k ts.tail
+def row_at rows k = if k == 0 | rows.head | row_at rows.tail (k - 1)
+def turned xs ys = if empty xs | ys | turned xs.tail (cons xs.head ys)
+def noted_at regs notes i = if empty notes | regs | turned (noted_by regs notes i []) []
+def noted_by regs notes i done = if empty notes | done | noted_by regs.tail notes.tail i (cons (if notes.head | i | regs.head) done)
+def simulated = (cell simulate).inside
+def bytes = [ended, byte_at, before, next, 256, simulated]

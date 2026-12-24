@@ -15,7 +15,7 @@ writeFileSync('_program.mjs', compiled('--js'))
 for (const a of [['digamma/demo.vau'], ['gen/hypha.vau', '--translate', 'hypha/ops.hypha']])
   is(`the same in JavaScript: ${a}`, spawnSync('node', ['digamma/digamma.mjs', ...a], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' } }).stdout.equals(spawnSync('node', ['digamma/digamma.mjs', ...a]).stdout), true)
 // a program without the interpreter
-writeFileSync('_t.hypha', 'use "digamma/text.hypha"\ndef twice f x = f (f x)\ndef main _:\n  print (show_number (reset \\_ -> 1 + shift \\k -> twice k 40))\n  def even n = if n == 0 | "even" | odd (n - 1)\n  def odd n = if n == 0 | "odd" | even (n - 1)\n  print (odd 100001)\n  print (attempt (\\_ -> show_number (head 3)) \\why -> join [why.what, "\\n", attempt (\\_ -> error "mine") \\w -> w])\n')
+writeFileSync('_t.hypha', 'use "digamma/text.hypha"\ndef twice f x = f (f x)\ndef name = join ["ev", "en"]\ndef main _:\n  print (show_number (reset \\_ -> 1 + shift \\k -> twice k 40))\n  def even n = if n == 0 | name | odd (n - 1)\n  def odd n = if n == 0 | "odd" | even (n - 1)\n  print (odd 100001)\n  print (attempt (\\_ -> show_number (head 3)) \\why -> join [why.what, "\\n", attempt (\\_ -> error "mine") \\w -> w])\n')
 for (const kind of ['wasm', 'js']) {
   writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--' + kind, '_t.hypha']).stdout)
   is(`a program as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '42\neven\npair\nmine\n')
@@ -166,6 +166,11 @@ def find_email = phagy (\\t i -> matcher bytes all_forms false (find (group 0 em
 def has_email = phagy (\\t i -> matcher bytes all_forms true (find email) (no_groups 3) i t)
 def ab = either [character 97, character 98]
 def lazily = phagy (\\t i -> matcher bytes all_forms false (seq [group 0 (many ab), group 1 ["*?", ab], group 2 (maybe (character 98)), character 99]) (no_groups 3) i t)
+def after_a r = find (seq [many ab, character 97, r])
+def ten r = seq [r, r, r, r, r, r, r, r, r, r]
+def few = phagy (\\t i -> automaton bytes all_forms true (after_a (seq [ab, ab])) (no_groups 0) i t)
+def many_states = seq [group 0 (after_a (ten ab)), group 1 (maybe (character 99))]
+def too_many = phagy (\\t i -> automaton bytes all_forms false many_states (no_groups 2) i t)
 def told xs = if empty xs | "" | join [(if xs.head == false | "-" | show_number xs.head), " ", told xs.tail]
 def tell m = print (if m == false | "no" | told m)
 def main _:
@@ -173,10 +178,14 @@ def main _:
   tell (find_email "to: me@host.org, a@b" 6)
   print (if has_email "a@b" 0 == false | "no" | "yes")
   tell (lazily "abbc" 0)
+  print (if few "cbabb" 0 == false | "no" | "yes")
+  print (if few "cbbab" 0 == false | "no" | "yes")
+  tell (too_many "cabbbbbbbbbbbc" 0)
+  tell (too_many "cabbbbbbbbbc" 0)
 `)
 for (const kind of ['wasm', 'js']) {
   writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--' + kind, '_t.hypha']).stdout)
-  is(`regexes as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '4 15 4 6 7 15 \nno\nno\n0 3 3 3 3 3 \n')
+  is(`regexes as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '4 15 4 6 7 15 \nno\nno\n0 3 3 3 3 3 \nyes\nno\n0 12 12 12 \nno\n')
 }
 rmSync('_program.mjs')
 // phageskein: digamma's own functions, here the parser's
