@@ -1,52 +1,54 @@
 use "../hypha/prelude.hypha"
 use "search.hypha"
+use "waiting.hypha"
+use "names.hypha"
 
-// Terms where functions compute: ≡ is ≐ up to β and η, for code as hypha and the theories write it. [f, a] is a call,
-// x ↦ b a function, and lists of anything else start with a symbol such as %list. An unknown function becomes x ↦ b for
-// an unknown b, so what it is called with is just one more substitution that waits.
-def head_normal s t = normal_call s (walk s t)
-def normal_call s w = if is_call s w | reduced s (head_normal s (head w)) (walk s (tail w)) | w
-def reduced s f args = if is_tie f | head_normal s (applied_to (head args) f) | cons f args
+// f · a is a call, so with this file ≐ is up to β and η. An unknown function becomes y ↦ b, for a b that isn't known, so
+// what it is called with is just one more action that waits.
+record called: call callee operand
+def · f a = called (symbol "%call") f a
+def walk_call s w:
+  def f = walk s w.callee
+  if is_tie f
+  | walk s (applied_to w.operand f)
+  | called (symbol (if is_unknown (function_of f) | "%calling" | "%call")) f w.operand
 def applied_to v f = if is_plain f | with (bound_by f) v f.under_it | let y = private 0: with y v (open_at f y)
-def is_call s w = is_pair w and not (is_delayed w) and not (is_mark (walk s (head w))) and one (walk s (tail w))
-def is_mark v = kind v == "symbol" and stem (name v) == ""
-def one xs = is_pair xs and empty (tail xs)
-def called s w = is_call s w and unknown_head s (walk s (head w))
-def unknown_head s f
-  | is_open f = base f
-  | otherwise = called s f
-
-def calling = theory head_normal called true
-def ≡ a b = unify calling a b
-def is_free x t = apart calling x t                           // # up to β: x may be in what a call throws away
+def is_call w = is_pair w and (w.call == symbol "%call" or w.call == symbol "%calling")
+def function_of f = if is_call f | function_of f.callee | base f      // the first in f · a · b
+def as_function w = bind (function_of w) (name_ "y" ↦ unknown_ 0)
+def meet_call a b
+  | is_call b = both (≐ a.callee b.callee) (≐ a.operand b.operand)
+  | is_tie b = meet b a
+  | otherwise = no
+form "%call" [["walk", walk_call], ["meet", meet_call]]
+form "%calling" [["walk", walk_call], ["solve", \a b -> both (as_function a) (≐ a b)], ["apart", \x w -> both (as_function w) (# x w)]
+    , ["occurs", \s x w -> occurs s x (tail w) and "maybe"]]
+form "%λ" [["extend", \a b -> under_new a b (\y -> b · y)]]
 
 // What's left waiting, after Huet (1975): an equation b[v/x] ≐ t, where b isn't known, can have many answers, or infinitely
-// many. b is x, or calls it, or starts as t does. Two unknown sides are left as they are, since those have an answer if types are simple.
-def guessed s = guess_one (filter (is_stuck s) s.pending) s
-def guess_one ps s = if empty ps | [s] | guess_for (sides s (head ps).shown) s
-def is_stuck s p = head p.shown == "≐" and not (empty (sides s p.shown))
+// many. b is x, or calls it, or starts as t does. Two unknown sides are left as they are, since those have an answer if
+// types are simple.
+def guessed s = guess_one (filter (\e -> not (empty e)) (map (\p -> sides s p.shown) (waiting s))) s
+def guess_one es s = if empty es | [s] | guess_for (head es) s
 def sides s shown                                           // [the unknown side, the other], if only one is
-  | is_delayed (side 1 s shown) and not (is_open (side 2 s shown)) = [side 1 s shown, side 2 s shown]
-  | is_delayed (side 2 s shown) and not (is_open (side 1 s shown)) = [side 2 s shown, side 1 s shown]
-  | otherwise = []
-def side n s shown = head_normal s (if n == 1 | at1 shown | at1 (tail shown))
-def guess_for ab s:
-  def x = base (head ab)
-  def t = at1 ab
-  def heads = put_away s (head ab)
-  def ways = append heads (if is_call s t | map (outline s t) (append (filter (is_function_in s (head ab)) heads) [[]]) | [outline s t []])
-  \_ -> then (any_of (map (bind x) ways) s) (\s -> \_ -> guessed s)
+  | not (head shown == "≐") = []
+  | otherwise = let e = map (walk s) (tail shown): append (one_side e) (one_side [head (tail e), head e])
+def one_side e = if is_delayed (head e) and not (is_open (head (tail e))) | e | []
+def guess_for e s:
+  def u = head e
+  def t = head (tail e)
+  def apart_already x = surely (# x (base u)) s == true
+  def is_function x = let v = walk s (moved x u): is_name v or is_tie v
+  def names = filter (\x -> not (apart_already x)) (names_in u)       // what b could be, to become something else
+  def heads = if is_call t | cons [] (filter is_function names) | [[]]
+  \_ -> then (any_of (map (bind (base u)) (append names (map (outline s t) heads))) s) (\s -> \_ -> guessed s)
 def any_of gs s = if empty gs | [] | or_else (head gs s) (any_of (tail gs) s)
-def put_away s w = filter (\x -> not (surely (is_free x (base w)) s == true)) (names_in w)     // what b could be, to become something else
-def is_function_in s w x = let v = walk s (moved x w): is_name v or is_tie v
 // t, with unknowns for its parts. For a call that is all but the function, which is as in t, or one of the names put
 // away with as many arguments, if it's known what is put for it, or there would be no end to it.
 def outline s t f
-  | is_call s t = [outline s (walk s (head t)) f, unknown_ 0]
+  | is_call t = outline s (walk s t.callee) f · unknown_ 0
   | is_name f = f
   | is_tie t = name_ (name (bound_by t)) ↦ unknown_ 0
-  | is_pair t = cons (kept s (head t)) (map_rest s (walk s (tail t)))
+  | is_pair t = cons (let w = walk s (head t): if kind w == "string" or kind w == "number" | w | unknown_ 0) (outline s (walk s (tail t)) [])
   | otherwise = t
-def map_rest s w = if is_pair w | cons (kept s (head w)) (map_rest s (walk s (tail w))) | w
-def kept s x = let w = walk s x: if is_mark w or kind w == "string" or kind w == "number" | w | unknown_ 0
-def solve_calls n f = answers calling n (\q -> both (f q) guessed)
+def solve_calls n f = solve n (\q -> both (f q) guessed)

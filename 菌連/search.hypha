@@ -1,167 +1,62 @@
 use "../hypha/prelude.hypha"
 
-// A goal takes a state to a stream of them: [], a state and more, or a function that goes on when called.
-//   bindings   an environment: what each unknown is
-//   pending    goals that wait, until one of the unknowns they are `on` is known. shown is what to print for one
-record state: bindings pending
-record pause: on goal shown
-
-// ---- terms ----
-// An unknown and a name are both symbols of their own. x ↦ b is what hypha rewrites \x -> b to, so code is a term.
-// A term can have an action still to be done, which `walk` pushes inwards one step at a time: to put `into` for a name
-// `from`, or, if it is a swap, also `from` for `into`. So a substitution can wait for an unknown to be known.
-// If a function's variable could be in `into`, that is all `walk` does: delay is %under then, instead of %later, and the
-// variable gets another name when someone looks under it.
-record delayed: delay action inner
-record act: from into swaps
-record abstraction: lambda_ binders under_it
-def unknown_ _ = symbol ("?%" ++ show (fresh 0))
-def name_ x = symbol (stem x ++ "%" ++ show (fresh 0))
-def private _ = symbol ("!%" ++ show (fresh 0))             // a name that is never in anything unknown
-def is_unknown v = kind v == "symbol" and stem (name v) == "?"
-def is_name v = kind v == "symbol" and not (stem (name v) == "?")
+// Unification and fair search. A goal takes a state to a stream of them: [], a state and more, or a function that goes on
+// when called. A state is a scope, where each unknown that has a value is a name for it.
+//
+// A term is an unknown, data, or [F, ...] for a form F, which is a symbol. There are none here: files on top of this one
+// add forms, and say what they mean in a table of functions, which everything below asks for.
+//   walk s t         t, as far as it takes to see what it is; usually it is that
+//   solve a b s      a ≐ b, if a is of a form that could still be anything. This goes before `meet`
+//   meet a b s       a ≐ b, for any b that is known
+//   occurs s x t     is x in t? This can be "maybe", if x could still disappear. Usually it is in the parts
+//   filled in t      t for printing, given in for its parts
+// and about unknowns, as "unknown", for files that keep more in a state:
+//   known x s        what to do once x is known in s
+//   cycle x t s      x ≐ t, if x may be in t
+//   conditions in s  what has to hold for an answer, for printing
+def forms = extend false
+def form f table:                                           // [name, function] each
+  def g = if bound (symbol f) forms | eval (symbol f) forms | extend false
+  map (\e -> put g (symbol (head e)) (head (tail e))) table
+  put forms (symbol f) g
+def ask f what usual = let g = eval f forms: if bound (symbol what) g | eval (symbol what) g | usual
+form "unknown" []
+def unknowns = symbol "unknown"
 def is_pair v = kind v == "list" and not (empty v)
-def is_delayed v = is_pair v and v.delay == symbol "%later"
-def is_open v = is_unknown v or is_delayed v                // of what `walk` gives: nothing is known of it yet
-def is_tie v = is_plain v or is_pair v and v.delay == symbol "%under"
-def is_plain v = is_pair v and v.lambda_ == symbol "%λ"
-def at1 xs = head (tail xs)
-def ↦ x b = abstraction (symbol "%λ") [x] b
-def bound_by t = if is_plain t | head t.binders | bound_by t.inner
-def open_at t y = if is_plain t | swapped (bound_by t) y t.under_it | later t.action (open_at t.inner y)     // what is under it, for a new name y
-def with x v b = later (act x v false) b                    // b[v/x]
-def swapped x y b = later (act x y true) b
-def later a t
-  | is_unknown t or is_pair t = delayed (symbol "%later") a t
-  | t == a.from = a.into
-  | a.swaps and t == a.into = a.from
-  | otherwise = t
+def is_form v = is_pair v and kind (head v) == "symbol" and bound (head v) forms
 
+def unknown_ _ = symbol ("?%" ++ show (fresh 0))
+def is_unknown v = kind v == "symbol" and stem (name v) == "?"
 def walk s v
-  | is_unknown v = (if bound v s.bindings | walk s (eval v s.bindings) | v)
-  | is_delayed v = push s v.action (walk s v.inner)
+  | is_unknown v = (if bound v s | walk s (eval v s) | v)
+  | is_form v = ask (head v) "walk" (\_ v -> v) s v
   | otherwise = v
-def push s a w
-  | is_open w = later a w
-  | is_plain w = push_under a w (bound_by w)
-  | is_tie w = delayed (symbol "%under") a w
-  | is_pair w = cons (later a (head w)) (later a (tail w))
-  | otherwise = walk s (later a w)
-def push_under a w x
-  | a.swaps = later a x ↦ later a w.under_it
-  | x == a.from = w
-  | is_unknown a.into or is_pair a.into or x == a.into = delayed (symbol "%under") a w
-  | otherwise = x ↦ later a w.under_it
-def base w = if is_delayed w | base w.inner | w
-
-// ---- waiting ----
-def wait xs f what s = [state s.bindings (cons (pause xs f what) s.pending)]
-def bind x v s:                                             // and then do what waited for x
-  def e = extend s.bindings
+def bind x v s:
+  def e = extend s
   put e x v
-  def waited p = any (\y -> y == x) p.on
-  each (\p -> p.goal) (filter waited s.pending) (state e (filter (\p -> not (waited p)) s.pending))
-def each f xs s = if empty xs | [s] | then (f (head xs) s) (each f (tail xs))
-// what f, which has one answer at most, says already: true or false, or "maybe" if it would have to wait
-def surely f s = let r = f s: if empty r | false | (if same_length (head r).pending s.pending | true | "maybe")
-def same_length xs ys = if empty xs or empty ys | empty xs and empty ys | same_length (tail xs) (tail ys)
+  ask unknowns "known" (\_ e -> [e]) x e
 
-// ---- names that don't occur, and unification, up to the names of what is bound ----
-// What terms mean is up to a theory:
-//   look s t         t, as far as it takes to see its first part. For data that is `walk`
-//   function_of s t  the unknown function that t calls, or false
-//   extensional      is f the same as x ↦ f x?
-record theory: look function_of extensional
-def data_theory = theory walk (\_ _ -> false) false
-def ≐ a b = unify data_theory a b
-def # x t = apart data_theory x t
-
-def apart th x t s = apart_from th x (th.look s t) s
-def apart_from th x w s
-  | is_unknown w = (if stem (name x) == "!" or promised x w s | [s] | wait [w] (apart th x w) ["#", x, w] s)
-  | is_delayed w = apart_later th x w w.action s
-  | th.function_of s w = then (as_function (th.function_of s w) s) (apart th x w)
-  | is_plain w = (if bound_by w == x | [s] | apart th x w.under_it s)
-  | is_tie w = apart th x (open_at w (private 0)) s
-  | is_pair w = apart_each th x w s
-  | otherwise = (if w == x | [] | [s])
-def apart_each th x w s                                     // the rest of a list is walked, as only its parts are terms
-  | is_pair w and not (is_delayed w) = then (apart th x (head w) s) (\s -> apart_each th x (walk s (tail w)) s)
-  | otherwise = apart_from data_theory x w s
-def apart_later th x w a s:
-  def later_on = wait [base w] (apart th x w) ["#", x, w]
-  def into_is_apart = not a.swaps and surely (apart th x a.into) s == true
-  if a.swaps
-  | apart th (later a x) w.inner s
-  | if x == a.from
-    | (if into_is_apart | [s] | later_on s)
-    | then (apart th x w.inner s) (if into_is_apart | yes | later_on)
-def promised x w s = any (\p -> p.shown == ["#", x, w]) s.pending
-// a function that isn't known yet is y ↦ b, for a b that isn't
-def as_function x = bind x (name_ "y" ↦ unknown_ 0)
-
-def unify th a b s = meet th (th.look s a) (th.look s b) s
-def meet th a b s
+def ≐ a b s = meet (walk s a) (walk s b) s
+def meet a b s
   | a == b = [s]
-  | th.function_of s a = then (as_function (th.function_of s a) s) (unify th a b)
-  | th.function_of s b = meet th b a s
-  | is_unknown a = become th a b (occurs th s a b) s
-  | is_unknown b = meet th b a s
-  | is_delayed a and can_undo th s a = undo th a b s
-  | is_delayed b and can_undo th s b = undo th b a s
-  | is_open a or is_open b = wait (concat_map (waits_for s) [a, b]) (unify th a b) ["≐", a, b] s
-  | is_tie a and is_tie b = under_both th a b s
-  | th.extensional and is_tie a = under_new th (name_ (name (bound_by a))) a b (\y -> [b, y]) s
-  | th.extensional and is_tie b = meet th b a s
-  | is_pair a and is_pair b = meet_each th a b s
+  | is_unknown a = become a b (occurs s a b) s
+  | is_unknown b = meet b a s
+  | is_form a and ask (head a) "solve" false = ask (head a) "solve" false a b s
+  | is_form b and ask (head b) "solve" false = meet b a s
+  | is_form a = ask (head a) "meet" (\_ _ -> no) a b s
+  | is_form b = meet b a s
+  | is_pair a and is_pair b = then (≐ (head a) (head b) s) (≐ (tail a) (tail b))
   | otherwise = []
-def meet_each th a b s
-  | is_pair a and is_pair b and not (is_delayed a or is_delayed b) = then (unify th (head a) (head b) s) (\s -> meet_each th (walk s (tail a)) (walk s (tail b)) s)
-  | otherwise = meet data_theory a b s
-def concat_map f xs = if empty xs | [] | append (f (head xs)) (concat_map f (tail xs))
-def under_both th a b s
-  | is_plain a and is_plain b and bound_by a == bound_by b = unify th a.under_it b.under_it s
-  | otherwise = under_new th (name_ (name (bound_by a))) a b (open_at b) s
-def under_new th y a b b_of s = then (then (apart th y a s) (apart th y b)) (unify th (open_at a y) (b_of y))   // what is unknown can't have y
-
-// An action on an unknown can be undone if it is a swap, or puts a name that isn't in the unknown for another. The latter
-// is a swap then: so these equations have one best answer, as Miller (1991) found for unknown functions of variables.
-def can_undo th s w = is_unknown w or (can_undo th s w.inner and as_swap th s w.action w.inner)
-def as_swap th s a t:
-  def v = th.look s a.into
-  if a.swaps
-  | a
-  | if surely (apart th a.from t) s == true
-    | act a.from a.from true
-    | (if is_name v and (v == a.from or surely (apart th v t) s == true) | act a.from v true | false)
-def undo th a b s = unify th a.inner (later (as_swap th s a.action a.inner) b) s
-def waits_for s w                                           // the unknowns that would tell more about w
-  | is_unknown w = [w]
-  | is_delayed w = let v = walk s w.action.into: append (if is_unknown v | [v] | []) (waits_for s w.inner)
-  | otherwise = []
-
-// x would be b, where x may occur in b: then there is no answer, or, if it could still disappear, not yet
-def become th x b found s
-  | found == 0 = bind x b s
-  | found == 2 = []
-  | base b == x and only_swaps b = each (\y -> if moved y b == y | yes | apart th y x) (names_in b) s
-  | otherwise = wait (cons x (waits_for s b)) (unify th x b) ["≐", x, b] s
-def only_swaps w = is_unknown w or (w.action.swaps and only_swaps w.inner)
-def names_in w                                              // that the actions on an unknown are about
-  | is_unknown w = []
-  | w.action.swaps = cons w.action.from (cons w.action.into (names_in w.inner))
-  | otherwise = cons w.action.from (names_in w.inner)
-def moved y w = if is_unknown w | y | later w.action (moved y w.inner)
-def occurs th s x t = occurs_in th s x (th.look s t)
-def occurs_in th s x w                                      // 0: no, 1: only where it could disappear, 2: yes
-  | is_unknown w = (if w == x | 2 | 0)
-  | is_delayed w = smaller 1 (larger (occurs th s x w.inner) (if w.action.swaps | 0 | occurs th s x w.action.into))
-  | is_tie w = occurs th s x (open_at w (private 0))
-  | is_pair w = let n = occurs_each th s x w: (if th.function_of s w | smaller 1 n | n)
-  | otherwise = 0
-def occurs_each th s x w = if is_pair w and not (is_delayed w) | larger (occurs th s x (head w)) (occurs_each th s x (walk s (tail w))) | occurs_in data_theory s x w
-def larger a b = if a < b | b | a
-def smaller a b = if a < b | a | b
+def become x b found
+  | found == true = no
+  | found == false = bind x b
+  | otherwise = ask unknowns "cycle" (\_ _ -> no) x b
+def occurs s x t = occurs_in s x (walk s t)
+def occurs_in s x w
+  | is_form w = ask (head w) "occurs" (\s x w -> occurs s x (tail w)) s x w
+  | is_pair w = worse (occurs s x (head w)) (occurs s x (tail w))
+  | otherwise = w == x
+def worse a b = if b == true | b | a or b
 
 // ---- search: a stream that waits gives way to the other ----
 def or_else a b
@@ -182,22 +77,18 @@ def take n a
   | otherwise = cons (head a) (take (n - 1) (tail a))
 
 // ---- answers ----
-// The first n for the unknown of f. One that holds only if something else does says so,
-// as [answer, "if", ...], if that is about more than names that aren't in the answer.
-def solve n f = answers data_theory n f
-def answers th n f = let q = unknown_ 0: map (answer th q) (take n (f q (state (extend false) [])))
-def answer th q s:
+// The first n for the unknown of f. One that holds only if something else does is [answer, "if", ...].
+def solve n f = let q = unknown_ 0: map (answer q) (take n (f q (extend false)))
+def answer q s:
   def labels = extend false
   put labels (symbol "count") 0
-  def a = filled th labels s q
-  def matters p = not (head p.shown == "#") or (bound (at1 p.shown) labels and bound (base (at1 (tail p.shown))) labels)
-  def conditions = map (\p -> map (filled th labels s) p.shown) (filter matters s.pending)
+  def a = filled labels s q
+  def conditions = ask unknowns "conditions" (\_ _ -> []) labels s
   if empty conditions | a | append [a, "if"] conditions
-def filled th labels s t = filled_in th labels s (th.look s t)
-def filled_in th labels s w
-  | is_delayed w = cons (filled th labels s w.inner) (map (filled th labels s) [w.action.from, (if w.action.swaps | "↔" | "↦"), w.action.into])
-  | is_tie w = let y = name_ (name (bound_by w)): label labels y ↦ filled th labels s (open_at w y)
-  | is_pair w = cons (filled th labels s (head w)) (filled_in th labels s (walk s (tail w)))
+def filled labels s t = filled_in labels s (walk s t)
+def filled_in labels s w
+  | is_form w = ask (head w) "filled" (\in w -> map in (tail w)) (filled labels s) w
+  | is_pair w = cons (filled labels s (head w)) (filled labels s (tail w))
   | kind w == "symbol" and not (stem (name w) == name w or stem (name w) == "") = label labels w
   | otherwise = w
 def label labels x:                                         // x0 for x%12, and _0 for an unknown

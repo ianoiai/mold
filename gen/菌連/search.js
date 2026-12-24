@@ -1,130 +1,58 @@
-// e446417b399825622a54c5ab82e0bf24942cb104 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
-const v1 = (v90, v91) => {return list(v90, v91)}, v1f = made(v1, 2)   // state
-const v2 = (v92) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v92)}, v2f = made(v2, 1)   // bindings
-const v3 = (v94) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v94))}, v3f = made(v3, 1)   // pending
-const v4 = (v96, v97, v98) => {return list(v96, v97, v98)}, v4f = made(v4, 3)   // pause
-const v5 = (v99) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v99)}, v5f = made(v5, 1)   // on
-const v6 = (v100) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v100))}, v6f = made(v6, 1)   // goal
-const v7 = (v101) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v101)))}, v7f = made(v7, 1)   // shown
-const v8 = (v102, v103, v104) => {return list(v102, v103, v104)}, v8f = made(v8, 3)   // delayed
-const v9 = (v105) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v105)}, v9f = made(v9, 1)   // delay
-const v10 = (v106) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v106))}, v10f = made(v10, 1)   // action
-const v11 = (v107) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v107)))}, v11f = made(v11, 1)   // inner
-const v12 = (v108, v109, v110) => {return list(v108, v109, v110)}, v12f = made(v12, 3)   // act
-const v13 = (v111) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v111)}, v13f = made(v13, 1)   // from
-const v14 = (v112) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v112))}, v14f = made(v14, 1)   // into
-const v15 = (v113) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v113)))}, v15f = made(v15, 1)   // swaps
-const v16 = (v114, v115, v116) => {return list(v114, v115, v116)}, v16f = made(v16, 3)   // abstraction
-const v17 = (v117) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v117)}, v17f = made(v17, 1)   // lambda_
-const v18 = (v118) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v118))}, v18f = made(v18, 1)   // binders
-const v19 = (v119) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v119)))}, v19f = made(v19, 1)   // under_it
-const v20 = (v120) => {return v121(v122("?%", v123(v124(0))))}, v20f = made(v20, 1)   // unknown_
-const v21 = (v125) => {return v121(v122(v126(v125), v122("%", v123(v124(0)))))}, v21f = made(v21, 1)   // name_
-const v22 = (v127) => {return v121(v122("!%", v123(v124(0))))}, v22f = made(v22, 1)   // private
-const v23 = (v128) => {return (v129(v130(v128), "symbol") !== false ? v129(v126(v131(v128)), "?") : false)}, v23f = made(v23, 1)   // is_unknown
-const v24 = (v132) => {return (v129(v130(v132), "symbol") !== false ? v133(v129(v126(v131(v132)), "?")) : false)}, v24f = made(v24, 1)   // is_name
-const v25 = (v134) => {return (v129(v130(v134), "list") !== false ? v133(v135(v134)) : false)}, v25f = made(v25, 1)   // is_pair
-const v26 = (v136) => {return (v25(v136) !== false ? v129(v9(v136), v121("%later")) : false)}, v26f = made(v26, 1)   // is_delayed
-const v27 = (v137) => {return ((() => {const v138 = v23(v137); if (v138 !== false) {return v138} else {return v26(v137)}})())}, v27f = made(v27, 1)   // is_open
-const v28 = (v139) => {return ((() => {const v140 = v29(v139); if (v140 !== false) {return v140} else {return (v25(v139) !== false ? v129(v9(v139), v121("%under")) : false)}})())}, v28f = made(v28, 1)   // is_tie
-const v29 = (v141) => {return (v25(v141) !== false ? v129(v17(v141), v121("%λ")) : false)}, v29f = made(v29, 1)   // is_plain
-const v30 = (v142) => {return v143(v144(v142))}, v30f = made(v30, 1)   // at1
-const v31 = (v145, v146) => {return v16(v121("%λ"), list(v145), v146)}, v31f = made(v31, 2)   // ↦
-const v32 = (v147) => {if (v29(v147) !== false) {return v143(v18(v147))} else {return v32(v11(v147))}}, v32f = made(v32, 1)   // bound_by
-const v33 = (v148, v149) => {if (v29(v148) !== false) {return v35(v32(v148), v149, v19(v148))} else {return v36(v10(v148), v33(v11(v148), v149))}}, v33f = made(v33, 2)   // open_at
-const v34 = (v150, v151, v152) => {return v36(v12(v150, v151, false), v152)}, v34f = made(v34, 3)   // with
-const v35 = (v153, v154, v155) => {return v36(v12(v153, v154, true), v155)}, v35f = made(v35, 3)   // swapped
-const v36 = (v156, v157) => {if (((() => {const v158 = v23(v157); if (v158 !== false) {return v158} else {return v25(v157)}})()) !== false) {return v8(v121("%later"), v156, v157)} else {if (v129(v157, v13(v156)) !== false) {return v14(v156)} else {if ((v15(v156) !== false ? v129(v157, v14(v156)) : false) !== false) {return v13(v156)} else {return (true !== false ? v157 : undefined)}}}}, v36f = made(v36, 2)   // later
-const v37 = (v159, v160) => {if (v23(v160) !== false) {if (v161(v160, v2(v159)) !== false) {return v37(v159, v162(v160, v2(v159)))} else {return v160}} else {if (v26(v160) !== false) {return v38(v159, v10(v160), v37(v159, v11(v160)))} else {return (true !== false ? v160 : undefined)}}}, v37f = made(v37, 2)   // walk
-const v38 = (v163, v164, v165) => {if (v27(v165) !== false) {return v36(v164, v165)} else {if (v29(v165) !== false) {return v39(v164, v165, v32(v165))} else {if (v28(v165) !== false) {return v8(v121("%under"), v164, v165)} else {if (v25(v165) !== false) {return v166(v36(v164, v143(v165)), v36(v164, v144(v165)))} else {return (true !== false ? v37(v163, v36(v164, v165)) : undefined)}}}}}, v38f = made(v38, 3)   // push
-const v39 = (v167, v168, v169) => {if (v15(v167) !== false) {return v31(v36(v167, v169), v36(v167, v19(v168)))} else {if (v129(v169, v13(v167)) !== false) {return v168} else {if (((() => {const v170 = v23(v14(v167)); if (v170 !== false) {return v170} else {return ((() => {const v171 = v25(v14(v167)); if (v171 !== false) {return v171} else {return v129(v169, v14(v167))}})())}})()) !== false) {return v8(v121("%under"), v167, v168)} else {return (true !== false ? v31(v169, v36(v167, v19(v168))) : undefined)}}}}, v39f = made(v39, 3)   // push_under
-const v40 = (v172) => {if (v26(v172) !== false) {return v40(v11(v172))} else {return v172}}, v40f = made(v40, 1)   // base
-const v41 = (v173, v174, v175, v176) => {return list(v1(v2(v176), v166(v4(v173, v174, v175), v3(v176))))}, v41f = made(v41, 4)   // wait
-const v42 = (v177, v178, v179) => {const v180 = v182(v2(v179)); v183(v180, v177, v178); const v181 = (v184) => {return v185(made((v186) => {return v129(v186, v177)}, 1), v5(v184))}; return v43(made((v187) => {return v6(v187)}, 1), v188(made(v181, 1), v3(v179)), v1(v180, v188(made((v189) => {return v133(v181(v189))}, 1), v3(v179))))}, v42f = made(v42, 3)   // bind
-const v43 = (v190, v191, v192) => {if (v135(v191) !== false) {return list(v192)} else {return v78(direct(direct(v190)(v143(v191)))(v192), direct(direct((v193 ??= value(symbol("each"))))(v190))(v144(v191)))}}, v43f = made(v43, 3)   // each
-const v44 = (v194, v195) => {const v196 = direct(v194)(v195); if (v135(v196) !== false) {return false} else {if (v45(v3(v143(v196)), v3(v195)) !== false) {return true} else {return "maybe"}}}, v44f = made(v44, 2)   // surely
-const v45 = (v197, v198) => {if (((() => {const v199 = v135(v197); if (v199 !== false) {return v199} else {return v135(v198)}})()) !== false) {return (v135(v197) !== false ? v135(v198) : false)} else {return v45(v144(v197), v144(v198))}}, v45f = made(v45, 2)   // same_length
-const v46 = (v200, v201, v202) => {return list(v200, v201, v202)}, v46f = made(v46, 3)   // theory
-const v47 = (v203) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v203)}, v47f = made(v47, 1)   // look
-const v48 = (v204) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v204))}, v48f = made(v48, 1)   // function_of
-const v49 = (v205) => {return direct((v93 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(direct((v95 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v205)))}, v49f = made(v49, 1)   // extensional
-const v50 = (v206, v207) => {return direct(direct(direct((v208 ??= value(symbol("unify"))))((v209 ??= value(symbol("data_theory")))))(v206))(v207)}, v50f = made(v50, 2)   // ≐
-const v51 = (v210, v211) => {return direct(direct(direct((v212 ??= value(symbol("apart"))))((v209 ??= value(symbol("data_theory")))))(v210))(v211)}, v51f = made(v51, 2)   // #
-const v52 = (v213, v214, v215, v216) => {return v53(v213, v214, direct(direct(v47(v213))(v216))(v215), v216)}, v52f = made(v52, 4)   // apart
-const v53 = (v217, v218, v219, v220) => {if (v23(v219) !== false) {if (((() => {const v221 = v129(v126(v131(v218)), "!"); if (v221 !== false) {return v221} else {return v56(v218, v219, v220)}})()) !== false) {return list(v220)} else {return v41(list(v219), direct(direct(direct((v212 ??= value(symbol("apart"))))(v217))(v218))(v219), list("#", v218, v219), v220)}} else {if (v26(v219) !== false) {return v55(v217, v218, v219, v10(v219), v220)} else {if (direct(direct(v48(v217))(v220))(v219) !== false) {return v78(direct(v57(direct(direct(v48(v217))(v220))(v219)))(v220), direct(direct(direct((v212 ??= value(symbol("apart"))))(v217))(v218))(v219))} else {if (v29(v219) !== false) {if (v129(v32(v219), v218) !== false) {return list(v220)} else {return v52(v217, v218, v19(v219), v220)}} else {if (v28(v219) !== false) {return v52(v217, v218, v33(v219, v22(0)), v220)} else {if (v25(v219) !== false) {return v54(v217, v218, v219, v220)} else {return (true !== false ? (v129(v219, v218) !== false ? list() : list(v220)) : undefined)}}}}}}}, v53f = made(v53, 4)   // apart_from
-const v54 = (v222, v223, v224, v225) => {if ((v25(v224) !== false ? v133(v26(v224)) : false) !== false) {return v78(v52(v222, v223, v143(v224), v225), made((v226) => {return v54(v222, v223, v37(v226, v144(v224)), v226)}, 1))} else {return (true !== false ? v53((v209 ??= value(symbol("data_theory"))), v223, v224, v225) : undefined)}}, v54f = made(v54, 4)   // apart_each
-const v55 = (v227, v228, v229, v230, v231) => {const v232 = direct(direct(direct((v234 ??= value(symbol("wait"))))(list(v40(v229))))(direct(direct(direct((v212 ??= value(symbol("apart"))))(v227))(v228))(v229)))(list("#", v228, v229)); const v233 = (v133(v15(v230)) !== false ? v129(v44(direct(direct(direct((v212 ??= value(symbol("apart"))))(v227))(v228))(v14(v230)), v231), true) : false); if (v15(v230) !== false) {return v52(v227, v36(v230, v228), v11(v229), v231)} else {if (v129(v228, v13(v230)) !== false) {if (v233 !== false) {return list(v231)} else {return direct(v232)(v231)}} else {return v78(v52(v227, v228, v11(v229), v231), (v233 !== false ? (v235 ??= value(symbol("yes"))) : v232))}}}, v55f = made(v55, 5)   // apart_later
-const v56 = (v236, v237, v238) => {return v185(made((v239) => {return v129(v7(v239), list("#", v236, v237))}, 1), v3(v238))}, v56f = made(v56, 3)   // promised
-const v57 = (v240) => {return direct(direct((v241 ??= value(symbol("bind"))))(v240))(v31(v21("y"), v20(0)))}, v57f = made(v57, 1)   // as_function
-const v58 = (v242, v243, v244, v245) => {return v59(v242, direct(direct(v47(v242))(v245))(v243), direct(direct(v47(v242))(v245))(v244), v245)}, v58f = made(v58, 4)   // unify
-const v59 = (v246, v247, v248, v249) => {if (v129(v247, v248) !== false) {return list(v249)} else {if (direct(direct(v48(v246))(v249))(v247) !== false) {return v78(direct(v57(direct(direct(v48(v246))(v249))(v247)))(v249), direct(direct(direct((v208 ??= value(symbol("unify"))))(v246))(v247))(v248))} else {if (direct(direct(v48(v246))(v249))(v248) !== false) {return v59(v246, v248, v247, v249)} else {if (v23(v247) !== false) {return v68(v246, v247, v248, v72(v246, v249, v247, v248), v249)} else {if (v23(v248) !== false) {return v59(v246, v248, v247, v249)} else {if ((v26(v247) !== false ? v64(v246, v249, v247) : false) !== false) {return v66(v246, v247, v248, v249)} else {if ((v26(v248) !== false ? v64(v246, v249, v248) : false) !== false) {return v66(v246, v248, v247, v249)} else {if (((() => {const v250 = v27(v247); if (v250 !== false) {return v250} else {return v27(v248)}})()) !== false) {return v41(v61(direct((v251 ??= value(symbol("waits_for"))))(v249), list(v247, v248)), direct(direct(direct((v208 ??= value(symbol("unify"))))(v246))(v247))(v248), list("≐", v247, v248), v249)} else {if ((v28(v247) !== false ? v28(v248) : false) !== false) {return v62(v246, v247, v248, v249)} else {if ((v49(v246) !== false ? v28(v247) : false) !== false) {return v63(v246, v21(v131(v32(v247))), v247, v248, made((v252) => {return list(v248, v252)}, 1), v249)} else {if ((v49(v246) !== false ? v28(v248) : false) !== false) {return v59(v246, v248, v247, v249)} else {if ((v25(v247) !== false ? v25(v248) : false) !== false) {return v60(v246, v247, v248, v249)} else {return (true !== false ? list() : undefined)}}}}}}}}}}}}}, v59f = made(v59, 4)   // meet
-const v60 = (v253, v254, v255, v256) => {if ((v25(v254) !== false ? (v25(v255) !== false ? v133(((() => {const v257 = v26(v254); if (v257 !== false) {return v257} else {return v26(v255)}})())) : false) : false) !== false) {return v78(v58(v253, v143(v254), v143(v255), v256), made((v258) => {return v60(v253, v37(v258, v144(v254)), v37(v258, v144(v255)), v258)}, 1))} else {return (true !== false ? v59((v209 ??= value(symbol("data_theory"))), v254, v255, v256) : undefined)}}, v60f = made(v60, 4)   // meet_each
-const v61 = (v259, v260) => {if (v135(v260) !== false) {return list()} else {return v261(direct(v259)(v143(v260)), v61(v259, v144(v260)))}}, v61f = made(v61, 2)   // concat_map
-const v62 = (v262, v263, v264, v265) => {if ((v29(v263) !== false ? (v29(v264) !== false ? v129(v32(v263), v32(v264)) : false) : false) !== false) {return v58(v262, v19(v263), v19(v264), v265)} else {return (true !== false ? v63(v262, v21(v131(v32(v263))), v263, v264, direct((v266 ??= value(symbol("open_at"))))(v264), v265) : undefined)}}, v62f = made(v62, 4)   // under_both
-const v63 = (v267, v268, v269, v270, v271, v272) => {return v78(v78(v52(v267, v268, v269, v272), direct(direct(direct((v212 ??= value(symbol("apart"))))(v267))(v268))(v270)), direct(direct(direct((v208 ??= value(symbol("unify"))))(v267))(v33(v269, v268)))(direct(v271)(v268)))}, v63f = made(v63, 6)   // under_new
-const v64 = (v273, v274, v275) => {return ((() => {const v276 = v23(v275); if (v276 !== false) {return v276} else {return (v64(v273, v274, v11(v275)) !== false ? v65(v273, v274, v10(v275), v11(v275)) : false)}})())}, v64f = made(v64, 3)   // can_undo
-const v65 = (v277, v278, v279, v280) => {const v281 = direct(direct(v47(v277))(v278))(v14(v279)); if (v15(v279) !== false) {return v279} else {if (v129(v44(direct(direct(direct((v212 ??= value(symbol("apart"))))(v277))(v13(v279)))(v280), v278), true) !== false) {return v12(v13(v279), v13(v279), true)} else {if ((v24(v281) !== false ? ((() => {const v282 = v129(v281, v13(v279)); if (v282 !== false) {return v282} else {return v129(v44(direct(direct(direct((v212 ??= value(symbol("apart"))))(v277))(v281))(v280), v278), true)}})()) : false) !== false) {return v12(v13(v279), v281, true)} else {return false}}}}, v65f = made(v65, 4)   // as_swap
-const v66 = (v283, v284, v285, v286) => {return v58(v283, v11(v284), v36(v65(v283, v286, v10(v284), v11(v284)), v285), v286)}, v66f = made(v66, 4)   // undo
-const v67 = (v287, v288) => {if (v23(v288) !== false) {return list(v288)} else {if (v26(v288) !== false) {const v289 = v37(v287, v14(v10(v288))); return v261((v23(v289) !== false ? list(v289) : list()), v67(v287, v11(v288)))} else {return (true !== false ? list() : undefined)}}}, v67f = made(v67, 2)   // waits_for
-const v68 = (v290, v291, v292, v293, v294) => {if (v129(v293, 0) !== false) {return v42(v291, v292, v294)} else {if (v129(v293, 2) !== false) {return list()} else {if ((v129(v40(v292), v291) !== false ? v69(v292) : false) !== false) {return v43(made((v295) => {if (v129(v71(v295, v292), v295) !== false) {return (v235 ??= value(symbol("yes")))} else {return direct(direct(direct((v212 ??= value(symbol("apart"))))(v290))(v295))(v291)}}, 1), v70(v292), v294)} else {return (true !== false ? v41(v166(v291, v67(v294, v292)), direct(direct(direct((v208 ??= value(symbol("unify"))))(v290))(v291))(v292), list("≐", v291, v292), v294) : undefined)}}}}, v68f = made(v68, 5)   // become
-const v69 = (v296) => {return ((() => {const v297 = v23(v296); if (v297 !== false) {return v297} else {return (v15(v10(v296)) !== false ? v69(v11(v296)) : false)}})())}, v69f = made(v69, 1)   // only_swaps
-const v70 = (v298) => {if (v23(v298) !== false) {return list()} else {if (v15(v10(v298)) !== false) {return v166(v13(v10(v298)), v166(v14(v10(v298)), v70(v11(v298))))} else {return (true !== false ? v166(v13(v10(v298)), v70(v11(v298))) : undefined)}}}, v70f = made(v70, 1)   // names_in
-const v71 = (v299, v300) => {if (v23(v300) !== false) {return v299} else {return v36(v10(v300), v71(v299, v11(v300)))}}, v71f = made(v71, 2)   // moved
-const v72 = (v301, v302, v303, v304) => {return v73(v301, v302, v303, direct(direct(v47(v301))(v302))(v304))}, v72f = made(v72, 4)   // occurs
-const v73 = (v305, v306, v307, v308) => {if (v23(v308) !== false) {if (v129(v308, v307) !== false) {return 2} else {return 0}} else {if (v26(v308) !== false) {return v76(1, v75(v72(v305, v306, v307, v11(v308)), (v15(v10(v308)) !== false ? 0 : v72(v305, v306, v307, v14(v10(v308))))))} else {if (v28(v308) !== false) {return v72(v305, v306, v307, v33(v308, v22(0)))} else {if (v25(v308) !== false) {const v309 = v74(v305, v306, v307, v308); if (direct(direct(v48(v305))(v306))(v308) !== false) {return v76(1, v309)} else {return v309}} else {return (true !== false ? 0 : undefined)}}}}}, v73f = made(v73, 4)   // occurs_in
-const v74 = (v310, v311, v312, v313) => {if ((v25(v313) !== false ? v133(v26(v313)) : false) !== false) {return v75(v72(v310, v311, v312, v143(v313)), v74(v310, v311, v312, v37(v311, v144(v313))))} else {return v73((v209 ??= value(symbol("data_theory"))), v311, v312, v313)}}, v74f = made(v74, 4)   // occurs_each
-const v75 = (v314, v315) => {if (v316(v314, v315) !== false) {return v315} else {return v314}}, v75f = made(v75, 2)   // larger
-const v76 = (v317, v318) => {if (v316(v317, v318) !== false) {return v317} else {return v318}}, v76f = made(v76, 2)   // smaller
-const v77 = (v319, v320) => {if (v135(v319) !== false) {return v320} else {if (v129(v130(v319), "function") !== false) {return made((v321) => {return v77(v320, direct(v319)(0))}, 1)} else {return (true !== false ? v166(v143(v319), v77(v144(v319), v320)) : undefined)}}}, v77f = made(v77, 2)   // or_else
-const v78 = (v322, v323) => {if (v135(v322) !== false) {return list()} else {if (v129(v130(v322), "function") !== false) {return made((v324) => {return v78(direct(v322)(0), v323)}, 1)} else {return (true !== false ? v77(direct(v323)(v143(v322)), v78(v144(v322), v323)) : undefined)}}}, v78f = made(v78, 2)   // then
-const v79 = (v325, v326, v327) => {return v78(direct(v325)(v327), v326)}, v79f = made(v79, 3)   // both
-const v80 = (v328, v329, v330) => {return v77(direct(v328)(v330), direct(v329)(v330))}, v80f = made(v80, 3)   // one_of
-const v81 = (v331) => {return list(v331)}, v81f = made(v81, 1)   // yes
-const v82 = (v332) => {return list()}, v82f = made(v82, 1)   // no
-const v83 = (v333, v334) => {if (((() => {const v335 = v129(v333, 0); if (v335 !== false) {return v335} else {return v135(v334)}})()) !== false) {return list()} else {if (v129(v130(v334), "function") !== false) {return v83(v333, direct(v334)(0))} else {return (true !== false ? v166(v143(v334), v83(v336(v333, 1), v144(v334))) : undefined)}}}, v83f = made(v83, 2)   // take
-const v84 = (v337, v338) => {return v85((v209 ??= value(symbol("data_theory"))), v337, v338)}, v84f = made(v84, 2)   // solve
-const v85 = (v339, v340, v341) => {const v342 = v20(0); return v343(direct(direct((v344 ??= value(symbol("answer"))))(v339))(v342), v83(v340, direct(direct(v341)(v342))(v1(v182(false), list()))))}, v85f = made(v85, 3)   // answers
-const v86 = (v345, v346, v347) => {const v348 = v182(false); v183(v348, v121("count"), 0); const v349 = v87(v345, v348, v347, v346); const v350 = (v352) => {return ((() => {const v353 = v133(v129(v143(v7(v352)), "#")); if (v353 !== false) {return v353} else {return (v161(v30(v7(v352)), v348) !== false ? v161(v40(v30(v144(v7(v352)))), v348) : false)}})())}; const v351 = v343(made((v354) => {return v343(direct(direct(direct((v355 ??= value(symbol("filled"))))(v345))(v348))(v347), v7(v354))}, 1), v188(made(v350, 1), v3(v347))); if (v135(v351) !== false) {return v349} else {return v261(list(v349, "if"), v351)}}, v86f = made(v86, 3)   // answer
-const v87 = (v356, v357, v358, v359) => {return v88(v356, v357, v358, direct(direct(v47(v356))(v358))(v359))}, v87f = made(v87, 4)   // filled
-const v88 = (v360, v361, v362, v363) => {if (v26(v363) !== false) {return v166(v87(v360, v361, v362, v11(v363)), v343(direct(direct(direct((v355 ??= value(symbol("filled"))))(v360))(v361))(v362), list(v13(v10(v363)), (v15(v10(v363)) !== false ? "↔" : "↦"), v14(v10(v363)))))} else {if (v28(v363) !== false) {const v364 = v21(v131(v32(v363))); return v31(v89(v361, v364), v87(v360, v361, v362, v33(v363, v364)))} else {if (v25(v363) !== false) {return v166(v87(v360, v361, v362, v143(v363)), v88(v360, v361, v362, v37(v362, v144(v363))))} else {if ((v129(v130(v363), "symbol") !== false ? v133(((() => {const v365 = v129(v126(v131(v363)), v131(v363)); if (v365 !== false) {return v365} else {return v129(v126(v131(v363)), "")}})())) : false) !== false) {return v89(v361, v363)} else {return (true !== false ? v363 : undefined)}}}}}, v88f = made(v88, 4)   // filled_in
-const v89 = (v366, v367) => {(v161(v367, v366) !== false ? false : ((() => {const v368 = v162(v121("count"), v366); v183(v366, v121("count"), v370(v368, 1)); return v183(v366, v367, v121(v122((v23(v367) !== false ? "_" : v126(v131(v367))), v123(v368))))})())); return v162(v367, v366)}, v89f = made(v89, 2)   // label
-let v93
-let v95
-const v121 = direct(primitive(symbol("string->symbol")))
-const v122 = direct(primitive(symbol("string-append")))
-const v123 = direct(primitive(symbol("show")))
-const v124 = direct(value(symbol("fresh")), 1)
-const v126 = direct(value(symbol("stem")), 1)
-const v129 = direct(primitive(symbol("equal?")))
-const v130 = direct(primitive(symbol("kind")))
-const v131 = direct(value(symbol("name")), 1)
-const v133 = (v371) => {return v372(v371, false)}, v133f = made(v133, 1)   // not
-const v135 = direct(primitive(symbol("null?")))
-const v143 = direct(primitive(symbol("car")))
-const v144 = direct(primitive(symbol("cdr")))
-const v161 = direct(primitive(symbol("bound?")))
-const v162 = direct(primitive(symbol("eval")))
-const v166 = direct(primitive(symbol("cons")))
-const v182 = direct(primitive(symbol("extend")))
-const v183 = direct(value(symbol("put")), 3)
-const v185 = (v373, v374) => {if (v135(v374) !== false) {return false} else {return ((v375) => v375 !== false ? v375 : v185(v373, v144(v374)))(direct(v373)(v143(v374)))}}, v185f = made(v185, 1)   // any
-const v188 = (v376, v377) => {if (v135(v377) !== false) {return null} else {if (direct(v376)(v143(v377)) !== false) {return v166(v143(v377), v188(v376, v144(v377)))} else {if (true !== false) {return v188(v376, v144(v377))} else {return undefined}}}}, v188f = made(v188, 1)   // filter
-let v193
-let v208
-let v209
-let v212
-let v234
-let v235
-let v241
-let v251
-const v261 = (v378, v379) => {if (v135(v378) !== false) {return v379} else {return v166(v143(v378), v261(v144(v378), v379))}}, v261f = made(v261, 1)   // append
-let v266
-const v316 = direct(primitive(symbol("<")))
-const v336 = direct(primitive(symbol("-")))
-const v343 = (v380, v381) => {if (v135(v381) !== false) {return null} else {return v166(direct(v380)(v143(v381)), v343(v380, v144(v381)))}}, v343f = made(v343, 1)   // map
-let v344
-let v355
-const v370 = direct(primitive(symbol("+")))
-const v372 = direct(primitive(symbol("eq?")))
-return {"label": v89f, "filled_in": v88f, "filled": v87f, "answer": v86f, "answers": v85f, "solve": v84f, "take": v83f, "no": v82f, "yes": v81f, "one_of": v80f, "both": v79f, "then": v78f, "or_else": v77f, "smaller": v76f, "larger": v75f, "occurs_each": v74f, "occurs_in": v73f, "occurs": v72f, "moved": v71f, "names_in": v70f, "only_swaps": v69f, "become": v68f, "waits_for": v67f, "undo": v66f, "as_swap": v65f, "can_undo": v64f, "under_new": v63f, "under_both": v62f, "concat_map": v61f, "meet_each": v60f, "meet": v59f, "unify": v58f, "as_function": v57f, "promised": v56f, "apart_later": v55f, "apart_each": v54f, "apart_from": v53f, "apart": v52f, "#": v51f, "≐": v50f, "extensional": v49f, "function_of": v48f, "look": v47f, "theory": v46f, "same_length": v45f, "surely": v44f, "each": v43f, "bind": v42f, "wait": v41f, "base": v40f, "push_under": v39f, "push": v38f, "walk": v37f, "later": v36f, "swapped": v35f, "with": v34f, "open_at": v33f, "bound_by": v32f, "↦": v31f, "at1": v30f, "is_plain": v29f, "is_tie": v28f, "is_open": v27f, "is_delayed": v26f, "is_pair": v25f, "is_name": v24f, "is_unknown": v23f, "private": v22f, "name_": v21f, "unknown_": v20f, "under_it": v19f, "binders": v18f, "lambda_": v17f, "abstraction": v16f, "swaps": v15f, "into": v14f, "from": v13f, "act": v12f, "inner": v11f, "action": v10f, "delay": v9f, "delayed": v8f, "shown": v7f, "goal": v6f, "on": v5f, "pause": v4f, "pending": v3f, "bindings": v2f, "state": v1f}
+// 133d8fd3402531231d401228bc6a7b9d525d490e digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+const v1 = (v27, v28) => {const v29 = (v30(v31(v27), (v32 ??= value(symbol("forms")))) !== false ? v33(v31(v27), (v32 ??= value(symbol("forms")))) : v34(false)); v35(made((v36) => {return v37(v29, v31(v38(v36)), v38(v39(v36)))}, 1), v28); return v37((v32 ??= value(symbol("forms"))), v31(v27), v29)}, v1f = made(v1, 2)   // form
+const v2 = (v40, v41, v42) => {const v43 = v33(v40, (v32 ??= value(symbol("forms")))); if (v30(v31(v41), v43) !== false) {return v33(v31(v41), v43)} else {return v42}}, v2f = made(v2, 3)   // ask
+const v3 = (v44) => {return (v45(v46(v44), "list") !== false ? v47(v48(v44)) : false)}, v3f = made(v3, 1)   // is_pair
+const v4 = (v49) => {return (v3(v49) !== false ? (v45(v46(v38(v49)), "symbol") !== false ? v30(v38(v49), (v32 ??= value(symbol("forms")))) : false) : false)}, v4f = made(v4, 1)   // is_form
+const v5 = (v50) => {return v31(v51("?%", v52(v53(0))))}, v5f = made(v5, 1)   // unknown_
+const v6 = (v54) => {return (v45(v46(v54), "symbol") !== false ? v45(v55(v56(v54)), "?") : false)}, v6f = made(v6, 1)   // is_unknown
+const v7 = (v57, v58) => {if (v6(v58) !== false) {if (v30(v58, v57) !== false) {return v7(v57, v33(v58, v57))} else {return v58}} else {if (v4(v58) !== false) {return direct(direct(v2(v38(v58), "walk", made((v59, v60) => {return v60}, 2)))(v57))(v58)} else {return (true !== false ? v58 : undefined)}}}, v7f = made(v7, 2)   // walk
+const v8 = (v61, v62, v63) => {const v64 = v34(v63); v37(v64, v61, v62); return direct(direct(v2((v65 ??= value(symbol("unknowns"))), "known", made((v66, v67) => {return list(v67)}, 2)))(v61))(v64)}, v8f = made(v8, 3)   // bind
+const v9 = (v68, v69, v70) => {return v10(v7(v70, v68), v7(v70, v69), v70)}, v9f = made(v9, 3)   // ≐
+const v10 = (v71, v72, v73) => {if (v45(v71, v72) !== false) {return list(v73)} else {if (v6(v71) !== false) {return direct(v11(v71, v72, v12(v73, v71, v72)))(v73)} else {if (v6(v72) !== false) {return v10(v72, v71, v73)} else {if ((v4(v71) !== false ? v2(v38(v71), "solve", false) : false) !== false) {return direct(direct(direct(v2(v38(v71), "solve", false))(v71))(v72))(v73)} else {if ((v4(v72) !== false ? v2(v38(v72), "solve", false) : false) !== false) {return v10(v72, v71, v73)} else {if (v4(v71) !== false) {return direct(direct(direct(v2(v38(v71), "meet", made((v74, v75) => {return (v76 ??= value(symbol("no")))}, 2)))(v71))(v72))(v73)} else {if (v4(v72) !== false) {return v10(v72, v71, v73)} else {if ((v3(v71) !== false ? v3(v72) : false) !== false) {return v16(v9(v38(v71), v38(v72), v73), direct(direct((v77 ??= value(symbol("≐"))))(v39(v71)))(v39(v72)))} else {return (true !== false ? list() : undefined)}}}}}}}}}, v10f = made(v10, 3)   // meet
+const v11 = (v78, v79, v80) => {if (v45(v80, true) !== false) {return (v76 ??= value(symbol("no")))} else {if (v45(v80, false) !== false) {return direct(direct((v81 ??= value(symbol("bind"))))(v78))(v79)} else {return (true !== false ? direct(direct(v2((v65 ??= value(symbol("unknowns"))), "cycle", made((v82, v83) => {return (v76 ??= value(symbol("no")))}, 2)))(v78))(v79) : undefined)}}}, v11f = made(v11, 3)   // become
+const v12 = (v84, v85, v86) => {return v13(v84, v85, v7(v84, v86))}, v12f = made(v12, 3)   // occurs
+const v13 = (v87, v88, v89) => {if (v4(v89) !== false) {return direct(direct(direct(v2(v38(v89), "occurs", made((v90, v91, v92) => {return v12(v90, v91, v39(v92))}, 3)))(v87))(v88))(v89)} else {if (v3(v89) !== false) {return v14(v12(v87, v88, v38(v89)), v12(v87, v88, v39(v89)))} else {return (true !== false ? v45(v89, v88) : undefined)}}}, v13f = made(v13, 3)   // occurs_in
+const v14 = (v93, v94) => {if (v45(v94, true) !== false) {return v94} else {return ((() => {const v95 = v93; if (v95 !== false) {return v95} else {return v94}})())}}, v14f = made(v14, 2)   // worse
+const v15 = (v96, v97) => {if (v48(v96) !== false) {return v97} else {if (v45(v46(v96), "function") !== false) {return made((v98) => {return v15(v97, direct(v96)(0))}, 1)} else {return (true !== false ? v99(v38(v96), v15(v39(v96), v97)) : undefined)}}}, v15f = made(v15, 2)   // or_else
+const v16 = (v100, v101) => {if (v48(v100) !== false) {return list()} else {if (v45(v46(v100), "function") !== false) {return made((v102) => {return v16(direct(v100)(0), v101)}, 1)} else {return (true !== false ? v15(direct(v101)(v38(v100)), v16(v39(v100), v101)) : undefined)}}}, v16f = made(v16, 2)   // then
+const v17 = (v103, v104, v105) => {return v16(direct(v103)(v105), v104)}, v17f = made(v17, 3)   // both
+const v18 = (v106, v107, v108) => {return v15(direct(v106)(v108), direct(v107)(v108))}, v18f = made(v18, 3)   // one_of
+const v19 = (v109) => {return list(v109)}, v19f = made(v19, 1)   // yes
+const v20 = (v110) => {return list()}, v20f = made(v20, 1)   // no
+const v21 = (v111, v112) => {if (((() => {const v113 = v45(v111, 0); if (v113 !== false) {return v113} else {return v48(v112)}})()) !== false) {return list()} else {if (v45(v46(v112), "function") !== false) {return v21(v111, direct(v112)(0))} else {return (true !== false ? v99(v38(v112), v21(v114(v111, 1), v39(v112))) : undefined)}}}, v21f = made(v21, 2)   // take
+const v22 = (v115, v116) => {const v117 = v5(0); return v35(direct((v118 ??= value(symbol("answer"))))(v117), v21(v115, direct(direct(v116)(v117))(v34(false))))}, v22f = made(v22, 2)   // solve
+const v23 = (v119, v120) => {const v121 = v34(false); v37(v121, v31("count"), 0); const v122 = v24(v121, v120, v119); const v123 = direct(direct(v2((v65 ??= value(symbol("unknowns"))), "conditions", made((v124, v125) => {return list()}, 2)))(v121))(v120); if (v48(v123) !== false) {return v122} else {return v126(list(v122, "if"), v123)}}, v23f = made(v23, 2)   // answer
+const v24 = (v127, v128, v129) => {return v25(v127, v128, v7(v128, v129))}, v24f = made(v24, 3)   // filled
+const v25 = (v130, v131, v132) => {if (v4(v132) !== false) {return direct(direct(v2(v38(v132), "filled", made((v133, v134) => {return v35(v133, v39(v134))}, 2)))(direct(direct((v135 ??= value(symbol("filled"))))(v130))(v131)))(v132)} else {if (v3(v132) !== false) {return v99(v24(v130, v131, v38(v132)), v24(v130, v131, v39(v132)))} else {if ((v45(v46(v132), "symbol") !== false ? v47(((() => {const v136 = v45(v55(v56(v132)), v56(v132)); if (v136 !== false) {return v136} else {return v45(v55(v56(v132)), "")}})())) : false) !== false) {return v26(v130, v132)} else {return (true !== false ? v132 : undefined)}}}}, v25f = made(v25, 3)   // filled_in
+const v26 = (v137, v138) => {(v30(v138, v137) !== false ? false : ((() => {const v139 = v33(v31("count"), v137); v37(v137, v31("count"), v141(v139, 1)); return v37(v137, v138, v31(v51((v6(v138) !== false ? "_" : v55(v56(v138))), v52(v139))))})())); return v33(v138, v137)}, v26f = made(v26, 2)   // label
+const v30 = direct(primitive(symbol("bound?")))
+const v31 = direct(primitive(symbol("string->symbol")))
+let v32
+const v33 = direct(primitive(symbol("eval")))
+const v34 = direct(primitive(symbol("extend")))
+const v35 = (v142, v143) => {if (v48(v143) !== false) {return null} else {return v99(direct(v142)(v38(v143)), v35(v142, v39(v143)))}}, v35f = made(v35, 1)   // map
+const v37 = direct(value(symbol("put")), 3)
+const v38 = direct(primitive(symbol("car")))
+const v39 = direct(primitive(symbol("cdr")))
+const v45 = direct(primitive(symbol("equal?")))
+const v46 = direct(primitive(symbol("kind")))
+const v47 = (v144) => {return v145(v144, false)}, v47f = made(v47, 1)   // not
+const v48 = direct(primitive(symbol("null?")))
+const v51 = direct(primitive(symbol("string-append")))
+const v52 = direct(primitive(symbol("show")))
+const v53 = direct(value(symbol("fresh")), 1)
+const v55 = direct(value(symbol("stem")), 1)
+const v56 = direct(value(symbol("name")), 1)
+let v65
+let v76
+let v77
+let v81
+const v99 = direct(primitive(symbol("cons")))
+const v114 = direct(primitive(symbol("-")))
+let v118
+const v126 = (v146, v147) => {if (v48(v146) !== false) {return v147} else {return v99(v38(v146), v126(v39(v146), v147))}}, v126f = made(v126, 1)   // append
+let v135
+const v141 = direct(primitive(symbol("+")))
+const v145 = direct(primitive(symbol("eq?")))
+return {"label": v26f, "filled_in": v25f, "filled": v24f, "answer": v23f, "solve": v22f, "take": v21f, "no": v20f, "yes": v19f, "one_of": v18f, "both": v17f, "then": v16f, "or_else": v15f, "worse": v14f, "occurs_in": v13f, "occurs": v12f, "become": v11f, "meet": v10f, "≐": v9f, "bind": v8f, "walk": v7f, "is_unknown": v6f, "unknown_": v5f, "is_form": v4f, "is_pair": v3f, "ask": v2f, "form": v1f}
 

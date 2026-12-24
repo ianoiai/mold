@@ -1,0 +1,6 @@
+// use this file to write relations between terms with names; see names.hypha
+keywords "naming.hypha"
+use "菌連.hypha"
+use "names.hypha"
+infix # ~like ==
+infixr ↦ ~over ≐

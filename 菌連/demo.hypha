@@ -49,25 +49,3 @@ def prove type = solve 1 \q -> proves 8 0 [] q type
 prove (to (to "A" "B") (to (to "B" "C") (to "A" "C")))
 prove (to (to "A" (to "B" "C")) (to (to "A" "B") (to "A" "C")))
 prove (to (to (to "A" "B") "A") "A")
-
-// names: α-equivalence, and what can't be equal because of them. An unknown can be solved under a binder
-solve 1 \q -> new a b: (a ↦ [a, q]) ≐ (b ↦ [b, 1])
-solve 1 \q -> new a b: (a ↦ q) ≐ (b ↦ a)
-solve 1 \q -> fresh t:
-  new a b:
-    a # t
-    q ≐ [a, t]
-// typing rules, for terms with names: they check, infer, and find terms
-def typed ctx t type = either
-  | member [t, type] ctx
-  | fresh f x a:
-      t ≐ [f, x]
-      typed ctx f (to a type)
-      typed ctx x a
-  | fresh body a b:
-      new x:
-        t ≐ (x ↦ body)
-        type ≐ to a b
-        x # ctx
-        typed (cons [x, a] ctx) body b
-solve 1 \q -> new f x: typed [] (f ↦ x ↦ [f, [f, x]]) q

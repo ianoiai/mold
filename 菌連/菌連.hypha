@@ -1,6 +1,5 @@
+// use this file to write relations; see search.hypha and notation.hypha
 use "../hypha/prelude.hypha"
 use "search.hypha"
 keywords "notation.hypha"
 infix ≐ ~like ==
-infix # ~like ==
-infixr ↦ ~over ≐

@@ -1,49 +1,60 @@
 keywords "notation.hypha"
+keywords "naming.hypha"
 use "calls.hypha"
 use "../UΠ/rules.hypha"
 
 // Search for the theories, as a keyword that stands for a term:
 //   find a b ...     something of the type that is expected here, made from a, b ... and the variables around it
 //
-// `proves` is a relation between code and types as UΠ writes them, so it is the usual rules for normal terms, except that
+// `proves` is a relation between terms and types, which are UΠ's code as `term_of` reads it. So it is the usual rules for normal terms, except that
 // arguments are unknown until the type of the result says what they are, or else until something of their type is found.
 // Nothing needs to trust it: `checked` only accepts what the rules in UΠ, and those of other formers, give a type again.
 record given: its_name its_code                             // a name to use, and its type
 
 def proves d s ctx t type = if d == 0 | no | \now -> let a = computed s ctx now type: one_of (introduces d s ctx t a) (uses d s ctx t a) now
-def pi a x b = [symbol "%list", "Π", a, x ↦ b]
-def is_pi now t = let w = head_normal now t: is_pair w and head w == symbol "%list" and walk now (head (walk now (tail w))) == "Π"
+def pi a x b = ["Π", a, x ↦ b]
+def is_pi now t = let w = walk now t: is_pair w and walk now (head w) == "Π"
 def introduces d s ctx t type now = if not (is_pi now type) | [] | introduced d s ctx t type now
 def introduced d s ctx t type = fresh a b body:
   new x:
-    unify calling type (pi a x b)
-    unify calling t (x ↦ body)
+    type ≐ pi a x b
+    ≐ t (x ↦ body)
     apart_from_all x ctx
     proves d s (append ctx [given x a]) body b
-def apart_from_all x ctx = each (\g -> is_free x g.its_code) ctx
+def apart_from_all x ctx = each (\g -> # x g.its_code) ctx
 def uses d s ctx t type = any_of (map (\g -> applies d s ctx g.its_name g.its_code t type) (backwards ctx []))
 def backwards xs done = if empty xs | done | backwards (tail xs) (cons (head xs) done)
 def applies d s ctx f has t type now = one_of (gives s ctx f has t type) (takes d s ctx f has t type) now
-def gives s ctx f has t type now = then (then (unify calling (computed s ctx now has) type now) guessed) (unify calling t f)
+def gives s ctx f has t type now = then (then (≐ (computed s ctx now has) type now) guessed) (≐ t f)
 def takes d s ctx f has t type now = if not (is_pi now has) | [] | taken d s ctx f has t type now
 def taken d s ctx f has t type = fresh a b arg:
   new x:
-    unify calling has (pi a x b)
-    is_free x [f, arg]
-    applies d s ctx [f, arg] (with x arg b) t type
-    \now -> if is_whole (whole now arg) | [now] | proves (d - 1) s ctx arg a now
+    has ≐ pi a x b
+    # x [f, arg]
+    applies d s ctx (f · arg) (with x arg b) t type
+    \now -> if is_whole (code_of now arg) | [now] | proves (d - 1) s ctx arg a now
 
-// ---- between states and code ----
-def whole now t = whole_of now (head_normal now t)          // t, as far as it is known
-def whole_of now w = if is_tie w | (let y = name_ (name (bound_by w)): y ↦ whole now (open_at w y)) | whole_list now w
-def whole_list now w = if is_pair w and not (is_delayed w) | cons (whole now (head w)) (whole_list now (walk now (tail w))) | w
-def is_whole t = not (is_unknown t) and (not (is_pair t) or (is_whole (head t) and is_whole (tail t)))
+// ---- between terms and code ----
+def term_of c                                               // in code, data starts with %list, and other pairs are calls
+  | is_plain c = bound_by c ↦ term_of c.under_it
+  | not (is_pair c) = c
+  | head c == symbol "%list" = map term_of (tail c)
+  | otherwise = term_of (head c) · term_of (at 1 c)
+def code_of now t = code_in now (walk now t)                // as far as t is known
+def code_in now w
+  | is_tie w = let y = name_ (name (bound_by w)): y ↦ code_of now (open_at w y)
+  | is_call w = [code_of now w.callee, code_of now w.operand]
+  | is_pair w and not (is_open w) = cons (symbol "%list") (codes_in now w)
+  | otherwise = w
+def codes_in now w = if is_pair w and not (is_open w) | cons (code_of now (head w)) (codes_in now (walk now (tail w))) | w
+def is_whole c = not (is_unknown c) and (not (is_pair c) or (is_whole (head c) and is_whole (tail c)))
 // a type's normal form, if all of it is known, as it can have calls that only UΠ can work out. It is checked first, since
 // running what has no type can go wrong.
 def computed s ctx now t:
-  def c = whole now t
-  if is_whole c and is_whole (whole now ctx) | normal (all_given (enter s) (whole now ctx)) c t | t
-def normal s c t = let e = s and inferred s c: if e | quote type (value s e) 0 | t
+  def c = code_of now t
+  def around = map (\g -> given g.its_name (code_of now g.its_code)) ctx
+  if is_whole c and is_whole around | normal (all_given (enter s) around) c t | t
+def normal s c t = let e = s and inferred s c: if e | term_of (quote type (value s e) 0) | t
 def all_given s ctx                                         // s with the names in ctx, or false
   | not s or empty ctx = s
   | known s (head ctx).its_name = all_given s (tail ctx)
@@ -64,7 +75,7 @@ def checked_function s t c v:
   if b | abstraction s v.scope [binder v.own (quote type t.domain 0) 0] b | false
 def renamed x y c = if c == x | y | (if is_pair c | cons (renamed x y (head c)) (renamed x y (tail c)) | c)
 def inferred s c
-  | is_name c and not (is_mark c) = known s c and bound c typings and typed c (eval c typings)
+  | is_name c and not (stem (name c) == "") = known s c and bound c typings and typed c (eval c typings)
   | not (is_pair c) = false
   | head c == symbol "%list" = inferred_type s (at 1 c) (tail (tail c))
   | otherwise = inferred_call s (inferred s (head c)) (at 1 c)
@@ -101,11 +112,11 @@ def find s ts:
   def hints = map (\x -> (term s [x]).result) ts
   parsed (typed (as_constant "hole") ["hole", \here t -> found here (append (map (\e -> [code e, type_of s e]) hints) (locals here)) t]) []
 def found s types t:
-  def ctx = map (\g -> given (head g) (quote type (at 1 g) 0)) types
-  def goal = quote type t 0
+  def ctx = map (\g -> given (head g) (term_of (quote type (at 1 g) 0))) types
+  def goal = term_of (quote type t 0)
   def q = unknown_ 0
   def tries d = if deepest < d | no | \now -> after (proves d s ctx q goal now) (\_ -> tries (d + 1) now)
-  first_checked s t q patience (tries 1 (state (extend false) [])) or complain s ("found nothing for " ++ type_text t)
+  first_checked s t q patience (tries 1 (extend false)) or complain s ("found nothing for " ++ type_text t)
 def after a b                                               // b once a is over, as what takes fewer steps is better
   | empty a = b 0
   | kind a == "function" = \_ -> after (a 0) b
@@ -113,6 +124,6 @@ def after a b                                               // b once a is over,
 def first_checked s t q steps answers
   | empty answers or steps == 0 = false
   | kind answers == "function" = first_checked s t q (steps - 1) (answers 0)
-  | otherwise = let c = whole (head answers) q: (is_whole c and checked s t c) or first_checked s t q steps (tail answers)
+  | otherwise = let c = code_of (head answers) q: (is_whole c and checked s t c) or first_checked s t q steps (tail answers)
 
 def keywords = [["find", find]]
