@@ -116,7 +116,7 @@ def attempted_in go bad k:
   def fields = ["active", "floor", "handler"]
   def before = map now fields
   set "handler" (\why -> let _ = zip set fields before: k (bad why))
-  def v = go 0
+  def v = if may_shift go | called [go, 0] unchanged | go 0
   set "handler" (at 2 before)
   k v
 
@@ -246,8 +246,9 @@ def after_n n xs = if n == 0 or empty xs | xs | after_n (n - 1) (tail xs)
 
 def made = extend false
 def is_made v = is_pair v and head v == made
-def base v = if note v | at 1 (at 2 (note v)) | v
-def given v = if note v | at 3 (note v) | []
+def made_from v = let n = note v: n and not (empty (tail (tail n))) and at 2 n
+def base v = let d = made_from v: if d | at 1 d | v
+def given v = if made_from v | at 3 (note v) | []
 def laid v = laid_in v []
 def laid_in v seen
   | is_pair v = (let x = laid_in (head v) seen: let xs = laid_in (tail v) seen: if same x (head v) and same xs (tail v) | v | cons x xs)
@@ -272,9 +273,10 @@ def captured_anew f seen:
   if empty cut | put (at 1 (closure f)) shapes (cons [f, vs, not (empty (now "cut"))] (shapes_in f)) | false
   set "cut" (append cut outside)
   vs
-def shapes_in f = let e = at 1 (closure f): if bound shapes e | eval shapes e | []
+def shapes_in f = kept_in (at 1 (closure f)) shapes
 def is_recursive f = let s = first (\s -> head s == f) (shapes_in f): not s or at 2 s
 def shapes = symbol "%shapes"
+def kept_in e x = if bound x e | eval x e | []
 def is_ours f = let c = closure f: c and bound about (at 1 c)
 def values_of f = map (\x -> eval x (at 1 (closure f))) (locals f)
 def locals f = let c = closure f: filter (is_local (at 1 c)) (names (tail (at 0 c)) (head (at 0 c)) [])
@@ -387,11 +389,77 @@ def alike a b
   | otherwise = a == b
 primitive "==" 2 true (\xs -> not (alike (head xs) (at 1 xs) == "maybe")) alike
 def later x = let _ = put primitives (host x) [0, false, symbol x]: meaning x (unknown (host x))
-map later ["same", "put", "import", "operative", "noted", "note", "closure", "reset", "shift", "error", "fruit", "term", "expression", "group", "block", "enter"
+map later ["same", "put", "import", "operative", "noted", "note", "closure", "shift", "error", "fruit", "term", "expression", "group", "block", "enter"
   , "variable", "declare", "assign", "evaluate", "known", "complain", "fresh", "top", "used", "expressions", "agree"]
 
 put primitives (host "attempt") [2, false, symbol "attempt"]
+put primitives (host "reset") [1, false, symbol "reset"]
+meaning "reset" (known (\go -> if may_shift go | called [go, 0] unchanged | residual [host "reset", lift go]) (host "reset"))
 meaning "attempt" (known (\go -> \bad -> attempted go bad) (host "attempt"))
+
+def shifting = eval (symbol "shift") root
+def may_shift v = may v []
+def may v seen
+  | is_pair v = may (head v) seen or may (tail v) seen
+  | not (kind v == "function") or v == shifting = v == shifting
+  | not (is_ours (base v)) or any (== (base v)) seen = false
+  | otherwise = any (\x -> may x seen) (given v) or code_may (base v) seen
+def code_may f seen:
+  def c = closure f
+  def before = first (\s -> head s == f) (kept_in (at 1 c) shifts)
+  if before | at 1 before | code_may_anew f c seen
+def code_may_anew f c seen:
+  def r = not (is_frame (last (at 0 c))) and any (\x -> bound x (at 1 c) and may (eval x (at 1 c)) (cons f seen)) (names (tail (at 0 c)) (head (at 0 c)) [])
+  if r or empty seen | put (at 1 c) shifts (cons [f, r] (kept_in (at 1 c) shifts)) | false
+  r
+def is_frame c = is_pair c and is_form "%going" c
+def shifts = symbol "%shifts"
+
+def rest = symbol "%rest"
+def got = symbol "%got"
+def unchanged = eval [symbol "%λ", [got], got] root
+def going = symbol "%going"
+def on c = [going, c, rest]
+def with_rest e k = let inside = extend e: let _ = put inside rest k: inside
+def frame c e k = eval [symbol "%λ", [got], on c] (with_rest e k)
+def is_step c e = is_pair c and not (any (\n -> is_form n c) ["%λ", "%constant", "%of", "%from"]) and any (\x -> bound x e and may_shift (eval x e)) (names c [] [])
+def step c e k
+  | is_pair c and is_form "%begin" c = in_turn (tail c) [] e k
+  | not (is_step c e) = k (eval c e)
+  | is_form "%if" c and is_step (at 1 c) e = step (at 1 c) e (frame (cons (head c) (cons got (tail (tail c)))) e k)
+  | is_form "%if" c = eval [head c, at 1 c, on (at 2 c), on (if empty (tail (tail (tail c))) | [symbol "%begin"] | at 3 c)] (with_rest e k)
+  | is_form "%list" c = operands [head c] (tail c) [] e k
+  | is_operative (head c) e = k (eval c e)
+  | otherwise = operands [] c [] e k
+def is_operative h e = kind h == "symbol" and bound h e and kind (eval h e) == "operative"
+def in_turn cs functions e k
+  | empty cs = k (eval [symbol "%begin"] e)
+  | empty (tail cs) = step (head cs) e k
+  | not (is_step (head cs) e) = let _ = eval (head cs) e: in_turn (tail cs) (if is_function_defined (head cs) | cons (head cs) functions | functions) e k
+  | is_form "%define" (head cs) = step (at 2 (head cs)) e (frame (cons (symbol "%begin") (append (still functions cs) (cons [symbol "%define", at 1 (head cs), got] (tail cs)))) e k)
+  | otherwise = step (head cs) e (frame (cons (symbol "%begin") (append (still functions cs) (tail cs))) e k)
+def is_function_defined c = is_pair c and is_form "%define" c and is_pair (at 2 c) and is_form "%λ" (at 2 c)
+def still functions cs:
+  def later = map (at 1) (filter (\c -> is_pair c and is_form "%define" c) cs)
+  if some (\x -> any (== x) later) functions | reverse functions [] | []
+def operands form cs vs e k
+  | empty cs = (if empty form | called (reverse vs []) k | k (reverse vs []))
+  | not (is_step (head cs) e) = operands form (tail cs) (cons (eval (head cs) e) vs) e k
+  | otherwise = let inside = extend e: step (head cs) e (frame (append form (append (placed (reverse vs []) inside 0) (cons got (tail cs)))) inside k)
+def placed vs e n = if empty vs | [] | (let x = symbol ("%a" ++ show n): let _ = put e x (head vs): cons x (placed (tail vs) e (n + 1)))
+def called vs k
+  | head vs == shifting = called [at 1 vs, k] unchanged
+  | not (kind (head vs) == "function" and is_ours (base (head vs)) and may_shift vs) = k (applied_to vs)
+  | not (made_from (head vs)) = applied_to (cons (twin (head vs) k) (tail vs))
+  | otherwise = called_definition (at 2 (note (head vs))) (append (given (head vs)) (tail vs)) (head vs) k
+def called_definition d args f k = if length args < arity (at 0 d) | k (f (last args)) | call (twin_of d) (append args [k])
+def applied_to vs = let e = extend false: eval (placed vs e 0) e
+def twin f k = let c = closure f: eval (cons (symbol "%λ") [head (at 0 c), on (cons (symbol "%begin") (tail (at 0 c)))]) (with_rest (at 1 c) k)
+def twin_of d:
+  def c = with_last (at 0 d)
+  [c, eval c (at 1 (closure (at 1 d))), false, symbol (name (at 3 d) ++ "rest"), false]
+def with_last c = if arity c == 0 | [symbol "%λ", [rest], on c] | [head c, at 1 c, with_last (at 2 c)]
+meaning "%going" (operative \xs e -> step (head xs) e (eval (at 1 xs) e))
 
 def about = symbol "%about"
 def self e = head (eval about e)

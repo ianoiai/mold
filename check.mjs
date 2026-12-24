@@ -151,6 +151,22 @@ is('a caught fault', left('phagy (\\x -> (attempt (\\_ -> let y = head x: \\z ->
 def all f = map (\\x -> attempt (\\_ -> f x) (\\w -> ["failed", w])) [1, [1, 2], [], ["a", 3], "s", [2, 5, "x"]]
 ${both.map((b, i) => `def a${i} = ${b}\ndef b${i} = phagy ${b}\nshow (all a${i}) == show (all b${i})`).join('\n')}`, partly)
 }
+{ // shift and reset, with what comes after as a function of the program
+  const both = ['reset \\_ -> let _ = all_of [x, 2, x]: []', 'reset \\_ -> [either_of x 1, either_of 2 x]', 'reset \\_ -> let y = shift (\\k -> k (k x)): y + 1',
+    'reset \\_ -> [give x, reset (\\_ -> give (x + 1) + 1)]', 'reset \\_ -> later_uses x', 'reset \\_ -> 1 + (if x == 1 | shift (\\k -> k (k 1)) | x)',
+    'attempt (\\_ -> 1 + shift (\\k -> [k x, k 2])) (\\w -> w)', '(reset (\\_ -> let y = shift (\\k -> k): [y, x])) 7', 'reset (\\_ -> x + 1)',
+    'reset \\_ -> (\\f -> f 1 + f 2) (\\n -> shift \\k -> k (n + x))', 'reset \\_ -> (give x == 0 and give 1 == 0) or give 2', 'reset \\_ -> let _ = all_of x: []']
+  t(both.map(_ => '#t').join('\n'), `def give x = shift \\k -> cons x (k 0)
+def all_of xs = if empty xs | 0 | (let _ = give (head xs): all_of (tail xs))
+def either_of a b = shift \\k -> [k a, k b]
+def later_uses x:
+  def f n = g n + 1
+  def m = give x
+  def g n = n + m
+  f 1
+def all f = map (\\x -> attempt (\\_ -> f x) (\\w -> ["failed", w])) [1, 4, [1, 2], "s"]
+${both.map((b, i) => `def a${i} x = ${b}\ndef b${i} = phagy (\\x -> ${b})\nshow (all a${i}) == show (all b${i})`).join('\n')}`, partly)
+}
 is('an unknown that is there twice is one parameter', left('def f n k a b = if n == 0 | k + a + b | f (n - 1) k a b\nphagy (\\n x -> f n 1 x x)').match(/%define %f0 ((\(%λ \(%\d+\) )+)/)?.[1].match(/λ/g).length, 2)
 { // a long program is compiled to the end, in code that grows with it
   const demo = readFileSync('phagy/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"phagy.', '"phagy/phagy.')

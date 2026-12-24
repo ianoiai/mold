@@ -48,7 +48,9 @@ nothing twice that was done once. But:
 - What is known about a value is lost after an `if` on something unknown, unless there is a function in it: then all that comes
   after goes into both ways. An interpreter in continuation-passing style, like the demo's, never loses it.
 - `attempt` is evaluated too: after each step in it that may fail is an `if`, and what comes after a fault is in one of its ways.
-  `shift` and `reset` aren't: what they give is unknown, and evaluating a loop of them may never end.
+- So are `shift` and `reset`, if a definition or a λ of the program has the `shift` in it. In the operands of an operative that
+  isn't a macro, and in what `attempt` does after a fault, it is unknown what `shift` gives, and evaluating a loop of that may
+  never end. An unknown function that is called in a `reset` is taken not to `shift` itself.
 - An operative can't be left over, nor an environment, unless it is a definition of a file: that one is left as its name, and
   as it can change, nothing in it is known. Functions for keywords, such as `fresh`, always are left over.
 - Instructions of `wasm/machine.hypha` are calls that are left, even if all their arguments are known.
@@ -119,6 +121,28 @@ trying, once for each `if`. Otherwise the ways are code of their own, and what c
 
 with what `bad` gives, and what comes after that, in the second way. In code that is apart, such as an `if` with no function in it,
 nothing is known of the `attempt` around it, so there it is the whole of that code that can fail.
+
+**The rest.** `shift` needs what comes after it. The host's continuation would do, but nothing can be known about that, so no loop
+would ever be seen to come back. So in a `reset` or an `attempt` that may come to a `shift`, code is evaluated by `step c e k`,
+which gives `k` the value of `c` in `e` (continuation-passing style: Fischer 1972; defined for `shift` by Danvy and Filinski 1990).
+Only code that may come to a `shift` is taken apart, all else is evaluated as before. When it is, `k` is a λ of the program: what
+is left of the code around `c`, with `%got` for its value. As a function it is then compared like any other. For
+
+    def m = receive p
+    send to m
+
+that is `\%got -> going (def m = %got; send to m) %rest`, where `%going` is `step`, and `%rest` the `k` further out.
+
+| | |
+|---|---|
+| `may_shift v` | could calling `v` come to a `shift`? That is so if its code, or what it captured, has one, however deep |
+| `is_step c e` | could evaluating `c`? |
+| `frame c e k` | the λ for what is left, `c` |
+| `in_turn cs functions e k` | code in a row, after these definitions of functions |
+| `still functions cs` | those again, if they use what is defined in `cs`: each frame has its own environment |
+| `operands form cs vs e k` | a call, or a list, with `vs` evaluated already. They get the names `%a0`, `%a1`, ... |
+| `called vs k` | the first of `vs`, called with the others |
+| `twin f k`, `twin_of d` | the same function, or definition, but giving `k` its value. A twin of a definition gets `k` as its last argument |
 
 **Calls.** A definition is `[code, function, name or false, id, plainly]`: its λs, their value, code for it if it is at the top of a
 file, and what it is in `plain`. A call is evaluated, unless it comes back while it is. Then evaluation starts over, and a function
