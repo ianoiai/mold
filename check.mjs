@@ -337,6 +337,9 @@ rules('()', 'checks names (fn \\x -> x) (to zero zero)'); rules('()', 'are_types
 rules('((%λ (x0) (%λ (x1) x1)))', 'checks names ((fn \\_ -> fn \\A -> fn \\x -> x) · zero) (pi U0 \\A -> to A A)')   // the types of A and x are known late
 rules('(((((cons ℕ) (suc zero)) zero) ((((cons ℕ) zero) zero) (nil ℕ))))', 'finds 7 names (vec ℕ (suc (suc zero)))')
 rules('()', 'finds 3 names (pi U0 \\A -> A)')
+// f is used twice, so when the second Π needs its universe, that is an unknown with a substitution to do. It has to be waited for
+rules('((("Π" ("Π" ℕ (%λ (y0) ("U" (_1 y2 "↔" y0)))) (%λ (x3) ("U" (_4 x5 "↔" x3)))) "if" ("#" x5 _1) ("larger" 0 (_1 y2 "↦" zero) _6) ("typed" ("U" (_1 y2 "↔" x7)) ("U" _8)) ("larger" 0 _8 _9) ("larger" 0 _6 _4)))',
+  'infers names (fn \\f -> pi (vec ℕ ((fn \\_ -> zero) · (f · zero))) \\_ -> pi ℕ \\_ -> f · zero)')
 // find: search for UΠ, which checks what is found
 is('菌連 proofs', node('gen/hypha.vau', '菌連/proofs.hypha').split('\n').join('|'), '"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"|"cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"')
 const finds = (want, src, before = '') => t(want, src, 'use "U□/same.hypha"\nkeywords "菌連/find.hypha"\n' + before)
