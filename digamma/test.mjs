@@ -1,8 +1,12 @@
+import { spawnSync } from 'node:child_process'
+import { rmSync, writeFileSync } from 'node:fs'
 import { environment, run, show } from './digamma.mjs'
+const host = process.argv[2]                           // or as files, for digamma/wasm.mjs
+const last = src => { writeFileSync('_t.vau', src); const r = spawnSync('node', [host, '_t.vau'], { encoding: 'utf8' }); rmSync('_t.vau'); return (r.stderr || r.stdout).trim().split('\n').at(-1) }
 let n = 0
 const t = (src, want) => {
   let got
-  try { got = show(run(src, environment()).at(-1)) } catch (e) { got = e.message }
+  try { got = host ? last(src) : show(run(src, environment()).at(-1)) } catch (e) { got = e.message }
   if (got === want) n++
   else { console.log('FAIL', src, '\n  got', got, 'want', want); process.exitCode = 1 }
 }

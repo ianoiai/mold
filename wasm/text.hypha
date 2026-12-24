@@ -1,0 +1,175 @@
+use "machine.hypha"
+
+// Strings and numbers, as in JavaScript: UTF-16, and floats, but a small whole number is always an int.
+def handler = cell []                   // what an error returns to, and what was around that
+struct problem: why
+def attempt go:                         // go's value, or a problem
+  set_inside handler [returning, global_outer.inside]
+  go void
+def error why:
+  set_inside global_outer handler.inside.tail.head
+  resume handler.inside.head (problem why)
+
+def total ts n = if empty ts | n | total ts.tail (n + size ts.head)
+def join ts = let t = new_text (total ts 0): filled t 0 ts
+def filled t i ts:
+  if empty ts
+  | t
+  | copy_text t i ts.head 0 (size ts.head)
+    filled t (i + size ts.head) ts.tail
+def slice t i j:
+  def end = if size t < j | size t | j
+  def start = if end < i | end | i
+  def s = new_text (end - start)
+  copy_text s 0 t start (end - start)
+  s
+def letter u:
+  def t = new_text 1
+  set_unit t 0 u
+  t
+def same_from a b i = if i == size a | true | (if unit_at a i == unit_at b i | same_from a b (i + 1) | false)
+def same_text a b = if a == b | true | (if size a == size b | same_from a b 0 | false)
+def less_from a b i
+  | i == size b = false
+  | i == size a = true
+  | unit_at a i == unit_at b i = less_from a b (i + 1)
+  | otherwise = unit_at a i < unit_at b i
+def hash_from t i h = if i == size t | h | hash_from t (i + 1) (bits_and (h * 31 + unit_at t i) 1073741823)
+def reverse xs ys = if empty xs | ys | reverse xs.tail (cons xs.head ys)
+def code_point t i:                     // at i, of a string that goes on there
+  def u = unit_at t i
+  if is_high u and i + 1 < size t | (if is_low (unit_at t (i + 1)) | (u - 55296) * 1024 + unit_at t (i + 1) + 9216 | u) | u
+def is_high u = 55295 < u and u < 56320
+def is_low u = 56319 < u and u < 57344
+def width c = if c < 65536 | 1 | 2
+def put_code t i c:                     // and where the next one goes
+  if c < 65536
+  | set_unit t i c
+  | set_unit t i (55296 + over (c - 65536) 1024)
+    set_unit t (i + 1) (56320 + rest_over (c - 65536) 1024)
+  i + width c
+
+// ---- numbers ----
+def number x = if float_same (round_down x) x and float_less (0 - 1073741824) x and float_less x 1073741824 | int_of x | x
+def is_number x = is_int x or is_float x
+def real x = if is_number x | x | error "not a number"
+def add a b
+  | is_int a and is_int b = whole (as_int a + as_int b)
+  | otherwise = number (float_add (real a) (real b))
+macro whole a = let n = a: if n + 1073741824 < 1 | float_of n | n
+def subtract a b
+  | is_int a and is_int b = whole (as_int a - as_int b)
+  | otherwise = number (float_sub (real a) (real b))
+def multiply a b = number (float_mul (real a) (real b))
+def less a b
+  | is_int a and is_int b = as_int a < as_int b
+  | is_text a and is_text b = less_from a b 0
+  | otherwise = float_less (real a) (real b)
+def digits n rest = if n < 10 | cons (letter (48 + n)) rest | digits (over n 10) (cons (letter (48 + rest_over n 10)) rest)
+def show_int n = if n < 0 | join (cons "-" (digits (0 - n) [])) | join (digits n [])
+
+// A float is written with the fewest digits that are read as the same one, by Steele and White's algorithm (1990)
+// with exact numbers: lists of digits in base 10000, the smallest first.
+def times xs n carry                    // n < 100000
+  | empty xs = (if carry == 0 | [] | cons (rest_over carry 10000) (times [] n (over carry 10000)))
+  | otherwise = let m = xs.head * n + carry: cons (rest_over m 10000) (times xs.tail n (over m 10000))
+def sum xs ys carry
+  | empty xs = (if carry == 0 | ys | sum [carry] ys 0)
+  | empty ys = sum ys xs carry
+  | otherwise = let m = xs.head + ys.head + carry: cons (rest_over m 10000) (sum xs.tail ys.tail (over m 10000))
+def compared xs ys                      // -1, 0 or 1. Zeros at the end don't count
+  | empty xs = (if all_zero ys | 0 | 0 - 1)
+  | empty ys = (if all_zero xs | 0 | 1)
+  | otherwise = (let c = compared xs.tail ys.tail: if c == 0 | sign (xs.head - ys.head) | c)
+def all_zero xs = if empty xs | true | (if xs.head == 0 | all_zero xs.tail | false)
+def sign n = if n < 0 | 0 - 1 | (if n == 0 | 0 | 1)
+def minus xs ys borrow                  // ys is not larger
+  | empty xs = []
+  | otherwise:
+      def m = xs.head - (if empty ys | 0 | ys.head) - borrow
+      cons (if m < 0 | m + 10000 | m) (minus xs.tail (if empty ys | ys | ys.tail) (if m < 0 | 1 | 0))
+def exact x = if float_less x 10000 | [int_of x] | let q = round_down (float_div x 10000): cons (int_of (float_sub x (float_mul q 10000))) (exact q)
+def doubled xs n = if n == 0 | xs | doubled (times xs 2 0) (n - 1)
+def show_float x
+  | not (float_same x x) = "NaN"
+  | float_less x 0 = join ["-", show_float (float_sub 0 x)]
+  | float_same x (float_add x x) = "Infinity"
+  | otherwise = scaled x 0
+def scaled x e                          // x * 2^e, until x is whole and has all of its 53 bits, or can't be smaller
+  | float_less x (float_mul 67108864 67108864) and 0 - 1074 < e = scaled (float_add x x) (e - 1)
+  | not (float_less x (float_mul 134217728 67108864)) = scaled (float_div x 2) (e + 1)
+  | otherwise:
+      def r = exact x
+      def narrow = float_same x (float_mul 67108864 67108864)      // the next smaller float is half as far
+      def even = float_same (float_mul 2 (round_down (float_div x 2))) x
+      def up = (if e < 0 | [1] | doubled [1] e)
+      def down = (if e < 0 | doubled [1] (0 - e) | [1])
+      def k = (if narrow | 2 | 1)
+      placed (times (doubled r (if e < 0 | 0 | e)) (2 * k) 0) (times down (2 * k) 0) (times up k 0) up even 0
+def placed r s above below even point   // r/s is x. above and below are how far it can be off
+  | reaches (sum r above 0) s even = placed r (times s 10 0) above below even (point + 1)
+  | not (reaches (times (sum r above 0) 10 0) s even) = placed (times r 10 0) s (times above 10 0) (times below 10 0) even (point - 1)
+  | otherwise = written (shortest r s above below even) point
+def reaches a b even = let c = compared a b: 0 < c or (if even | c == 0 | false)
+def shortest r0 s above0 below0 even:
+  def above = times above0 10 0
+  def below = times below0 10 0
+  def q = quotient (times r0 10 0) s 0
+  def low = reaches below q.tail even
+  def high = reaches (sum q.tail above 0) s even
+  if low or high
+  | [letter (48 + q.head + (if not low | 1 | (if high and is_nearer (compared (times q.tail 2 0) s) q.head | 1 | 0)))]
+  | cons (letter (48 + q.head)) (shortest q.tail s above below even)
+def is_nearer c n = 0 < c or c == 0 and rest_over n 2 == 1        // is n + 1, or are both as near and n + 1 even?
+def quotient r s n = if compared r s < 0 | cons n r | quotient (minus r s 0) s (n + 1)
+def written ds point:                   // 0.ds * 10^point, as JavaScript does
+  def n = total ds 0
+  def t = join ds
+  if 0 < point and point < 22
+  | (if point < n | join [slice t 0 point, ".", slice t point n] | join [t, zeros (point - n)])
+  | (if 0 - 6 < point and point < 1 | join ["0.", zeros (0 - point), t] | join [slice t 0 1, (if n == 1 | "" | "."), slice t 1 n, "e", (if point < 1 | "-" | "+"), show_int (if point < 1 | 1 - point | point - 1)])
+def zeros n = if n == 0 | "" | join ["0", zeros (n - 1)]
+def show_number x = if is_int x | show_int x | show_float x
+
+// The number that all of t is, or false. Its digits are kept exactly, and how far they are moved. Up to 15 digits and 22
+// places, one float operation has the right answer (Clinger 1990). Otherwise it is found bit by bit.
+def number_in t:
+  def start = if size t == 0 | 0 | (if unit_at t 0 == 45 or unit_at t 0 == 43 | 1 | 0)
+  if same_text (slice t start (size t)) "Infinity"
+  | signed t (float_div 1 0)
+  | (let x = whole_part t start [] 0: if x | signed t x | false)
+def signed t x = if unit_at t 0 == 45 | number (float_sub 0 x) | number x
+def is_digit u = 47 < u and u < 58
+def whole_part t i m n
+  | i < size t and is_digit (unit_at t i) = whole_part t (i + 1) (times m 10 (unit_at t i - 48)) (n + 1)
+  | i < size t and unit_at t i == 46 = fraction t (i + 1) m n 0
+  | otherwise = power t i m n 0
+def fraction t i m n e
+  | i < size t and is_digit (unit_at t i) = fraction t (i + 1) (times m 10 (unit_at t i - 48)) (n + 1) (e - 1)
+  | otherwise = power t i m n e
+def power t i m n e
+  | n == 0 = false
+  | i == size t = moved m n e
+  | i + 1 < size t and bits_and (unit_at t i) 95 == 69 = (
+      let j = (if unit_at t (i + 1) == 45 or unit_at t (i + 1) == 43 | i + 2 | i + 1):
+        let e2 = (if j == size t | false | exponent t j 0):
+          (if e2 == false | false | moved m n (if unit_at t (i + 1) == 45 | e - e2 | e + e2)))
+  | otherwise = false
+def exponent t i e = if i == size t | e | (if is_digit (unit_at t i) | exponent t (i + 1) (if e < 100000 | e * 10 + unit_at t i - 48 | e) | false)
+def moved m n e
+  | all_zero m or n + e < 0 - 400 = float_of 0
+  | n < 16 and e < 23 and 0 - 23 < e = (if e < 0 | float_div (inexact m) (inexact (tens (0 - e))) | float_mul (inexact m) (inexact (tens e)))
+  | 400 < e = float_div 1 0
+  | otherwise = nearest (if e < 0 | m | multiplied m e) (if e < 0 | tens (0 - e) | [1]) 0
+def inexact m = if empty m | float_of 0 | float_add m.head (float_mul 10000 (inexact m.tail))
+def tens n = multiplied [1] n
+def multiplied m n = if n == 0 | m | multiplied (times m 10 0) (n - 1)
+def nearest a b e                       // a/b * 2^e, once a/b is from 1 to 2
+  | compared a b < 0 = nearest (times a 2 0) b (e - 1)
+  | not (compared a (times b 2 0) < 0) = nearest a (times b 2 0) (e + 1)
+  | otherwise = (let n = (if e < 0 - 1022 | e + 1075 | 53): if n < 0 | float_of 0 | powers (next_bits a b n 0) (e - n + 1))
+def next_bits r b n m                   // the first n bits of r/b after those in m, rounded
+  | n == 0 = (if is_nearer (compared r b) (int_of (float_sub m (float_mul 2 (round_down (float_div m 2))))) | float_add m 1 | m)
+  | compared r b < 0 = next_bits (times r 2 0) b (n - 1) (float_mul m 2)
+  | otherwise = next_bits (times (minus r b 0) 2 0) b (n - 1) (float_add (float_mul m 2) 1)
+def powers x e = if e == 0 | x | (if e < 0 | powers (float_div x 2) (e + 1) | powers (float_mul x 2) (e - 1))

@@ -1,0 +1,129 @@
+use "text.hypha"
+
+// The system, as WASI has it (preview 1, 2019). It only sees memory, so that is where things pass through:
+// 0 for what is asked for, 64 for what comes back, and 1024 on for bytes. Bytes elsewhere are a string of them.
+def fd_write = wasm ["int", "int", "int", "int"] "int" ["import", "fd_write"]
+def fd_read = wasm ["int", "int", "int", "int"] "int" ["import", "fd_read"]
+def fd_close = wasm ["int"] "int" ["import", "fd_close"]
+def path_open = wasm ["int", "int", "int", "int", "int", "long", "long", "int", "int"] "int" ["import", "path_open"]
+def args_sizes_get = wasm ["int", "int"] "int" ["import", "args_sizes_get"]
+def args_get = wasm ["int", "int"] "int" ["import", "args_get"]
+def proc_exit = wasm ["int"] "none" ["import", "proc_exit"]
+def memory_size = wasm [] "int" "3f00"
+def memory_grow = wasm ["int"] "int" "4000"
+
+def to_memory b i j at = if i == j | at | (let _ = set_byte at (unit_at b i): to_memory b (i + 1) j (at + 1))
+def from_memory at n = copied (new_text n) 0 n at
+def copied b i n at = if i == n | b | (let _ = set_unit b i (byte_at at): copied b (i + 1) n (at + 1))
+
+def write to t = write_bytes to (encoded t) 0
+def write_bytes to b i
+  | i == size b = void
+  | otherwise:
+      def j = (if i + 32768 < size b | i + 32768 | size b)
+      to_memory b i j 1024
+      set_word 0 1024
+      set_word 4 (j - i)
+      (if fd_write to 0 1 64 == 0 | write_bytes to b (i + small (word_at 64)) | void)
+def read_bytes from:                    // some, or none at the end
+  set_word 0 1024
+  set_word 4 32768
+  if fd_read from 0 1 64 == 0 | from_memory 1024 (small (word_at 64)) | ""
+def read_all from parts = let b = read_bytes from: if size b == 0 | join (reverse parts []) | read_all from (cons b parts)
+// The text of a file, or false. The directories it may be in come after standard input and output: the first is the
+// one this runs in, and the second is /, for a path that starts there.
+def file_text path:
+  def there = starts_with_slash path
+  def b = encoded (if there | slice path 1 (size path) | path)
+  to_memory b 0 (size b) 1024
+  if path_open (if there | 4 | 3) 1 1024 (size b) 0 2 0 0 64 == 0 | (let from = small (word_at 64): let b = read_all from []: let _ = fd_close from: decoded b) | false
+def starts_with_slash path = 0 < size path and unit_at path 0 == 47
+def arguments _:
+  args_sizes_get 0 4
+  def n = small (word_at 0)
+  def bytes = small (word_at 4)
+  if memory_size * 65536 < 1024 + 4 * n + bytes | memory_grow (over (4 * n + bytes) 65536 + 1) | 0
+  args_get 1024 (1024 + 4 * n)
+  arguments_from 0 n
+def arguments_from i n = if i == n | [] | (let at = small (word_at (1024 + 4 * i)): cons (decoded (from_memory at (length_at at 0))) (arguments_from (i + 1) n))
+def length_at at n = if byte_at (at + n) == 0 | n | length_at at (n + 1)
+
+// ---- UTF-8 ----
+def encoded t = if is_ascii t 0 | t | encode t 0 (new_text (3 * size t)) 0
+def is_ascii t i = if i == size t | true | (if unit_at t i < 128 | is_ascii t (i + 1) | false)
+def encode t i b j
+  | i == size t = slice b 0 j
+  | otherwise:
+      def c = code_point t i
+      encode t (i + width c) b (put_bytes b j c)
+def put_bytes b j c
+  | c < 128 = put_last b j c
+  | c < 2048 = (let _ = set_unit b j (192 + over c 64): put_last b (j + 1) (128 + rest_over c 64))
+  | c < 65536 = (let _ = set_unit b j (224 + over c 4096): let _ = set_unit b (j + 1) (128 + rest_over (over c 64) 64): put_last b (j + 2) (128 + rest_over c 64))
+  | otherwise:
+      set_unit b j (240 + over c 262144)
+      set_unit b (j + 1) (128 + rest_over (over c 4096) 64)
+      set_unit b (j + 2) (128 + rest_over (over c 64) 64)
+      put_last b (j + 3) (128 + rest_over c 64)
+def put_last b j u = let _ = set_unit b j u: j + 1
+def decoded b = if is_ascii b 0 | b | decode b 0 (new_text (size b)) 0
+def decode b i t j
+  | i == size b = slice t 0 j
+  | otherwise:
+      def u = unit_at b i
+      def n = (if u < 128 | 1 | (if u < 224 | 2 | (if u < 240 | 3 | 4)))
+      decode b (i + n) t (put_code t j (more_bits b (i + 1) (i + n) (if n == 1 | u | bits_and u (if n == 2 | 31 | (if n == 3 | 15 | 7)))))
+def more_bits b i j c = if i == j or i == size b | c | more_bits b (i + 1) j (c * 64 + bits_and (unit_at b i) 63)
+
+// ---- paths ----
+def parts_of path i j                   // between slashes
+  | j == size path = [slice path i j]
+  | unit_at path j == 47 = cons (slice path i j) (parts_of path (j + 1) (j + 1))
+  | otherwise = parts_of path i (j + 1)
+def simplified parts done               // the last one first
+  | empty parts = done
+  | size parts.head == 0 or same_text parts.head "." = simplified parts.tail done
+  | same_text parts.head ".." and not (empty done or same_text done.head "..") = simplified parts.tail done.tail
+  | otherwise = simplified parts.tail (cons parts.head done)
+def path_from parts there = let t = join (slashed (reverse parts [])): if there | join ["/", t] | (if size t == 0 | "." | t)
+def slashed parts = if empty parts | [] | (if empty parts.tail | parts | cons parts.head (cons "/" (slashed parts.tail)))
+def file_parts path = simplified (parts_of path 0 0) []
+def beside from path = if starts_with_slash path | path | path_from (simplified (parts_of path 0 0) (directory from)) (starts_with_slash from)
+def directory path = let ps = file_parts path: if empty ps | ps | ps.tail
+def relative from to:                   // two lists of parts, the first one first
+  if empty from or empty to
+  | append (map_to ".." from) to
+  | (if same_text from.head to.head | relative from.tail to.tail | append (map_to ".." from) to)
+def map_to x xs = if empty xs | [] | cons x (map_to x xs.tail)
+def append xs ys = if empty xs | ys | cons xs.head (append xs.tail ys)
+def without_ending t i = if i == 0 | t | (if unit_at t (i - 1) == 46 | slice t 0 (i - 1) | (if unit_at t (i - 1) == 47 | t | without_ending t (i - 1)))
+
+// ---- SHA-1 (1995) ----
+def digest t:
+  def b = encoded t
+  def n = 64 * (over (size b + 8) 64 + 1)
+  def m = new_text n
+  copy_text m 0 b 0 (size b)
+  set_unit m (size b) 128
+  put_size m (n - 1) (8 * size b)
+  blocks m 0 (new_array 80) (word 1732584193) (word 4023233417) (word 2562383102) (word 271733878) (word 3285377520)
+def put_size m i n = if n == 0 | void | (let _ = set_unit m i (bits_and n 255): put_size m (i - 1) (over n 256))
+def blocks m i w a b c d e
+  | i == size m = join [hex_word a, hex_word b, hex_word c, hex_word d, hex_word e]
+  | otherwise:
+      schedule m i w 0
+      rounds m i w 0 a b c d e a b c d e
+def schedule m i w j
+  | j == 80 = void
+  | j < 16 = (let at = i + 4 * j: let _ = set_item w j (word_or (shift_left (unit_at m at) 24) (word_or (shift_left (unit_at m (at + 1)) 16) (word_or (shift_left (unit_at m (at + 2)) 8) (unit_at m (at + 3))))): schedule m i w (j + 1))
+  | otherwise = let _ = set_item w j (rotate (word_xor (word_xor (item w (j - 3)) (item w (j - 8))) (word_xor (item w (j - 14)) (item w (j - 16)))) 1): schedule m i w (j + 1)
+def rounds m i w j a b c d e a0 b0 c0 d0 e0
+  | j == 80 = blocks m (i + 64) w (word_add a a0) (word_add b b0) (word_add c c0) (word_add d d0) (word_add e e0)
+  | otherwise = rounds m i w (j + 1) (word_add (word_add (rotate a 5) (mixed j b c d)) (word_add (word_add e (item w j)) (word_constant j))) a (rotate b 30) c d a0 b0 c0 d0 e0
+def mixed j b c d
+  | j < 20 = word_or (word_and b c) (word_and (word_xor b 4294967295) d)
+  | j < 40 or 59 < j = word_xor b (word_xor c d)
+  | otherwise = word_or (word_and b c) (word_or (word_and b d) (word_and c d))
+def word_constant j = if j < 20 | word 1518500249 | (if j < 40 | word 1859775393 | (if j < 60 | word 2400959708 | word 3395469782))
+def hex_word a = join [hex_part a 28, hex_part a 24, hex_part a 20, hex_part a 16, hex_part a 12, hex_part a 8, hex_part a 4, hex_part a 0]
+def hex_part a i = let n = small (word_and (shift_right a i) 15): letter (if n < 10 | 48 + n | 87 + n)

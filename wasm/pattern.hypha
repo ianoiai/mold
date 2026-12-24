@@ -1,0 +1,86 @@
+use "text.hypha"
+
+// JavaScript's regular expressions, as far as mold uses them, with u: code points. A pattern is made into a function
+// of a string, an index, and what has to match after it, which returns where all of it ends, or false. So there is no
+// machine for it to backtrack: it only returns.
+def nothing t i k = k i
+def then a b = \t i k -> a t i (\j -> b t j k)
+def either a b = \t i k -> (let r = a t i k: if r | r | b t i k)
+def one set = \t i k -> if i < size t | (let c = code_point t i: if set c | k (i + width c) | false) | false
+def many set = \t i k -> back_off t i (furthest set t i) k
+def furthest set t i = if i < size t | (let c = code_point t i: if set c | furthest set t (i + width c) | i) | i
+def back_off t i j k:
+  def r = k j
+  if r | r | (if i < j | back_off t i (before t i j) k | false)
+def before t i j = if i + 1 < j and is_low (unit_at t (j - 1)) and is_high (unit_at t (j - 2)) | j - 2 | j - 1
+def again a = \t i k -> (let r = a t i (\j -> if j == i | false | again a t j k): if r | r | k i)
+def without a = \t i k -> if a t i (\j -> j) | false | k i
+def at_end t i k = if i == size t | k i | false
+
+// ---- sets of code points ----
+def spaces = characters "\\s"
+def letters = characters "\\p{L}"
+def numerals = characters "\\p{N}"
+def within runs i c inside
+  | i == size runs = false
+  | c < unit_at runs i = inside
+  | otherwise = within runs (i + 1) (c - unit_at runs i) (not inside)
+def is_space c = within spaces 0 c false
+def in_table runs = \c -> within runs 0 c false
+def just x = \c -> c == x
+def anything c = true
+def any_of sets c = if empty sets | false | (if sets.head c | true | any_of sets.tail c)
+def between a b = \c -> not (c < a) and not (b < c)
+
+// ---- a pattern's text: each of these returns (matcher . the next index) ----
+struct single: set                      // a set, while it is not clear yet if there is a * after it
+def pattern p = (alternatives p 0).head
+def is_at p i u = i < size p and unit_at p i == u
+def alternatives p i:
+  def a = sequence p i nothing
+  if is_at p a.tail 124 | (let b = alternatives p (a.tail + 1): cons (either a.head b.head) b.tail) | a
+def sequence p i before
+  | i == size p or is_at p i 124 or is_at p i 41 = cons before i
+  | otherwise = let a = repeated p (atom p i): sequence p a.tail (if before == nothing | a.head | then before a.head)
+def repeated p a:
+  def x = a.head
+  def i = a.tail
+  def m = if is_single x | one x.set | x
+  def star _ = if is_single x | many x.set | again x
+  if is_at p i 42
+  | cons (star void) (i + 1)
+  | (if is_at p i 43 | cons (then m (star void)) (i + 1) | (if is_at p i 63 | cons (either m nothing) (i + 1) | cons m i))
+def atom p i:
+  def u = unit_at p i
+  if u == 40
+  | group p (i + 1)
+  | (if u == 91 | class p (i + 1) | (if u == 36 | cons at_end (i + 1) | (let c = character p i: cons (single c.head) c.tail)))
+def group p i
+  | is_at p i 63 and is_at p (i + 1) 58 = closed p (alternatives p (i + 2)) (\a -> a)
+  | is_at p i 63 and is_at p (i + 1) 33 = closed p (alternatives p (i + 2)) (\a -> without a)
+  | otherwise = error (join ["not a pattern this knows: ", p])
+def closed p a f = if is_at p a.tail 41 | cons (f a.head) (a.tail + 1) | error (join ["missing ) in ", p])
+def class p i
+  | is_at p i 94 and is_at p (i + 1) 93 = cons (single anything) (i + 2)
+  | is_at p i 94 = (let r = members p (i + 1) []: let sets = r.head: cons (single \c -> not (any_of sets c)) r.tail)
+  | otherwise = (let r = members p i []: let sets = r.head: cons (single \c -> any_of sets c) r.tail)
+def members p i sets
+  | i == size p = error (join ["missing ] in ", p])
+  | is_at p i 93 = cons sets (i + 1)
+  | is_at p (after_one p i) 45 and not (is_at p (after_one p i + 1) 93) = (
+      let j = after_one p i + 1: members p (after_one p j) (cons (between (one_of p i) (one_of p j)) sets))
+  | otherwise = let c = character p i: members p c.tail (cons c.head sets)
+def character p i                       // (set . the next index)
+  | is_at p i 92 and is_at p (i + 1) 112 = cons (in_table (if is_at p (i + 3) 76 | letters | numerals)) (i + 5)
+  | is_at p i 92 and is_at p (i + 1) 100 = cons (between 48 57) (i + 2)
+  | is_at p i 92 and is_at p (i + 1) 115 = cons (in_table spaces) (i + 2)
+  | is_at p i 46 = cons (\c -> not (c == 10 or c == 13)) (i + 1)
+  | otherwise = cons (just (one_of p i)) (after_one p i)
+def after_one p i
+  | is_at p i 92 = (let u = unit_at p (i + 1): if u == 120 | i + 4 | (if u == 117 | i + 6 | i + 2))
+  | otherwise = i + width (code_point p i)
+def one_of p i
+  | is_at p i 92 = (let u = unit_at p (i + 1): if u == 120 | hexadecimal p (i + 2) (i + 4) 0 | (if u == 117 | hexadecimal p (i + 2) (i + 6) 0 | (if u == 110 | 10 | u)))
+  | otherwise = code_point p i
+def hexadecimal t i j n = if i == j | n | hexadecimal t (i + 1) j (n * 16 + hex_digit (unit_at t i))
+def hex_digit u = if u < 58 | u - 48 | bits_and u 95 - 55

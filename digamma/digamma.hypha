@@ -1,0 +1,335 @@
+use "../wasm/pattern.hypha"
+use "../wasm/system.hypha"
+
+// ϝ in hypha: what digamma.mjs is, as a program for wasm/wasm.hypha. Pairs, strings and continuations are hypha's, so
+// `shift` here is `shift` there (Reynolds 1972), and there is no loop that runs steps, as every call is a tail call.
+struct symbol: label hash after
+struct env: names table count up        // the names are in a list, and once there are many, in a table too
+struct binding: key bound_to next chained       // next in the list, and in its place in the table
+struct operative: acts made             // acts: operands -> environment -> value. made: what ϝ or macro made it from, or false
+struct applicative: of note whole          // evaluates operands, then acts as `of`. whole is (f n) for f that takes n arguments one at a time
+
+// ---- symbols ----
+def symbols = cell (new_array 8192)
+def intern t = interned t (hash_from t 0 7)
+def interned t h:
+  def i = bits_and h 8191
+  def found = known_symbol t h (item symbols.inside i)
+  if empty found | (let s = symbol t h (item symbols.inside i): let _ = set_item symbols.inside i s: s) | found
+def known_symbol t h s = if empty s | s | (if s.hash == h and same_text s.label t | s | known_symbol t h s.after)
+
+// ---- environments ----
+def extend up = env [] [] 0 up
+def own s e = if empty e.table | listed s e.names | chained_at s (item e.table (bits_and s.hash (array_size e.table - 1)))
+def listed s b = if empty b | b | (if b.key == s | b | listed s b.next)
+def chained_at s b = if empty b | b | (if b.key == s | b | chained_at s b.chained)
+def find s e = if empty e | e | (let b = own s e: if empty b | find s e.up | b)
+def put e s v:
+  def b = own s e
+  if empty b | add_to e (binding s v e.names []) | set_bound_to b v
+  e
+def add_to e b:
+  set_names e b
+  set_count e (e.count + 1)
+  if empty e.table
+  | (if e.count < 9 | void | set_table e (filed (new_array 32) b))
+  | (if e.count < 2 * array_size e.table | file_in e.table b | set_table e (filed (new_array (4 * array_size e.table)) b))
+def file_in t b:
+  def i = bits_and b.key.hash (array_size t - 1)
+  set_chained b (item t i)
+  set_item t i b
+def filed t b = if empty b | t | (let _ = file_in t b: filed t b.next)
+def value s e = let b = find s e: if empty b | complain "unbound" s | b.bound_to
+def import b to = if empty b | void | (let _ = put to b.key b.bound_to: import b.next to)
+def complain why x = error (join [why, ": ", show x])
+def bind p v e                          // match a tree of names against a value
+  | is_symbol p = (if p == ignore | e | put e p v)
+  | empty p = (if empty v | e | complain "too many operands" v)
+  | not (is_pair p) = complain "bad parameter" p
+  | is_pair v = (if is_pair p.head | bind p.tail v.tail (bind p.head v.head e) | bind_name p.tail v.tail p.head v.head e)
+  | otherwise = complain "missing operand" p
+def bind_name p v x y e = if is_symbol x and not (x == ignore) | bind p v (put e x y) | bind p v (bind x y e)
+
+// ---- evaluator: an expression is prepared once, as a function of an environment, kept in its pair ----
+struct site: rest operands seen acting  // a call, and what it was the last time its operator was an operative
+def code x
+  | is_symbol x = \e -> value x e
+  | not (is_pair x) = \_ -> x
+  | not (empty x.kept) = x.kept
+  | otherwise = let c = call x.head x.tail: let _ = set_kept x c: c
+def call a d:
+  def operator = code a
+  def here = site d [] void void
+  \e -> called here (operator e) e
+def called here f e
+  | is_applicative f = acting_on f (operands_of here e) e
+  | here.seen == f = here.acting e
+  | otherwise = (let c = combine f here.rest: let _ = set_seen here f: let _ = set_acting here c: c e)
+def operands_of here e:
+  if empty here.operands | set_operands here (each here.rest) | void
+  here.operands e
+def acting_on f vs e = f.of.acts vs e
+def combine f xs
+  | is_operative f = f.acts xs
+  | is_applicative f = let operands = each xs: \e -> acting_on f (operands e) e
+  | otherwise = complain "not a combiner" f
+def each xs
+  | empty xs = \_ -> []
+  | empty xs.tail = (let a = code xs.head: \e -> cons (a e) [])
+  | otherwise = let a = code xs.head: let d = each xs.tail: \e -> consed (a e) d e
+def consed v d e = cons v (d e)
+def body xs
+  | empty xs = \_ -> void
+  | empty xs.tail = code xs.head
+  | otherwise = let first = code xs.head: let rest = body xs.tail: \e -> then_run (first e) rest e
+def then_run _ rest e = rest e
+def evaluate x e = code x e
+
+// ---- operatives ----
+def ignore = intern "_"
+def made_by_ϝ xs:
+  def ps = xs.head
+  def ep = xs.tail.head
+  def run = body xs.tail.tail
+  if ep == ignore
+  | \e -> operative (\vs _ -> run (bind ps vs (extend e))) (cons (cons ps xs.tail.tail) e)
+  | \e -> operative (\vs caller -> run (bind ep caller (bind ps vs (extend e)))) (cons (cons ps xs.tail.tail) e)
+def defining xs = let c = code (first xs.tail): \e -> then_run (bind xs.head (c e) e) (\_ -> void) e
+def choosing xs:
+  def test = code xs.head
+  def yes = code xs.tail.head
+  def no = body xs.tail.tail
+  \e -> if test e | yes e | no e
+def choosing_first xs:
+  def a = code xs.head
+  def b = code xs.tail.head
+  \e -> (let v = a e: if v | v | b e)
+def resetting xs = let run = body xs: \e -> reset \_ -> run e
+def shifting xs:
+  def run = body xs.tail
+  \e -> shift \k -> run (bind xs.head (applicative (operative (\vs _ -> k (first vs)) false) false false) (extend e))
+def made_by_macro f = operative (\xs -> let kept_code = cell []: \e -> expanded f xs kept_code e) f      // f is asked once for each place
+def expanded f xs kept_code e:
+  if empty kept_code.inside | set_inside kept_code (code (expansion (combine f xs) e)) | void
+  kept_code.inside e
+def expansion c e = c e
+
+// ---- functions ----
+def first vs = if empty vs | void | vs.head
+def second vs = if empty vs | void | first vs.tail
+def third vs = if empty vs | void | second vs.tail
+def taking n f got whole:               // f, once it has n more arguments
+  applicative (operative (\vs _ -> let all = cons (first vs) got: if n == 1 | acting_on f (reverse all []) [] | taking (n - 1) f all false) false) false whole
+def car p = if is_pair p | p.head | complain "not a pair" p
+def cdr p = if is_pair p | p.tail | complain "not a pair" p
+def equal a b
+  | is_pair a and is_pair b = (if equal a.head b.head | equal a.tail b.tail | false)
+  | otherwise = identical a b
+def identical a b
+  | a == b = true
+  | is_text a and is_text b = same_text a b
+  | is_float a and is_float b = float_same a b
+  | otherwise = false
+def kind x
+  | empty x or is_pair x = "list"
+  | is_symbol x = "symbol"
+  | is_applicative x = "function"
+  | is_operative x = "operative"
+  | is_env x = "environment"
+  | is_text x = "string"
+  | is_number x = "number"
+  | x == void = "undefined"
+  | otherwise = "boolean"
+def text_in x = if is_text x | x | complain "not a string" x
+def label_of x = if is_symbol x | x.label | complain "not a symbol" x
+def as_env e = if is_env e | e | []
+def closure f = if is_applicative f | f.of.made | (if is_operative f | f.made | false)
+def patterns = extend []
+def match_at p s i:
+  def key = intern p
+  if empty (own key patterns) | put patterns key (pattern p) | void
+  (own key patterns).bound_to s i (\j -> j)
+
+def ground = extend []
+def primitive x acts = put ground (intern x) (applicative (operative acts false) false false)
+def special x acts = put ground (intern x) (operative acts false)
+def primitives _:
+  special "ϝ" made_by_ϝ
+  special "define" defining
+  special "if" choosing
+  special "or" choosing_first
+  special "quote" (\xs _ -> xs.head)
+  special "reset" resetting
+  special "shift" shifting
+  primitive "eval" \vs _ -> code (first vs) (as_env (second vs))
+  primitive "wrap" \vs _ -> applicative (first vs) false false
+  primitive "unwrap" \vs _ -> (first vs).of
+  primitive "operative?" \vs _ -> is_operative (first vs)
+  primitive "noted" \vs _ -> applicative (first vs).of (second vs) (first vs).whole
+  primitive "note" \vs _ -> if is_applicative (first vs) | (first vs).note | false
+  primitive "closure" \vs _ -> closure (first vs)
+  primitive "curry" \vs _ -> taking (second vs) (first vs) [] vs
+  primitive "uncurry" \vs _ -> (first vs).whole
+  primitive "macro" \vs _ -> made_by_macro (first vs)
+  primitive "extend" \vs _ -> extend (as_env (first vs))
+  primitive "bound?" \vs _ -> not (empty (find (first vs) (as_env (second vs))))
+  primitive "import" \vs _ -> import (first vs).names (second vs)
+  primitive "cons" \vs _ -> cons (first vs) (second vs)
+  primitive "car" \vs _ -> car (first vs)
+  primitive "cdr" \vs _ -> cdr (first vs)
+  primitive "pair?" \vs _ -> is_pair (first vs)
+  primitive "null?" \vs _ -> empty (first vs)
+  primitive "symbol?" \vs _ -> is_symbol (first vs)
+  primitive "eq?" \vs _ -> identical (first vs) (second vs)
+  primitive "equal?" \vs _ -> equal (first vs) (second vs)
+  primitive "kind" \vs _ -> kind (first vs)
+  primitive "+" \vs _ -> add (first vs) (second vs)
+  primitive "-" \vs _ -> subtract (first vs) (second vs)
+  primitive "*" \vs _ -> multiply (first vs) (second vs)
+  primitive "<" \vs _ -> less (first vs) (second vs)
+  primitive "string-append" \vs _ -> join (checked vs vs)
+  primitive "string-length" \vs _ -> size (text_in (first vs))
+  primitive "substring" \vs _ -> slice (text_in (first vs)) (second vs) (third vs)
+  primitive "symbol->string" \vs _ -> label_of (first vs)
+  primitive "string->symbol" \vs _ -> intern (text_in (first vs))
+  primitive "match-at" \vs _ -> match_at (first vs) (text_in (second vs)) (third vs)
+  primitive "read" \vs _ -> read (text_in (first vs)) 0
+  primitive "show" \vs _ -> show (first vs)
+  primitive "error" \vs _ -> error (text_in (first vs))
+def checked ts vs = if empty ts | vs | (let _ = text_in ts.head: checked ts.tail vs)
+
+// ---- text ----
+def quote = intern "quote"
+def is_delimiter u = u == 40 or u == 41 or u == 39 or u == 59 or u == 34 or is_space u
+def skipped t i                         // where the next token starts
+  | i == size t = i
+  | unit_at t i == 59 = skipped t (line_end t i)
+  | is_space (unit_at t i) or unit_at t i == 34 and string_end t (i + 1) == 0 = skipped t (i + 1)
+  | otherwise = i
+def line_end t i = if i == size t | i | (if unit_at t i == 10 | i | line_end t (i + 1))
+def string_end t i                      // after the last ", or 0
+  | not (i < size t) = 0
+  | unit_at t i == 34 = i + 1
+  | otherwise = string_end t (if unit_at t i == 92 | i + 2 | i + 1)
+def word_end t i = if i == size t | i | (if is_delimiter (unit_at t i) | i | word_end t (i + 1))
+def read t i0 = let i = skipped t i0: if i == size t | [] | (let r = datum t i: cons r.head (read t r.tail))
+def datum t i0:                         // what starts there, and where it ends
+  def i = skipped t i0
+  if i == size t | error "unexpected end of input" | datum_from t i (unit_at t i)
+def datum_from t i u
+  | u == 40 = rest_of_list t (skipped t (i + 1))
+  | u == 41 = error "unexpected )"
+  | u == 39 = (let r = datum t (i + 1): cons [quote, r.head] r.tail)
+  | u == 34 = (let j = string_end t (i + 1): cons (unescaped (new_text (j - i)) 0 t (i + 1) (j - 1)) j)
+  | otherwise = let j = word_end t i: cons (atom_of (slice t i j)) j
+def rest_of_list t i
+  | i < size t and unit_at t i == 41 = cons [] (i + 1)
+  | i < size t and unit_at t i == 46 and word_end t i == i + 1 = (
+      let r = datum t (i + 1): let j = skipped t r.tail: if j < size t and unit_at t j == 41 | cons r.head (j + 1) | error "expected )")
+  | otherwise = let a = datum t i: let d = rest_of_list t (skipped t a.tail): cons (cons a.head d.head) d.tail
+def atom_of t
+  | same_text t "#t" = true
+  | same_text t "#f" = false
+  | otherwise = (let n = number_in t: if is_number n | n | intern t)
+def unescaped b n t i end               // JSON's escapes
+  | i == end = slice b 0 n
+  | not (unit_at t i == 92) = (let _ = set_unit b n (unit_at t i): unescaped b (n + 1) t (i + 1) end)
+  | unit_at t (i + 1) == 117 = (let _ = set_unit b n (hexadecimal t (i + 2) (i + 6) 0): unescaped b (n + 1) t (i + 6) end)
+  | otherwise = let _ = set_unit b n (escape (unit_at t (i + 1))): unescaped b (n + 1) t (i + 2) end
+def escape u = if u == 110 | 10 | (if u == 116 | 9 | (if u == 114 | 13 | (if u == 98 | 8 | (if u == 102 | 12 | u))))
+
+def show x = join (shown x [])
+def shown x rest
+  | is_pair x = cons "(" (shown x.head (shown_rest x.tail rest))
+  | otherwise = cons (shown_atom x) rest
+def shown_rest x rest
+  | empty x = cons ")" rest
+  | is_pair x = cons " " (shown x.head (shown_rest x.tail rest))
+  | otherwise = cons " . " (shown x (cons ")" rest))
+def shown_atom x
+  | empty x = "()"
+  | is_symbol x = x.label
+  | is_number x = show_number x
+  | is_text x = join (cons "\"" (escaped x 0 0))
+  | x == void = "#<void>"
+  | is_operative x = "#<operative>"
+  | is_applicative x = "#<applicative>"
+  | is_env x = "#<environment>"
+  | otherwise = (if x | "#t" | "#f")
+def escaped t from i                    // the parts of t, from there on
+  | i == size t = [slice t from i, "\""]
+  | is_plain (unit_at t i) or 127 < unit_at t i and not (is_lone t i) = escaped t from (i + 1)
+  | otherwise = cons (slice t from i) (cons (escape_for (unit_at t i)) (escaped t (i + 1) (i + 1)))
+def is_plain u = 31 < u and u < 128 and not (u == 34 or u == 92)
+def is_lone t i = let u = unit_at t i: is_high u and not (i + 1 < size t and is_low (unit_at t (i + 1))) or is_low u and not (0 < i and is_high (unit_at t (i - 1)))
+def escape_for u
+  | u == 34 or u == 92 = join ["\\", letter u]
+  | u == 10 = "\\n"
+  | u == 9 = "\\t"
+  | u == 13 = "\\r"
+  | u == 8 = "\\b"
+  | u == 12 = "\\f"
+  | otherwise = join ["\\u", hex_part (word u) 12, hex_part (word u) 8, hex_part (word u) 4, hex_part (word u) 0]
+
+// ---- running ----
+def prelude = join ["(define list (wrap (ϝ xs _ xs)))"
+  , "(define λ (macro (ϝ (ps . body) _ (list wrap (cons ϝ (cons ps (cons '_ body)))))))"
+  , "(define here (ϝ () e e))"
+  , "(define map (λ (f xs) (if (null? xs) () (cons (f (car xs)) (map f (cdr xs))))))"
+  , "(define let (macro (ϝ (bindings . body) _ (cons (cons λ (cons (map car bindings) body)) (map (λ ((_ x)) x) bindings)))))"
+  , "(define cond (macro (ϝ ((test . body) . more) _ (list if test (list (cons λ (cons () body))) (cons cond more)))))"
+  , "(define else #t)"
+  , "(define void (if #f #f))"
+  , "(define not (λ (x) (eq? x #f)))"
+  , "(define and (macro (ϝ (a b) _ (list if a b #f))))"
+  , "(define append (λ (xs ys) (if (null? xs) ys (cons (car xs) (append (cdr xs) ys)))))"
+  , "(define apply (λ (f xs) (eval (cons (unwrap f) xs) (here))))" ]
+def run_all xs e last = if empty xs | last | run_all xs.tail e (reset \_ -> evaluate xs.head e)
+def environment _:
+  def e = extend ground
+  run_all (read prelude 0) e void
+  extend e
+
+// What files can use. `file` is the one this runs, and the others are found from there: gen/a/b.vau for a/b.hypha
+def for_files file args:
+  def here = directory file
+  def around = reverse (simplified [".."] here) []
+  def kept_as f = path_from (simplified (relative around (reverse (file_parts f) [])) here) (starts_with_slash file)
+  primitive "print" \vs _ -> print (text_in (first vs))
+  primitive "file-text" \vs _ -> needed (first vs)
+  primitive "beside" \vs _ -> beside (first vs) (second vs)
+  primitive "digest" \vs _ -> digest (first vs)
+  primitive "arguments" \_ _ -> args
+  primitive "generated" \vs _ -> file_text (join [without_ending (kept_as (first vs)) (size (kept_as (first vs))), ".vau"])
+  primitive "compiled" \vs _ -> third vs                        // that is JavaScript
+  special "load" \xs e -> let _ = run_body (read (needed (beside file xs.head)) 0) e: void
+def run_body xs e = body xs e
+def needed f = let t = file_text f: if is_text t | t | error (join ["no such file: ", f])
+def print t = write 1 (join [t, "\n"])
+def run_file text e = run_each (read text 0) e
+def run_each xs e:
+  if empty xs
+  | void
+  | def v = reset \_ -> evaluate xs.head e
+    (if v == void | void | print (show v))
+    run_each xs.tail e
+def main _:
+  def args = arguments void
+  primitives void
+  if empty args.tail
+  | prompt (environment void) ""
+  | for_files args.tail.head args.tail.tail
+    def e = environment void
+    def r = attempt \_ -> run_file (needed args.tail.head) e
+    (if is_problem r | failed r | void)
+def failed r:
+  write 2 (join [r.why, "\n"])
+  proc_exit 1
+def prompt e text                       // a line at a time. text was read, but isn't used yet
+  | line_end text 0 == size text = (let _ = write 1 "ϝ> ": prompted e text (decoded (read_bytes 0)))
+  | otherwise:
+      def end = line_end text 0
+      def r = attempt \_ -> run_file (slice text 0 end) e
+      (if is_problem r | print r.why | void)
+      prompt e (slice text (end + 1) (size text))
+def prompted e text more = if size more == 0 | (if size text == 0 | void | prompt e (join [text, "\n"])) | prompt e (join [text, more])

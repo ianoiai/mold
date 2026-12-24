@@ -2,11 +2,12 @@
 # make gen/ again, from everything it is generated from
 set -e
 cd "$(dirname "$0")"
-digamma() { node digamma/digamma.mjs "$@"; }
+digamma() { node ${host:-digamma/digamma.mjs} "$@"; }      # host=digamma/wasm.mjs ./build: with the one in gen/
 for f in mycelium/mycelium mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha; do      # mycelium twice: it rewrites itself
 	digamma mycelium/rewrite.vau $f.myc > new && mv new gen/${f#*/}.vau
 done
 for f in ${*:-hypha/ops hypha/let hypha/prelude hypha/rule UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant phagy/phagy phagy/phageskein phagy/js 菌連/search 菌連/notation wasm/wasm}; do
+	[ $f = digamma/digamma ] && continue      # only for WebAssembly, below
 	mkdir -p gen/${f%/*} && digamma gen/hypha.vau --translate $f.hypha > new && mv new gen/$f.vau
 done
 compiled="hypha/ops hypha/let hypha/rule UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant 菌連/search 菌連/notation"
@@ -15,3 +16,7 @@ for f in ${*:-mycelium fruiting language $compiled}; do
 	from=$f.hypha; [ -f $from ] || from=gen/$f.vau
 	digamma gen/hypha.vau --js $from > new && mv new gen/$f.js
 done
+case "${*:-digamma/digamma}" in *digamma/digamma*)
+	digamma gen/hypha.vau --wasm digamma/digamma.hypha > new.txt
+	while IFS= read -r line; do printf "$line"; done < new.txt > new && rm new.txt && mv new gen/digamma.wasm ;;
+esac

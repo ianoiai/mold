@@ -1,14 +1,18 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { writeFileSync, readFileSync, rmSync } from 'node:fs'
-const node = (...a) => { const r = spawnSync('node', ['digamma/digamma.mjs', ...a], { encoding: 'utf8' }); return (r.stdout + r.stderr).trim() }
+import { writeFileSync, readFileSync, rmSync, openSync, closeSync } from 'node:fs'
+const host = process.argv[2] ?? 'digamma/digamma.mjs'  // or digamma/wasm.mjs
+const node = (...a) => { const r = spawnSync('node', [host, ...a], { encoding: 'utf8', maxBuffer: 1e8 }); return (r.stdout + r.stderr).trim() }
 let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', 'wasm/wasm'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
   is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
+// The wasm build is the same, whoever makes it: so the one in gen/ makes itself, if it is the host.
+const wasm = text => /^\\/.test(text) ? Buffer.from(text.split('\\').slice(1).map(x => parseInt(x, 8))) : text
+is('gen/digamma.wasm is up to date', wasm(node('gen/hypha.vau', '--wasm', 'digamma/digamma.hypha')).equals?.(readFileSync('gen/digamma.wasm')), true)
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
 t('5', '1 * 2 + 3'); t('9', '10 - 3 + 2'); t('#t', '1 + 2 * 3 == 7'); t('"abc"', '"a" ++ "b" ++ "c"'); t('5', '10 - 3 - 2')
@@ -42,7 +46,7 @@ t(e(8, 'y is already a field, in another place'), point + 'record bad: y'); t(e(
 t('5', 'def head = 1\nrecord pair: one two\n(pair head 4).two + (pair head 4).one'); t('2', 'def f a:\n  record pair: one two\n  (pair a 2).two\nf 1')
 writeFileSync('_u.hypha', 'use "hypha/prelude.hypha"\nrecord point: x y\n'); t('2', 'use "_u.hypha"\n(point 1 2).y'); t(e(3, 'y is already a field, in another place'), 'use "_u.hypha"\nrecord bad: y'); rmSync('_u.hypha')
 is('operator-lines', node('gen/hypha.vau', 'hypha/inuse.hypha'), '15\n2')
-is('any directory', spawnSync('node', [process.cwd() + '/digamma/digamma.mjs', process.cwd() + '/gen/hypha.vau', process.cwd() + '/hypha/inuse.hypha'], { cwd: '/', encoding: 'utf8' }).stdout.trim(), '15\n2')
+is('any directory', spawnSync('node', [process.cwd() + '/' + host, process.cwd() + '/gen/hypha.vau', process.cwd() + '/hypha/inuse.hypha'], { cwd: '/', encoding: 'utf8' }).stdout.trim(), '15\n2')
 const vau = node('gen/hypha.vau', '--rewrite', 'hypha/ops.hypha'); is('rewritten ops reads back', /%define rule/.test(vau), true)
 writeFileSync('_t.vau', `(load "gen/mycelium.vau") (load "gen/fruiting.vau")
 (define tiny (extend #f)) (variable 'f tiny) (variable 'x tiny)
@@ -108,7 +112,7 @@ is('compiled', skein(`(print (show (list (pair? (closure groups)) (pair? (closur
 (define d (cdr (load-hypha "hypha/prelude.hypha")))
 (print (show (reset (+ 1 (car (((eval 'map d) (λ (x) (shift k (k (k x))))) '(1)))))))`), '(#t #t)\n3')
 is('no shift past compiled code', skein(`(put hypha 'odd (ϝ (t s) _ (shift k t)))
-(print (show (expression (cdr (cdr (car (parse "odd" plain-table)))) (file-scope "x"))))`), 'shift without a reset, called from JavaScript')
+(print (show (expression (cdr (cdr (car (parse "odd" plain-table)))) (file-scope "x"))))`), host === 'digamma/wasm.mjs' ? '()' : 'shift without a reset, called from JavaScript')    // nothing is compiled there
 is('phageskein', skein(`(define more-of (λ (x k) (cond ((null? x) (k 0)) (else (let (((a . b) x)) (k (+ a 1)))))))
 (define f (λ (x) (or (more-of x (λ (n) (and (< n 3) n))) 9)))
 (define g ((eval 'phageskein skein) f))
@@ -320,5 +324,34 @@ o('an operand can only use variables of types in U 0, not A : U 0', 'λ (A : U 0
 o("the type of an operand can't depend on a variable in it: x ≡ x", 'def any : Π (A : U 0) → A ⇝ A = λ (A : U 0) → ϝ Γ (c : A) r → $ c r\nλ (x : ℕ) → any (x ≡ x) (refl x)')
 o('expected ϝ Γ (c : A) r →', 'ϝ (c : ℕ) r → 0'); o("r is not code, so box can't use it", 'ϝ Γ (c : ℕ) r → box ($ c r)')
 o('f might not terminate', 'data Empty:\n  U 0\n' + d('ℕ → Empty', 'n = (ϝ Γ (c : Empty) r → $ c r) (f n)')); o("a constructor can't take functions from its own data type", 'data Bad:\n  U 1\n  | bad : (Bad ⇝ ℕ) → Bad')
+rmSync('_t.hypha')
+// wasm: programs that run without ϝ
+process.removeAllListeners('warning')
+const { WASI } = await import('node:wasi')
+const w = async (want, src) => {
+  writeFileSync('_t.hypha', 'use "wasm/system.hypha"\n' + src + '\n')
+  let got = wasm(node('gen/hypha.vau', '--wasm', '_t.hypha'))
+  if (typeof got !== 'string') {
+    const stdout = openSync('_t.out', 'w'), wasi = new WASI({ version: 'preview1', stdout })
+    wasi.start((await WebAssembly.instantiate(got, wasi.getImportObject())).instance); closeSync(stdout)
+    got = readFileSync('_t.out', 'utf8'); rmSync('_t.out')
+  }
+  is(src, got, want)
+}
+await w('100000 4 40 (7 5)', `def count xs = if empty xs | 0 | 1 + count xs.tail
+def up n = if n == 0 | [] | cons n (up (n - 1))
+def with_tax rate price = price * rate
+def each f xs = if empty xs | [] | cons (f xs.head) (each f xs.tail)
+def show xs = join ["(", show_int xs.head, " ", show_int xs.tail.head, ")"]
+def main _:
+  def twice = with_tax 2
+  def k = 3
+  def r = reset \\_ -> 1 + shift \\k -> k (k 2)
+  write 1 (join [show_int (count (up 100000)), " ", show_int r, " ", show_int (twice (twice 10)), " ", show (each (\\a -> a + k) [4, 2])])`)
+await w('0.1 1e+21 5e-324 false', 'def main _ = write 1 (join [show_number (number_in "0.1"), " ", show_number (number_in "1e21"), " ", show_number (number_in "3e-324"), " ", if number_in "1.2.3" | "?" | "false"])')
+await w('in main: unbound symbolic', 'def main _ = symbolic "x"')                                                          // what hypha has, but a program can't
+await w('defined twice: size', 'def size = 1\ndef main _ = size')
+await w('in main: 4294967296 needs more than 32 bits', 'def main _ = 4294967296')
+await w('in main: a function that is a value can take 3 arguments at most', 'def f a b c d = a\ndef main _ = [f]')
 rmSync('_t.hypha')
 console.log(ok, 'ok')
