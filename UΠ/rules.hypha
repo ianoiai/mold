@@ -20,6 +20,7 @@ infix ⇐
 // What functions here give each other. Those for types and values are in values.hypha.
 record parsed: result unused                                // an expression, and the terms after it
 record assumed: scope own                                   // a scope with a new variable, and its symbol
+record assumption: local its_sort                           // of `locals`: a symbol, and its type
 record binder: local domain rank                            // of a λ or Π: its symbol, its type's code, and the universe that is in
 record opened: scope binders remaining                      // under these binders, with these terms left
 record halves: before equals                                // a line's terms, up to its = and from there
@@ -78,7 +79,7 @@ def assume s x t:                                           // a scope with a va
   def inside = enter s
   def u = unique x
   introduce inside x u t (variable_of t u)
-  assign inside (symbol "%locals") (append (locals s) [[u, t]])
+  assign inside (symbol "%locals") (append (locals s) [assumption u t])
   assumed inside u
 def coded s c:                                              // c, which can tell equal things apart: see ⟨ i ⟩ in U≡
   if known s (symbol "%codes")
