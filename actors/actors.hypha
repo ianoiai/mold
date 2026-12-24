@@ -1,6 +1,5 @@
 use "../hypha/prelude.hypha"
 
-// ---- a tree, by paths: a number in binary, the lowest digit first ----
 record tree: here zero one
 def at_path p t = if empty t | [] | (if empty p | t.here | at_path p.tail (if p.head | t.one | t.zero))
 def with p v t
@@ -10,7 +9,6 @@ def with p v t
   | otherwise = tree t.here (with p.tail v t.zero) t.one
 def next p = if empty p | [true] | (if p.head | cons false (next p.tail) | cons true p.tail)
 
-// ---- a block of actors: a value ----
 record actor: go wants mail unread links traps     // go: what it does next, or false while it waits for mail that it wants
 record block: newest actors ready others out        // ready: who can go on, and then others, the last one first
 def the me b = at_path me b.actors
@@ -18,8 +16,7 @@ def put_actor me a b = block b.newest (with me a b.actors) b.ready b.others b.ou
 def queued me b = block b.newest b.actors b.ready (cons me b.others) b.out
 def later me go b = let a = the me b: queued me (put_actor me (actor go false a.mail a.unread a.links a.traps) b)
 
-// ---- what an actor can do ----
-def ask f = shift \k -> [f, k]                 // f k me b is the block after that. The rest of the actor is k
+def ask f = shift \k -> [f, k]
 def second xs = xs.tail.head
 def telling f = ask \k me b -> slice me (\_ -> k 0) (f me b)
 def self _ = ask \k me b -> slice me (\_ -> k me) b
@@ -30,7 +27,7 @@ def link to = telling \me b -> if empty (the to b) | hears me to "nobody" b | li
 def kill to why = ask \k me b -> dead to why (later me (\_ -> k 0) b)
 def spawn f = ask \k me b -> (let you = next b.newest: slice me (\_ -> k you) (linked me you (born you f [me] b)))
 def receive p = ask \k me b -> waiting me p k (the me b).mail [] b
-def try go bad = tried (\_ -> [false, go 0]) bad          // attempt, for a go that does any of these
+def try go bad = tried (\_ -> [false, go 0]) bad
 def tried go bad:
   def r = attempt go (\why -> [true, why])
   if r.head == false | second r | (if r.head == true | bad (second r) | (let v = ask r.head: tried (\_ -> (second r) v) bad))
@@ -38,11 +35,11 @@ def tried go bad:
 def ends why = [\_ me b -> dead me why b, 0]
 def born me f around b = queued me (put_actor me (actor (\_ -> let _ = f 0: ends "done") false [] [] around false) (block me b.actors b.ready b.others b.out))
 def linked me to b = let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread (cons to a.links) a.traps) b
-def waiting me p k xs before b            // xs: what is still to look at, and before: what p didn't want, the last one first
+def waiting me p k xs before b
   | not (empty xs) = (let a = the me b: if fits p xs.head | slice me (\_ -> k xs.head) (put_actor me (actor false false (back before xs.tail) a.unread a.links a.traps) b) | waiting me p k xs.tail (cons xs.head before) b)
   | empty (the me b).unread = (let a = the me b: put_actor me (actor k p (back before []) [] a.links a.traps) b)
   | otherwise = let a = the me b: waiting me p k (back a.unread []) before (put_actor me (actor false false [] [] a.links a.traps) b)
-def fits p m:                             // one that fails, or takes too long, doesn't fit, like a guard in Erlang that fails
+def fits p m:
   def n = eval steps left
   put left steps 1000
   def r = attempt (\_ -> p m) (\_ -> false)
@@ -57,7 +54,6 @@ def arrived to m a b
   | a.wants and fits a.wants m = queued to (put_actor to (actor (\_ -> a.go m) false a.mail a.unread a.links a.traps) b)
   | otherwise = put_actor to (actor a.go a.wants a.mail (cons m a.unread) a.links a.traps) b
 
-// ---- death ----
 def dead me why b = let a = the me b: if empty a | b | told me why a.links (put_actor me [] b)
 def told me why them b = if empty them | b | told me why them.tail (hears them.head me why b)
 def hears me who why b
@@ -66,20 +62,18 @@ def hears me who why b
   | why == "done" = b
   | otherwise = dead me why b
 
-// ---- running ----
 def slice me go b = let r = attempt go (\why -> ends why): r.head (second r) me b
-def run b n                                 // n: how many turns there are, as some actors never stop
+def run b n
   | not (empty b.ready) and 0 < n = (let _ = put left steps 1000: go_on b.ready.head (block b.newest b.actors b.ready.tail b.others b.out) n)
   | not (empty b.others) and 0 < n = run (block b.newest b.actors (back b.others []) [] b.out) n
   | otherwise = let _ = put left steps (0 - 1): b
 def go_on me b n = let a = the me b: if empty a | run b n | run (slice me a.go b) (n - 1)
 def begin f = born first_one f [] (block [] [] [] [] [])
 def first_one = [true]
-// All that whoever runs this needs: the block after some events, each [actor, message], and what it sent to devices
+
 def turn b events n = let c = run (sent events b) n: [block c.newest c.actors c.ready c.others [], back c.out []]
 def sent events b = if empty events | b | sent events.tail (deliver events.head.head (second events.head) b)
 
-// ---- endless loops ----
 def left = extend false
 def steps = symbol "steps"
 def step _:

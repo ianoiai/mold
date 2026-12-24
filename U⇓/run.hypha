@@ -1,13 +1,7 @@
 use "../UΠ/rules.hypha"
 
-// Running programs, where names can mean something else than in proofs, on top of UΠ:
-//   repr x e     when running, x is e, which is hypha
-//   run a        a's value when running
-//
-// A program runs by evaluating the same code as the checker, in an environment of its own, where a repr can give
-// a definition another value. So the two never mix, and a wrong repr gives wrong answers, but proves nothing.
-def reprs = extend false                                    // these values, and ...
-def running = extend false                                  // ... under `scope`, where the last program ran
+def reprs = extend false
+def running = extend false
 def scope = symbol "scope"
 put running scope false
 def run_rule s ts:
@@ -17,13 +11,13 @@ def run_rule s ts:
   load h (code (head r))
   def t = type_of s (head r)
   def v = evaluate h (code (head r))
-  [(if tag t == "U" | type_text (value s (head r)) | written t v) ++ " : " ++ type_text t, at 1 r]    // a type is only that
-def load h c                                                // define what c needs, once
+  [(if tag t == "U" | type_text (value s (head r)) | written t v) ++ " : " ++ type_text t, at 1 r]
+def load h c
   | kind c == "list" = map (load h) c
   | not (kind c == "symbol" and bound c program) or known h c = c
   | bound c reprs = assign h c (eval c reprs)
   | otherwise = let _ = assign h c "itself": let _ = load h (eval c program): evaluate h [symbol "%define", c, eval c program]
-def written t v                                             // v : t, where v may be a repr's
+def written t v
   | how (tag t) "irrelevant" false = text (quote t v 0)
   | kind v == "function" = "a function"
   | tag v == "stuck" = text (at 1 v 0)
@@ -49,7 +43,7 @@ def repr s ts:
 def needs_view s d = bound (view_of d) reprs or put reprs (view_of d) (no_view s d)
 def no_view s d v = if tag v == "made" | v | complain s ("repr " ++ stem (name d) ++ " is missing, to take " ++ show v ++ " apart")
 def ignoring n v = if n == 0 | v | \_ -> ignoring (n - 1) v
-def plain_constructor s inside c:                           // for taking apart: the checker's, without parameters
+def plain_constructor s inside c:
   def x = symbol (stem (name (head c)))
   declare inside x (constant (as_constant (give (evaluate s (head c)) (map (\_ -> "type") (range (at 1 (evaluate s (facts_of x))))))))
 def host_lambda s ts:

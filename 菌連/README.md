@@ -1,0 +1,170 @@
+# 菌連
+
+Relations: unification, and a search that is fair, in the line of miniKanren (Friedman, Byrd and Kiselyov 2005). Then names and
+binders, calls, typing rules that check, infer and find, and proof search for the theories.
+
+| File | |
+|---|---|
+| [`菌連.hypha`](菌連.hypha) | use this one to write relations |
+| [`α菌連.hypha`](α菌連.hypha) | use this one for relations between terms with names |
+| [`calling.hypha`](calling.hypha) | use this one if the terms have calls too |
+| [`rules.hypha`](rules.hypha) | typing rules as relations |
+| [`find.hypha`](find.hypha) | `find`, a keyword for `UΠ/` and the theories on it |
+| [`search.hypha`](search.hypha), [`waiting.hypha`](waiting.hypha), [`names.hypha`](names.hypha), [`calls.hypha`](calls.hypha) | how it works, each on top of those before |
+| [`notation.hypha`](notation.hypha), [`naming.hypha`](naming.hypha) | the keywords `fresh`, `either` and `new` |
+| [`demo.hypha`](demo.hypha), [`α-demo.hypha`](α-demo.hypha), [`rules-demo.hypha`](rules-demo.hypha), [`proofs.hypha`](proofs.hypha) | examples |
+| [`vectors.hypha`](vectors.hypha) | numbers and vectors, as names with types, for the rules to be about |
+
+    node digamma/digamma.mjs gen/hypha.vau 菌連/demo.hypha
+
+| | |
+|---|---|
+| `a ≐ b` | the two are equal |
+| `fresh x y: goals` | all of the goals, one a line, for some `x` and `y` |
+| `either`, and goals after bars | any of them |
+| `new x y: goals` | all of the goals, for new names `x` and `y` |
+| `x ↦ b` | `b` with a name `x` bound in it, which is the same for any `x` |
+| `a # t` | the name `a` isn't in `t` |
+| `f · a` | a call |
+| `solve n f` | the first `n` answers for the unknown of `f` |
+| `solve_calls n f` | the same, for terms with calls |
+
+An answer that holds only if something else does is `[answer, "if", ...]`.
+
+## Examples
+
+**[`demo.hypha`](demo.hypha).** `appended` runs in both directions. `shows t q` finds instances: `q` is how to show a `t`. `proves`
+is proof search: normal terms `t` of a type, at most `d` rules deep, or it would look forever for what isn't there. Variables are
+numbered from the outside, and `ctx` has `[variable, type]`.
+
+**[`α-demo.hypha`](α-demo.hypha).** The first lines are terms that are the same up to names, and some that are not. An unknown can
+be solved under a binder. `typed` is typing rules for terms with names: they check, infer, and find terms.
+
+**[`rules-demo.hypha`](rules-demo.hypha).** The same three rules check a term, say its type, and find one. What β would throw away
+is checked too, and no universe is in itself.
+
+**[`proofs.hypha`](proofs.hypha).** `find a b` is a term of the type that is expected there, made from `a`, `b` and the variables
+around it. In `two`, what a type depends on follows from it, as for implicit arguments. `right_zero` is a proof by recursion,
+where `cong` needs an unknown function, and `and_again` is one by induction as a lemma, `ind`: what to prove for every `n` is found
+by unification.
+
+## How it works: search.hypha
+
+A goal takes a state to a stream of them: `[]`, a state and more, or a function that goes on when called. A state is a scope, where
+each unknown that has a value is a name for it. In `or_else`, a stream that waits gives way to the other.
+
+A term is an unknown, data, or `[F, ...]` for a former `F`, which is a symbol. There are none here: files on top of this one add
+them, and say what they mean, with `former` from [`⊢/`](../⊢). The questions here are:
+
+| | |
+|---|---|
+| `walk s t` | `t`, as far as it takes to see what it is; usually it is that |
+| `solve a b s` | `a ≐ b`, if `a` is of a form that could still be anything. This goes before `meet` |
+| `meet a b s` | `a ≐ b`, for any `b` that is known |
+| `occurs s x t` | is `x` in `t`? This can be `"maybe"`, if `x` could still disappear. Usually it is in the parts |
+| `filled in t` | `t` for printing, given `in` for its parts |
+
+and about unknowns, as `"unknown"`, for files that keep more in a state:
+
+| | |
+|---|---|
+| `known x s` | what to do once `x` is known in `s` |
+| `cycle x t s` | `x ≐ t`, if `x` may be in `t` |
+| `conditions in s` | what has to hold for an answer, for printing |
+
+`all_unknown` is a table of the unknowns, since looking at names takes long. In an answer, `label` writes `x0` for `x%12`, and `_0`
+for an unknown. Without a count in `labels`, names stay as they are.
+
+## How it works: waiting.hypha
+
+Goals can wait until one of the unknowns they are `on` is known. They are part of the state; `shown` is what to print for one, if
+it still waits in an answer. `is_unsolved s` asks whether an equation still waits. `surely f s` is what `f`, which has one answer
+at most, says already: true or false, or `"maybe"` if it would have to wait.
+
+## How it works: names.hypha
+
+`x ↦ b` is what hypha rewrites `\x -> b` to, so its code is a term. There are more questions about forms, for what is here:
+
+| | |
+|---|---|
+| `apart x t s` | `x` isn't in `t`. Usually it isn't in the parts |
+| `push a t` | the action `a`, done to `t`. Usually it is done to the parts |
+
+**Actions.** An action puts `into` for the name `from` or, if it `swaps`, also `from` for `into`; `with x v b` is b[v/x]. `walk`
+pushes it inwards one step at a time, so it can wait for an unknown: that is `%later`. It is `%under` if it waits at an `x ↦ b`,
+since `into` could have an `x`. Then `b` gets another name for `x` when someone looks at it, with `open_at t y`, which is what is
+under `t`, for a new name `y`. `private` makes a name that is never in anything unknown. `is_open w` is for what `walk` gives:
+nothing is known of it yet.
+
+**Functions.** Where one side of `≐` is plain, only the other needs another name. Otherwise `under_new` makes one for both, which
+what is unknown can't have.
+
+**Unification of what isn't known.** An action on an unknown can be undone if it is a swap, or puts a name that isn't in the
+unknown for another. The latter is a swap then: so these equations have one best answer, as Miller (1991) found for unknown
+functions of variables.
+
+| | |
+|---|---|
+| `waits_for s w` | the unknowns that would tell more about `w` |
+| `cycle x b s` | `x ≐ b`, where `x` can only go away from `b`, or be the same with other names |
+| `names_in w` | the names that the actions on an unknown are about |
+
+## How it works: calls.hypha
+
+With this file, `≐` is up to β and η. An unknown function becomes `y ↦ b`, for a `b` that isn't known, so what it is called with is
+just one more action that waits. `function_of` is the first in `f · a · b`.
+
+**What's left waiting**, after Huet (1975): an equation b[v/x] ≐ t, where b isn't known, can have many answers, or infinitely many.
+b is x, or calls it, or starts as t does. Two unknown sides are left as they are, since those have an answer if types are simple.
+
+`guessed` tries these. `sides` is `[the unknown side, the other]`, if only one is. In `guess_for`, `names` are what b could be, to
+become something else. `outline s t f` is `t`, with unknowns for its parts. For a call that is all but the function, which is as in
+`t`, or one of the names put away with as many arguments, if it's known what is put for it, or there would be no end to it.
+
+## How it works: rules.hypha
+
+The rules are written as in `UΠ`, but a premise is a goal, so the same ones check a term, say what type it has, and find a term for
+a type:
+
+| | |
+|---|---|
+| `checks names x t` | `x : t`, if `t` is a type |
+| `infers names x` | the type of `x` |
+| `finds n names t` | a term of type `t`, with no more than `n` rules inside each other |
+
+`names` has what can be used, as `[name, type]` each; `are_types` checks them, where each can use those before it. A function is
+`x ↦ b`, a call `f · a`, and a type `["U", n]`, `["Π", A, x ↦ B]` or what the names make. An answer with `"if"` only holds if the
+rest does.
+
+Types compute, but a term is typed as it is written: in `(x ↦ 0) · a`, the `a` has to have a type too. So `seen` looks at a term,
+doing what `walk` does but for calls, and `walk` at a type. And what was found is checked again, with nothing left to find.
+
+**Goals in direct style.** `shift` gives what follows to each answer (Danvy and Filinski 1990).
+
+**What premises mean.** `x ⇐ A` waits for the conclusion if `x` isn't known, as that says more about it. What waits is in the state,
+so every branch has its own. `typed` gives only the type. `is_larger m n k` says that `k` is the larger one.
+
+**Which rule.** `once_known w c x t` checks `x` once `w`, what is missing of it, is known. In `by_abstraction`, `is_new` means that
+nothing says yet that `A` is a type, so it is checked too.
+
+## How it works: find.hypha
+
+`find a b ...` stands for something of the type that is expected there. `proves` is a relation between terms and types, which are
+`UΠ`'s code as `term_of` reads it. So it is the usual rules for normal terms, except that arguments are unknown until the type of
+the result says what they are, or else until something of their type is found. Nothing needs to trust it: `checked` only accepts
+what the rules in `UΠ`, and those of other formers, give a type again.
+
+**Between terms and code.** In code, data starts with `%list`, and other pairs are calls. `code_of now t` is code for `t` as far as it
+is known. `computed` is a type's normal form, if all of it is known, as it can have calls that only `UΠ` can work out. It is
+checked first, since running what has no type can go wrong.
+
+The names in `ctx` have to be in `s` for types that mention them to run. One whose type isn't known yet is left out by `caught_up`,
+and tried again for the next thing to prove. The others are given to `UΠ` once, and from then on their types are normal too.
+
+**Checking what was found.** `checked s t c` is `c : t`, or false. Every type is given by a rule or, for a name, by its definition;
+what is here only finds which rule. Rules complain about what is wrong, and a search must go on, so it is also found out here
+first. What a type is made from is found in the same order as `formed` checks it. A `λ` needs to be told its type, and the former
+says what types arguments have.
+
+**The keyword.** `deepest` is how many calls can be inside each other, and `patience` how many steps are taken, as there can be
+infinitely many functions to try. `after a b` is `b` once `a` is over, as what takes fewer steps is better.

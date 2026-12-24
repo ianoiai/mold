@@ -1,4 +1,3 @@
-// use this file to write relations between terms that have calls; see calls.hypha
 use "α菌連.hypha"
 use "calls.hypha"
 infixl · ~over ↦

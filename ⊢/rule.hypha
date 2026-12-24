@@ -1,20 +1,5 @@
 use "../hypha/prelude.hypha"
 
-// Typing rules as in Turnstile (Chang, Knauth and Greenman 2017): `rule x y: ...` is a function of a scope s
-// and typed expressions x and y. Its lines are premises, then the conclusion:
-//   x ⇒ A            the type of x is A
-//   x ⇒ Π A B        the type of x is a Π, of A and B
-//   x ⇐ t            x has type t; from here on, x is what checking made of it
-//   x = e            a name
-//   c ⇒ t            the conclusion: code c, of type t
-// A name for a typed expression means its code before the ⇒ of a conclusion, and its value in a type. Which names
-// can be one is known here, so a rule is rewritten to plain functions once, and nothing looks for them when it runs.
-// The file using it says what is written, by defining
-//   typed c t         code c, of type t
-//   infer s x tag f   f of the type of x or, if tag isn't "", of the parts of a type with that tag
-//   expect s t x      what checking makes of x, if it has type t
-//   as_code x, as_value s x      what x means in code and in types; x itself, if it isn't a typed expression
-
 def rule s ts:
   def xs = cons (symbol "s") (but_last ts)
   def inside = enter s
@@ -25,7 +10,7 @@ def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
 def under xs c = if empty xs | c | [symbol "%λ", [head xs], under (tail xs) c]
 
 def lines s xs gs = if empty (tail gs) | conclusion s xs (head gs) | premise s xs (head gs) (tail (tail (head gs))) (tail gs)
-def premise s xs g ts more:                                 // xs are the names that can be typed expressions
+def premise s xs g ts more:
   def x = head ts
   def mark = if empty (tail ts) | "" | name (head (tail ts))
   def rest = tail (tail ts)
@@ -48,7 +33,7 @@ def length xs = if empty xs | 0 | 1 + length (tail xs)
 def without ys xs = filter (\x -> not (any (== x) ys)) xs
 
 def as_type xs t = meaning xs [symbol "as_value", symbol "s"] t
-def meaning xs how c                                        // c, where the names xs mean `how` of what they are
+def meaning xs how c
   | empty xs = c
   | mentions (head xs) c = [under [head xs] (meaning (tail xs) how c), [how, head xs]]
   | otherwise = meaning (tail xs) how c

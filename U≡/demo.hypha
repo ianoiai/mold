@@ -6,24 +6,21 @@ def id:
 id
 id ℕ 3
 
-// by cases, which must cover everything and terminate
 def plus:
   ℕ → ℕ → ℕ
   | 0 n = n
   | (suc m) n = suc (plus m n)
 plus 2 3
 
-// computing is enough here
 def two_plus_two : plus 2 2 ≡ 4 = refl 4
 def left_zero : Π (n : ℕ) → plus 0 n ≡ n = λ (n : ℕ) → refl n
-// but this one needs induction, which is just recursion
+
 def right_zero:
   Π (n : ℕ) → plus n 0 ≡ n
   | 0 = refl 0
   | (suc n) = ⟨ i ⟩ suc (right_zero n @ i)
 right_zero
 
-// no single argument always shrinks here, but the two together do
 def ackermann:
   ℕ → ℕ → ℕ
   | 0 n = suc n
@@ -31,6 +28,5 @@ def ackermann:
   | (suc m) (suc n) = ackermann m (ackermann (suc m) n)
 ackermann 2 3
 
-// normal forms, by evaluation
 λ (n : ℕ) → plus 2 n
 λ (n : ℕ) → ackermann 1 (suc n)

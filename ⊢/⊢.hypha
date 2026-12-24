@@ -1,5 +1,3 @@
-// use this file to say what types and terms mean, with `former`, and how they get their types, with `rule`; see formers.hypha
-// and rule.hypha
 keywords "notation.hypha"
 keywords "rule.hypha"
 use "formers.hypha"

@@ -1,11 +1,10 @@
 use "vectors.hypha"
 
-// the same three rules check a term, say its type, and find one
 are_types names
 checks names (cons_ ℕ zero zero (nil ℕ)) (vec ℕ (suc zero))
 infers names (cons_ ℕ zero zero (nil ℕ))
 finds 8 names (pi U0 \A -> to A (vec A (suc zero)))
-// what β would throw away is checked too, and no universe is in itself
+
 checks names ((fn \_ -> zero) · (zero · zero)) ℕ
 checks names U0 U0
 infers names U0

@@ -2,19 +2,6 @@ use "values.hypha"
 use "print.hypha"
 use "cases.hypha"
 
-// Martin-Löf type theory as keywords, after Turnstile: a rule rewrites its terms to erased code, and gives that
-// code a type. Types are compared by running code while rewriting, with variables standing for themselves.
-//
-//   U 0, U 1 ...                               universes
-//   Π (x y : A) (z : B) → C, A → B             functions: λ (x y : A) (z : B) → c, f a
-//   def x : A = a, data D: ...                 see "definitions", "cases" and "data types"
-// A line that is just an expression shows its normal form and its type.
-//
-// A file with more type formers uses this one, says what they mean (see "type formers" in values.hypha), and has
-// rules for them as its own keywords.
-
-// ---- records ----
-// What functions here give each other. Those for types and values are in values.hypha.
 record parsed: result unused                                // an expression, and the terms after it
 record assumed: scope own                                   // a scope with a new variable, and its symbol
 record assumption: local its_sort                           // of `locals`: a symbol, and its type
@@ -28,63 +15,59 @@ record read_patterns: scope shapes variables trees respect left
 record facts: maker parameters signature owner              // a constructor, how many parameters it has, its type, its data type
 record declared: sibling its_code                           // its alternative, and its definition
 
-// ---- expressions with types ----
 def typed code t = [symbol "%typed", t, code]
 def is_typed e = kind e == "list" and not (empty e) and name (head e) == "%typed"
 def type_of s e = if is_typed e | at 1 e | complain s "untyped expression"
 def code e = at 2 e
 def value s e = if length e == 4 | at 3 e s | evaluate s (code e)
-def expect s t e                                            // e, if its type is t; a hole decides what it is
+def expect s t e
   | tag (type_of s e) == "hole" = at 1 (type_of s e) s t
   | equal type t (type_of s e) = e
   | otherwise = complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type_of s e))
 def must_be s what t = if tag t == what | t | complain s ("not " ++ how what "wrong" "a type" ++ ": this has type " ++ type_text t)
-def level s e = (must_be s "U" (type_of s e)).index         // e must be a type: which universe is it in?
-def level_of t                                              // the same, for a type we only have as a value
+def level s e = (must_be s "U" (type_of s e)).index
+def level_of t
   | tag t == "U" = t.index + 1
   | tag t == "made" = head t.info
   | tag t == "stuck" = t.its_type.index
   | otherwise = largest (map (\a -> level_in a.sort a.worth) (arguments t))
-def level_in t v                                            // of an argument v : t: 0 if it isn't a type or a family of them
+def level_in t v
   | tag t == "U" = level_of v
   | tag t == "Π" = let y = someone t.domain: level_in (t.family y) (v y)
   | otherwise = 0
 def shown s e = if is_typed e | text (quote (at 1 e) (value s e) 0) ++ " : " ++ type_text (at 1 e) | e
 
-// What the premises and conclusions of a rule are written as; see ../⊢/rule.hypha.
 def as_code e = if is_typed e | code e | e
 def as_value s e = if is_typed e | value s e | e
 def infer s x what f = if what == "" | f (type_of s x) | give f (tail (must_be s what (type_of s x)))
 
-// Every variable gets a symbol of its own, x%7 for x, so code can move between scopes.
 def unique x = symbol (name x ++ "%" ++ show (fresh 0))
 def someone t = variable_of t (unique (symbol "y"))
 def constant e = \_ ts -> parsed e ts
-def introduce s x u t v:                                    // x : t, called u in code, worth v
+def introduce s x u t v:
   declare s x (constant (typed u t))
   assign s (symbol_of x) u
   assign s u v
   put typings u t
-def typings = extend false                                  // the type of every name in code, for who wants to check code again
+def typings = extend false
 def symbol_of x = symbol (name x ++ "%is")
-def assume s x t:                                           // a scope with a variable x : t
+def assume s x t:
   def inside = enter s
   def u = unique x
   introduce inside x u t (variable_of t u)
   assign inside (symbol "%locals") (append (locals s) [assumption u t])
   assumed inside u
-def coded s c:                                              // c, which can tell equal things apart: see ⟨ i ⟩ in U≡
+def coded s c:
   if known s (symbol "%codes")
   | let codes = evaluate s (symbol "%codes"): put codes (symbol "codes") (cons c (eval (symbol "codes") codes))
   | c
 def locals s = if known s (symbol "%locals") | evaluate s (symbol "%locals") | []
 
-// (x y : A) (z : B) ...  gives what it `opened`
-def words p                                                 // what is in a pair of parentheses; 2 is (suc 1)
+def words p
   | kind p == "list" = prefixed (tail (tail (at 1 p)))
   | kind p == "number" = (if p == 0 | [symbol "zero"] | [symbol "suc", p - 1])
   | otherwise = [p]
-def prefixed ws                                             // a ⇒ b ⇒ c is (⇒ a (b ⇒ c)): in patterns, all operators are infixr
+def prefixed ws
   | length ws < 3 or not (kind (at 1 ws) == "symbol" and symbolic (name (at 1 ws))) = ws
   | otherwise = [at 1 ws, head ws, if length ws == 3 | at 2 ws | [symbol "parens", append [symbol "group", 0] (drop 2 ws)]]
 def last xs = if empty (tail xs) | head xs | last (tail xs)
@@ -99,12 +82,7 @@ def named s xs a n done
 def lambdas ps c = if empty ps | c | lambda (head ps).local (lambdas (tail ps) c)
 def products ps c = if empty ps | c | data ["Π", (head ps).domain, lambda (head ps).local (products (tail ps) c)]
 
-// ---- values of calls ----
-// The value of f a is that of f, given that of a. So a call remembers it, once it is asked for: otherwise every call around
-// it would run all its code again. It is a fourth part of the expression, from a scope to the value there. That is
-// only the kept one in the scope where the call was checked, and as long as no variable was decided since, which
-// patterns do: the value could mention that variable. Whatever decides one must use `decide`.
-def call_of s f a B:                                        // f a, for f : Π A B
+def call_of s f a B:
   def v = value s a
   def c = [code f, code a]
   append (typed c (B v)) [kept s c \_ -> value s f v]
@@ -116,14 +94,11 @@ def kept s c make:
     | not (t == s and decided 0 == before) = evaluate t c
     | otherwise = let _ = (if bound v cell | false | put cell v (make 0)): eval v cell
   worth_in
-def decisions = extend false                                // how many there were
+def decisions = extend false
 put decisions (symbol "n") 0
 def decided _ = eval (symbol "n") decisions
 def decide s x v = let _ = put decisions (symbol "n") (decided 0 + 1): assign s x v
 
-// ---- rules ----
-// A keyword takes a scope and the terms after it, and gives what it `parsed`. Most rules only
-// need the next n expressions: reading n f reads them for f. Those with binders get what is under them.
 def reading n f s ts = if n == 0 | parsed (f s) ts | (let r = term s ts: reading (n - 1) (\_ -> f s r.result) s r.unused)
 def under_binders f s ts:
   let b = telescope s ts []:
@@ -137,16 +112,14 @@ def abstraction s inside ps b = typed (lambdas ps (code b)) (evaluate s (product
 def function s a b:
   level s b
   formed s "Π" [] [a, typed (lambda (symbol "_") (code b)) ["Π", value s a, \_ -> type_of s b]]
-// The type with former f and these arguments, `done` and `left`, by the only rule there is for it: the former says what types
-// the arguments have, and so which universe it is in. A later one's can depend on those before, so it is asked again for
-// each, with nothing yet in place of the rest.
+
 def formed s f done left
   | empty left = let c = data (cons f (map code done)): typed c ["U", level_of (evaluate s c)]
   | otherwise = formed s f (append done [fitting s (at (length done) (arguments_of s f done left)).sort (head left)]) (tail left)
 def arguments_of s f done left = arguments (evaluate s (data (cons f (append (map code done) (map (\_ -> as_constant []) left)))))
 def fitting s t e = if is_any t | (let _ = level s e: e) | (if fits t (type_of s e) | e | expect s t e)
 def is_any t = tag t == "U" and t.index == "any"
-def fits t u                                                // is it t, where that can say any universe?
+def fits t u
   | is_any t = tag u == "U"
   | tag t == "Π" and tag u == "Π" = equal type t.domain u.domain and (let y = someone t.domain: fits (t.family y) (u.family y))
   | otherwise = equal type t u
@@ -162,11 +135,6 @@ def number s n
   | n == 0 = (term s [symbol "zero"]).result
   | otherwise = application s (term s [symbol "suc"]).result (number s (n - 1))
 
-// ---- definitions ----
-//   def x : A = a        def x:        def x:
-//                          A             A
-//                          a             | patterns = a
-//                                        | ...
 def definition s ts:
   def gs = split_line (tail (last ts))
   def a = fruit s (tail (tail (head gs)))
@@ -175,7 +143,7 @@ def definition s ts:
   if not (empty a.unused)
   | by_cases s (head ts) (code a.result) t (tail (head a.unused))
   | (if length gs == 2 | finish s (head ts) (unique (head ts)) t (code (expect s t (group s (at 1 gs)))) | complain s "expected def x : A = a")
-def split_line gs                                           // A = a, as two lines
+def split_line gs
   | empty (tail gs) and not (empty (cut (head gs)).equals) = [(cut (head gs)).before, append (take 2 (head gs)) (tail (cut (head gs)).equals)]
   | otherwise = gs
 def cut ts
@@ -184,16 +152,9 @@ def cut ts
 def finish s x u t c:
   introduce s x u t (evaluate s c)
   parsed (defined u c) []
-def program = extend false                                  // the code of every definition, for who wants to run it
+def program = extend false
 def defined x c = let _ = put program x c: [symbol "%define", x, c]
 
-// ---- cases ----
-// A pattern is a variable, a number or (c p ...) for a constructor c, whose parameters are left out. A
-// later pattern can decide what an earlier variable is: in  | _ (app A B f x) = ...  the first is B.
-//
-// While the cases are checked, x itself is opaque; only once they cover everything and are known to
-// terminate does it get a value. Cases for constructors that make no values of the data type itself come after
-// that: the function must respect them, and what that means is up to the former of what they make.
 def by_cases s x a t alts:
   def u = unique x
   def inside = enter s
@@ -222,9 +183,6 @@ def one_case s a alt:
   | case (\f -> side (p.respect (give f (map (\q -> evaluate here q.whole) (take (length p.trees - 1) p.trees))))) p.shapes [] p.trees
 def pattern_code p = if p == "x" | p | (if p.maker == "other" | at 1 p | data [[symbol "%constant", p.maker], p.parameters, data (map pattern_code p.inner), p.view])
 
-// Patterns for the arguments of something of type a, which is code, as later patterns can decide what its
-// variables are. `left` is the type of what is left. The last pattern can be for a constructor to respect, and then
-// respect f is what type that has, for a function f of the last argument.
 def patterns s a ps trees shapes xs
   | empty ps = read_patterns s shapes xs trees [] a
   | not (tag (evaluate s a) == "Π") = complain s ("too many patterns for " ++ type_text (evaluate s a))
@@ -239,14 +197,12 @@ def after s a ps trees shapes xs p:
     | read_patterns here (append shapes [p.shape]) xs (append trees [p.tree]) (p.respect next) a
     | complain s "a case for a constructor to respect must have it as the last pattern"
 
-// Gives a read_pattern, where `respect` is what it is to respect it. A language on top of this one can have more
-// patterns, whose shape is ["other", code for a function like `match`, [], false, [["anything else", 0]]].
 def pattern s t p
   | kind (head (words p)) == "symbol" and known s (facts_of (head (words p))) = constructed s t (evaluate s (facts_of (head (words p)))) (tail (words p))
   | kind p == "symbol" = let v = assume s p t: read_pattern v.scope "x" [[v.own]] (argument_tree v.own []) []
   | otherwise = how (tag t) "pattern" no_pattern s t p
 def no_pattern s t _ = complain s ("not a pattern for " ++ type_text t)
-def constructed s t c ps:                                   // c: its facts
+def constructed s t c ps:
   tag t == "made" and t.atom == c.owner or complain s ("not a pattern for " ++ type_text t)
   def params = take c.parameters t.operands
   def p = patterns s (quote type (instance c.signature (map worth params)) 0) ps [] [] []
@@ -260,7 +216,7 @@ def constructed s t c ps:                                   // c: its facts
   read_pattern here shape_of_it p.variables (argument_tree code_of_it p.trees) (how (tag made) "respects" (\_ -> []) made)
 def instance t vs = if empty vs | t | instance (t.family (head vs)) (tail vs)
 def applied f xs = if empty xs | f | applied [f, head xs] (tail xs)
-def solve s as bs:                                          // make as equal to bs by deciding what variables are
+def solve s as bs:
   if empty as
   | true
   | solve_one s (head as).sort (head as).worth (head bs).worth and solve s (tail as) (tail bs)
@@ -269,17 +225,10 @@ def solve_one s t a b
   | tag a == "stuck" and kind (a.unstuck 0) == "symbol" and not (mentions (a.unstuck 0) (quote t b 0)) = let _ = decide s (a.unstuck 0) b: true
   | otherwise = complain s ("this pattern is for " ++ text (quote t b 0) ++ ", not " ++ text (quote t a 0))
 
-// ---- data types ----
-//   data D (x : A) ...:             parameters, then the type of what is left: indices, ending in a universe
-//     B → U 0
-//     | c : A → D x b               a constructor
-// What a constructor makes can also be of another type, if its former has
-//   makes s t             the data type D ... that t, the constructor's type, is about
-//   respects t            for a function f on that, into the types u x: \u f -> the type f has to take t to
 def what_makes s t = how (tag t) "makes" (\_ t -> t) s t
 def siblings_of d = symbol (name d ++ "%all")
 def facts_of c = symbol (name c ++ "%con")
-def view_of d = symbol (name d ++ "%view")                  // makes ["made", ...] of a value of d, which here it is already
+def view_of d = symbol (name d ++ "%view")
 def data_type s ts:
   def b = telescope s (tail ts) []
   empty b.remaining and complain s "expected data D:"
@@ -295,7 +244,7 @@ def data_type s ts:
   assign s (view_of d) (\v -> v)
   parsed (append [symbol "%begin", rigid_code d a [n], defined (view_of d) (lambda (symbol "v") (symbol "v"))] (map its_code cs)) []
 def rigid_code x a info = defined x [[[builtin "rigid", a], [symbol "%constant", x]], data info]
-def unroll t args                                           // its arguments are variables
+def unroll t args
   | tag t == "Π" = let y = someone t.domain: unroll (t.family y) (append args [argument t.domain y])
   | otherwise = unrolled t args
 

@@ -2,20 +2,12 @@ use "../hypha/prelude.hypha"
 use "../phagy/phagy.hypha"
 use "core.hypha"
 
-// WebAssembly for functions as core.hypha leaves them.
-//
-// A function gets its continuation as an argument, and every call is a tail call (Steele 1978; WebAssembly has them
-// since 2023). So the stack never grows, and a continuation is a value like any other, made of the variables that
-// what is left to do needs. A function that calls nothing but instructions, itself at the end, and others like
-// that, is `plain`: it returns as usual, and a call of it is as good as an instruction.
-
-// ---- bytes: trees of strings in hexadecimal, or of symbols, for bytes as they are ----
-def divided n d                         // [how many times d, what is left]
+def divided n d
   | n < d = [0, n]
   | otherwise = let r = divided n (d + d): (if at 1 r < d | [2 * head r, at 1 r] | [2 * head r + 1, at 1 r - d])
 def digit n = part "0123456789abcdef" n (n + 1)
 def byte n = let r = divided n 16: digit (head r) ++ digit (at 1 r)
-def u n = if n < 128 | byte n | let r = divided n 128: [byte (at 1 r + 128), u (head r)]                       // LEB128
+def u n = if n < 128 | byte n | let r = divided n 128: [byte (at 1 r + 128), u (head r)]
 def s n
   | n < 64 and not (n < 0 - 64) = byte (if n < 0 | n + 128 | n)
   | n < 0 = (let r = divided (0 - n - 1) 128: [byte (255 - at 1 r), s (0 - head r - 1)])
@@ -25,7 +17,7 @@ def sized t = let xs = strings t []: [u (sum_of (map bytes_in xs) 0), xs]
 def sum_of ns n = if empty ns | n | sum_of (tail ns) (head ns + n)
 def vector ts = [u (length ts), ts]
 def section n t = [byte n, sized t]
-def raw = extend false                  // the bytes of each string in hexadecimal: there are few different ones
+def raw = extend false
 def raw_of x
   | kind x == "symbol" = name x
   | bound (symbol x) raw = eval (symbol x) raw
@@ -33,29 +25,25 @@ def raw_of x
 def raw_from x i = if i == text_size x | [] | cons (base_function "byte" [16 * value_of (part x i (i + 1)) + value_of (part x (i + 1) (i + 2))]) (raw_from x (i + 2))
 def value_of d = text_size (first (\p -> part "0123456789abcdef" (text_size p) (text_size p + 1) == d) ["", "0", "01", "012", "0123", "01234", "012345", "0123456", "01234567", "012345678", "0123456789", "0123456789a", "0123456789ab", "0123456789abc", "0123456789abcd", "0123456789abcde"])
 
-// ---- types ----
-// The first ones are always the same: machine.hypha knows their numbers.
-//   0 text    1 mark: true, false and void    2 float    3 continuation    4 what one does    5 function
 def any_type = "6d"
 def continuation = "6303"
 def fixed_types = ["5e7801", "5f00", "5f017c00", ["50005f02", "630400", continuation, "00"], ["6002", any_type, continuation, "01", any_type], "50005f027f017000"]
 def type_index t = let x = glue t: numbered (now "types") x x
-def system_type t = [numbered (now "system") (glue t) t]            // what the system calls, or is called: these come after all others
+def system_type t = [numbered (now "system") (glue t) t]
 def type_number t = u (if is_pair t | eval (symbol "count") (now "types") + head t | t)
-def struct_type p n = if p == "function" | 5 | numbered (now "types") (p ++ " struct") ["5f", u n, copies n (any_type ++ "01")]          // equal ones are still different types
+def struct_type p n = if p == "function" | 5 | numbered (now "types") (p ++ " struct") ["5f", u n, copies n (any_type ++ "01")]
 def copies n x = if n == 0 | [] | cons x (copies (n - 1) x)
 def function_type n = type_index ["60", u (n + 2), "6305", copies n any_type, continuation, "01", any_type]
 def plain_type n = type_index ["60", u n, copies n any_type, "01", any_type]
 def closure_type n = type_index ["500105", "5f", u (n + 2), "7f017000", copies n (any_type ++ "00")]
 def captured_type n = type_index ["500103", "5f", u (n + 2), "630400", continuation, "00", copies n (any_type ++ "00")]
 
-// ---- functions ----
 def new_function _ = let n = now "functions": let _ = set "functions" (n + 1): n
 def function_is i t f code = set "bodies" (cons [i, t, sized [vector (map (\t -> ["01", bits t]) (reverse (its "locals" f) [])), code, "0b"]] (now "bodies"))
 def mentioned i = let _ = numbered (now "mentioned") (show i) (u i): u i
 def function_index_of f = let _ = (if bound (symbol "index") f | false | put_its "index" f (new_function 0)): its "index" f
 def function_index f = u (function_index_of f)
-def function_value f:                   // a global function as a value needs its usual form
+def function_value f:
   def n = length (its "variables" f)
   def i = if is_plain f | wrapper f n | function_index_of f
   ["any", ["41", s n, "d2", mentioned i, "fb0005"]]
@@ -64,25 +52,21 @@ def wrapper f n:
   function_is i (function_type n) (new_frame 0 false) [map (\j -> ["20", u (j + 1)]) (numbers 0 n), "10", function_index f, give_back ["20", u (n + 1)]]
   i
 
-// While a function is written, f has the places of its variables, [index, type], and
-//   count, locals   how many there are, and their types, but for parameters, the last one first
-//   back, own       what gives the continuation of what is being written, or false if it is plain, and that of the function
 def new_frame n back = let f = extend false: let _ = zip (\x v -> put_its x f v) ["count", "locals", "back", "own"] [n, [], back, back]: f
-def place t f:                          // a new variable of type t
+def place t f:
   def n = its "count" f
   put_its "count" f (n + 1)
   put_its "locals" f (cons t (its "locals" f))
   n
 def params xs i f = if empty xs | f | let _ = put f (head xs) [i, "any"]: params (tail xs) (i + 1) f
 def captured c f = once (filter (\x -> kind x == "symbol" and bound x f) (leaves c []))
-def unpacked xs self t i f              // its captured variables, from what it is called with
+def unpacked xs self t i f
   | empty xs = []
   | otherwise = let n = place "any" f: let _ = put f (head xs) [n, "any"]: [self, "fb16", u t, "fb02", u t, u i, "21", u n, unpacked (tail xs) self t (i + 1) f]
 
-// Types of what is on the stack: any, an int that fits in 31 bits, a float, long, a test, text, a continuation, none
 def types_of = [["any", any_type, "", ""], ["int", "7f", "fb1c", ""], ["float", "7c", "fb0002", ""], ["long", "7e", "", ""]
   , ["test", "7f", ["04", any_type, "23010523000b"], "2300d345"], ["text", "6300", "", ""], ["continuation", continuation, "", "fb1603"]]
-def about t = first (\r -> head r == t) types_of        // [name, bits, how to make any of it, and the other way]
+def about t = first (\r -> head r == t) types_of
 def bits t = at 1 (about t)
 def to want r
   | want == at 0 r = at 1 r
@@ -95,18 +79,16 @@ def to want r
   | at 0 r == "any" = checked want (at 1 r)
   | otherwise = to want ["any", to "any" r]
 
-// Any value as one of type t, a name above or [struct, number of fields]. What is right already doesn't call anything,
-// and V8 only sees that a variable needs no second check if the call doesn't come back: 00 says so.
 def checked t code
-  | t == "float" = ["027c02646c", code, "fb1801006d6c", "10", u (checker t), "0c010bfb1db70b"]           // it can be an int
+  | t == "float" = ["027c02646c", code, "fb1801006d6c", "10", u (checker t), "0c010bfb1db70b"]
   | otherwise = let i = heap_type t: ["0264", i, code, "fb1801006d", i, "10", u (checker t), "000b", (if t == "int" | "fb1d" | "")]
 def heap_type t = if is_pair t | u (struct_type (head t) (at 1 t)) | (if t == "int" | "6c" | "00")
-// The function that takes any value and gives it as one of type t, or throws.
+
 def checker t:
   def key = symbol ("%checker " ++ (if is_pair t | head t | t))
   if bound key (now "types") | eval key (now "types") | (let i = new_function 0: let _ = put (now "types") key i: let _ = write_checker i t: i)
 def write_checker i t:
-  def r                                 // [its type, code to go on to the end with it on the stack, or else leave the block]
+  def r
     | t == "float" = ["7c", "2000fb1901006d02fb020200"]
     | otherwise = [["64", heap_type t], ["2000fb1901006d", heap_type t]]
   def what = if is_pair t | head t | (if t == "text" | "string" | "number")
@@ -114,7 +96,6 @@ def write_checker i t:
   def n = u (place "any" f)
   function_is i (type_index ["6001", any_type, "01", head r]) f ["026d", at 1 r, "0f0b21", n, "23", u (string_index what), "20", n, "fb00", u (struct_type "wrong" 2), "0800"]
 
-// Code that leaves the value of a simple c on the stack: [type, bytes]
 def value c f
   | kind c == "symbol" = (let r = eval c f: [at 1 r, ["20", u (at 0 r)]])
   | is "constant" c = constant_value (at 1 c)
@@ -149,7 +130,7 @@ def closure_value x xs c n f:
   def before = unpacked ys "2000" t 2 g
   function_is i (function_type (length xs)) g [before, ending c g]
   ["41", s n, "d2", mentioned i, any_each ys f, "fb00", u t]
-def done types type code args f:        // an instruction, or a word for what depends on the program
+def done types type code args f:
   def is x = is_pair code and head code == x
   def t _ = struct_type (at 1 code) (at 2 code)
   def before = each_to types args f
@@ -164,7 +145,6 @@ def done types type code args f:        // an instruction, or a word for what de
     | otherwise = [type, [before, code]]
   answer
 
-// ---- the end of a function: code that goes on to its continuation with c ----
 def ending c0 f:
   def c = normal c0
   def answer
@@ -179,7 +159,7 @@ def ending c0 f:
     | otherwise = (let g = [to "any" (value (head (at 2 c)) f), "fb1605"]: let t = u (function_type (length (tail (at 2 c)))): [g, any_each (tail (at 2 c)) f, its "back" f, g, "fb020501", "fb16", t, "15", t])
   answer
 def give_back k = [k, k, "fb020300", "1504"]
-def continued x c f:                    // a new continuation, which is c with its value for x: bytes to make it, and to get it
+def continued x c f:
   def ys = filter (\y -> not (y == x)) (captured c f)
   def i = new_function 0
   def t = captured_type (length ys)
@@ -192,7 +172,6 @@ def continued x c f:                    // a new continuation, which is c with i
   def k = u (place "continuation" f)
   cons ["d2", mentioned i, its "back" f, any_each ys f, "fb00", u t, "21", k] ["20", k]
 
-// ---- the module ----
 def wasm_for base scope uses file xs files:
   def start = prepared base scope uses file xs files
   def globals = reverse (now "globals") []
@@ -214,7 +193,7 @@ def wasm_for base scope uses file xs files:
   function_is run (system_type "600000") r [map at0 strings_here, until_thrown [], "0340", until_thrown ["20", thrown], "0c000b"]
   sections run (3 + length globals + length strings_here)
 def at0 r = head r
-def placed vs at_byte i                 // [code that makes a string, its bytes]
+def placed vs at_byte i
   | empty vs = []
   | otherwise = let n = text_size (head vs): cons [["41", s at_byte, "41", s n, "fb090000", "24", u i], symbol (head vs)] (placed (tail vs) (at_byte + n) (i + 1))
 def write_function f:

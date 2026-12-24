@@ -1,5 +1,5 @@
-"353313978-562997462"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 18 def rule s ts) (#%group 23 def last xs) (#%group 24 def but_last xs) (#%group 25 def under xs c) (#%group 27 def lines s xs gs) (#%group 28 def premise s xs g ts more) (#%group 39 def conclusion s xs g) (#%group 45 def until_arrow ts) (#%group 46 def after xs ts) (#%group 47 def length xs) (#%group 48 def without ys xs) (#%group 50 def as_type xs t) (#%group 51 def meaning xs how c) (#%group 55 def mentions x c) (#%group 57 def keywords))
+"1026147679-849604675"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 3 def rule s ts) (#%group 8 def last xs) (#%group 9 def but_last xs) (#%group 10 def under xs c) (#%group 12 def lines s xs gs) (#%group 13 def premise s xs g ts more) (#%group 24 def conclusion s xs g) (#%group 30 def until_arrow ts) (#%group 31 def after xs ts) (#%group 32 def length xs) (#%group 33 def without ys xs) (#%group 35 def as_type xs t) (#%group 36 def meaning xs how c) (#%group 40 def mentions x c) (#%group 42 def keywords))
 (%use "../hypha/prelude.hypha")
 (%define rule (%λ (s) (%λ (ts) ((%λ () (%define xs ((cons (symbol "s")) (but_last ts))) (%define inside (enter s)) ((map (variable inside)) xs) (%list ((under xs) (((lines inside) (tail xs)) (tail (last ts)))) (%list)))))))
 (%define last (%λ (xs) (%if (empty (tail xs)) (head xs) (last (tail xs)))))

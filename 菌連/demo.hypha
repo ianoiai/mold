@@ -11,7 +11,6 @@ solve 9 \q -> fresh a b:
   q ≐ [a, b]
   appended a b [1, 2]
 
-// instances: q is how to show a t
 def shows t q = either
   | t ≐ "ℕ"
     q ≐ "show_nat"
@@ -21,8 +20,6 @@ def shows t q = either
       shows a p
 solve 1 \q -> shows ["List", ["List", "ℕ"]] q
 
-// proof search: normal terms t of a type, at most d rules deep, or it would look forever for what isn't there.
-// variables are numbered from the outside, and ctx has [variable, type]
 def member x xs = fresh y more:
   xs ≐ cons y more
   either

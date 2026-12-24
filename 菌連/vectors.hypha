@@ -1,9 +1,8 @@
 use "rules.hypha"
 
-// numbers and vectors, as names with types, for the rules to be about
 def U0 = ["U", 0]
 def fn f = let x = name_ "x": x ↦ f x
-def pi A f = ["Π", A, fn f]                                 // Π (x : A) → f x
+def pi A f = ["Π", A, fn f]
 def to A B = pi A \_ -> B
 def ℕ = symbol "ℕ"
 def zero = symbol "zero"

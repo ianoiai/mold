@@ -1,11 +1,7 @@
-
-// What infixl, infixr and infix mean, written in plain (prefix) hypha.
-// A fact is [keyword, operator, "~", kind, target, ..., "~", kind, ...]
-
 def op fact = head (tail fact)
 def about facts o = filter (\f -> same (op f) o) facts
 
-def pick kind now terms            // the targets listed under ~kind
+def pick kind now terms
   | empty terms = []
   | == (name (head terms)) "~" = pick kind (name (head (tail terms))) (tail (tail terms))
   | == kind now = cons (head terms) (pick kind now (tail terms))
@@ -16,18 +12,18 @@ def concat xss
   | empty xss = []
   | otherwise = append (head xss) (concat (tail xss))
 
-def edges facts = concat (map edge facts)      // [tighter, looser]
+def edges facts = concat (map edge facts)
 def edge f:
   def down = map (\t -> [op f, t]) (targets "over" f)
   def up = map (\t -> [t, op f]) (targets "under" f)
   append down up
 
-def rep facts o:                   // follow ~like to the operator naming the node
+def rep facts o:
   def likes = concat (map (targets "like") (about facts o))
   def others = filter (\f -> not (same (op f) o)) facts
   if empty likes | o | rep others (head likes)
 
-def over es a b:                   // is there a path from a down to b?
+def over es a b:
   def out = filter (\e -> same (head e) a) es
   def rest = filter (\e -> not (same (head e) a)) es
   def reaches c = if same c b | true | over rest c b
@@ -38,7 +34,7 @@ def assoc facts o:
   if empty mine | "infixl" | head (head mine)
 
 def decide facts a b:
-  def node = rep facts             // compare classes, resolving each operator once
+  def node = rep facts
   def links = map (map node) (edges facts)
   def up = over links (node b) (node a)
   def down = over links (node a) (node b)

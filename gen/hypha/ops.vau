@@ -1,5 +1,5 @@
-"238300247-671561275"
-((#%group 5 def op fact) (#%group 6 def about facts o) (#%group 8 def pick kind now terms) (#%group 13 def targets kind fact) (#%group 15 def concat xss) (#%group 19 def edges facts) (#%group 20 def edge f) (#%group 25 def rep facts o) (#%group 30 def over es a b) (#%group 36 def assoc facts o) (#%group 40 def decide facts a b) (#%group 56 def infixed facts o) (#%group 58 def rule facts last next))
+"841481248-329141180"
+((#%group 1 def op fact) (#%group 2 def about facts o) (#%group 4 def pick kind now terms) (#%group 9 def targets kind fact) (#%group 11 def concat xss) (#%group 15 def edges facts) (#%group 16 def edge f) (#%group 21 def rep facts o) (#%group 26 def over es a b) (#%group 32 def assoc facts o) (#%group 36 def decide facts a b) (#%group 52 def infixed facts o) (#%group 54 def rule facts last next))
 (%define op (%λ (fact) (head (tail fact))))
 (%define about (%λ (facts) (%λ (o) ((filter (%λ (f) ((same (op f)) o))) facts))))
 (%define pick (%λ (kind) (%λ (now) (%λ (terms) (%if (empty terms) (%list) (%if ((== (name (head terms))) "~") (((pick kind) (name (head (tail terms)))) (tail (tail terms))) (%if ((== kind) now) ((cons (head terms)) (((pick kind) now) (tail terms))) (%if otherwise (((pick kind) now) (tail terms))))))))))

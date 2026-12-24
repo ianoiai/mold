@@ -1,5 +1,5 @@
-"1048605425-45554489"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 7 def waiting g) (#%group 8 def all_of s gs) (#%group 9 def last xs) (#%group 10 def but_last xs) (#%group 11 def fresh_rule s ts) (#%group 12 def making what s ts) (#%group 19 def either_rule s ts) (#%group 20 def alternatives s bs) (#%group 21 def keywords))
+"378504084-824292860"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 4 def waiting g) (#%group 5 def all_of s gs) (#%group 6 def last xs) (#%group 7 def but_last xs) (#%group 8 def fresh_rule s ts) (#%group 9 def making what s ts) (#%group 16 def either_rule s ts) (#%group 17 def alternatives s bs) (#%group 18 def keywords))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")
 (%define waiting (%λ (g) (%list (symbol "%λ") (%list (symbol "%s")) (%list (symbol "%λ") (%list (symbol "_")) (%list g (symbol "%s"))))))

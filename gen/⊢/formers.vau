@@ -1,5 +1,5 @@
-"669062273-199235861"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 12 def formers) (#%group 13 def how x what usual) (#%group 14 def looked_up what table usual) (#%group 15 def is_former x) (#%group 16 def named x) (#%group 17 def says xs what answer) (#%group 18 def say what answer x))
+"978292042-605241510"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 3 def formers) (#%group 4 def how x what usual) (#%group 5 def looked_up what table usual) (#%group 6 def is_former x) (#%group 7 def named x) (#%group 8 def says xs what answer) (#%group 9 def say what answer x))
 (%use "../hypha/prelude.hypha")
 (%define formers (extend false))
 (%define how (%λ (x) (%λ (what) (%λ (usual) (%if (is_former x) (((looked_up (symbol what)) ((eval (named x)) formers)) usual) usual)))))

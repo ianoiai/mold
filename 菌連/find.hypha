@@ -3,12 +3,6 @@ keywords "naming.hypha"
 use "calls.hypha"
 use "../UΠ/rules.hypha"
 
-// Search for the theories, as a keyword that stands for a term:
-//   find a b ...     something of the type that is expected here, made from a, b ... and the variables around it
-//
-// `proves` is a relation between terms and types, which are UΠ's code as `term_of` reads it. So it is the usual rules for normal terms, except that
-// arguments are unknown until the type of the result says what they are, or else until something of their type is found.
-// Nothing needs to trust it: `checked` only accepts what the rules in UΠ, and those of other formers, give a type again.
 record given: its_name its_code                             // a name to use, and its type
 record context: names around                                // a scope, and what is `given`
 
@@ -38,13 +32,12 @@ def taken d s ctx f has t type = fresh a b arg:
     applies d s ctx (f · arg) (with x arg b) t type
     \now -> if is_whole (code_of now arg) | [now] | proves (d - 1) s ctx arg a now
 
-// ---- between terms and code ----
-def term_of c                                               // in code, data starts with %list, and other pairs are calls
+def term_of c
   | is_plain c = bound_by c ↦ term_of c.under_it
   | not (is_pair c) = c
   | head c == symbol "%list" = map term_of (tail c)
   | otherwise = term_of (head c) · term_of (at 1 c)
-def code_of now t = code_in now (walk now t)                // as far as t is known
+def code_of now t = code_in now (walk now t)
 def code_in now w
   | is_tie w = let y = name_ (name (bound_by w)): y ↦ code_of now (open_at w y)
   | is_call w = [code_of now w.callee, code_of now w.handed]
@@ -52,14 +45,12 @@ def code_in now w
   | otherwise = w
 def codes_in now w = if is_pair w and not (is_open w) | cons (code_of now (head w)) (codes_in now (walk now (tail w))) | w
 def is_whole c = not (is_unknown c) and (not (is_pair c) or (is_whole (head c) and is_whole (tail c)))
-// a type's normal form, if all of it is known, as it can have calls that only UΠ can work out. It is checked first, since
-// running what has no type can go wrong.
+
 def computed s now t:
   def c = code_of now t
   def e = is_whole c and inferred s c
   if e | term_of (quote type (value s e) 0) | t
-// The names in ctx have to be in s for types that mention them to run. One whose type isn't known yet is left out, and tried
-// again for the next thing to prove. The others are given to UΠ once, and from then on their types are normal too.
+
 def caught_up s ctx done now
   | empty ctx = context s done
   | known s (head ctx).its_name = caught_up s (tail ctx) (append done [head ctx]) now
@@ -74,9 +65,6 @@ def given_name s x t:
   put typings x t
   s
 
-// ---- checking what was found ----
-// c : t, or false. Every type is given by a rule or, for a name, by its definition; what is here only finds which rule. Rules
-// complain about what is wrong, and a search must go on, so it is also found out here first.
 def checked s t c
   | is_tie c and tag t == "Π" = checked_function s t c (assume s (bound_by c) t.domain)
   | otherwise = let e = inferred s c: (if e and equal type t (type_of s e) | e | false)
@@ -104,8 +92,7 @@ def product_over s a c v:
   def b = inferred v.scope (renamed (bound_by c) v.own c.under_it)
   is_type b and product s v.scope [binder v.own (code a) (level s a)] b
 def is_type e = e and tag (at 1 e) == "U"
-// What a type is made from is found in the same order as `formed` checks it. A λ needs to be told its type, and the former
-// says what types arguments have.
+
 def with_arguments s f done left
   | empty left = formed s f [] done
   | otherwise = next_argument s f done left (arguments_of s f done left)
@@ -114,9 +101,8 @@ def next_argument s f done left args:
   if e | with_arguments s f (append done [e]) (tail left) | false
 def argument_of s t c = if tag t == "U" | (let e = inferred s c: is_type e and e) | checked s t c
 
-// ---- the keyword ----
-def deepest = 6                                             // calls inside each other
-def patience = 2000                                         // steps, as there can be infinitely many functions to try
+def deepest = 6
+def patience = 2000
 def find s ts:
   def hints = map (\x -> (term s [x]).result) ts
   parsed (typed (as_constant "hole") ["hole", \here t -> found here (append (map (\e -> [code e, type_of s e]) hints) (locals here)) t]) []
@@ -126,7 +112,7 @@ def found s types t:
   def q = unknown_ 0
   def tries d = if deepest < d | no | \now -> after (proves d s ctx q goal now) (\_ -> tries (d + 1) now)
   first_checked s t q patience (tries 1 (extend false)) or complain s ("found nothing for " ++ type_text t)
-def after a b                                               // b once a is over, as what takes fewer steps is better
+def after a b
   | empty a = b 0
   | kind a == "function" = \_ -> after (a 0) b
   | otherwise = cons (head a) (after (tail a) b)

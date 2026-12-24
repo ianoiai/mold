@@ -1,20 +1,15 @@
 use "../hypha/prelude.hypha"
 use "phagy.hypha"
 
-// phageskein f: digamma's function f, made again from what is left of its code when the functions it calls are
-// unfolded in it, and all that is known has been done. phagy does that for hypha's code, and `core` makes such code
-// from digamma's: macros are expanded, patterns are taken apart, and a function gets one argument, the list of all.
-// Global functions are taken to stay what they are. Any other global is unknown, since it can change.
 def call_of f xs = [f, cons (symbol "%list") xs]
 def form n x = [symbol ("%" ++ n), x]
 def binding x v b = [[symbol "%λ", [x], b], v]
 def is_name x = kind x == "symbol" and not (x == symbol "_")
 def local _ = symbol ("%p" ++ show (fresh 0))
-def strange = symbol "%strange"         // what has no code: an operative of its own, or a definition inside
+def strange = symbol "%strange"
 
-// ---- digamma's code to phagy's ----
-def shapes = extend false               // the parameters each function had, by the name of its argument
-def core c e own found                  // code c of e, in functions with parameters own. found gets the globals in it
+def shapes = extend false
+def core c e own found
   | empty c = [symbol "%list"]
   | kind c == "symbol" = (if any (== c) own | c | core_global c e found)
   | not (is_pair c) = c
@@ -43,7 +38,7 @@ def function_of ps body e own found:
   put shapes p ps
   [symbol "%λ", [p], taken ps p (sequence body e (append (filter is_name (leaves ps [])) own) found)]
 def sequence xs e own found = let x = core (head xs) e own found: if empty (tail xs) | x | binding (symbol "_") x (sequence (tail xs) e own found)
-def taken ps v body                     // let ps = v: body, for a tree of names
+def taken ps v body
   | empty ps or ps == symbol "_" = body
   | kind ps == "symbol" = binding ps v body
   | is_pair v = let x = local 0: binding x v (taken ps x body)
@@ -51,10 +46,8 @@ def taken ps v body                     // let ps = v: body, for a tree of names
 
 map (\n -> meaning ("%" ++ n) (eval (symbol n) root)) ["head", "tail"]
 
-// ---- globals ----
-// What a global is while evaluating is in `place`: a function to unfold, a primitive, or code for its name.
 def same_as = append (map (\x -> [x, x]) ["cons", "+", "-", "*", "<", "kind"]) [["car", "head"], ["cdr", "tail"], ["null?", "empty"], ["equal?", "=="], ["symbol->string", "name"], ["string->symbol", "symbol"]]
-def primitive_of x                      // of a list of arguments
+def primitive_of x
   | first (\r -> symbol (head r) == x) same_as = \xs -> apply (same (at 1 (first (\r -> symbol (head r) == x) same_as))) xs
   | x == symbol "eq?" = \xs -> (if any is_flat xs | apply (same "==") xs | unknown x xs)
   | x == symbol "pair?" = \xs -> (if is_unknown (head xs) | unknown x xs | is_pair (head xs))
@@ -62,11 +55,11 @@ def primitive_of x                      // of a list of arguments
   | otherwise = unknown x
 def same n = eval (symbol n) root
 def is_flat v = not (is_unknown v or is_pair v or kind v == "function")
-set "unfold" true                       // or false: only expand macros
-def place_for e = [e, about_file (extend root) false false false, extend false]     // globals' values, theirs, what they refer to
+set "unfold" true
+def place_for e = [e, about_file (extend root) false false false, extend false]
 def settle place x = if bound x (at 2 place) | false | (let _ = put (at 2 place) x []: then_true (put (at 1 place) x (global (eval x (at 0 place)) x))) and settle_more place x (eval x (at 0 place))
 def then_true _ = true
-def global v x                          // what isn't a function might change, but else
+def global v x
   | kind v == "function" and not (closure v) = known (primitive_of x) x
   | x == symbol "else" = v
   | otherwise = unknown x
@@ -82,10 +75,9 @@ def unfold place x v c xs:
   put (at 1 place) x (known (unfolding place x v (definition c (eval c (at 1 place)) x false)) x)
 def bound_in found c = (let ys = leaves c []: once (filter (\x -> kind x == "symbol" and bound x found) ys))
 def same_value place v y = bound y (at 0 place) and eval y (at 0 place) == eval y (at 1 (closure v))
-// A function with patterns for parameters is unfolded if anything is known, and one that calls itself if it is given
-// a known function. Knowing only a number there gains little, and never ends if what it returns calls it later.
+
 def unfolding place x v d:
-  def lookup = any is_pair (heads (head (at 0 (closure v))))      // digamma takes patterns apart itself, faster than head and tail
+  def lookup = any is_pair (heads (head (at 0 (closure v))))
   def recursive = reaches place x (eval x (at 2 place)) []
   \xs -> if not (now "unfold") or lookup and all_unknown xs or recursive and not (some is_function xs) | unknown x xs | d xs
 def heads ps = if is_pair ps | cons (head ps) (heads (tail ps)) | []
@@ -98,12 +90,11 @@ def reaches place x ys seen
 def calls_from place y = if bound y (at 2 place) | eval y (at 2 place) | []
 def fold_append xss = if empty xss | [] | append (head xss) (fold_append (tail xss))
 
-// ---- what is left, as digamma's code ----
-def written v:                          // a function: with the parameters it had, if they are known
+def written v:
   def p = if closure v | head (head (at 0 (closure v))) | false
   def ps = if kind p == "symbol" and bound p shapes | arguments (eval p shapes) | (let x = variable 0: [x, unknown x])
   [symbol "%λ", at 0 ps, written_apart \_ -> v (at 1 ps)]
-def arguments ps                        // [parameters, unknown values for them]
+def arguments ps
   | empty ps = [[], []]
   | ps == symbol "_" = [ps, []]
   | is_pair ps = let a = argument (head ps): let b = arguments (tail ps): [cons (at 0 a) (at 0 b), cons (at 1 a) (at 1 b)]
@@ -129,7 +120,7 @@ def is_let c = is_pair c and is_pair (head c) and is_form "%λ" (head c) and not
 def is_or c = is_let c and is_or_of (head (at 1 (head c))) (at 2 (head c))
 def is_or_of x b = is_pair b and is_form "%if" b and at 1 b == x and at 2 b == x and not (any (== x) (leaves (at 3 b) []))
 def is_not c = is_pair c and is_pair (head c) and is_form "%==" (head c) and at 1 c == false
-def raw_body c                          // definitions, so that a function has one environment: names are all different
+def raw_body c
   | is_or c or not (is_let c) = [raw c]
   | at 1 (head c) == [symbol "_"] = cons (raw (at 1 c)) (raw_body (at 2 (head c)))
   | otherwise = cons [symbol "define", head (at 1 (head c)), raw (at 1 c)] (raw_body (at 2 (head c)))
@@ -137,8 +128,6 @@ def hosts = append [["string-append", "++"]] same_as
 def host_of c = first (\r -> symbol ("%" ++ at 1 r) == c) hosts
 def host_name c = let r = host_of c: if r | symbol (head r) | c
 
-// ---- phageskein ----
-// The code of the function v, and of the one that x means.
 def left v = keeping ["function"] \_ -> let _ = set "function" written: raw (left_by true \_ -> written v)
 def left_of place x:
   settle place x

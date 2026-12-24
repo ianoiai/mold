@@ -1,14 +1,11 @@
 use "text.hypha"
 
-// ϝ: a minimal evaluator, as a program for wasm/wasm.hypha. Pairs, strings and continuations are hypha's, so `shift` here is
-// `shift` there (Reynolds 1972). Everything that isn't in the tables below is defined in ϝ itself.
 struct symbol: label code_of            // code_of: its hash
 struct environment: names up            // names: a tree of bindings, in the order of hashes
 struct binding: key bound_to lower higher
 struct operative: acts made             // acts: operands -> environment -> value. made: what ϝ or macro made it from, or false
 struct applicative: of said             // evaluates operands, then acts as `of`. So does a function of WebAssembly
 
-// ---- environments ----
 def look t h b
   | empty b = b
   | not (h == b.key.code_of) = look t h (if h < b.key.code_of | b.lower | b.higher)
@@ -37,7 +34,7 @@ def explained why = if is_text why | why | show why
 def uncaught why = failed (explained why)
 def attempted f bad = attempt (\_ -> call_all f []) (\why -> call_all bad [why])
 def complain why x = error (join [why, ": ", show x])
-def bind p v e                          // match a tree of names against a value
+def bind p v e
   | is_symbol p = (let _ = put e p v: e)
   | empty p = (if empty v | e | complain "too many operands" v)
   | not (is_pair p) = complain "bad parameter" p
@@ -45,7 +42,6 @@ def bind p v e                          // match a tree of names against a value
   | otherwise = complain "missing operand" p
 def ignore = intern "_"
 
-// ---- evaluator: an expression is prepared once, as a function of an environment, kept in its pair ----
 struct site: rest operands seen acting  // a call, and what it was the last time its operator was an operative
 def code x
   | is_symbol x = \e -> value x e
@@ -73,7 +69,6 @@ def body xs
   | otherwise = let first = code xs.head: let rest = body xs.tail: \e -> (let _ = first e: rest e)
 def evaluate x e = code x e
 
-// ---- operatives ----
 def made_by_ϝ xs:
   def ps = xs.head
   def ep = xs.tail.head
@@ -94,14 +89,13 @@ def resetting xs = let run = body xs: \e -> reset \_ -> run e
 def shifting xs = let run = body xs.tail: \e -> shift \k -> run (bind xs.head (by_list \vs -> k (first vs)) (extend e))
 def loading xs = \e -> (let _ = load (beside program.inside xs.head) e: void)
 def specials _ = [["ϝ", made_by_ϝ], ["define", defining], ["if", choosing], ["or", choosing_first], ["quote", quoting], ["reset", resetting], ["shift", shifting], ["load", loading]]
-def macro f = operative (\xs -> let kept_code = cell []: \e -> expanded f xs kept_code e) f      // f is asked once for each place
+def macro f = operative (\xs -> let kept_code = cell []: \e -> expanded f xs kept_code e) f
 def expanded f xs kept_code e:
   (if empty kept_code.inside | set_inside kept_code (code (if is_operative f | f.acts xs e | call_all f (each xs e))) | void)
   kept_code.inside e
 
-// ---- functions ----
 wasm any int -> none: set_arity ["set", "function", 2, 0]
-def by_list f:                          // f, for all operands in a list, and not one at a time
+def by_list f:
   set_arity f 0
   f
 def first vs = if empty vs | void | vs.head
@@ -148,22 +142,21 @@ def primitives _ = [["+", add], ["-", subtract], ["*", multiply], ["<", less], [
   , ["print", print], ["write", written], ["file-text", needed], ["beside", beside], ["digest", digest], ["arguments", told], ["generated", generated], ["compiled", compiled]]
 def is_a_pair x = is_pair x
 
-// ---- text ----
 def is_blank b = b < 33
 def ends_word b = is_blank b or b == 40 or b == 41 or b == 39 or b == 59 or b == 34
 def past p t i = if i < size t and p (byte_at t i) | past p t (i + 1) | i
-def skipped t i:                        // where the next datum starts
+def skipped t i:
   def j = past (\b -> is_blank b) t i
   if j < size t and byte_at t j == 59 | skipped t (past (\b -> not (b == 10)) t j) | j
 def word_end t i = past (\b -> not (ends_word b)) t i
-def read t i0:                          // everything up to a ) or the end, and where that is
+def read t i0:
   def i = skipped t i0
   if i == size t or byte_at t i == 41
   | cons [] i
   | if byte_at t i == 46 and word_end t i == i + 1 and skipped t (i + 1) < size t
     | (let r = datum t (i + 1): cons r.head (skipped t r.tail))
     | (let r = datum t i: let rest = read t r.tail: cons (cons r.head rest.head) rest.tail)
-def datum t i0:                         // what starts there, and where it ends
+def datum t i0:
   def i = skipped t i0
   if i == size t | ended void | datum_from t i (byte_at t i)
 def ended _ = error "unexpected end of input"
@@ -174,7 +167,7 @@ def datum_from t i b
   | b == 34 = read_string t (i + 1) (i + 1) []
   | otherwise = let j = word_end t i: cons (atom (slice t i j)) j
 def atom t = if same_text t "#t" | true | (if same_text t "#f" | false | (let n = number_in t: if is_number n | n | intern t))
-def read_string t from i parts          // parts: what is before `from`, the last one first
+def read_string t from i parts
   | not (i < size t) = ended void
   | byte_at t i == 34 = cons (join (backwards (cons (slice t from i) parts) [])) (i + 1)
   | not (byte_at t i == 92) = read_string t from (i + 1) parts
@@ -198,17 +191,15 @@ def escaped t from i rest
   | byte_at t i == 34 or byte_at t i == 92 or byte_at t i == 10 = cons (slice t from i) (cons (if byte_at t i == 10 | "\\n" | join ["\\", letter (byte_at t i)]) (escaped t (i + 1) (i + 1) rest))
   | otherwise = escaped t from (i + 1) rest
 
-// ---- functions that were compiled with this, from files ----
-// They take the place of definitions in the same text. What those files define is looked up the first time it is needed.
 struct place: sought home found
 def held p:
   (if empty p.found | (let b = find p.sought p.home.inside: if empty b | complain "unbound" p.sought | set_found p b) | void)
   p.found.bound_to
-def once c x:                           // x, evaluated the first time
+def once c x:
   (if empty c.inside | set_inside c [evaluate x []] | void)
   c.inside.head
-def files = cell []                     // [what says that it is this one, a cell for its environment, pairs of names and functions]
-def before = cell ""                    // says which were loaded, for that
+def files = cell []
+def before = cell ""
 def compiled stamp forms e:
   def r = known_file (join [stamp, before.inside]) files.inside
   if empty r
@@ -223,8 +214,7 @@ def replaced_form x fs e:
   if empty f | x | [x.head, x.tail.head, applicative (operative (\vs _ -> call_all f vs) (cons x.tail.tail.head.tail e)) false]
 def function_for x fs = if empty fs | fs | (if fs.head.head == x | fs.head.tail | function_for x fs.tail)
 
-// ---- running ----
-def program = cell ""                   // the file this runs. Others are found from there: gen/a/b.vau for a/b.hypha
+def program = cell ""
 def program_arguments = cell []
 def generated f:
   def root = above (directory program.inside)

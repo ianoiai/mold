@@ -1,5 +1,5 @@
-"225975881-388178177"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 6 record pause (block (#%group 6 on goal shown))) (#%group 7 def pauses) (#%group 8 def waiting s) (#%group 9 def is_unsolved s) (#%group 10 def with_waiting ps s) (#%group 14 def wait xs f what s) (#%group 15 def wake x s) (#%group 19 def each f xs s) (#%group 23 def matters labels p) (#%group 26 def surely f s) (#%group 27 def same_length xs ys))
+"636345377-982485297"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 4 record pause (block (#%group 4 on goal shown))) (#%group 5 def pauses) (#%group 6 def waiting s) (#%group 7 def is_unsolved s) (#%group 8 def with_waiting ps s) (#%group 12 def wait xs f what s) (#%group 13 def wake x s) (#%group 17 def each f xs s) (#%group 21 def matters labels p) (#%group 23 def surely f s) (#%group 24 def same_length xs ys))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")
 (%define pause (%λ (on) (%λ (goal) (%λ (shown) (%list on goal shown)))))

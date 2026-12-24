@@ -1,0 +1,166 @@
+# UΠ
+
+A type checker as hypha keywords: Martin-Löf type theory, with data types, and recursion that must terminate.
+
+| | |
+|---|---|
+| `U 0`, `U 1` ... | universes |
+| `Π (x y : A) (z : B) → C`, `A → B` | functions: `λ (x y : A) (z : B) → c`, and `f a` |
+| `def x : A = a` | a definition; see [below](#definitions) |
+| `data D: ...` | a data type; see [below](#data-types) |
+
+A line that is just an expression shows its normal form and its type.
+
+| File | |
+|---|---|
+| [`UΠ.hypha`](UΠ.hypha) | use this one to write typed programs. It has `ℕ`, which numbers are short for |
+| [`rules.hypha`](rules.hypha) | the keywords |
+| [`values.hypha`](values.hypha) | values, normal code, and what types mean |
+| [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
+| [`print.hypha`](print.hypha) | normal code as text |
+
+`U≡/`, `U□/`, `UΓ/`, `U⇓/` and `U÷/` are on top of this.
+
+## Definitions
+
+    def x : A = a        def x:        def x:
+                           A             A
+                           a             | patterns = a
+                                         | ...
+
+A pattern is a variable, a number or `(c p ...)` for a constructor `c`, whose parameters are left out. A later pattern can
+decide what an earlier variable is: in `| _ (app A B f x) = ...` the first is `B`.
+
+## Data types
+
+    data D (x : A) ...:             parameters, then the type of what is left: indices, ending in a universe
+      B → U 0
+      | c : A → D x b               a constructor
+
+## Adding to the type theory
+
+What ϝ is to hypha, `former` is to `UΠ/`: the checker only knows universes and data, and asks a table what any
+other type means. Functions are in that table too. A line `read t v k = ...` under `former "≡":` says how to write normal code for
+a value of such a type, when two of them are equal, and so on, or adds to what is there; `UΠ/values.hypha` lists
+the questions. How a type is formed follows from what it says too: `forming "□" 1` reads one argument, checks it, and
+knows which universe the type is in. The other rules are ordinary keywords. `U≡/interval.hypha` is all that U≡ adds, and
+gives functions one more answer, for coercion. The theories don't need each other, so a type theory is a list of files:
+
+    use "UΠ/UΠ.hypha"
+    keywords "U≡/interval.hypha"
+    keywords "U□/code.hypha"
+
+    Π ─┬─ ≡  function extensionality, quotients
+       ├─ □  code
+       ├─ ⇓  running, repr
+       └─ ÷  irrelevant proofs
+
+Nothing checks these files: a wrong one makes the theory wrong.
+
+A file with more type formers uses `rules.hypha`, says what they mean, and has rules for them as its own keywords. What a type
+means is what its former says; see [`⊢/`](../⊢). What it doesn't say is as for data. The questions here are:
+
+| | |
+|---|---|
+| `arguments t` | `[type, value]` pairs for the arguments of the type `t` |
+| `element t args end` | a value of type `t` that has `args` and waits for more, or else is `end` of its type and `args` |
+| `read t v k` | normal code for `v : t` |
+| `same t a b k` | are `a`, `b : t` equal? |
+| `text d`, `grade` | normal code for a type, which is the list `d`, as text; and 2 if it is infix, 1 if a call |
+| `irrelevant` | true if all values of such a type are equal |
+| `wrong` | what something should have been, if it has no such type |
+| `pattern s t p` | what the pattern `p` for a `t` is, if it isn't a name or a constructor |
+| `apply s f a` | what `f a` is, for `f` of such a type, if it isn't a function |
+| `makes s t` | for a type that a constructor can have: the data type `D ...` that `t` is about |
+| `respects t` | for a function `f` on that, into the types `u x`: `\u f ->` the type `f` has to take `t` to |
+
+A pattern of another kind is a `read_pattern`, whose shape is `["other", code for a function like match, [], false, [["anything
+else", 0]]]`.
+
+## How it works: values.hypha
+
+A type is `["U", n]`, data, or `["F", ...]` for a former `F`, such as `["Π", A, function]`. A term is a function, data, or whatever
+a former makes of it. The records are for reading them; `form` is what `tag` gives.
+
+| | |
+|---|---|
+| `["made", x, args, info]` | data: the type or constructor `x`, with `[type, value]` pairs. `info` is `[universe]` for a type, and `[number of parameters, t]` for a constructor |
+| `["stuck", u, t]` | `u`, of type `t`, waits for a variable |
+| `type` | the type of a type, in any universe |
+
+**Normalization by evaluation**, after Altenkirch and Kaposi (2016). Normal code depends on a world: how many binders `k` are
+around it. They are named `x0`, `x1` ..., so a variable keeps its name in every later world, where the paper needs a renaming. Code
+for all worlds is a function of `k`. `quote` takes a value to normal code, and `unquote` takes stuck code to a value.
+
+**Equality.** Equal means equal normal code, but little of it is written: values that are shared are equal, others are compared
+head first, and only what waits for a variable is compared as code. The values may already mention some `x0`, `x1` ..., so `equal`
+starts far away. `same_each` compares the arguments of one head, so while they are equal, so are their types.
+
+**What computes.** `rigid t x info` is the type or constructor `x : t`, waiting for its arguments. `clauses` is a function `f` by
+cases, a `clause_of` each, where `t` is the type of what is left. The first case that matches counts, unless a variable is in the
+way. `match p v` gives the variables' values, `"no"` or `"stuck"`, and `choose u cs vs t` has `u`, code for when it can't choose
+yet. A pattern is `"x"` or a shape, where `view` makes `["made", ...]` of a value; or a function, for one of some other kind. A
+shape's `siblings` are only for `covers`, so a clause's patterns leave them out.
+
+`builtin x` is code for something in this file, and `data v` is code for a list.
+
+## How it works: rules.hypha
+
+After Turnstile (Chang, Knauth and Greenman 2017), a rule rewrites its terms to erased code, and gives that code a type. Types
+are compared by running code while rewriting, with variables standing for themselves. The records say what functions here
+give each other.
+
+**Expressions with types.** `expect s t e` is `e`, if its type is `t`; a hole decides what it is. `level s e` is for an `e` that must
+be a type: which universe is it in? `level_of t` is the same for a type we only have as a value, and `level_in t v` for an argument
+`v : t`: 0 if it isn't a type or a family of them. `as_code`, `as_value`, `infer` and `expect` are what the premises and
+conclusions of a `rule` are written as.
+
+**Variables.** Every variable gets a symbol of its own, `x%7` for `x`, so code can move between scopes. `introduce s x u t v` adds
+`x : t`, called `u` in code and worth `v`, and `assume s x t` is a scope with a variable `x : t`. `coded s c` is `c`, which can tell equal
+things apart, and notes it for `⟨ i ⟩` in [`U≡/`](../U≡).
+
+`typings` has the type of every name in code, for who wants to check code again. `program` has the code of every definition,
+for who wants to run it.
+
+**Reading terms.** `telescope` reads `(x y : A) (z : B) ...`, and gives what it `opened`. `words p` is what is in a pair of
+parentheses, where 2 is `(suc 1)`. In patterns, all operators are infixr, so `prefixed` makes `(⇒ a (b ⇒ c))` of `a ⇒ b ⇒ c`.
+
+**Values of calls.** The value of `f a` is that of `f`, given that of `a`. So a call, which `call_of` makes for an `f : Π A B`,
+remembers it, once it is asked for: otherwise every call around it would run all its code again. It is a fourth part of the
+expression, from a scope to the value there. That is only the kept one in the scope where the call was checked, and as long as no
+variable was decided since, which patterns do: the value could mention that variable. Whatever decides one must use `decide`,
+and `decisions` counts how many there were.
+
+**Rules.** A keyword takes a scope and the terms after it, and gives what it `parsed`. Most rules only need the next `n`
+expressions: `reading n f` reads them for `f`. Those with binders get what is under them, from `under_binders`.
+
+`formed s f done left` is the type with former `f` and these arguments, by the only rule there is for it: the former says what
+types the arguments have, and so which universe it is in. A later one's can depend on those before, so it is asked again for each,
+with nothing yet in place of the rest. `fits t u` asks whether `u` is `t`, where that can say any universe.
+
+**Cases.** While the cases are checked, `x` itself is opaque; only once they cover everything and are known to terminate does it
+get a value. Cases for constructors that make no values of the data type itself come after that: the function must respect
+them, and what that means is up to the former of what they make.
+
+`patterns` reads patterns for the arguments of something of type `a`, which is code, as later patterns can decide what its
+variables are. `left` is the type of what is left. The last pattern can be for a constructor to respect, and then `respect f` is
+what type that has, for a function `f` of the last argument. `pattern` reads one, as a `read_pattern`, and `constructed` reads that of
+a constructor, whose facts are `c`. `solve` makes `as` equal to `bs` by deciding what variables are.
+
+**Data types.** `view_of d` names a function that makes `["made", ...]` of a value of `d`, which here it is already. `unroll t` gives
+the end of a type and variables for its arguments. `split_line` reads `A = a` as two lines.
+
+## How it works: cases.hypha
+
+**Coverage.** `covers` splits on the first column until nothing is left to tell apart. The siblings in a pattern are all
+constructors of the type, an alternative each.
+
+**Termination** is by the size-change principle (Lee, Jones and Ben-Amram 2001). A call is a table: how does its argument `j`
+compare with parameter `i`? 2 is smaller, 1 the same, 0 unknown. If a function ran forever, some combination of calls would
+repeat forever; so each combination that repeats must make some argument smaller every time. `calls f c` has the arguments of
+every call of `f` in the code `c`, and `call_sizes f trees c` their tables, where `trees` are each pattern's.
+
+## How it works: print.hypha
+
+`numeral c n` is `n` plus the value of `c`, or 0 if it has none. `grade c` is 0 for a word, 1 for a call and 2 for the rest, which
+`inside` uses to know what needs parentheses.

@@ -1,29 +1,24 @@
-; run: node digamma/digamma.mjs digamma/demo.vau
 (define fact (λ (n) (if (< n 1) 1 (* n (fact (- n 1))))))
-(fact 5)                                      ; 120
+(fact 5)
 
-; an operative can bind names it is given, and stays hygienic
 (define or2 (ϝ (a b) e (let ((t (eval a e))) (if t t (eval b e)))))
 (define t 5)
-(or2 #f t)                                    ; 5
+(or2 #f t)
 (define g (λ (if) (or2 #f if)))
-(g 7)                                         ; 7
+(g 7)
 (define let1 (ϝ (x v body) e (eval (list let (list (list x v)) body) e)))
-(let1 y 5 (+ y 1))                            ; 6
+(let1 y 5 (+ y 1))
 
-; delimited control, resumed twice
-(+ 1 (reset (* 2 (shift k (+ (k 3) (k 4)))))) ; 15
+(+ 1 (reset (* 2 (shift k (+ (k 3) (k 4))))))
 (define amb (λ (xs) (shift k (concat (map k xs)))))
 (define concat (λ (xss) (if (null? xss) () (append (car xss) (concat (cdr xss))))))
 (reset (let ((a (amb '(1 2 3))) (b (amb '(1 2 3))))
-  (if (eq? (+ a b) 4) (list (list a b)) ()))) ; ((1 3) (2 2) (3 1))
+  (if (eq? (+ a b) 4) (list (list a b)) ())))
 
-; pausing: a paused computation is just a value
 (define paused (reset (let ((a (shift k k)) (b (shift k k))) (list a b))))
 (define half (paused "a"))
-(list (half "b") (half "c"))                  ; (("a" "b") ("a" "c"))
+(list (half "b") (half "c"))
 
-; environments are values
 (define box (extend (here)))
 (eval '(define secret 42) box)
-(eval 'secret box)                            ; 42
+(eval 'secret box)

@@ -1,8 +1,6 @@
 use "../U□/same.hypha"
 use "arithmetic.hypha"
 
-// Lists of things to combine in any order, such as the terms of a sum or the factors of a product, and whether two of
-// them come to the same. What a thing means is a number, for each r : R.
 data List (E : U 0):
   U 0
   | nil : List E
@@ -31,7 +29,6 @@ def total:
   | R E B nil r = unit R E B
   | R E B (more x l) r = op R E B (mean R E B x r) (total R E B l r)
 
-// l without x, if something that means x is in it
 data Without (R E : U 0) (B : Bag R E) (x : E) (l : List E):
   U 0
   | missing : Without R E B x l
