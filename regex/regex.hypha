@@ -1,0 +1,92 @@
+use "../hypha/prelude.hypha"
+
+// Regexes with groups, in time linear in the text. Run as it is, this is a simulation of all ways to match at once; what
+// phagy leaves of it for a known regex is an automaton, with positions in its variables (Laurikari's tagged automata, 2000).
+//
+// A regex is ["in", from, below], one character c with from ≤ c < below, or [name, ...] for a name in a table of
+// forms, [name, notes the position?, ways]. Ways are in order of preference, and each lists what to match in turn:
+// 1 and 2 are the parts of the regex, and 0 is all of it.
+def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
+def member x xs = if empty xs | false | (if x == head xs | true | member x (tail xs))
+def set n v xs = if n == 0 | cons v (tail xs) | cons (head xs) (set (n - 1) v (tail xs))
+def look x forms = if x == head (head forms) | head forms | look x (tail forms)
+
+def plain = [["|", false, [[1], [2]]], [".", false, [[1, 2]]], ["*", false, [[1, 0], []]], ["", false, [[]]]]
+def lazy = ["*?", false, [[], [1, 0]]]
+def tag = ["tag", true, [[]]]                   // register n, for ["tag", n]
+
+// Threads, [what is left to match, registers], in order of preference, opened up to a character. One that leaves the
+// same as one before can't win, and none can after one that has nothing left.
+def open forms threads i seen
+  | empty threads = []
+  | otherwise = opened forms (head (head threads)) (at 1 (head threads)) (tail threads) i seen
+def opened forms left g others i seen
+  | member left seen = open forms others i seen
+  | empty left = [[[], g]]
+  | head (head left) == "in" = cons [left, g] (open forms others i (cons left seen))
+  | otherwise = ways (look (head (head left)) forms) forms left g others i seen
+def ways form forms left g others i seen:
+  def r = head left
+  def way w = append (map (\n -> if n == 0 | r | at n r) w) (tail left)
+  def new = if at 1 form | set (at 1 r) i g | g
+  open forms (append (map (\w -> [way w, new]) (at 2 form)) others) i (cons left seen)
+def accepts t = empty (head t)
+def range t = tail (head (head t))              // [from, below]
+def after c ts seen                             // the threads that c leaves, without what they repeat
+  | empty ts = []
+  | c < head (range (head ts)) or not (c < at 1 (range (head ts))) or member (tail (head (head ts))) seen = after c (tail ts) seen
+  | otherwise = (let rest = tail (head (head ts)): cons [rest, at 1 (head ts)] (after c (tail ts) (cons rest seen)))
+
+// where a character's class can change: any character between two of these does what the first of them does
+def insert key x xs
+  | empty xs = [x]
+  | key x == key (head xs) = xs
+  | key x < key (head xs) = cons x xs
+  | otherwise = cons (head xs) (insert key x (tail xs))
+def cuts ts = if empty ts | [] | insert (\x -> x) (head (range (head ts))) (insert (\x -> x) (at 1 (range (head ts))) (cuts (tail ts)))
+def needed live low xs                          // the cuts after which other threads are left
+  | empty xs = []
+  | map head (after low live []) == map head (after (head xs) live []) = needed live low (tail xs)
+  | otherwise = cons (head xs) (needed live (head xs) (tail xs))
+def sorted ts = if empty ts | [] | insert (\t -> show (head t)) (head ts) (sorted (tail ts))
+
+// The registers of the best match that starts here, or `best`. how: [forms, only yes or no?]. A text is what `source`
+// says: [has it ended at i?, the character at i, is it before another?, the next i, more than any character], where the
+// first four are functions of the program. `room` does nothing here: phagy takes arguments for endless if they get three
+// times as large as they were, which states may.
+def run room source how threads best i s:
+  def ts = open (head how) threads i []
+  def live = filter (\t -> not (accepts t)) ts
+  def won = filter accepts ts
+  def now = if empty won | best | at 1 (head won)
+  def answer
+    | empty live or (at 1 how and not (empty won)) = now
+    | at 0 source s i = now
+    | otherwise = decide room source how (tree live 0 (needed live 0 (filter (\c -> c < at 4 source) (cuts live)))) (at 1 source s i) now i s
+  answer
+// The questions that tell the classes of a character apart, as few as possible: [threads left], or [character, tree if it is
+// before that, tree if not]. xs are the characters after `low` where another class starts.
+def tree live low xs = if empty xs | [after low live []] | branch live low (halves xs xs [])
+def branch live low r = let x = head (at 1 r): [x, tree live low (at 0 r), tree live x (tail (at 1 r))]
+def decide room source how t c best i s
+  | not (empty (tail t)) = (if at 2 source c (head t) | decide room source how (at 1 t) c best i s | decide room source how (at 2 t) c best i s)
+  | empty (head t) = best
+  | otherwise = run room source how (if at 1 how | sorted (head t) | head t) best (at 3 source i) s
+def halves xs far before                // [the first half, the rest], which has the middle one. far moves twice as fast
+  | empty far or empty (tail far) = [reversed before [], xs]
+  | otherwise = halves (tail xs) (tail (tail far)) (cons (head xs) before)
+def reversed xs ys = if empty xs | ys | reversed (tail xs) (cons (head xs) ys)
+// The registers, or [] if there are none, of the match at i in s that is preferred; false if there is none.
+def matcher source forms yes r regs i s = run 1000000 source [forms, yes] [[[r], regs]] false i s
+
+// ---- regexes ----
+def all_forms = cons tag (cons lazy plain)
+def character c = ["in", c, c + 1]
+def seq rs = if empty rs | [""] | [".", head rs, seq (tail rs)]
+def either rs = if empty (tail rs) | head rs | ["|", head rs, either (tail rs)]
+def many r = ["*", r]
+def some_of r = [".", r, many r]
+def maybe r = ["|", r, [""]]
+def group n r = seq [["tag", 2 * n], r, ["tag", 2 * n + 1]]        // from register 2 * n to the next one
+def find r = [".", ["*?", ["in", 0, 1114112]], r]                  // r here or further on
+def no_groups n = if n == 0 | [] | cons false (cons false (no_groups (n - 1)))

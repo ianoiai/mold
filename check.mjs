@@ -139,6 +139,30 @@ is('an unknown that is there twice is one parameter', left('def f n k a b = if n
 p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1)))) (%list 1 2))', 'def tail x = x\nphagy (\\xs -> map (+ 1) xs) [1, 2]')   // names mean what they did
 t('_t.hypha:5: fact means something else here', 'def fact n = if n == 0 | 1 | n * fact (n - 1)\ndef h n = fact n\ndef g fact = phagy (h fact)', partly)
 t('_t.hypha:3: phagy: an operative would have to be code', 'phagy (ϝ x e -> x)', partly)
+// regexes, as automata on bytes
+writeFileSync('_t.hypha', `use "digamma/text.hypha"
+use "regex/regex.hypha"
+use "regex/bytes.hypha"
+keywords "phagy/phagy.hypha"
+def word = either [["in", 97, 123], ["in", 48, 58], character 95]
+def email = seq [group 1 (some_of word), character 64, group 2 (seq [some_of word, some_of (seq [character 46, some_of word])])]
+def find_email = phagy (\\t i -> matcher bytes all_forms false (find (group 0 email)) (no_groups 3) i t)
+def has_email = phagy (\\t i -> matcher bytes all_forms true (find email) (no_groups 3) i t)
+def ab = either [character 97, character 98]
+def lazily = phagy (\\t i -> matcher bytes all_forms false (seq [group 0 (many ab), group 1 ["*?", ab], group 2 (maybe (character 98)), character 99]) (no_groups 3) i t)
+def told xs = if empty xs | "" | join [(if xs.head == false | "-" | show_number xs.head), " ", told xs.tail]
+def tell m = print (if m == false | "no" | told m)
+def main _:
+  tell (find_email "to: me@host.org, a@b" 0)
+  tell (find_email "to: me@host.org, a@b" 6)
+  print (if has_email "a@b" 0 == false | "no" | "yes")
+  tell (lazily "abbc" 0)
+`)
+for (const kind of ['wasm', 'js']) {
+  writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--' + kind, '_t.hypha']).stdout)
+  is(`regexes as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '4 15 4 6 7 15 \nno\nno\n0 3 3 3 3 3 \n')
+}
+rmSync('_program.mjs')
 // phageskein: digamma's own functions, here the parser's
 const skein = src => { writeFileSync('gen/_t.vau', `(load "mycelium.vau")\n(load "fruiting.vau")\n(load "language.vau")\n(define skein (cdr (load-hypha "phagy/phageskein.hypha")))\n${src}\n`); const r = node('gen/_t.vau').trimEnd(); rmSync('gen/_t.vau'); return r }
 is('compiled', skein(`(print (show (list (pair? (closure groups)) (pair? (closure filter)))))
