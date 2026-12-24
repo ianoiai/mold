@@ -240,9 +240,17 @@ def let_code ps g cs e own inside       // (λ ps cs) applied to g
   | otherwise = let x = new_name 0: ["let", x, listed (codes g e own), body cs e (cons [ps, x] inside)]
 def body cs e own                       // a definition is for what comes after it, and itself
   | empty cs = void_constant
+  | is_closed (head cs) e own = let g = leading (\c -> is_closed c e own) cs: body (at 1 g) (at_the_top (at 0 g) e) own
   | operative_of (head cs) e own == base "define" = defined (at 1 (head cs)) (new_name 0) (at 2 (head cs)) (tail cs) e own
   | empty (tail cs) = core (head cs) e own
   | otherwise = ["let", new_name 0, core (head cs) e own, body (tail cs) e own]
+// Functions that use no variables from around them are as good as those of a file, so they can also call each other.
+def is_closed c e own = operative_of c e own == base "define" and lambda_of (at 2 c) e own and not (any (\x -> own_of x own) (leaves (tail c) []))
+def leading p xs = if empty xs or not (p (head xs)) | [[], xs] | let r = leading p (tail xs): [cons (head xs) (at 0 r), at 1 r]
+def at_the_top cs e:
+  def inside = extend e
+  map (\c -> eval c inside) cs
+  inside
 def defined p x v cs e own:
   def inside = cons [p, x] own
   def later = map (at 1) (filter (\c -> operative_of c e own == base "define") cs)
