@@ -27,14 +27,14 @@ define lex:
   λ (text i line start fresh):
     let ((from (match-at blanks text i))):
       let (((line2 start2) (new-lines text i from line start)) (to (match-at token text from))):
-        list (substring text from to) line2 (- from start2) (or fresh (< line line2)) from to:
+        list (substring text from to) line2 (- from start2) (or fresh (< line line2)) (eq? from i):
           λ () (lex text to line2 start2 #f)
 define text (λ ((v . _)) v)
 define line (λ ((_ l . _)) l)
 define col (λ ((_ _ c . _)) c)
 define fresh? (λ ((_ _ _ f . _)) f)
-define next (λ ((_ _ _ _ _ _ n)) (n))
-define touching? (λ ((_ _ _ _ _ to _) (_ _ _ _ from . _)) (eq? to from))
+define touching? (λ ((_ _ _ _ x . _)) x)     // the token before
+define next (λ ((_ _ _ _ _ n)) (n))
 define stray:
   λ (t):
     error (join (list "line " (show (line t)) ": unexpected " (if (eq? (text t) "") "end of file" (text t))))
@@ -119,15 +119,15 @@ define first car
 
 // ---- words: atoms that touch, such as match-at, #t or 'x, are read as one ----
 define word?:
-  λ (t u table):
-    and (touching? t u):
+  λ (u table):
+    and (touching? u):
       and (eq? (lookup (text u) table) (eval '%atom table)) (not (match-at "\\x22" (text u) 0))
 define word:
   λ (t sofar table):
     let ((u (next t))):
       cond
-      | (word? t u table): word u (string-append sofar (text u)) table
-      | (and (touching? t u) (and (eq? (text u) ":") (word? u (next u) table))):
+      | (word? u table): word u (string-append sofar (text u)) table
+      | (and (touching? u) (and (eq? (text u) ":") (word? (next u) table))):
           word u (string-append sofar ":") table
       | else: cons sofar u
 define spore:
