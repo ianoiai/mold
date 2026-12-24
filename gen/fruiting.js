@@ -1,4 +1,4 @@
-// dd3d79dc6f27606c0cd9b4b8f877189e7a3cd2cf digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// e6cd2754b97786942a989928dbe4823bf38beb35 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v35, v36) => {return v37(v35, v37(v38, v36))}, v1f = made(v1, 1)   // get
 const v2 = (v39, v40, v41) => {return v42(v37(v38, v41), v39, v40)}, v2f = made(v2, 1)   // set
 const v3 = (v43, v44) => {return v45(v46(list(v1(v47, v44), ":", v48(v1(v49, v44)), ": ", v43)))}, v3f = made(v3, 1)   // complain

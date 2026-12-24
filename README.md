@@ -54,6 +54,12 @@ rewritten once; `λ`, `let`, `cond` and `and` are made this way.
 `ϝ` made `f` from, its parameters and body, with the environment it was made in, or `#f` for a primitive. For what
 `macro` made, it is the operative that rewrites.
 
+## Fields
+
+`x.f`, without spaces, is `(f x)`, for any function `f`, as in D (Bright), Nim (Rumpf) and Koka (Leijen). It binds
+tighter than a call, so `g x.f y` is `g (f x) y`. This is the notation's, so it also works in the theories, and in
+patterns: `n.suc` is `(suc n)`. With spaces, `.` is an operator like any other, and nothing defines it yet.
+
 ## Extending hypha
 
 `macro f a b = ...` delays its arguments. `keywords "file"` goes further: it runs a hypha file while
