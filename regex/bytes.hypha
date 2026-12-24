@@ -1,0 +1,7 @@
+use "../wasm/machine.hypha"
+
+// Texts of programs for wasm/wasm.hypha, for `matcher` of regex.hypha.
+def ended t i = i == size t
+def before a b = a < b
+def next i = i + 1
+def bytes = [ended, byte_at, before, next, 256]

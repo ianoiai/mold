@@ -11,6 +11,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
 | `hypha/` | a language on fruiting, with its operators and examples |
 | `phagy/` | `phagy e`, a hypha keyword: e, run as far as it can be before the program is |
+| `regex/` | regexes with groups, which `phagy` makes automata of |
 | `⊢/` | `former`: what a type or a term means, as answers to questions, which any file can add to. And `rule`: how terms get their types |
 | `UΠ/` | a type checker as hypha keywords: Martin-Löf type theory with data types, and recursion that must terminate. Other files can add to it |
 | `U≡/` | `UΠ/` with cubical paths and quotient types; `nbe.hypha` proves a normalizer correct in it |
@@ -189,6 +190,27 @@ nothing twice that was done once. But:
 unfolded in it, and `left_of place x` is code for the one named `x`. It needs no scopes, so it works on hypha's own
 translator. Functions are taken to stay what they are; any other global can change. What it leaves has only ϝ's own
 forms, which are easy to compile, but ϝ runs it no faster than before: the parser takes up to a third longer.
+
+## Regexes
+
+`regex/regex.hypha` matches regexes with groups. It tries all ways to match at once, so there is no backtracking, and a form
+of regex is a line in a table. `phagy` turns it into an automaton for one regex, made of the program's own instructions:
+
+    use "digamma/text.hypha"
+    use "regex/regex.hypha"
+    use "regex/bytes.hypha"
+    keywords "phagy/phagy.hypha"
+    def number = some_of ["in", 48, 58]
+    def range = seq [group 0 number, character 45, group 1 number]
+    def range_in = phagy (\t i -> matcher bytes all_forms false (find range) (no_groups 2) i t)
+    def main _ = print (show_number (at 2 (range_in "pages 12-345" 0)))
+
+The answer is a list of where each group starts and ends, or `false`. `true` in place of the `false` above only asks if there is
+a match, and leaves less code. Nothing of the regex or the forms is left, and groups that aren't there cost nothing.
+
+Some regexes need very many states: `(a|b)*a`, and then n times `(a|b)`, needs 2^n. phagy takes a second
+or two for n = 5 and has no limit, so run `matcher` without it on those. A loop around something that can match nothing, like `(a?)*`, can differ
+from other engines in its groups.
 
 ## Adding to the type theory
 
