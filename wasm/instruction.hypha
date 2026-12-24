@@ -1,0 +1,5 @@
+// `wasm types type code` is an instruction, or a few: code is its bytes, or a list that wasm.hypha knows. It takes and
+// leaves values of those types. In hypha itself it does nothing, so a file that uses it can be loaded.
+def wasm types type code = ignoring types
+def ignoring types = if empty types | [] | \_ -> ignoring (tail types)
+def characters pattern = pattern        // a constant: how many characters don't match, how many do, and so on

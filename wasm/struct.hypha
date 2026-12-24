@@ -1,0 +1,19 @@
+use "../hypha/prelude.hypha"
+
+// struct p: a b     makes p a b, is_p x, the fields x.a and x.b, and set_a x v, as instructions: see machine.hypha
+def struct s ts:
+  def p = name (head ts)
+  def fields = map name (tail (tail (head (tail (head (tail ts))))))
+  def n = length fields
+  def made = append [["make", p, any_of fields, "any", []], ["test", "is_" ++ p, ["any"], "test", []]] (fold (indexed fields 0))
+  map (\r -> variable s (symbol (at 1 r))) made
+  [cons (symbol "%begin") (map (\r -> defined (at 1 r) (at 2 r) (at 3 r) (append [at 0 r, p, n] (at 4 r))) made), []]
+def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
+def length xs = if empty xs | 0 | 1 + length (tail xs)
+def fold xss = if empty xss | [] | append (head xss) (fold (tail xss))
+def any_of xs = map (\_ -> "any") xs
+def indexed fields i = if empty fields | [] | cons [["field", head fields, ["any"], "any", [i]], ["set", "set_" ++ head fields, ["any", "any"], "none", [i]]] (indexed (tail fields) (i + 1))
+def listed v = if kind v == "list" | cons (symbol "%list") (map listed v) | v
+def defined x types type code = [symbol "%define", symbol x, [[[symbol "wasm", listed types], type], listed code]]
+
+def keywords = [["struct", struct]]

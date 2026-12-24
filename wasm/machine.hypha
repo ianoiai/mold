@@ -1,0 +1,115 @@
+grammar "../hypha/ops.hypha" infixl infixr infix
+keywords "../hypha/let.hypha"
+use "instruction.hypha"
+keywords "struct.hypha"
+
+// What programs for wasm.hypha are made of. An int fits in 31 bits, and a word in 32. Everything else is as it is in hypha, but `==` only knows if two things are
+// the same one, and + - * < are for ints.
+
+infixl * ~over +
+infixl + ~over ==
+infixl - ~like +
+infix ==
+infix < ~like ==
+infixr and ~over or ~under ==
+infixr or ~under ==
+macro and a b = if a | b | false
+macro or a b = (\t -> if t | t | b) a
+
+def == = wasm ["any", "any"] "test" "d3"
+def + = wasm ["int", "int"] "int" "6a"
+def - = wasm ["int", "int"] "int" "6b"
+def * = wasm ["int", "int"] "int" "6c"
+def < = wasm ["int", "int"] "test" "48"
+def over = wasm ["int", "int"] "int" "6d"         // divided by
+def rest_over = wasm ["int", "int"] "int" "6f"
+def bits_and = wasm ["int", "int"] "int" "71"
+def empty = wasm ["any"] "test" "d1"
+def not = wasm ["test"] "test" "45"
+def void = wasm [] "any" "2302"
+
+def is_int = wasm ["any"] "test" "fb146c"
+def as_int = wasm ["int"] "int" ""
+def word = wasm ["word"] "word" ""
+def small = wasm ["word"] "int" ""                // it must be
+def word_add = wasm ["word", "word"] "word" "6a"
+def word_and = wasm ["word", "word"] "word" "71"
+def word_or = wasm ["word", "word"] "word" "72"
+def word_xor = wasm ["word", "word"] "word" "73"
+def shift_left = wasm ["word", "int"] "word" "74"
+def shift_right = wasm ["word", "int"] "word" "76"
+def rotate = wasm ["word", "int"] "word" "77"
+
+def is_float = wasm ["any"] "test" "fb1402"
+def float_add = wasm ["float", "float"] "float" "a0"
+def float_sub = wasm ["float", "float"] "float" "a1"
+def float_mul = wasm ["float", "float"] "float" "a2"
+def float_div = wasm ["float", "float"] "float" "a3"
+def float_less = wasm ["float", "float"] "test" "63"
+def float_same = wasm ["float", "float"] "test" "61"
+def float_of = wasm ["int"] "float" "b7"
+def round_down = wasm ["float"] "float" "9c"
+def int_of = wasm ["float"] "int" "fc02"
+
+def is_text = wasm ["any"] "test" "fb1400"        // UTF-16, as in JavaScript
+def new_text = wasm ["int"] "text" "fb0700"
+def size = wasm ["text"] "int" "fb0f"
+def unit_at = wasm ["text", "int"] "int" "fb0d00"
+def set_unit = wasm ["text", "int", "int"] "none" "fb0e00"
+def copy_text = wasm ["text", "int", "text", "int", "int"] "none" "fb110000"        // to, where, from, where, how much
+
+def new_array = wasm ["int"] "array" "fb0701"
+def array_size = wasm ["array"] "int" "fb0f"
+def item = wasm ["array", "int"] "any" "fb0b01"
+def set_item = wasm ["array", "int", "any"] "none" "fb0e01"
+
+def byte_at = wasm ["int"] "int" "2d0000"         // of memory, which is only for talking to the system
+def set_byte = wasm ["int", "int"] "none" "3a0000"
+def word_at = wasm ["int"] "word" "280200"
+def set_word = wasm ["int", "word"] "none" "360200"
+
+struct pair: head tail kept                       // kept: what digamma makes of it as code
+def cons a d = pair a d []
+struct cell: inside
+
+// ---- functions and continuations ----
+// A function takes a few arguments at once. If it isn't clear which one is called, that is decided here (Marlow and
+// Peyton Jones 2004): `exactly` is a call with as many as it takes.
+def is_function = wasm ["any"] "test" "fb1406"
+def arity = wasm ["any"] "int" "fb1606fb020600"
+def exactly1 = wasm ["any", "any"] "any" "exactly"
+def exactly2 = wasm ["any", "any", "any"] "any" "exactly"
+def exactly3 = wasm ["any", "any", "any", "any"] "any" "exactly"
+def apply1 f a
+  | arity f == 1 = exactly1 f a
+  | arity f == 2 = \b -> exactly2 f a b
+  | otherwise = \b c -> exactly3 f a b c
+def apply2 f a b
+  | arity f == 2 = exactly2 f a b
+  | arity f == 1 = apply1 (exactly1 f a) b
+  | otherwise = \c -> exactly3 f a b c
+def apply3 f a b c
+  | arity f == 3 = exactly3 f a b c
+  | arity f == 2 = apply1 (exactly2 f a b) c
+  | otherwise = apply2 (exactly1 f a) b c
+
+// `returning` is what the function it is in returns to, and `resume k v` returns v there instead. That is enough for
+// Danvy and Filinski's shift and reset (1990), with a list of what is around each reset (Felleisen's metacontinuation).
+def returning = wasm [] "continuation" "returning"
+def resume = wasm ["any", "any"] "any" "resume"
+struct level: goes_to below
+def global_outer = cell []
+def enter_level k = set_inside global_outer (level k global_outer.inside)
+def leave v:
+  def l = global_outer.inside
+  set_inside global_outer l.below
+  resume l.goes_to v
+def reset go:
+  enter_level returning
+  leave (go void)
+def shift f:
+  def k = returning
+  leave (f (\v -> resumed k v))
+def resumed k v:
+  enter_level returning
+  resume k v

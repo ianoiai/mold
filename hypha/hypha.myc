@@ -3,6 +3,7 @@
 // node digamma/digamma.mjs gen/hypha.vau --translate file.hypha   print what gen/ keeps of it
 // node digamma/digamma.mjs gen/hypha.vau --js file                JavaScript for its functions: for a .vau file loaded here, or
 //                                                                 a .hypha file with a translation in gen/
+// node digamma/digamma.mjs gen/hypha.vau --wasm file.hypha        a program in WebAssembly, as text for sh's printf
 load "mycelium.vau"
 load "fruiting.vau"
 load "language.vau"
@@ -35,4 +36,7 @@ define _:
         let ((file (second args))):
           let ((source (generated file))):
             if source (js source (cdr (load-hypha file)) #t) (js (file-text file) mycelium #f)
+    | (eq? (car args) "--wasm"):
+        let ((uses (λ (file name) (let ((f (beside file name))) (cons f (get 'code (car (load-hypha f))))))) (file (second args))):
+          map print (((((eval 'wasm_for (cdr (load-hypha "wasm/wasm.hypha"))) mycelium) (two uses)) file) (cdr (translate file)))
     | else: run (car args)

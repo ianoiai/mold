@@ -1,0 +1,465 @@
+use "../hypha/prelude.hypha"
+use "../phagy/phagy.hypha"
+
+// WebAssembly for a whole program in hypha. Its names mean what the program and the files it uses define, not what they
+// mean in hypha, and at the bottom are instructions: see machine.hypha. There are no operatives, but macros are fine.
+//
+// A function gets its continuation as an argument, and every call is a tail call (Steele 1978; WebAssembly has them
+// since 2023). So the stack never grows, and a continuation is a value like any other, made of the variables that
+// what is left to do needs. A function that calls nothing but instructions, itself at the end, and others like
+// that, is `plain`: it returns as usual, and a call of it is as good as an instruction.
+//
+// First, `core` gives each variable a name of its own, a symbol. What is left is one of
+//   x                               a variable
+//   ["constant", v]                 a number, a string, true, false, [] or void
+//   ["value", x]                    a global
+//   ["function", x]                 a global function, as a value
+//   ["call", x, args]               a call of one, with all its arguments
+//   ["do", instruction, args]       an instruction
+//   ["fn", x, xs, c]                \xs -> c, which is x in itself
+//   ["let", x, c, c]
+//   ["if", c, c, c]
+// and it is `simple` if it needs no call but plain ones.
+def base x = eval (symbol x) (now "base")
+def new_name _ = symbol ("%" ++ show (fresh 0))
+def oops why = eval [base "error", (if now "writing" | "in " ++ name (now "writing") ++ ": " | "") ++ why] (now "base")
+
+// ---- the program ----
+// Its definitions, in order, and what they define: [kind, code or instruction, number of arguments]
+def gathered file xs = if empty xs | [] | append (gathered_line file (head xs)) (gathered file (tail xs))
+def gathered_line file x
+  | is_form "%use" x = (let r = (now "uses") file (at 1 x): if any (== (head r)) (now "seen") | [] | (let _ = set "seen" (cons (head r) (now "seen")): gathered (head r) (reverse (tail r) [])))
+  | is_form "%begin" x = gathered file (tail x)
+  | is_form "%define" x = [x]
+  | otherwise = oops ("not a definition: " ++ show x)
+def global x = if bound x (now "globals") | eval x (now "globals") | false
+def declared x v
+  | bound x (now "globals") = oops ("defined twice: " ++ name x)
+  | otherwise = put (now "globals") x (meaning_of x v)
+def meaning_of x v
+  | is_lambda v = ["function", v, length (head (peeled v []))]
+  | is_instruction v = ["instruction", map constant_of (tail (spine v []))]
+  | otherwise = ["value", v]
+def is_lambda c = is_pair c and is_form "%λ" c and not (empty (at 1 c))
+def is_instruction v = is_pair v and head (spine v []) == symbol "wasm"
+def constant_of c = if is_pair c and is_form "%list" c | map constant_of (tail c) | c
+def peeled c xs = if is_lambda c and empty (tail (tail (tail c))) | peeled (at 2 c) (append xs (at 1 c)) | [xs, c]
+def spine c args = if is_pair c and not (is_special c) and not (empty (tail c)) | spine (head c) (append (tail c) args) | cons c args
+def is_special c = any (\n -> is_form n c) ["%λ", "%if", "%list", "%begin", "%constant"]
+
+// ---- core ----
+// own says what names are inside: [name, variable], or [name, c, own] for an argument of a macro.
+def core c own
+  | kind c == "symbol" = named_core c (first (\o -> head o == c) own)
+  | empty c or not (is_pair c) = ["constant", c]
+  | is_form "%if" c = ["if", core (at 1 c) own, core (at 2 c) own, if length c == 4 | core (at 3 c) own | void_constant]
+  | is_form "%list" c = listed (map (\x -> core x own) (tail c))
+  | is_form "%begin" c = void_constant
+  | is_form "%λ" c = lambda_core (new_name 0) c own
+  | empty (tail c) = delayed_core (head c) own
+  | otherwise = (let r = spine c []: called (head r) (tail r) own)
+def void_constant = ["constant", (\_ -> [symbol "void"]) 0]
+def listed cs = if empty cs | ["constant", []] | ["call", symbol "cons", [head cs, listed (tail cs)]]
+def named_core x o
+  | o = at 1 o
+  | x == symbol "true" or x == symbol "otherwise" = ["constant", true]
+  | x == symbol "false" = ["constant", false]
+  | not (global x) = oops ("unbound " ++ name x)
+  | head (global x) == "instruction" and empty (at 0 (at 1 (global x))) = ["do", at 1 (global x), []]
+  | head (global x) == "instruction" = called_global x (global x) []
+  | otherwise = [head (global x), x]
+def lambda_core x c own:
+  def r = peeled c []
+  def ys = map new_name (head r)
+  ["fn", x, ys, core (at 1 r) (append (zip (\p y -> [p, y]) (head r) ys) own)]
+def delayed_core f own                  // (f), which is a block, or a macro's argument
+  | is_pair f = block_core (tail (tail f)) own
+  | otherwise = let o = first (\o -> head o == f) own: core (at 1 o) (at 2 o)
+def block_core cs own
+  | is_form_of "%define" (head cs) and empty (tail cs) = void_constant
+  | is_form_of "%define" (head cs):
+      def x = new_name 0
+      def inside = cons [at 1 (head cs), x] own
+      def v = at 2 (head cs)
+      ["let", x, (if is_lambda v | lambda_core x v inside | core v own), block_core (tail cs) inside]
+  | empty (tail cs) = core (head cs) own
+  | otherwise = ["let", new_name 0, core (head cs) own, block_core (tail cs) own]
+def is_form_of n c = is_pair c and is_form n c
+def called f args own
+  | empty args = core f own
+  | is_lambda f = (let x = new_name 0: ["let", x, core (head args) own, called_inside (body_of f) (tail args) own (cons [head (at 1 f), x] own)])
+  | is_pair f or first (\o -> head o == f) own = applied_core (core f own) (map (\x -> core x own) args)
+  | not (global f) = oops ("unbound " ++ name f)
+  | is_macro f = (let m = at 1 (global f): core (at 2 m) (zip (\p x -> [p, at 2 x, own]) (at 1 m) args))
+  | otherwise = called_global f (global f) (map (\x -> core x own) args)
+def body_of f = if empty (tail (tail (tail f))) | at 2 f | [cons symbol_λ (cons [] (tail (tail f)))]
+def symbol_λ = symbol "%λ"
+def called_inside c args outside inside = if empty args | core c inside | applied_core (core c inside) (map (\x -> core x outside) args)
+def is_macro f = match "%macro-" (name f)
+def match p s = eval [base "match-at", p, s, 0] (now "base")
+def called_global f g args
+  | head g == "value" = applied_core ["value", f] args
+  | otherwise:
+      def n = (if head g == "function" | at 2 g | length (at 0 (at 1 g)))
+      def all xs = (if head g == "function" | ["call", f, xs] | ["do", at 1 g, xs])
+      (if length args < n | awaiting_more all args n | (if length args == n | all args | applied_core (all (first_of n args)) (after n args)))
+def awaiting_more all args n:           // a function of what is missing
+  def xs = map new_name args
+  def ys = map new_name (numbers (length args) n)
+  bound_first xs args ["fn", new_name 0, ys, all (append xs ys)]
+def bound_first xs cs c = if empty xs | c | ["let", head xs, head cs, bound_first (tail xs) (tail cs) c]
+def applied_core f args = ["call", symbol ("apply" ++ show (length args)), cons f args]
+def first_of n xs = if n == 0 | [] | cons (head xs) (first_of (n - 1) (tail xs))
+def after n xs = if n == 0 | xs | after (n - 1) (tail xs)
+
+// ---- what needs no continuation ----
+def is n c = is_pair c and head c == n
+def simple c
+  | is "let" c = simple (at 2 c) and simple (at 3 c)
+  | is "if" c or is "do" c and not (is_control c) = every simple (parts_of c)
+  | is "call" c = is_plain_function (at 1 c) and every simple (at 2 c)
+  | otherwise = not (is_control c)
+def is_control c = is "do" c and any (== (at 2 (at 1 c))) ["never", "resume", "exactly"]      // instructions that don't come back here
+def parts_of c = if is "if" c | tail c | at 2 c
+def is_plain_function x:                // of two that call each other, neither is
+  if bound x (now "plain") | false | (let _ = put (now "plain") x false: put (now "plain") x (plain_in x (at 1 (core_of x)) and not (mentions "returning" (core_of x))))
+  eval x (now "plain")
+def mentions v c = any (== v) (leaves c [])
+def core_of x                           // [variables, core] of a global function
+  | bound x (now "cores") = eval x (now "cores")
+  | otherwise = let c = in_function x (\_ -> lambda_core x (at 1 (global x)) []): let _ = put (now "cores") x [at 2 c, at 3 c]: core_of x
+def in_function x go = keeping ["writing"] \_ -> let _ = set "writing" x: go 0       // for names and errors
+def plain_in x c                        // is c, which ends the function x, like that?
+  | is "let" c = simple (at 2 c) and plain_in x (at 3 c)
+  | is "if" c = simple (at 1 c) and plain_in x (at 2 c) and plain_in x (at 3 c)
+  | is "call" c and at 1 c == x = every simple (at 2 c)
+  | otherwise = simple c
+
+// ---- bytes, in hexadecimal: trees of strings ----
+def strings t rest = if empty t | rest | (if is_pair t | strings (head t) (strings (tail t) rest) | cons t rest)
+def glue t = joined (strings t [])
+def joined xs = eval (cons (base "string-append") xs) (now "base")
+def text_size s = eval [base "string-length", s] (now "base")
+def part s i j = eval [base "substring", s, i, j] (now "base")
+def divided n d                         // [how many times d, what is left]
+  | n < d = [0, n]
+  | otherwise = let r = divided n (d + d): (if at 1 r < d | [2 * head r, at 1 r] | [2 * head r + 1, at 1 r - d])
+def digit n = part "0123456789abcdef" n (n + 1)
+def byte n = let r = divided n 16: digit (head r) ++ digit (at 1 r)
+def u n = if n < 128 | byte n | let r = divided n 128: [byte (at 1 r + 128), u (head r)]                       // LEB128
+def s n
+  | n < 64 and not (n < 0 - 64) = byte (if n < 0 | n + 128 | n)
+  | n < 0 = (let r = divided (0 - n - 1) 128: [byte (255 - at 1 r), s (0 - head r - 1)])
+  | otherwise = let r = divided n 128: [byte (at 1 r + 128), s (head r)]
+def sized t = let xs = strings t []: [u (sum_of (map (\x -> at 0 (chunk x)) xs) 0), xs]
+def sum_of ns n = if empty ns | n | sum_of (tail ns) (head ns + n)
+def vector ts = [u (length ts), ts]
+def section n t = [byte n, sized t]
+// A string of them, as [how many, for printf in sh]: \141\142. There are few different ones.
+def chunks = extend false
+def chunk x = if bound (symbol x) chunks | eval (symbol x) chunks | let r = [head (divided (text_size x) 2), glue (octal x 0)]: let _ = put chunks (symbol x) r: r
+def octal x i = if i == text_size x | [] | cons (octal_byte (16 * hex_value (part x i (i + 1)) + hex_value (part x (i + 1) (i + 2)))) (octal x (i + 2))
+def octal_byte n = let r = divided n 64: let q = divided (at 1 r) 8: "\\" ++ show (head r) ++ show (head q) ++ show (at 1 q)
+def hex_value c = first_match (\n -> digit n == c) 0
+def first_match p n = if p n | n | first_match p (n + 1)
+def lines_of xs = if empty xs | [] | cons (joined (map (\x -> at 1 (chunk x)) (at_most 64 xs))) (lines_of (beyond 64 xs))
+def at_most n xs = if n == 0 or empty xs | [] | cons (head xs) (at_most (n - 1) (tail xs))
+def beyond n xs = if n == 0 or empty xs | xs | beyond (n - 1) (tail xs)
+def text_bytes x = sized (map (\i -> utf8 (unit_of (part x i (i + 1)))) (numbers 0 (text_size x)))
+def utf8 n                              // for names, so without surrogates
+  | n < 128 = byte n
+  | n < 2048 = (let r = divided n 64: [byte (192 + head r), byte (128 + at 1 r)])
+  | otherwise = let r = divided n 64: let q = divided (head r) 64: [byte (224 + head q), byte (128 + at 1 q), byte (128 + at 1 r)]
+
+// UTF-16, as in JavaScript: there is no function for the number of a character, but strings can be compared
+def units = extend false
+def unit_of c = if bound (symbol c) units | eval (symbol c) units | let n = searched c 0 65536: let _ = put units (symbol c) n: n
+def searched c low high                 // low <= c < high
+  | high == low + 1 = low
+  | otherwise = let middle = head (divided (low + high) 2): (if c < unit_text middle | searched c low middle | searched c middle high)
+def hex4 n = let r = divided n 256: byte (head r) ++ byte (at 1 r)
+def unit_text n = read_text ("\\u" ++ hex4 n)
+def read_text x = head (eval [base "read", "\"" ++ x ++ "\""] (now "base"))
+def unit_bytes n = let r = divided n 256: [byte (at 1 r), byte (head r)]
+def string_bytes x i n = if i == n | [] | cons (unit_bytes (unit_of (part x i (i + 1)))) (string_bytes x (i + 1) n)
+
+// What characters match a pattern: how many don't, then how many do, and so on. This is asked of whoever runs the
+// compiler, so nobody has to know: a compiler that has the answer hands it on (Thompson 1984).
+def runs p = counted (character_blocks 0) p [false, 0]
+def counted blocks p r = if empty blocks | [] | counted_block (head (head blocks)) (at 1 (head blocks)) 0 blocks p r
+def counted_block text width i blocks p r:
+  def j = eval [base "match-at", (if head r | p | "[^" ++ p ++ "]") ++ "*", text, i] (now "base")
+  def n = at 1 r + head (divided (j - i) width)
+  if j == text_size text | counted (tail blocks) p [head r, n] | cons n (counted_block text width j blocks p [not (head r), 0])
+def character_blocks _ = if now "blocks" | now "blocks" | (let _ = set "blocks" (written_blocks (map byte (numbers 0 256))): now "blocks")
+def written_blocks bytes:               // [text, units for each character], for as far as there are letters: up to U+3FFFF
+  def lows = map unit_text (numbers 56320 57344)
+  append (map (\h -> [read_text (joined (after_each ("\\u" ++ h) bytes)), 1]) bytes) (map (\i -> [joined (after_each (unit_text i) lows), 2]) (numbers 55296 55488))
+def after_each x ys = if empty ys | [] | cons x (cons (head ys) (after_each x (tail ys)))
+def numbers i n = if i == n | [] | cons i (numbers (i + 1) n)
+
+// ---- tables that grow: types, strings, functions as values ----
+def kept key later:                     // later 0, but only the first time
+  def x = symbol ("%" ++ key)
+  if bound x (now "places") | eval x (now "places") | let v = later 0: let _ = put (now "places") x v: v
+def numbered t key later = kept (t ++ " " ++ key) \_ -> (let n = length (now t): let _ = set t (cons (later 0) (now t)): n)
+// Types. The first ones are always the same: machine.hypha knows the numbers of the first four.
+//   0 text: UTF-16    1 array    2 float    3 mark: true, false and void    4 continuation    5 what one does    6 function
+def any_type = "6d"
+def continuation = "6304"
+def fixed_types _ = map type_index ["5e7701", "5e6d01", "5f017c00", "5f00", ["50005f02", "630500", continuation, "00"], ["6002", any_type, continuation, "01", any_type], "50005f027f007000"]
+def type_index t = let x = glue t: numbered "types" x \_ -> x
+def system_type t = let x = glue t: [numbered "system" x \_ -> x]           // what the system calls, or is called: these come after all others
+def type_number t = u (if is_pair t | length (now "types") + head t | t)
+def struct_type name n = numbered "types" name \_ -> glue ["5f", u n, copies n (any_type ++ "01")]         // equal ones are still different types
+def copies n x = if n == 0 | [] | cons x (copies (n - 1) x)
+def function_type n = type_index ["60", u (n + 2), "6306", copies n any_type, continuation, "01", any_type]
+def plain_type n = type_index ["60", u n, copies n any_type, "01", any_type]
+def closure_type n = type_index ["500106", "5f", u (n + 2), "7f007000", copies n (any_type ++ "00")]
+def captured_type n = type_index ["500104", "5f", u (n + 2), "630500", continuation, "00", copies n (any_type ++ "00")]
+
+// Global variables: 0, 1 and 2 are false, true and void. The others are [what they are at first].
+def new_global init = let n = length (now "variables"): let _ = set "variables" (cons init (now "variables")): u n
+def false_at = "2300"
+def true_at = "2301"
+def void_at = "2302"
+def empty_global _ = new_global [any_type, "01d06d0b"]
+def global_index x = kept ("global " ++ name x) empty_global
+def string_index x = kept (if is_pair x | "characters " ++ at 1 x | "string " ++ x) \_ -> (let n = empty_global 0: let _ = set "strings" (cons [x, n] (now "strings")): n)
+def function_value x = kept ("value " ++ name x) \_ -> (      // a global function as a value: it needs its usual form
+  let n = few (at 2 (global x)): new_global ["630600", "41", s n, "d2", mentioned (if is_plain_function x | wrapper x n | function_index x), "fb00060b"])
+def few n = if n < 4 | n | oops "a function that is a value can take 3 arguments at most"
+def mentioned i = let _ = kept ("mentioned " ++ show i) (\_ -> set "mentioned" (cons i (now "mentioned"))): u i
+def wrapper x n:
+  def i = new_function (now "writing")
+  function_is i (function_type n) [] [map (\j -> ["20", u (j + 1)]) (numbers 0 n), "10", u (function_index x), give_back (["20", u (n + 1)])]
+  i
+
+// ---- functions ----
+def new_function x = let n = now "functions": let _ = [set "functions" (n + 1), set "names" (cons x (now "names"))]: n
+def function_is i t locals code = set "bodies" (cons [i, t, sized [vector (map (\l -> ["01", l]) locals), code, "0b"]] (now "bodies"))
+def function_index x = kept ("code " ++ name x) \_ -> (let _ = set "todo" (cons x (now "todo")): new_function x)
+
+// While a function is written, f has the places of its variables, [index, type], and
+//   count       how many there are
+//   locals      their types, but for parameters, the last one first
+//   back        what gives the continuation of what is being written, or false if it is plain
+//   own         and that of the function
+def new_frame n back:
+  def f = extend false
+  put_its "count" f n
+  put_its "locals" f []
+  put_its "back" f back
+  put_its "own" f back
+  f
+def its what f = eval (symbol ("%" ++ what)) f         // no global can be called that
+def put_its what f v = put f (symbol ("%" ++ what)) v
+def place t f:                          // a new variable of type t
+  def n = its "count" f
+  put_its "count" f (n + 1)
+  put_its "locals" f (cons (bits t) (its "locals" f))
+  n
+def params xs i f = if empty xs | f | let _ = put f (head xs) [i, "any"]: params (tail xs) (i + 1) f
+def finished_function i t f code = function_is i t (reverse (its "locals" f) []) code
+def captured c f = once (filter (\x -> kind x == "symbol" and bound x f) (leaves c []))
+def once xs = if empty xs | [] | cons (head xs) (once (filter (\x -> not (x == head xs)) (tail xs)))
+def unpacked xs self t i f              // its captured variables, from what it is called with
+  | empty xs = []
+  | otherwise = let n = place "any" f: let _ = put f (head xs) [n, "any"]: [self, "fb16", u t, "fb02", u t, u i, "21", u n, unpacked (tail xs) self t (i + 1) f]
+
+// Types of what is on the stack: any, an int that fits in 31 bits, a word of 32, a float, long, a test, text, array, none
+def type_bits = extend false
+zip (\t x -> put type_bits (symbol t) x) ["any", "int", "word", "float", "long", "test", "text", "array", "continuation"] [any_type, "7f", "7f", "7c", "7e", "7f", "6300", "6301", continuation]
+def bits t = eval (symbol t) type_bits
+def to want r
+  | want == at 0 r = at 1 r
+  | want == "none" = [at 1 r, "1a"]
+  | at 0 r == "none" = to want ["any", [at 1 r, void_at]]
+  | want == "word" and at 0 r == "int" or want == "int" and at 0 r == "word" = at 1 r
+  | want == "float" and (at 0 r == "int" or at 0 r == "word") = [at 1 r, "b7"]
+  | want == "long" = [to "int" r, "ac"]
+  | want == "any" = [at 1 r, boxed (at 0 r)]
+  | at 0 r == "any" and want == "float" = ["027c02646c", at 1 r, "fb1801006d6cfb1602fb0202000c010bfb1db70b"]    // from an int too
+  | at 0 r == "any" and want == "word" = [to "float" r, "fc02"]
+  | at 0 r == "any" = [at 1 r, unboxed want]
+  | otherwise = to want ["any", to "any" r]
+def boxed t
+  | t == "int" = "fb1c"
+  | t == "word" = "b7fb0002"
+  | t == "float" = "fb0002"
+  | t == "test" = "04" ++ any_type ++ true_at ++ "05" ++ false_at ++ "0b"
+  | otherwise = ""
+def unboxed t
+  | t == "int" = "fb166cfb1d"
+  | t == "test" = false_at ++ "d345"
+  | t == "text" = "fb1600"
+  | t == "array" = "fb1601"
+  | t == "continuation" = "fb1604"
+
+// Code that leaves the value of a simple c on the stack: [type, bytes]
+def value c f
+  | kind c == "symbol" = (if bound c f | (let r = eval c f: [at 1 r, ["20", u (at 0 r)]]) | oops "a variable is lost")
+  | is "constant" c = constant_value (at 1 c)
+  | is "value" c = ["any", ["23", global_index (at 1 c)]]
+  | is "function" c = ["any", ["23", function_value (at 1 c)]]
+  | is "call" c = ["any", [arguments_to (copies_of (at 2 c)) (at 2 c) f, "10", u (function_index (at 1 c))]]
+  | is "do" c = done (at 1 c) (at 2 c) f
+  | is "fn" c = ["any", closure_value c f]
+  | is "let" c = (let v = value (at 2 c) f: let before = set_place (at 1 c) v f: let r = value (at 3 c) f: [at 0 r, [before, at 1 r]])
+  | is "if" c = if_value (to "test" (value (at 1 c) f)) (value (at 2 c) f) (value (at 3 c) f)
+def constant_value v
+  | v == true = ["test", "4101"]
+  | v == false = ["test", "4100"]
+  | empty v = ["any", "d06d"]
+  | is_pair v and head v == symbol "characters" = ["any", ["23", string_index v]]
+  | is_pair v = ["any", void_at]
+  | kind v == "number" and not (v < 4294967296) = oops (show v ++ " needs more than 32 bits")
+  | kind v == "number" = ["int", ["41", s (if v < 2147483648 | v | v - 4294967296)]]
+  | kind v == "string" = ["any", ["23", string_index v]]
+def copies_of xs = map (\_ -> "any") xs
+def arguments_to types args f = zip (\t x -> to t (value x f)) types args
+def set_place x v f
+  | at 0 v == "none" = set_place x ["any", to "any" v] f
+  | otherwise = let n = place (at 0 v) f: let _ = put f x [n, at 0 v]: [at 1 v, "21", u n]
+def if_value c a b:
+  def t = if at 0 a == at 0 b and not (at 0 a == "none") | at 0 a | "any"
+  [t, [c, "04", bits t, to t a, "05", to t b, "0b"]]
+def closure_value c f:
+  def ys = captured (at 3 c) f
+  def i = new_function (now "writing")
+  def n = few (length (at 2 c))
+  def t = closure_type (length ys)
+  def g = params (at 2 c) 1 (new_frame (n + 2) ["20", u (n + 1)])
+  put g (at 1 c) [0, "any"]
+  def before = unpacked ys "2000" t 2 g
+  finished_function i (function_type n) g [before, ending (at 3 c) g]
+  ["41", s n, "d2", mentioned i, arguments_to (copies_of ys) ys f, "fb00", u t]
+// An instruction is [types, type, bytes], or has a word for what depends on the program: see machine.hypha
+def done i args f:
+  def code = at 2 i
+  def before = arguments_to (at 0 i) args f
+  def answer
+    | code == "returning" = its "own" f
+    | not (is_pair code) = code
+    | head code == "set" = []           // see below
+    | head code == "make" = ["fb00", u (struct_type (at 1 code) (at 2 code))]
+    | head code == "test" = ["fb14", u (struct_type (at 1 code) (at 2 code))]
+    | head code == "field" = field_of "fb02" code
+    | head code == "import" = ["10", u (at 1 (first (\r -> head r == symbol (at 1 code)) (now "imports")))]
+    | otherwise = oops ("no such instruction: " ++ head code)
+  if is_pair code and head code == "set" | ["none", field_set code args f] | [at 1 i, [before, answer]]
+def field_of op code = let t = u (struct_type (at 1 code) (at 2 code)): ["fb16", t, op, t, u (at 3 code)]
+def field_set code args f = let t = u (struct_type (at 1 code) (at 2 code)): [to "any" (value (at 0 args) f), "fb16", t, to "any" (value (at 1 args) f), "fb05", t, u (at 3 code)]
+
+// ---- the end of a function: code that goes on to its continuation with c ----
+def ending c f
+  | simple c = simple_ending c f
+  | is "let" c and simple (at 2 c) = (let before = set_place (at 1 c) (value (at 2 c) f) f: [before, ending (at 3 c) f])
+  | is "let" c = [continued (at 1 c) (at 3 c) f, ending_with (at 2 c) f]
+  | is "if" c and simple (at 1 c) = [to "test" (value (at 1 c) f), "0440", ending (at 2 c) f, "05", ending (at 3 c) f, "0b00"]
+  | is "if" c = (let x = new_name 0: ending ["let", x, at 1 c, ["if", x, at 2 c, at 3 c]] f)
+  | not (every simple (at 2 c)) = (let r = split (at 2 c): ending ["let", at 0 r, at 1 r, [head c, at 1 c, at 2 r]] f)
+  | is "call" c = ["d006", arguments_to (copies_of (at 2 c)) (at 2 c) f, its "back" f, "12", u (function_index (at 1 c))]
+  | otherwise = control (at 2 (at 1 c)) (at 2 c) f
+// An argument that needs a call is evaluated before those that don't.
+def split args                          // [a variable, what it is, the arguments with it]
+  | simple (head args) = (let r = split (tail args): [at 0 r, at 1 r, cons (head args) (at 2 r)])
+  | otherwise = let x = new_name 0: [x, head args, cons x (tail args)]
+def simple_ending c f
+  | its "back" f = [to "any" (value c f), give_back (its "back" f)]
+  | is "let" c = (let before = set_place (at 1 c) (value (at 2 c) f) f: [before, simple_ending (at 3 c) f])
+  | is "if" c = [to "test" (value (at 1 c) f), "0440", simple_ending (at 2 c) f, "05", simple_ending (at 3 c) f, "0b00"]
+  | is "call" c = [arguments_to (copies_of (at 2 c)) (at 2 c) f, "12", u (function_index (at 1 c))]
+  | otherwise = [to "any" (value c f), "0f"]
+def give_back k = [k, k, "fb020400", "1505"]
+def continued x c f:                    // a new continuation, which is c with its value for x: [bytes to make it]
+  def ys = filter (\y -> not (y == x)) (captured c f)
+  def i = new_function (now "writing")
+  def t = captured_type (length ys)
+  def g = params [x] 0 (new_frame 2 false)
+  def back = place "continuation" g
+  zip (\x -> put_its x g) ["back", "own"] [["20", u back], ["20", u back]]
+  def before = ["2001fb020401", "21", u back, unpacked ys "2001" t 2 g]
+  finished_function i 5 g [before, ending c g]
+  def k = place "continuation" f
+  put_its "next" f k
+  ["d2", mentioned i, its "back" f, arguments_to (copies_of ys) ys f, "fb00", u t, "21", u k]
+def ending_with c f:
+  def before = its "back" f
+  put_its "back" f ["20", u (its "next" f)]
+  def code = ending c f
+  put_its "back" f before
+  code
+def control what args f
+  | what == "never" = [to "none" (value (head args) f), "00"]
+  | what == "resume" = [to "any" (value (at 1 args) f), give_back (to "continuation" (value (at 0 args) f))]
+  | otherwise = exactly [to "any" (value (head args) f), "fb1606"] (tail args) (u (function_type (length args - 1))) f
+def exactly g args t f = [g, arguments_to (copies_of args) args f, its "back" f, g, "fb020601", "fb16", t, "15", t]
+
+// ---- the program, written ----
+def tables = ["globals", "plain", "cores", "places"]
+def lists = ["system", "names", "todo", "types", "variables", "strings", "bodies", "mentioned", "imports"]
+def others = ["base", "uses", "seen", "functions", "writing", "blocks"]
+def fields_here = append tables (append lists others)
+map (\x -> set x false) fields_here
+// uses file name: the file that `use` means by that name, and its expressions, the last one first
+def wasm_for base uses file xs = keeping fields_here \_ -> (
+  let _ = [map (\x -> set x (extend false)) tables, map (\x -> set x []) lists, zip set others [base, uses, [file], 0, false, false]]: wasm_of (gathered file xs))
+def wasm_of definitions:
+  map (\d -> declared (at 1 d) (at 2 d)) definitions
+  fixed_types 0
+  map new_global [["630300", "fb01030b"], ["630300", "fb01030b"], ["630300", "fb01030b"]]
+  map (\d -> import_of (global (at 1 d))) definitions
+  def start = new_function (symbol "_start")
+  def halt = new_function (symbol "halt")
+  def begin = new_function (symbol "start")
+  def f = new_frame 2 "2001"
+  finished_function begin (function_type 0) f (ending (started (filter (\d -> head (global (at 1 d)) == "value") definitions)) f)
+  function_is halt 5 [] "2000"
+  write_functions 0
+  def r = string_data (reverse (now "strings") []) 0
+  function_is start (system_type "600000") [] [at 0 r, "d006", "d2", mentioned halt, "d004", "fb0004", "10", u begin, "1a"]
+  module_of start (at 1 r)
+def write_functions _                   // those that are called from what is written so far
+  | empty (now "todo") = []
+  | otherwise:
+      def x = head (now "todo")
+      set "todo" (tail (now "todo"))
+      in_function x \_ -> write_function x (function_index x) (at 0 (core_of x)) (at 1 (core_of x))
+      write_functions 0
+def write_function x i xs c
+  | is_plain_function x = (let f = params xs 0 (new_frame (length xs) false): finished_function i (plain_type (length xs)) f (simple_ending c f))
+  | otherwise = let n = length xs: let f = params xs 1 (new_frame (n + 2) ["20", u (n + 1)]): finished_function i (function_type n) f (ending c f)
+def started values
+  | empty values = ["call", symbol "main", [void_constant]]
+  | otherwise = (let d = head values: ["let", new_name 0, ["do", [["any"], "none", "24" ++ glue (global_index (at 1 d))], [top_value (at 2 d)]], started (tail values)])
+def top_value v = if is_pair v and head v == symbol "characters" | ["constant", [symbol "characters", at 1 v]] | core v []
+def import_of g = if head g == "instruction" and is_pair (at 2 (at 1 g)) and head (at 2 (at 1 g)) == "import" | imported (at 1 g) (symbol (at 1 (at 2 (at 1 g)))) | false
+def imported i x = set "imports" (cons [x, new_function x, system_type ["60", vector (map bits (at 0 i)), if at 1 i == "none" | "00" | "01" ++ bits (at 1 i)]] (now "imports"))
+def string_data rs at_byte              // [code that makes the strings, their bytes]
+  | empty rs = [[], []]
+  | otherwise:
+      def x = head (head rs)
+      def bytes = (if is_pair x | map unit_bytes (runs (at 1 x)) | string_bytes x 0 (text_size x))
+      def n = length bytes
+      def r = string_data (tail rs) (at_byte + 2 * n)
+      [["41", s at_byte, "41", s n, "fb090000", "24", at 1 (head rs), at 0 r], [bytes, at 1 r]]
+def sorted_bodies _:
+  def e = extend false
+  map (\b -> put e (symbol (show (at 0 b))) b) (now "bodies")
+  map (\i -> eval (symbol (show i)) e) (numbers (length (now "imports")) (now "functions"))
+def module_of start data:
+  def bodies = sorted_bodies 0
+  def types = reverse (now "types") []
+  def variables = reverse (now "variables") []
+  def written = [section 2 (vector (map (\r -> [text_bytes "wasi_snapshot_preview1", text_bytes (name (at 0 r)), "00", type_number (at 2 r)]) (reverse (now "imports") [])))
+    , section 3 (vector (map (\b -> type_number (at 1 b)) bodies))
+    , section 5 "010001"
+    , section 6 (vector variables)
+    , section 7 (vector [[text_bytes "memory", "0200"], [text_bytes "_start", "00", u start]])
+    , section 9 ["01", "0300", vector (map u (now "mentioned"))]
+    , section 12 "01"
+    , section 10 (vector (map (at 2) bodies))
+    , section 11 ["01", "01", sized data]
+    , section 0 [text_bytes "name", "01", sized (vector (zip (\i x -> [u i, text_bytes (name x)]) (numbers 0 (now "functions")) (reverse (now "names") [])))]]
+  lines_of (strings ["0061736d01000000", section 1 [u (1 + length (now "system")), "4e", vector types, reverse (now "system") []], written] [])

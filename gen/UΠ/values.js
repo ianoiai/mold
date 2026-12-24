@@ -1,4 +1,4 @@
-// d20b8c978942bdad1ecb17eb55bb1d7dde2c0d13 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// b431bea00796d2ffd792dab0d0cecc6f21c86224 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v38, v39) => {if (v40(v38, 0) !== false) {return v41(v39)} else {return v1(v42(v38, 1), v43(v39))}}, v1f = made(v1, 2)   // at
 const v2 = (v44) => {if ((v40(v45(v44), "list") !== false ? v46(v47(v44)) : false) !== false) {return v41(v44)} else {return v45(v44)}}, v2f = made(v2, 1)   // tag
 const v3 = (v48) => {if (v47(v48) !== false) {return 0} else {return v49(1, v3(v43(v48)))}}, v3f = made(v3, 1)   // length
