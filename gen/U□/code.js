@@ -1,4 +1,4 @@
-// 92bf3cf6cca860d1294fa91be628527df3f73b9e digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// 2482bc889aec33bb93c3d13b84242129ba989b38 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v32, v33) => {return v34(1, v35(v32, "□", v33))}, v1f = made(v1, 2)   // content
 const v2 = (v36) => {return v37(v38(v36), "stuck")}, v2f = made(v2, 1)   // is_unknown
 const v3 = (v39) => {if (v6(v39) !== false) {return v4(v39)} else {return list("code", v39)}}, v3f = made(v3, 1)   // code_value
@@ -14,22 +14,22 @@ const v12 = (v64, v65) => {if (v11(v64) !== false) {return v64} else {if (v6(v64
 const v13 = (v71, v72) => {if (v10(v71) !== false) {return v14(made((v73, v74) => {return v68(v73)}, 2), v34(2, v71), (v75 ??= value(symbol("far"))), list(list(v45(v34(1, v71)), v72)))} else {return list(v71, v72)}}, v13f = made(v13, 2)   // fill
 const v14 = (v76, v77, v78, v79) => {if (v37(v42(v77), "symbol") !== false) {return v15(v79, v77)} else {if (v11(v77) !== false) {return v77} else {if (v6(v77) !== false) {return list(v45(v77), direct(direct(v76)(v4(v77)))(v78))} else {if (v10(v77) !== false) {const v80 = v81(v82("x", v83(v78))); return v84(v80, v14(v76, v34(2, v77), v85(v78, 1), v86(list(v45(v34(1, v77)), v80), v79)))} else {return (true !== false ? v69(made((v87) => {return v14(v76, v87, v78, v79)}, 1), v77) : undefined)}}}}}, v14f = made(v14, 4)   // renamed
 const v15 = (v88, v89) => {if (v62(v88) !== false) {return v89} else {if (v37(v34(0, v45(v88)), v89) !== false) {return v34(1, v45(v88))} else {return v15(v51(v88), v89)}}}, v15f = made(v15, 2)   // lookup
-let v94; const v16 = (...a) => (v94 ??= direct(value(symbol("box_rule")), 2))(...a)   // box_rule
-let v98; const v17 = (...a) => (v98 ??= direct(value(symbol("splice_rule")), 2))(...a)   // splice_rule
-let v102; const v18 = (...a) => (v102 ??= direct(value(symbol("code_type")), 2))(...a)   // code_type
-const v19 = (v103, v104) => {v105(v103, v14(made((v106, v107) => {return list()}, 2), v20(v21(v103, v104, list(), list())), 0, list())); return list(v46("box"), v104)}, v19f = made(v19, 2)   // boxed
-const v20 = (v108) => {if (v6(v108) !== false) {return "$"} else {if (v11(v108) !== false) {return v108} else {return v69((v109 ??= value(symbol("without_splices"))), v108)}}}, v20f = made(v20, 1)   // without_splices
-const v21 = (v110, v111, v112, v113) => {if ((v6(v111) !== false ? v55(made((v114) => {return v115(v114, v34(1, v111))}, 1), v113) : false) !== false) {return v116(v110, "$ can't use a variable of the code around it")} else {if ((v5(v111) !== false ? v37(v45(v111), v46("box")) : false) !== false) {v21(v110, v34(1, v111), list(), v113); return v111} else {if (((() => {const v118 = (v55(made((v119) => {return v37(v34(0, v119), v111)}, 1), v120(v110)) !== false ? v54(v55(direct((v121 ??= value(symbol("=="))))(v111), v112)) : false); if (v118 !== false) {return v118} else {return (v55(direct((v121 ??= value(symbol("=="))))(v111), v113) !== false ? v54(v55(direct((v121 ??= value(symbol("=="))))(v111), v112)) : false)}})()) !== false) {return v116(v110, v82(v122(v58(v111)), " is not code, so box can't use it"))} else {if (((() => {const v123 = v11(v111); if (v123 !== false) {return v123} else {return v6(v111)}})()) !== false) {return v111} else {return (true !== false ? v69(made((v124) => {if (v10(v111) !== false) {return v21(v110, v124, v50(v112, v34(1, v111)), v50(v113, v34(1, v111)))} else {return v21(v110, v124, v112, v113)}}, 1), v111) : undefined)}}}}}, v21f = made(v21, 4)   // closed
-const v22 = (v125, v126, v127) => {((() => {const v137 = (v37(v43(v127), 2) !== false ? v37(v58(v45(v127)), "box") : false); if (v137 !== false) {return v137} else {return v116(v125, v82("a pattern for ", v82(v138(v126), " is a name or (box p)")))}})()); const v128 = v120(v125); const v129 = v139(v125); const v130 = v139(v129); v140(v129, v81("%holes"), list()); v141(v130, v81("%unbound"), direct((v142 ??= value(symbol("hole"))))(v129)); v141(v130, v81("_"), direct((v142 ??= value(symbol("hole"))))(v129)); const v131 = v143(v130, v51(v127)); const v132 = v144((v37(v38(v145(v125, v131)), "hole") !== false ? v146(v130, v1(v125, v126), v131) : v131)); (v115((v147 ??= value(symbol("unknown_hole"))), v132) !== false ? v116(v125, "can't tell the type of a variable in this pattern") : false); ((() => {const v148 = v37(v38(v145(v125, v131)), "hole"); if (v148 !== false) {return v148} else {return v27(v129, v1(v125, v126), v145(v125, v131))}})()); v21(v125, v132, list(), list()); const v133 = v149(v129, v81("%holes")); (v55(made((v150) => {return v54(v55(made((v151) => {return v37(v34(0, v151), v34(1, v45(v150)))}, 1), v133))}, 1), v23(v132)) !== false ? v116(v125, "only a name can stand for code in a pattern, not $") : false); (v55(made((v152) => {return v55(made((v153) => {return v54(v37(v42(v153), "symbol"))}, 1), v51(v152))}, 1), v23(v132)) !== false ? v116(v125, "a name in this pattern would be for code of only some variables") : false); v140(v129, v81("%locals"), v50(v128, v133)); const v134 = v69(made((v154) => {return list(v45(v154), list())}, 1), v133); const v135 = (v6(v132) !== false ? "x" : list("other", list(v46("match_code"), v68(v132)), list(), list(list("anything else", 0)))); const v136 = (v6(v132) !== false ? v45(v134) : list(list(v46("box"), v132), v134)); return list(v129, v135, v69(direct((v156 ??= value(symbol("take"))))(1), v133), v136, list())}, v22f = made(v22, 3)   // code_pattern
-const v23 = (v157) => {if (v7(v157) !== false) {return list(v8(v157))} else {if (v11(v157) !== false) {return list()} else {return v158(v69((v159 ??= value(symbol("holes"))), v157))}}}, v23f = made(v23, 1)   // holes
-const v24 = (v160, v161, v162) => {return list(v163((v147 ??= value(symbol("unknown_hole"))), list("hole", made((v164, v165) => {return v25(v160, v45(v162), v164, v165)}, 2))), v51(v162))}, v24f = made(v24, 3)   // hole
-const v25 = (v166, v167, v168, v169) => {(v115("hole", v173((v174 ??= value(symbol("type"))), v169, 0)) !== false ? v116(v168, "can't tell the type of a variable in this pattern") : false); const v170 = v69(made((v175) => {return list(v34(0, v175), v173((v174 ??= value(symbol("type"))), v34(1, v175), 0))}, 1), v176(v43(v120(v166)), v120(v168))); const v171 = v177(v167); const v172 = list("□", v149(v168, v178(v170, v173((v174 ??= value(symbol("type"))), v169, 0)))); v179(v166, (v37(v58(v167), "_") !== false ? v171 : v167), v171, v172, v180(v172, v171)); v140(v166, v81("%holes"), v50(v149(v166, v81("%holes")), list(list(v171, v172)))); return v163(v26(list(v46("$"), v171), v69((v181 ??= value(symbol("head"))), v170)), v169)}, v25f = made(v25, 4)   // filled_hole
-const v26 = (v182, v183) => {if (v62(v183) !== false) {return v182} else {return v26(list(v182, v45(v183)), v51(v183))}}, v26f = made(v26, 2)   // give_code
-const v27 = (v184, v185, v186) => {if ((v37(v38(v185), "made") !== false ? (v37(v38(v186), "made") !== false ? v37(v34(1, v185), v34(1, v186)) : false) : false) !== false) {return v187(v184, v34(2, v185), v34(2, v186))} else {return v188(v184, (v174 ??= value(symbol("type"))), v185, v186)}}, v27f = made(v27, 3)   // agree
-const v28 = (v189, v190) => {if (v2(v190) !== false) {return "stuck"} else {return v29(v189, v14(made((v191, v192) => {return v68(v191)}, 2), v34(1, v190), (v75 ??= value(symbol("far"))), list()), list())}}, v28f = made(v28, 2)   // match_code
-const v29 = (v193, v194, v195) => {if (v7(v193) !== false) {return v30(v69(direct((v196 ??= value(symbol("lookup"))))(v195), v51(v8(v193))), v69(direct((v197 ??= value(symbol("at"))))(1), v195), v194)} else {if (v7(v194) !== false) {return "stuck"} else {if (v37(v42(v193), "symbol") !== false) {if (v37(v194, v15(v195, v193)) !== false) {return list()} else {return "no"}} else {if (((() => {const v198 = v11(v193); if (v198 !== false) {return v198} else {return ((() => {const v199 = v11(v194); if (v199 !== false) {return v199} else {return v54(v37(v43(v193), v43(v194)))}})())}})()) !== false) {if (v37(v193, v194) !== false) {return list()} else {return "no"}} else {if ((v10(v193) !== false ? v10(v194) : false) !== false) {return v29(v34(2, v193), v34(2, v194), v50(v195, list(list(v45(v34(1, v193)), v45(v34(1, v194))))))} else {return (true !== false ? v31(v193, v194, v195) : undefined)}}}}}}, v29f = made(v29, 3)   // matches
-const v30 = (v200, v201, v202) => {if (v54(v55(made((v203) => {return (v115(v203, v202) !== false ? v54(v55(direct((v121 ??= value(symbol("=="))))(v203), v200)) : false)}, 1), v201)) !== false) {return list(v3(v204(v200, v202)))} else {return (true !== false ? (v9(v202) !== false ? "no" : "stuck") : undefined)}}, v30f = made(v30, 3)   // filled_by
-const v31 = (v205, v206, v207) => {if (v62(v205) !== false) {return list()} else {return v208(v29(v45(v205), v45(v206), v207), v31(v51(v205), v51(v206), v207))}}, v31f = made(v31, 3)   // matches_each
+const v16 = (v90, v91) => {return v92(v90, v91, "", made((v93) => {return v94(((() => {const v95 = v96(v91); return v19(v90, v95)})()), list("□", v93))}, 1))}, v16f = made(v16, 2)   // box_rule
+const v17 = (v97, v98) => {return v92(v97, v98, "", made((v99) => {return v94(((() => {const v100 = v96(v98); return list(v46("$"), v100)})()), v1(v97, v99))}, 1))}, v17f = made(v17, 2)   // splice_rule
+const v18 = (v101, v102) => {return v92(v101, v102, "U", made((v103) => {return v94(((() => {const v104 = v96(v102); return v105(list("□", v104))})()), list("U", v103))}, 1))}, v18f = made(v18, 2)   // code_type
+const v19 = (v106, v107) => {v108(v106, v14(made((v109, v110) => {return list()}, 2), v20(v21(v106, v107, list(), list())), 0, list())); return list(v46("box"), v107)}, v19f = made(v19, 2)   // boxed
+const v20 = (v111) => {if (v6(v111) !== false) {return "$"} else {if (v11(v111) !== false) {return v111} else {return v69((v112 ??= value(symbol("without_splices"))), v111)}}}, v20f = made(v20, 1)   // without_splices
+const v21 = (v113, v114, v115, v116) => {if ((v6(v114) !== false ? v55(made((v117) => {return v118(v117, v34(1, v114))}, 1), v116) : false) !== false) {return v119(v113, "$ can't use a variable of the code around it")} else {if ((v5(v114) !== false ? v37(v45(v114), v46("box")) : false) !== false) {v21(v113, v34(1, v114), list(), v116); return v114} else {if (((() => {const v121 = (v55(made((v122) => {return v37(v34(0, v122), v114)}, 1), v123(v113)) !== false ? v54(v55(direct((v124 ??= value(symbol("=="))))(v114), v115)) : false); if (v121 !== false) {return v121} else {return (v55(direct((v124 ??= value(symbol("=="))))(v114), v116) !== false ? v54(v55(direct((v124 ??= value(symbol("=="))))(v114), v115)) : false)}})()) !== false) {return v119(v113, v82(v125(v58(v114)), " is not code, so box can't use it"))} else {if (((() => {const v126 = v11(v114); if (v126 !== false) {return v126} else {return v6(v114)}})()) !== false) {return v114} else {return (true !== false ? v69(made((v127) => {if (v10(v114) !== false) {return v21(v113, v127, v50(v115, v34(1, v114)), v50(v116, v34(1, v114)))} else {return v21(v113, v127, v115, v116)}}, 1), v114) : undefined)}}}}}, v21f = made(v21, 4)   // closed
+const v22 = (v128, v129, v130) => {((() => {const v140 = (v37(v43(v130), 2) !== false ? v37(v58(v45(v130)), "box") : false); if (v140 !== false) {return v140} else {return v119(v128, v82("a pattern for ", v82(v141(v129), " is a name or (box p)")))}})()); const v131 = v123(v128); const v132 = v142(v128); const v133 = v142(v132); v143(v132, v81("%holes"), list()); v144(v133, v81("%unbound"), direct((v145 ??= value(symbol("hole"))))(v132)); v144(v133, v81("_"), direct((v145 ??= value(symbol("hole"))))(v132)); const v134 = v146(v133, v51(v130)); const v135 = v147((v37(v38(v148(v128, v134)), "hole") !== false ? v149(v133, v1(v128, v129), v134) : v134)); (v118((v150 ??= value(symbol("unknown_hole"))), v135) !== false ? v119(v128, "can't tell the type of a variable in this pattern") : false); ((() => {const v151 = v37(v38(v148(v128, v134)), "hole"); if (v151 !== false) {return v151} else {return v27(v132, v1(v128, v129), v148(v128, v134))}})()); v21(v128, v135, list(), list()); const v136 = v152(v132, v81("%holes")); (v55(made((v153) => {return v54(v55(made((v154) => {return v37(v34(0, v154), v34(1, v45(v153)))}, 1), v136))}, 1), v23(v135)) !== false ? v119(v128, "only a name can stand for code in a pattern, not $") : false); (v55(made((v155) => {return v55(made((v156) => {return v54(v37(v42(v156), "symbol"))}, 1), v51(v155))}, 1), v23(v135)) !== false ? v119(v128, "a name in this pattern would be for code of only some variables") : false); v143(v132, v81("%locals"), v50(v131, v136)); const v137 = v69(made((v157) => {return list(v45(v157), list())}, 1), v136); const v138 = (v6(v135) !== false ? "x" : list("other", list(v46("match_code"), v68(v135)), list(), list(list("anything else", 0)))); const v139 = (v6(v135) !== false ? v45(v137) : list(list(v46("box"), v135), v137)); return list(v132, v138, v69(direct((v159 ??= value(symbol("take"))))(1), v136), v139, list())}, v22f = made(v22, 3)   // code_pattern
+const v23 = (v160) => {if (v7(v160) !== false) {return list(v8(v160))} else {if (v11(v160) !== false) {return list()} else {return v161(v69((v162 ??= value(symbol("holes"))), v160))}}}, v23f = made(v23, 1)   // holes
+const v24 = (v163, v164, v165) => {return list(v94((v150 ??= value(symbol("unknown_hole"))), list("hole", made((v166, v167) => {return v25(v163, v45(v165), v166, v167)}, 2))), v51(v165))}, v24f = made(v24, 3)   // hole
+const v25 = (v168, v169, v170, v171) => {(v118("hole", v175((v176 ??= value(symbol("type"))), v171, 0)) !== false ? v119(v170, "can't tell the type of a variable in this pattern") : false); const v172 = v69(made((v177) => {return list(v34(0, v177), v175((v176 ??= value(symbol("type"))), v34(1, v177), 0))}, 1), v178(v43(v123(v168)), v123(v170))); const v173 = v179(v169); const v174 = list("□", v152(v170, v180(v172, v175((v176 ??= value(symbol("type"))), v171, 0)))); v181(v168, (v37(v58(v169), "_") !== false ? v173 : v169), v173, v174, v182(v174, v173)); v143(v168, v81("%holes"), v50(v152(v168, v81("%holes")), list(list(v173, v174)))); return v94(v26(list(v46("$"), v173), v69((v183 ??= value(symbol("head"))), v172)), v171)}, v25f = made(v25, 4)   // filled_hole
+const v26 = (v184, v185) => {if (v62(v185) !== false) {return v184} else {return v26(list(v184, v45(v185)), v51(v185))}}, v26f = made(v26, 2)   // give_code
+const v27 = (v186, v187, v188) => {if ((v37(v38(v187), "made") !== false ? (v37(v38(v188), "made") !== false ? v37(v34(1, v187), v34(1, v188)) : false) : false) !== false) {return v189(v186, v34(2, v187), v34(2, v188))} else {return v190(v186, (v176 ??= value(symbol("type"))), v187, v188)}}, v27f = made(v27, 3)   // agree
+const v28 = (v191, v192) => {if (v2(v192) !== false) {return "stuck"} else {return v29(v191, v14(made((v193, v194) => {return v68(v193)}, 2), v34(1, v192), (v75 ??= value(symbol("far"))), list()), list())}}, v28f = made(v28, 2)   // match_code
+const v29 = (v195, v196, v197) => {if (v7(v195) !== false) {return v30(v69(direct((v198 ??= value(symbol("lookup"))))(v197), v51(v8(v195))), v69(direct((v199 ??= value(symbol("at"))))(1), v197), v196)} else {if (v7(v196) !== false) {return "stuck"} else {if (v37(v42(v195), "symbol") !== false) {if (v37(v196, v15(v197, v195)) !== false) {return list()} else {return "no"}} else {if (((() => {const v200 = v11(v195); if (v200 !== false) {return v200} else {return ((() => {const v201 = v11(v196); if (v201 !== false) {return v201} else {return v54(v37(v43(v195), v43(v196)))}})())}})()) !== false) {if (v37(v195, v196) !== false) {return list()} else {return "no"}} else {if ((v10(v195) !== false ? v10(v196) : false) !== false) {return v29(v34(2, v195), v34(2, v196), v50(v197, list(list(v45(v34(1, v195)), v45(v34(1, v196))))))} else {return (true !== false ? v31(v195, v196, v197) : undefined)}}}}}}, v29f = made(v29, 3)   // matches
+const v30 = (v202, v203, v204) => {if (v54(v55(made((v205) => {return (v118(v205, v204) !== false ? v54(v55(direct((v124 ??= value(symbol("=="))))(v205), v202)) : false)}, 1), v203)) !== false) {return list(v3(v206(v202, v204)))} else {return (true !== false ? (v9(v204) !== false ? "no" : "stuck") : undefined)}}, v30f = made(v30, 3)   // filled_by
+const v31 = (v207, v208, v209) => {if (v62(v207) !== false) {return list()} else {return v210(v29(v45(v207), v45(v208), v209), v31(v51(v207), v51(v208), v209))}}, v31f = made(v31, 3)   // matches_each
 const v34 = direct(value(symbol("at")), 2)
 const v35 = direct(value(symbol("must_be")), 3)
 const v37 = direct(primitive(symbol("equal?")))
@@ -38,15 +38,15 @@ const v42 = direct(primitive(symbol("kind")))
 const v43 = direct(value(symbol("length")), 1)
 const v45 = direct(primitive(symbol("car")))
 const v46 = direct(value(symbol("reference")), 1)
-const v50 = (v209, v210) => {if (v62(v209) !== false) {return v210} else {return v86(v45(v209), v50(v51(v209), v210))}}, v50f = made(v50, 1)   // append
+const v50 = (v211, v212) => {if (v62(v211) !== false) {return v212} else {return v86(v45(v211), v50(v51(v211), v212))}}, v50f = made(v50, 1)   // append
 const v51 = direct(primitive(symbol("cdr")))
-const v54 = (v211) => {return v212(v211, false)}, v54f = made(v54, 1)   // not
-const v55 = (v213, v214) => {if (v62(v214) !== false) {return false} else {return ((v215) => v215 !== false ? v215 : v55(v213, v51(v214)))(direct(v213)(v45(v214)))}}, v55f = made(v55, 1)   // any
+const v54 = (v213) => {return v214(v213, false)}, v54f = made(v54, 1)   // not
+const v55 = (v215, v216) => {if (v62(v216) !== false) {return false} else {return ((v217) => v217 !== false ? v217 : v55(v215, v51(v216)))(direct(v215)(v45(v216)))}}, v55f = made(v55, 1)   // any
 const v58 = direct(value(symbol("name")), 1)
 const v62 = direct(primitive(symbol("null?")))
 const v67 = direct(primitive(symbol("eval")))
 const v68 = direct(value(symbol("as_constant")), 1)
-const v69 = (v216, v217) => {if (v62(v217) !== false) {return null} else {return v86(direct(v216)(v45(v217)), v69(v216, v51(v217)))}}, v69f = made(v69, 1)   // map
+const v69 = (v218, v219) => {if (v62(v219) !== false) {return null} else {return v86(direct(v218)(v45(v219)), v69(v218, v51(v219)))}}, v69f = made(v69, 1)   // map
 let v75
 const v81 = direct(primitive(symbol("string->symbol")))
 const v82 = direct(primitive(symbol("string-append")))
@@ -55,43 +55,45 @@ const v84 = direct(value(symbol("lambda")), 2)
 const v85 = direct(primitive(symbol("+")))
 const v86 = direct(primitive(symbol("cons")))
 const v92 = direct(value(symbol("infer")), 4)
-const v105 = direct(value(symbol("coded")), 2)
-let v109
-const v115 = direct(value(symbol("mentions")), 2)
-const v116 = direct(value(symbol("complain")), 2)
-const v120 = direct(value(symbol("locals")), 1)
-let v121
-const v122 = direct(value(symbol("stem")), 1)
-const v138 = direct(value(symbol("type_text")), 1)
-const v139 = direct(value(symbol("enter")), 1)
-const v140 = direct(value(symbol("assign")), 3)
-const v141 = direct(value(symbol("declare")), 3)
-let v142
-const v143 = direct(value(symbol("expression")), 2)
-const v144 = direct(value(symbol("code")), 1)
-const v145 = direct(value(symbol("type_of")), 2)
-const v146 = direct(value(symbol("expect")), 3)
-let v147
-const v149 = direct(value(symbol("evaluate")), 2)
-const v155 = direct(value(symbol("take")), 2)
-let v156
-const v158 = direct(value(symbol("concat")), 1)
+const v94 = direct(value(symbol("typed")), 2)
+const v96 = direct(value(symbol("as_code")), 1)
+const v105 = direct(value(symbol("data")), 1)
+const v108 = direct(value(symbol("coded")), 2)
+let v112
+const v118 = direct(value(symbol("mentions")), 2)
+const v119 = direct(value(symbol("complain")), 2)
+const v123 = direct(value(symbol("locals")), 1)
+let v124
+const v125 = direct(value(symbol("stem")), 1)
+const v141 = direct(value(symbol("type_text")), 1)
+const v142 = direct(value(symbol("enter")), 1)
+const v143 = direct(value(symbol("assign")), 3)
+const v144 = direct(value(symbol("declare")), 3)
+let v145
+const v146 = direct(value(symbol("expression")), 2)
+const v147 = direct(value(symbol("code")), 1)
+const v148 = direct(value(symbol("type_of")), 2)
+const v149 = direct(value(symbol("expect")), 3)
+let v150
+const v152 = direct(value(symbol("evaluate")), 2)
+const v158 = direct(value(symbol("take")), 2)
 let v159
-const v163 = direct(value(symbol("typed")), 2)
-const v173 = direct(value(symbol("quote")), 3)
-let v174
-const v176 = direct(value(symbol("drop")), 2)
-const v177 = direct(value(symbol("unique")), 1)
-const v178 = direct(value(symbol("products")), 2)
-const v179 = direct(value(symbol("introduce")), 5)
-const v180 = direct(value(symbol("variable_of")), 2)
-let v181
-const v187 = direct(value(symbol("solve")), 3)
-const v188 = direct(value(symbol("solve_one")), 4)
-let v196
-let v197
-const v204 = direct(value(symbol("abstracted")), 2)
-const v208 = direct(value(symbol("both")), 2)
-const v212 = direct(primitive(symbol("eq?")))
-return {"matches_each": v31f, "filled_by": v30f, "matches": v29f, "match_code": v28f, "agree": v27f, "give_code": v26f, "filled_hole": v25f, "hole": v24f, "holes": v23f, "code_pattern": v22f, "closed": v21f, "without_splices": v20f, "boxed": v19f, "lookup": v15f, "renamed": v14f, "fill": v13f, "filled": v12f, "is_atom": v11f, "is_λ": v10f, "all_known": v9f, "spine": v8f, "from_splice": v7f, "is_splice": v6f, "is_pair": v5f, "unknown_in": v4f, "code_value": v3f, "is_unknown": v2f, "content": v1f}
+const v161 = direct(value(symbol("concat")), 1)
+let v162
+const v175 = direct(value(symbol("quote")), 3)
+let v176
+const v178 = direct(value(symbol("drop")), 2)
+const v179 = direct(value(symbol("unique")), 1)
+const v180 = direct(value(symbol("products")), 2)
+const v181 = direct(value(symbol("introduce")), 5)
+const v182 = direct(value(symbol("variable_of")), 2)
+let v183
+const v189 = direct(value(symbol("solve")), 3)
+const v190 = direct(value(symbol("solve_one")), 4)
+let v198
+let v199
+const v206 = direct(value(symbol("abstracted")), 2)
+const v210 = direct(value(symbol("both")), 2)
+const v214 = direct(primitive(symbol("eq?")))
+return {"matches_each": v31f, "filled_by": v30f, "matches": v29f, "match_code": v28f, "agree": v27f, "give_code": v26f, "filled_hole": v25f, "hole": v24f, "holes": v23f, "code_pattern": v22f, "closed": v21f, "without_splices": v20f, "boxed": v19f, "code_type": v18f, "splice_rule": v17f, "box_rule": v16f, "lookup": v15f, "renamed": v14f, "fill": v13f, "filled": v12f, "is_atom": v11f, "is_λ": v10f, "all_known": v9f, "spine": v8f, "from_splice": v7f, "is_splice": v6f, "is_pair": v5f, "unknown_in": v4f, "code_value": v3f, "is_unknown": v2f, "content": v1f}
 

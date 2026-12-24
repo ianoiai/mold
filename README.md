@@ -38,7 +38,7 @@ its arguments one at a time gets them all at once where it is called with all, a
 `gen/a.vau` if it was made from that text, by the compiler as it is now, and without it everything still works, more slowly. Parsing is 20 times
 faster, and checking proofs about 5 times. `digamma/digamma.mjs` is still the only JavaScript written by hand.
 
-What uses an operative that isn't a macro, such as `⇒`, isn't compiled. The rest call each other directly, so they need
+What uses an operative that isn't a macro, such as one made with `ϝ`, isn't compiled. The rest call each other directly, so they need
 JavaScript's stack: a block of several thousand lines is too long for them, and so is the number 2000 in a proof. `shift`
 can't get past them either: that is an error. So a file whose functions are called by programs that use `shift`
 shouldn't be compiled, and in ϝ, a function that calls what it is given is only compiled for the others in its file.
@@ -112,15 +112,16 @@ once: `f xs e`, with `xs` a list.
 
 `reset (\_ -> e)` and `shift (\k -> e)` are ϝ's, as functions, and so are `noted f x`, `note f` and `closure f`.
 
-`hypha/rule.hypha` uses it for typing rules in the style of Turnstile:
+`hypha/rule.hypha` is for typing rules in the style of Turnstile:
 
     def application = rule f a:
       f ⇒ Π A B
       a ⇐ A
       [f, a] ⇒ B a
 
-The lines are premises, then the conclusion. A name for an expression means its code before `⇒`, and its value
-in a type: `⇒` and `⇐` are operatives, which evaluate their operands where the names mean that.
+The lines are premises, then the conclusion. A name for an expression means its code before the last `⇒`, and its
+value in a type. `rule` knows which names those are, so it writes each meaning in its place, once, and a rule is
+compiled like any other function. What is written calls `infer`, `expect` and `typed`, which the file defines.
 
 ## Partial evaluation
 
