@@ -48,5 +48,11 @@ t(`(+ 1 ${caught('(+ 10 (shift k (k (k 1))))')})`, '22')                        
 t(`(define k ${caught('(car (shift k k))')}) (attempt (λ () (k 5)) (λ (why) 'outside))`, 'outside')     // a fault is for who resumes
 t(`(define loop (λ (n) (if (< n 1) 'done ((λ () ${caught('(car n)')} (loop (- n 1))))))) (loop 100000)`, 'done')
 t(`(define deep (λ (n) (if (< n 1) (car n) (+ 1 (attempt (λ () (deep (- n 1))) (λ (why) (error why))))))) ${caught('(deep 10000)')}`, '("not a pair: 0")')
+{
+  const { stdout } = spawnSync('node', ['digamma/digamma.mjs'], { input: '(define x 4)\n(car x)\n(+ x "a")\n\nx', encoding: 'utf8' })
+  const want = 'ϝ> ϝ> not a pair: 4\nϝ> expected number, got "a"\nϝ> ϝ> 4\nϝ> \n'
+  if (stdout === want) n++
+  else { console.log('FAIL prompt\n  got', stdout); process.exitCode = 1 }
+}
 rmSync('_t.vau')
 console.log(n, 'ok')

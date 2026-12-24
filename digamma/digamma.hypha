@@ -33,7 +33,8 @@ def value s e = let b = find s e: if empty b | complain "unbound" s | b.bound_to
 def import from to = import_all from.names to
 def import_all b to = if empty b | void | (let _ = put to b.key b.bound_to: let _ = import_all b.lower to: import_all b.higher to)
 def described why = if is_wrong why | join ["expected ", why.what, ", got ", show why.got] | why
-def uncaught why = failed (if is_text why | why | show why)
+def explained why = if is_text why | why | show why
+def uncaught why = failed (explained why)
 def attempted f bad = attempt (\_ -> call_all f []) (\why -> call_all bad [why])
 def complain why x = error (join [why, ": ", show x])
 def bind p v e                          // match a tree of names against a value
@@ -256,10 +257,20 @@ def main compiled_files:
   put ground (intern "string-append") (by_list \ts -> join ts)
   def e = extend ground
   body (compiled "" (read_text prelude) e) e
-  def args = arguments void
-  set_inside program args.head
-  set_inside program_arguments args.tail
-  run_all (read_text (needed args.head)) (extend e)
+  run (arguments void) (extend e)
+def run args e:
+  if empty args
+  | prompt e
+  | set_inside program args.head
+    set_inside program_arguments args.tail
+    run_all (read_text (needed args.head)) e
+def prompt e:
+  write 1 "ϝ> " 0
+  def t = line_from 0 []
+  if same_text t ""
+  | print ""
+  | attempt (\_ -> run_all (read_text t) e) (\why -> print (explained why))
+    prompt e
 def run_all xs e:
   if empty xs
   | void

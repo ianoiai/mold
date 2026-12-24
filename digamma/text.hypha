@@ -79,6 +79,10 @@ def read_part from n:
 def read_all from parts:
   def t = read_part from 32768
   if t and not (size t == 0) | read_all from (cons t parts) | t and join (backwards parts [])
+// The next line from there with its end, or what is left, "" at the end.
+def line_from from parts:
+  def t = read_part from 1 or ""
+  if same_text t "" or same_text t "\n" | join (backwards (cons t parts) []) | line_from from (cons t parts)
 def backwards xs ys = if empty xs | ys | backwards xs.tail (cons xs.head ys)
 // The text of a file, or false. The first directory that is open is the one this runs in, and the second is /.
 def file_text path:
