@@ -1,0 +1,39 @@
+use "../U≡/U≡.hypha"
+keywords "find.hypha"
+
+// `find a b` is a term of the type that is expected there, made from a, b and the variables around it
+def composed : Π (A B C : U 0) → (A → B) → (B → C) → A → C = find
+composed
+
+// what a type depends on follows from it, as for implicit arguments
+data Vec (A : U 0):
+  ℕ → U 0
+  | nil : Vec A 0
+  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
+def two : Vec ℕ 2 = find nil cons zero
+two
+
+def plus:
+  ℕ → ℕ → ℕ
+  | 0 n = n
+  | (suc m) n = suc (plus m n)
+def same : Π (A : U 0) (a : A) → a ≡ a = λ (A : U 0) (a : A) → refl a
+def cong:
+  Π (A B : U 0) (f : A → B) (a b : A) → a ≡ b → f a ≡ f b
+  λ (A B : U 0) (f : A → B) (a b : A) (p : a ≡ b) → ⟨ i ⟩ f (p @ i)
+// a proof by recursion, where cong needs an unknown function
+def right_zero:
+  Π (n : ℕ) → plus n 0 ≡ n
+  | 0 = find same
+  | (suc n) = find right_zero cong suc
+right_zero
+
+// and one by induction as a lemma: what to prove for every n is found by unification
+def ind:
+  Π (P : ℕ → U 0) → P 0 → (Π (n : ℕ) → P n → P (suc n)) → Π (n : ℕ) → P n
+  | P z s 0 = z
+  | P z s (suc n) = s n (ind P z s n)
+def again : Π (n : ℕ) → plus n 0 ≡ n = ind (λ (n : ℕ) → plus n 0 ≡ n) (find same) (find cong suc)
+def step : Π (n : ℕ) → plus n 0 ≡ n → suc (plus n 0) ≡ suc n = find cong suc
+def and_again : Π (n : ℕ) → plus n 0 ≡ n = find ind same step
+and_again

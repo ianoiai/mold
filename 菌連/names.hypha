@@ -1,0 +1,127 @@
+use "../hypha/prelude.hypha"
+use "search.hypha"
+use "waiting.hypha"
+
+// Names, and x ↦ b, which is the same for any x. That is what hypha rewrites \x -> b to, so its code is a term.
+// More about forms, for what is here:
+//   apart x t s      x isn't in t. Usually it isn't in the parts
+//   push a t         the action a, done to t. Usually it is done to the parts
+//   waits s t        for a form that could be anything: the unknowns that would tell more
+record abstraction: lambda_ binders under_it
+def ↦ x b = abstraction (symbol "%λ") [x] b
+def name_ x = symbol (stem x ++ "%" ++ show (fresh 0))
+def private _ = symbol ("!%" ++ show (fresh 0))             // a name that is never in anything unknown
+def is_name v = kind v == "symbol" and not (is_unknown v)
+
+// ---- actions ----
+// An action puts `into` for the name `from` or, if it is a swap, also `from` for `into`. `walk` pushes it inwards one step
+// at a time, so it can wait for an unknown: that is %later. It is %under if it waits at an x ↦ b, since `into` could have
+// an x. Then b gets another name for x when someone looks at it, with open_at.
+record delayed: delay action inner
+record act: from into swaps
+def with x v b = later (act x v false) b                    // b[v/x]
+def swapped x y b = later (act x y true) b
+def later a t
+  | is_unknown t or is_pair t = delayed (symbol "%later") a t
+  | t == a.from = a.into
+  | a.swaps and t == a.into = a.from
+  | otherwise = t
+def push s a w
+  | is_open w = later a w
+  | is_form w = walk s (how (head w) "push" (\a w -> cons (head w) (map (later a) (tail w))) a w)
+  | is_pair w = cons (later a (head w)) (later a (tail w))
+  | otherwise = walk s (later a w)
+def walk_later s w = push s w.action (walk s w.inner)
+def is_delayed w = is_pair w and w.delay == symbol "%later"
+def is_open w = is_unknown w or is_delayed w                // of what `walk` gives: nothing is known of it yet
+def base w = if is_delayed w | base w.inner | w
+
+// ---- names that don't occur ----
+def # x t s = apart_from x (walk s t) s
+def apart_from x w s
+  | is_unknown w = (if stem (name x) == "!" or promised x w s | [s] | wait [w] (# x w) ["#", x, w] s)
+  | is_form w = how (head w) "apart" (\x w -> each (# x) (tail w)) x w s
+  | is_pair w = then (# x (head w) s) (# x (tail w))
+  | otherwise = (if w == x | [] | [s])
+def promised x w s = any (\p -> p.shown == ["#", x, w]) (waiting s)
+def apart_later x w s:
+  def a = w.action
+  def later_on = wait [base w] (# x w) ["#", x, w]
+  def into_is_apart = not a.swaps and surely (# x a.into) s == true
+  if a.swaps
+  | # (later a x) w.inner s
+  | if x == a.from
+    | (if into_is_apart | [s] | later_on s)
+    | then (# x w.inner s) (if into_is_apart | yes | later_on)
+
+// ---- functions ----
+def is_plain v = is_pair v and v.lambda_ == symbol "%λ"
+def is_tie v = is_plain v or is_pair v and v.delay == symbol "%under"
+def bound_by t = if is_plain t | head t.binders | bound_by t.inner
+def open_at t y = if is_plain t | swapped (bound_by t) y t.under_it | later t.action (open_at t.inner y)     // what is under it, for a new name y
+def under a w = delayed (symbol "%under") a w
+def push_under a w:
+  def x = bound_by w
+  if a.swaps
+  | later a x ↦ later a w.under_it
+  | if x == a.from
+    | w
+    | (if is_unknown a.into or is_pair a.into or x == a.into | under a w | x ↦ later a w.under_it)
+def apart_under x w = if is_plain w and bound_by w == x | yes | # x (open_at w (private 0))
+def occurs_under s x w = occurs s x (open_at w (private 0))
+def meet_tie a b
+  | is_plain a and is_plain b and bound_by a == bound_by b = ≐ a.under_it b.under_it
+  | is_plain b = both (# (bound_by b) a) (≐ (open_at a (bound_by b)) b.under_it)      // only one side needs another name
+  | is_plain a and is_tie b = meet_tie b a
+  | is_tie b = under_new a b (open_at b)
+  | otherwise = how (symbol "%λ") "extend" (\_ _ -> no) a b
+def under_new a b b_of = let y = name_ (name (bound_by a)): both (both (# y a) (# y b)) (≐ (open_at a y) (b_of y))    // what is unknown can't have y
+former "%λ" "%under":
+  apart = apart_under
+  meet = meet_tie
+  occurs = occurs_under
+  filled in w = let y = name_ (name (bound_by w)): in y ↦ in (open_at w y)
+former "%λ":
+  push = push_under
+former "%under":
+  push = under
+
+// ---- unification of what isn't known ----
+// An action on an unknown can be undone if it is a swap, or puts a name that isn't in the unknown for another. The latter
+// is a swap then: so these equations have one best answer, as Miller (1991) found for unknown functions of variables.
+def meet_later a b s
+  | can_undo s a = undo a b s
+  | is_delayed b and can_undo s b = undo b a s
+  | is_form b and not (is_delayed b) and how (head b) "solve" false = how (head b) "solve" false b a s
+  | otherwise = wait (append (waits_for s a) (waits_for s b)) (≐ a b) ["≐", a, b] s
+def can_undo s w = is_unknown w or (can_undo s w.inner and as_swap s w.action w.inner)
+def as_swap s a t:
+  def v = walk s a.into
+  if a.swaps
+  | a
+  | if surely (# a.from t) s == true
+    | act a.from a.from true
+    | (if is_name v and (v == a.from or surely (# v t) s == true) | act a.from v true | false)
+def undo a b s = ≐ a.inner (later (as_swap s a.action a.inner) b) s
+def waits_for s w                                           // the unknowns that would tell more about w
+  | is_unknown w = [w]
+  | is_delayed w = let v = walk s w.action.into: append (if is_unknown v | [v] | []) (waits_for s w.inner)
+  | otherwise = []
+def cycle x b s                                             // x ≐ b, where x can only go away from b, or be the same with other names
+  | base b == x and only_swaps b = each (\y -> if moved y b == y | yes | # y x) (names_in b) s
+  | otherwise = wait (cons x (waits_for s b)) (≐ x b) ["≐", x, b] s
+def only_swaps w = is_unknown w or (w.action.swaps and only_swaps w.inner)
+def names_in w                                              // that the actions on an unknown are about
+  | is_unknown w = []
+  | w.action.swaps = cons w.action.from (cons w.action.into (names_in w.inner))
+  | otherwise = cons w.action.from (names_in w.inner)
+def moved y w = if is_unknown w | y | later w.action (moved y w.inner)
+def occurs_later s x w = (occurs s x w.inner or (not w.action.swaps and occurs s x w.action.into)) and "maybe"
+former "%later":
+  walk = walk_later
+  solve = meet_later
+  apart = apart_later
+  occurs = occurs_later
+  filled in w = [in w.inner, in w.action.from, (if w.action.swaps | "↔" | "↦"), in w.action.into]
+former "unknown":
+  cycle = cycle

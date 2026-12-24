@@ -1,12 +1,13 @@
-"623375103-709030379"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 7 def waiting g) (#%group 8 def all_of s gs) (#%group 9 def last xs) (#%group 10 def but_last xs) (#%group 11 def fresh_rule s ts) (#%group 18 def either_rule s ts) (#%group 19 def alternatives s bs) (#%group 20 def keywords))
+"1048605425-45554489"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 7 def waiting g) (#%group 8 def all_of s gs) (#%group 9 def last xs) (#%group 10 def but_last xs) (#%group 11 def fresh_rule s ts) (#%group 12 def making what s ts) (#%group 19 def either_rule s ts) (#%group 20 def alternatives s bs) (#%group 21 def keywords))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")
 (%define waiting (%λ (g) (%list (symbol "%λ") (%list (symbol "%s")) (%list (symbol "%λ") (%list (symbol "_")) (%list g (symbol "%s"))))))
 (%define all_of (%λ (s) (%λ (gs) (%if (empty gs) (reference "yes") (%list (%list (reference "both") ((group s) (head gs))) ((all_of s) (tail gs)))))))
 (%define last (%λ (xs) (%if (empty (tail xs)) (head xs) (last (tail xs)))))
 (%define but_last (%λ (xs) (%if (empty (tail xs)) (%list) ((cons (head xs)) (but_last (tail xs))))))
-(%define fresh_rule (%λ (s) (%λ (ts) ((%λ () (%define inside (enter s)) (%define xs (but_last ts)) ((map (variable inside)) xs) (%define bound_in (%λ (x) (%λ (g) (%list (%list (symbol "%λ") (%list x) g) (%list (reference "variable_") 0))))) (%define around (%λ (xs) (%λ (g) (%if (empty xs) g ((bound_in (head xs)) ((around (tail xs)) g)))))) (%list (waiting ((around xs) ((all_of inside) (tail (last ts))))) (%list)))))))
+(%define fresh_rule (%λ (s) (%λ (ts) (((making (%λ (_) (%list (reference "unknown_") 0))) s) ts))))
+(%define making (%λ (what) (%λ (s) (%λ (ts) ((%λ () (%define inside (enter s)) (%define xs (but_last ts)) ((map (variable inside)) xs) (%define bound_in (%λ (x) (%λ (g) (%list (%list (symbol "%λ") (%list x) g) (what x))))) (%define around (%λ (xs) (%λ (g) (%if (empty xs) g ((bound_in (head xs)) ((around (tail xs)) g)))))) (%list (waiting ((around xs) ((all_of inside) (tail (last ts))))) (%list))))))))
 (%define either_rule (%λ (s) (%λ (ts) (%list (waiting ((alternatives s) (tail (head ts)))) (tail ts)))))
 (%define alternatives (%λ (s) (%λ (bs) (%if (empty bs) (reference "no") (%list (%list (reference "one_of") ((all_of (enter s)) (tail (head bs)))) ((alternatives s) (tail bs)))))))
 (%define keywords (%list (%list "fresh" fresh_rule) (%list "either" either_rule)))

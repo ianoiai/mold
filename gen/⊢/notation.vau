@@ -1,0 +1,9 @@
+"943520963-746364775"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "formers.hypha") (#%group 7 def form_rule s ts) (#%group 8 def answer_rule s xs g) (#%group 14 def last xs) (#%group 15 def but_last xs) (#%group 16 def keywords))
+(%use "../hypha/prelude.hypha")
+(%use "formers.hypha")
+(%define form_rule (%λ (s) (%λ (ts) (%list ((cons (symbol "%begin")) ((map ((answer_rule s) ((cons (symbol "%list")) (but_last ts)))) (tail (last ts)))) (%list)))))
+(%define answer_rule (%λ (s) (%λ (xs) (%λ (g) ((%λ () (%define ts (tail (tail g))) (%define it (symbol "%answer")) (%define line (append (%list (head g) (head (tail g))))) (%define body ((block s) (%list (symbol "block") (line ((cons (symbol "def")) ((cons it) (tail ts)))) (line (%list it))))) (%list (%list (%list (reference "says") xs) (name (head ts))) body)))))))
+(%define last (%λ (xs) (%if (empty (tail xs)) (head xs) (last (tail xs)))))
+(%define but_last (%λ (xs) (%if (empty (tail xs)) (%list) ((cons (head xs)) (but_last (tail xs))))))
+(%define keywords (%list (%list "former" form_rule)))

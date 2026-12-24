@@ -11,6 +11,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | `fruiting/` | trees to S-expressions of ϝ, for any language given as a scope |
 | `hypha/` | a language on fruiting, with its operators and examples |
 | `phagy/` | `phagy e`, a hypha keyword: e, run as far as it can be before the program is |
+| `⊢/` | `former`: what a type or a term means, as answers to questions, which any file can add to. And `rule`: how terms get their types |
 | `UΠ/` | a type checker as hypha keywords: Martin-Löf type theory with data types, and recursion that must terminate. Other files can add to it |
 | `U≡/` | `UΠ/` with cubical paths and quotient types; `nbe.hypha` proves a normalizer correct in it |
 | `U□/` | `UΠ/` with code as a value, after layered modal type theory: programs that write and read programs |
@@ -35,7 +36,7 @@ File names in `use`, `grammar` and `syntax` are relative to the file they are in
 
 `gen/digamma.wasm` is all that runs: the interpreter, and with it, compiled, the functions of the parser, the checkers and
 the compiler. It is WebAssembly with garbage collection and tail calls, and only needs WASI (preview 1). `digamma/digamma.mjs`
-gives it that in node. There is no other implementation: `gen/digamma.wasm` makes the next one, which takes `./build` 5 seconds,
+gives it that in node. There is no other implementation: `gen/digamma.wasm` makes the next one, which takes `./build` 7 seconds,
 and `node check.mjs` that it makes itself. `--js` writes the same as JavaScript, which runs with
 `DIGAMMA=/path/to/it.mjs`, and makes the same `gen/digamma.wasm`, so either is enough to start from. The first one
 was made by an interpreter written in JavaScript by hand, which is in git.
@@ -133,7 +134,7 @@ once: `f xs e`, with `xs` a list.
 
 `reset (\_ -> e)` and `shift (\k -> e)` are ϝ's, as functions, and so are `noted f x`, `note f` and `closure f`.
 
-`hypha/rule.hypha` is for typing rules in the style of Turnstile:
+`⊢/rule.hypha` is for typing rules in the style of Turnstile:
 
     def application = rule f a:
       f ⇒ Π A B
@@ -190,10 +191,11 @@ forms, which are easy to compile, but ϝ runs it no faster than before: the pars
 ## Adding to the type theory
 
 What ϝ is to hypha, `former` is to `UΠ/`: the checker only knows universes and data, and asks a table what any
-other type means. Functions are in that table too. `former "≡" [["read", f], ...]` says how to write normal code for
+other type means. Functions are in that table too. A line `read t v k = ...` under `former "≡":` says how to write normal code for
 a value of such a type, when two of them are equal, and so on, or adds to what is there; `UΠ/values.hypha` lists
-the questions. The rules are ordinary keywords. `U≡/interval.hypha` is all that U≡ adds, and gives functions one
-more answer, for coercion. The theories don't need each other, so a type theory is a list of files:
+the questions. How a type is formed follows from what it says too: `forming "□" 1` reads one argument, checks it, and
+knows which universe the type is in. The other rules are ordinary keywords. `U≡/interval.hypha` is all that U≡ adds, and
+gives functions one more answer, for coercion. The theories don't need each other, so a type theory is a list of files:
 
     use "UΠ/UΠ.hypha"
     keywords "U≡/interval.hypha"

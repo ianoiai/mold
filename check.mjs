@@ -75,7 +75,10 @@ const c = (want, src) => t(want, src, 'use "UΠ/UΠ.hypha"\n')
 c('"3 : ℕ"', 'def plus:\n  ℕ → ℕ → ℕ\n  | 0 n = n\n  | (suc m) n = suc (plus m n)\nplus 1 2')
 c('_t.hypha:2: fruit: unbound refl', 'refl 0'); c('_t.hypha:2: fruit: unbound ≡', 'ℕ ≡ ℕ')
 writeFileSync('_u.hypha', `use "UΠ/rules.hypha"
-former "⊤" [["element", \\_ _ _ -> ["unit"]], ["read", \\_ _ _ -> data ["unit"]], ["same", \\_ _ _ _ -> true]]
+former "⊤":
+  element _ _ _ = ["unit"]
+  read _ _ _ = data ["unit"]
+  same _ _ _ _ = true
 def keywords = [["⊤", constant (typed (data ["⊤"]) ["U", 0])], ["⋆", constant (typed (data ["unit"]) ["⊤"])]]
 `)
 const unit = (want, src) => t(want, src, 'use "UΠ/UΠ.hypha"\nkeywords "_u.hypha"\n')
@@ -288,6 +291,10 @@ only('U÷/U÷.hypha', '_t.hypha:10: bad might not terminate', empty + bad('ℕ �
 only('U÷/U÷.hypha', '_t.hypha:10: expected ÷ Empty, got ÷ ℕ', empty + bad('÷ Empty', 'irr 0'))
 // all of them together, in another order
 const every = (want, src) => only('U⇓/U⇓.hypha', want, 'use "U÷/U÷.hypha"\nuse "U□/U□.hypha"\nuse "U≡/U≡.hypha"\n' + src)
+// a type is formed as its former says: U 1 has U 0 and ℕ → U 0 in it, but not ℕ, though a type can be in any universe
+for (const p of ['(U 0) ℕ', 'ℕ (U 0)', '(U 0) (ℕ → ℕ)']) every('_t.hypha:9: expected U 1, got U 0', `Path (⟨ i ⟩ U 1) ${p}`)
+every('"U 0 ≡ (ℕ → U 0) : U 2"', 'Path (⟨ i ⟩ U 1) (U 0) (ℕ → U 0)'); every('"ℕ → U 0 : U 1"|"÷ (U 1) : U 2"|"□ (U 0 → U 3) : U 4"', 'ℕ → U 0\n÷ (U 1)\n□ (U 0 → U 3)')
+for (const p of ['□ 3', '÷ 3', '3 → ℕ', 'ℕ → 3', 'Path (⟨ i ⟩ 3) 0 0']) every('_t.hypha:9: not a type: this has type ℕ', p)
 every('"λ x0 → refl : ÷ (2 ≡ 3) → 2 ≡ 3"', 'λ (p : ÷ (2 ≡ 3)) → since p (λ (q : 2 ≡ 3) → q)')
 every('_t.hypha:9: since can\'t say which one x ≡ x is about', 'λ (p : ÷ ℕ) → since p (λ (n : ℕ) → refl n)')
 every('"λ x0 → λ x1 → λ x2 → λ x3 → irr : (x0 : U 0) → (x1 : U 0) → (x0 ≡ x1) → ÷ x0 → ÷ x1"', 'λ (A B : U 0) (p : A ≡ B) (x : ÷ A) → coe (⟨ i ⟩ ÷ (p @ i)) 0 1 x')
@@ -298,11 +305,55 @@ only('U⇓/U⇓.hypha', '"1099511627776 : ℕ"', 'repr plus (λ (m n) (m + n))\n
 // 菌連: relations, run in any direction, and a search that is fair
 is('菌連 demo', node('gen/hypha.vau', '菌連/demo.hypha').split('\n').join('|'), '((1 2 3))|((() (1 2)) ((1) (2)) ((1 2) ()))|(("show_list" ("show_list" "show_nat")))|(("λ" 0 ("λ" 1 ("λ" 2 (1 (0 2))))))|(("λ" 0 ("λ" 1 ("λ" 2 ((0 2) (1 2))))))|()')
 const r = (want, src) => t(want, src, 'use "菌連/菌連.hypha"\n')
-r('((1 2))', 'solve 9 \\q -> fresh a b:\n  q ≐ [a, b]\n  [a, 2] ≐ [1, b]'); r('()', 'solve 9 \\q -> [q, q] ≐ [1, 2]'); r('("_")', 'solve 9 \\q -> yes')
+r('((1 2))', 'solve 9 \\q -> fresh a b:\n  q ≐ [a, b]\n  [a, 2] ≐ [1, b]'); r('()', 'solve 9 \\q -> [q, q] ≐ [1, 2]'); r('(_0)', 'solve 9 \\q -> yes')
 r('()', 'solve 9 \\q -> q ≐ ["f", q]')                                                   // or it would contain itself
 r('(1 2)', 'def forever q = fresh x: forever q\nsolve 2 \\q -> either\n  | forever q\n  | q ≐ 1\n  | q ≐ 2')
 r('(5)', 'def f s = fresh x:\n  x ≐ 5\n  s ≐ x\nsolve 9 \\q -> f q')                              // the names fresh uses are its own
 r('((1 2) (1 3))', 'solve 9 \\q -> fresh x y:\n  q ≐ [x, y]\n  x ≐ 1\n  either\n  | y ≐ 2\n  | y ≐ 3')
+// names, as forms on top: x ↦ b is the same for any name
+is('α菌連 demo', node('gen/hypha.vau', '菌連/α-demo.hypha').split('\n').join('|'), '(1)|()|(((a0 _1) "if" ("#" a0 _1)))|(("→" ("→" _0 _0) ("→" _0 _0)))')
+t('(#f)', 'solve 1 \\q -> q ≐ is_former "%λ"', 'use "菌連/菌連.hypha"\n')                       // which the core knows nothing of
+const α = (want, src) => t(want, src, 'use "菌連/α菌連.hypha"\n')
+α('(_0)', 'solve 9 \\q -> new a b: (a ↦ b ↦ [a, b]) ≐ (b ↦ a ↦ [b, a])'); α('()', 'solve 9 \\q -> new a b: (a ↦ b ↦ a) ≐ (a ↦ b ↦ b)')
+α('()', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ [1, a]'); α('((%λ (a0) (1 a0)))', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ (a ↦ [1, a])')
+α('()', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (b ↦ a)'); α('(b0)', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (a ↦ b)')
+α('(((a0 _1) "if" ("#" a0 _1)))', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    q ≐ [a, t]')
+α('()', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    [t, q] ≐ [q, a]')
+// calls, on top of names: ≐ is up to β and η, and unknown functions of variables have one best answer, others many
+const calls = (want, src) => t(want, src, 'use "菌連/calling.hypha"\n')
+calls('((%λ (y0) (f1 (y0 y0))))', 'solve_calls 9 \\q -> new x f:\n  x # q\n  q · x ≐ f · (x · x)')
+calls('((%λ (y0) (suc1 y0)) (%λ (y0) (suc1 m2)))', 'solve_calls 9 \\q -> new suc m: q · m ≐ suc · m')
+calls('(_0)', 'solve_calls 9 \\q -> new f x: (x ↦ f · x) ≐ f'); calls('()', 'solve_calls 9 \\q -> new f g: (g ↦ f · g) ≐ g')
+calls('((%λ (y0) ((g1 y0) y0)))', 'solve_calls 9 \\q -> new x n m g: with x q (n ↦ x · n) ≐ (m ↦ g · m · m)')
+calls('()', 'solve_calls 9 \\q -> new x n: with x q (n ↦ x) ≐ (n ↦ n)')
+// typing rules as relations: they check, infer and find, for terms as they are written
+is('菌連 rules', node('gen/hypha.vau', '菌連/rules-demo.hypha').split('\n').join('|'), '(#t)|(((((cons ℕ) zero) zero) (nil ℕ)))|(((Vec ℕ) (suc zero)))|((%λ (x0) (%λ (x1) ((((cons x0) zero) x1) (nil x0)))))|()|()|(("U" 1))')
+const rules = (want, src) => t(want, src, 'use "菌連/vectors.hypha"\n')
+rules('()', 'checks names (cons_ ℕ zero zero (nil ℕ)) (vec ℕ zero)'); rules('()', 'infers names (fn \\x -> x · x)'); rules('()', 'infers names (symbol "free")')
+rules('()', 'checks names (fn \\x -> (fn \\_ -> zero) · (x · zero)) (to ℕ ℕ)')                      // thrown away, under a binder
+rules('((%λ (x0) x0))', 'checks names (fn \\x -> (fn \\_ -> x) · (suc x)) (to ℕ ℕ)')
+rules('()', 'checks names (pi U0 \\a -> a) U0'); rules('(("U" 1))', 'infers names (pi U0 \\a -> to a a)'); rules('()', 'infers names (pi zero \\_ -> ℕ)')
+rules('()', 'checks names (fn \\x -> x) (to zero zero)'); rules('()', 'are_types [[symbol "x", zero]]')       // what isn't a type has no terms
+rules('((%λ (x0) (%λ (x1) x1)))', 'checks names ((fn \\_ -> fn \\A -> fn \\x -> x) · zero) (pi U0 \\A -> to A A)')   // the types of A and x are known late
+rules('(((((cons ℕ) (suc zero)) zero) ((((cons ℕ) zero) zero) (nil ℕ))))', 'finds 7 names (vec ℕ (suc (suc zero)))')
+rules('()', 'finds 3 names (pi U0 \\A -> A)')
+// find: search for UΠ, which checks what is found
+is('菌連 proofs', node('gen/hypha.vau', '菌連/proofs.hypha').split('\n').join('|'), '"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"|"cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"')
+const finds = (want, src, before = '') => t(want, src, 'use "U□/same.hypha"\nkeywords "菌連/find.hypha"\n' + before)
+finds('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x3 x5 (x4 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1 → x2) → (x0 → x1) → x0 → x2"', 'def s : Π (A B C : U 0) → (A → B → C) → (A → B) → A → C = find\ns')
+finds('_t.hypha:3: found nothing for (x0 : U 0) → (x1 : U 0) → ((x0 → x1) → x0) → x0', 'def peirce : Π (A B : U 0) → ((A → B) → A) → A = find')
+finds('_t.hypha:3: found nothing for (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1', 'def same : Π (m n : ℕ) → m ≡ n = find')
+// types that can only be computed once something else is found: a goal's, and a variable's
+const later = 'data T:\n  ℕ → U 0\n  | t : Π (n : ℕ) → T n\ndata Is:\n  ℕ → U 0\n  | three : Is 3\ndata D:\n  ℕ → U 0\n  | five : D 5\ndata Both (A B : U 0):\n  U 0\n  | both : A → B → Both A B\ndata Done:\n  U 0\n  | done : Done\n'
+finds('"done : Done"', 'def skip:\n  Π (n : ℕ) → T n → ℕ → ℕ\n  | 0 v m = m\n  | (suc n) v m = m\ndef start:\n  Π (k : ℕ) → (Π (v : T k) → Both (D (skip k v 5)) (Is k)) → Done\n  λ (k : ℕ) (f : Π (v : T k) → Both (D (skip k v 5)) (Is k)) → done\ndef found : Done = find start both five three\nfound', later)
+finds('"done : Done"', 'def pick:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = m\ndef start:\n  Π (k : ℕ) → (D (pick k 5) → Both (D 5) (Is k)) → Done\n  λ (k : ℕ) (f : D (pick k 5) → Both (D 5) (Is k)) → done\ndef found : Done = find start both three\nfound', later)
+// types as arguments, each by the rule of its former
+const wrap = 'data Wrap (A : U 0):\n  U 0\n  | wrap : A → Wrap A\n'
+finds('"wrap (□ ℕ) (box 0) : Wrap (□ ℕ)"', 'def t : Π (c : □ ℕ) → Wrap (□ ℕ) = find wrap\ndef c : □ ℕ = box 0\ndef u : Wrap (□ ℕ) = find wrap c\nu', wrap)
+finds('"λ x0 → wrap ((x1 : ℕ) → x1 ≡ x1) (λ x1 → refl) : ((x0 : ℕ) → x0 ≡ x0) → Wrap ((x1 : ℕ) → x1 ≡ x1)"', 'def t : Π (p : Π (n : ℕ) → n ≡ n) → Wrap (Π (n : ℕ) → n ≡ n) = find wrap\nt', wrap)
+t('"λ x0 → wrap (÷ ℕ) irr : ÷ ℕ → Wrap (÷ ℕ)"', 'use "U÷/U÷.hypha"\nkeywords "菌連/find.hypha"\n' + wrap + 'def t : ÷ ℕ → Wrap (÷ ℕ) = find wrap\nt', '')
+finds("_t.hypha:3: n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box ((λ (x : ℕ) → x) (find))')
+finds('_t.hypha:4: f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = find f').trimEnd())
 // UΓ: code with variables
 is('UΓ demo', node('gen/hypha.vau', 'UΓ/demo.hypha').split('\n').join('|'), ['box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)', 'λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ', 'λ x0 → plus x0 x0 : ℕ → ℕ', '7 : ℕ', '2 : ℕ', 'λ x0 → 1 : ℕ → ℕ', '8 : ℕ'].map(x => `"${x}"`).join('|'))
 const g = (want, src) => { writeFileSync('_t.hypha', 'use "UΓ/UΓ.hypha"\nuse "U≡/U≡.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }

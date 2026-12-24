@@ -1,7 +1,6 @@
 use "values.hypha"
 use "print.hypha"
 use "cases.hypha"
-keywords "../hypha/rule.hypha"
 
 // Martin-Löf type theory as keywords, after Turnstile: a rule rewrites its terms to erased code, and gives that
 // code a type. Types are compared by running code while rewriting, with variables standing for themselves.
@@ -52,7 +51,7 @@ def level_in t v                                            // of an argument v 
   | otherwise = 0
 def shown s e = if is_typed e | text (quote (at 1 e) (value s e) 0) ++ " : " ++ type_text (at 1 e) | e
 
-// What the premises and conclusions of a rule are written as; see hypha/rule.hypha.
+// What the premises and conclusions of a rule are written as; see ../⊢/rule.hypha.
 def as_code e = if is_typed e | code e | e
 def as_value s e = if is_typed e | value s e | e
 def infer s x what f = if what == "" | f (type_of s x) | give f (tail (must_be s what (type_of s x)))
@@ -65,6 +64,8 @@ def introduce s x u t v:                                    // x : t, called u i
   declare s x (constant (typed u t))
   assign s (symbol_of x) u
   assign s u v
+  put typings u t
+def typings = extend false                                  // the type of every name in code, for who wants to check code again
 def symbol_of x = symbol (name x ++ "%is")
 def assume s x t:                                           // a scope with a variable x : t
   def inside = enter s
@@ -133,10 +134,24 @@ def under_binders f s ts:
 def universe s ts = parsed (typed (data ["U", head ts]) ["U", head ts + 1]) (tail ts)
 def product _ inside ps b = typed (products ps (code b)) ["U", largest (cons (level inside b) (map rank ps))]
 def abstraction s inside ps b = typed (lambdas ps (code b)) (evaluate s (products ps (quote type (type_of inside b) 0)))
-def function = rule a b:
-  a ⇒ U m
-  b ⇒ U n
-  data ["Π", a, lambda (symbol "_") b] ⇒ ["U", larger m n]
+def function s a b:
+  level s b
+  formed s "Π" [] [a, typed (lambda (symbol "_") (code b)) ["Π", value s a, \_ -> type_of s b]]
+// The type with former f and these arguments, `done` and `left`, by the only rule there is for it: the former says what types
+// the arguments have, and so which universe it is in. A later one's can depend on those before, so it is asked again for
+// each, with nothing yet in place of the rest.
+def formed s f done left
+  | empty left = let c = data (cons f (map code done)): typed c ["U", level_of (evaluate s c)]
+  | otherwise = formed s f (append done [fitting s (at (length done) (arguments_of s f done left)).sort (head left)]) (tail left)
+def arguments_of s f done left = arguments (evaluate s (data (cons f (append (map code done) (map (\_ -> as_constant []) left)))))
+def fitting s t e = if is_any t | (let _ = level s e: e) | (if fits t (type_of s e) | e | expect s t e)
+def is_any t = tag t == "U" and t.index == "any"
+def fits t u                                                // is it t, where that can say any universe?
+  | is_any t = tag u == "U"
+  | tag t == "Π" and tag u == "Π" = equal type t.domain u.domain and (let y = someone t.domain: fits (t.family y) (u.family y))
+  | otherwise = equal type t u
+def forming f n = reading n (\s -> collected n [] (formed s f []))
+def collected n xs k = if n == 0 | k xs | \x -> collected (n - 1) (append xs [x]) k
 def application s f a = how (tag (type_of s f)) "apply" call_function s f a
 def call_function = rule f a:
   f ⇒ Π A B
