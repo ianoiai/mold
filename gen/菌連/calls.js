@@ -1,4 +1,4 @@
-// 8976a01c45b5c42aea8168cfe28303c6f07ab95f digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// a7c8c1d7bb96bf1cf4b34402dfd67102ba12be17 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v20, v21, v22) => {return list(v20, v21, v22)}, v1f = made(v1, 3)   // called
 const v2 = (v23) => {return direct((v24 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v23)}, v2f = made(v2, 1)   // call
 const v3 = (v25) => {return direct((v24 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v26 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v25))}, v3f = made(v3, 1)   // callee

@@ -1,4 +1,4 @@
-// 3b89ea1683748a9be9464a1ef8a37850a2702ee7 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// 6bb93889a39b10496bac61be0148bfb515b3d79d digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v13, v14, v15) => {return list(v13, v14, v15)}, v1f = made(v1, 3)   // pause
 const v2 = (v16) => {return direct((v17 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v16)}, v2f = made(v2, 1)   // on
 const v3 = (v18) => {return direct((v17 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v19 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v18))}, v3f = made(v3, 1)   // goal

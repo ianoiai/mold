@@ -31,6 +31,7 @@ def push s a w
   | is_form w = walk s (ask (head w) "push" (\a w -> cons (head w) (map (later a) (tail w))) a w)
   | is_pair w = cons (later a (head w)) (later a (tail w))
   | otherwise = walk s (later a w)
+def walk_later s w = push s w.action (walk s w.inner)
 def is_delayed w = is_pair w and w.delay == symbol "%later"
 def is_open w = is_unknown w or is_delayed w                // of what `walk` gives: nothing is known of it yet
 def base w = if is_delayed w | base w.inner | w
@@ -67,12 +68,13 @@ def push_under a w:
     | w
     | (if is_unknown a.into or is_pair a.into or x == a.into | under a w | x ↦ later a w.under_it)
 def apart_under x w = if is_plain w and bound_by w == x | yes | # x (open_at w (private 0))
+def occurs_under s x w = occurs s x (open_at w (private 0))
 def meet_tie a b
   | is_plain a and is_plain b and bound_by a == bound_by b = ≐ a.under_it b.under_it
   | is_tie b = under_new a b (open_at b)
   | otherwise = ask (symbol "%λ") "extend" (\_ _ -> no) a b
 def under_new a b b_of = let y = name_ (name (bound_by a)): both (both (# y a) (# y b)) (≐ (open_at a y) (b_of y))    // what is unknown can't have y
-def ties = [["apart", apart_under], ["meet", meet_tie], ["occurs", \s x w -> occurs s x (open_at w (private 0))]
+def ties = [["apart", apart_under], ["meet", meet_tie], ["occurs", occurs_under]
     , ["filled", \in w -> let y = name_ (name (bound_by w)): in y ↦ in (open_at w y)]]
 form "%λ" ties
 form "%λ" [["push", push_under]]
@@ -110,6 +112,6 @@ def names_in w                                              // that the actions 
   | otherwise = cons w.action.from (names_in w.inner)
 def moved y w = if is_unknown w | y | later w.action (moved y w.inner)
 def occurs_later s x w = (occurs s x w.inner or (not w.action.swaps and occurs s x w.action.into)) and "maybe"
-form "%later" [["walk", \s w -> push s w.action (walk s w.inner)], ["solve", meet_later], ["apart", apart_later], ["occurs", occurs_later]
+form "%later" [["walk", walk_later], ["solve", meet_later], ["apart", apart_later], ["occurs", occurs_later]
     , ["filled", \in w -> [in w.inner, in w.action.from, (if w.action.swaps | "↔" | "↦"), in w.action.into]]]
 form "unknown" [["cycle", cycle]]
