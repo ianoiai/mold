@@ -69,6 +69,21 @@ const unit = (want, src) => t(want, src, 'use "UΠ/UΠ.hypha"\nkeywords "_u.hyph
 unit('"⊤ : U 0"', '⊤'); unit('_t.hypha:3: expected ℕ, got ⊤', 'def n : ℕ = ⋆')
 unit('"λ x0 → λ x1 → λ x2 → x2 : (x0 : ⊤ → U 0) → ⊤ → x0 unit → x0 unit"', 'def all : Π (P : ⊤ → U 0) (x : ⊤) → P x → P ⋆ = λ (P : ⊤ → U 0) (x : ⊤) (p : P x) → p\nall')
 rmSync('_u.hypha')
+// a variable that is decided after the value of a call was asked for: patterns do that
+writeFileSync('_u.hypha', `use "UΠ/rules.hypha"
+def late s ts:
+  def t = value s (term s ts).result
+  def f = (term s (tail ts)).result
+  def n = assume s (symbol "n") t
+  def e = application n.scope f (term n.scope [symbol "n"]).result
+  def now_text _ = text (quote t (value n.scope e) 0)
+  def before = now_text 0
+  def _ = solve_one n.scope t (evaluate n.scope n.own) (value s (number s 2))
+  parsed (before ++ ", " ++ now_text 0) (tail (tail ts))
+def keywords = [["late", late]]
+`)
+t('"suc n, 3"', 'late ℕ suc', 'use "UΠ/UΠ.hypha"\nkeywords "_u.hypha"\n')
+rmSync('_u.hypha')
 // phagy: what is left, and that it does the same
 is('phagy demo', node('gen/hypha.vau', 'phagy/demo.hypha').split('\n').join(), '125,120,120')
 const partly = 'use "hypha/prelude.hypha"\nkeywords "phagy/phagy.hypha"\n'

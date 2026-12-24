@@ -1,4 +1,4 @@
-// a073c2b345750f8ab534c2b815cbeefd8fbb2ec3 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// cd974a7ac7e5fb955dd65bf576c29f1ee9842be7 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v29, v30, v31, v32, v33) => {return list(v29, v30, v31, v32, v33)}, v1f = made(v1, 5)   // paths
 const v2 = (v34) => {return direct((v35 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v34)}, v2f = made(v2, 1)   // form
 const v3 = (v36) => {return direct((v35 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v37 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v36))}, v3f = made(v3, 1)   // from_type
