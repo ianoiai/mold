@@ -31,10 +31,21 @@ def done i args
   | code_in i == ["returning"] = "k"
   | is "make" (code_in i) = ["new ", struct_name i, "(", values args, ")"]
   | is "test" (code_in i) = ["(", values args, " instanceof ", struct_name i, ")"]
-  | is "field" (code_in i) = [value (head args), ".f", show (at 3 (code_in i))]
-  | is "set" (code_in i) = ["void(", value (head args), ".f", show (at 3 (code_in i)), "=", value (at 1 args), ")"]
-  | is "import" (code_in i) = ["io.", at 1 (code_in i), "(", comma (zip (\t c -> if t == "long" | ["BigInt(", value c, ")"] | value c) (at 1 i) args), ")"]
-  | otherwise = ["i", show (numbered (now "instructions") (glue (tail (tail i))) i), "(", values args, ")"]
+  | is "field" (code_in i) = [struct_name i, ".of(", value (head args), ").f", show (at 3 (code_in i))]
+  | is "set" (code_in i) = ["void(", struct_name i, ".of(", value (head args), ").f", show (at 3 (code_in i)), "=", operand (at 1 (at 1 i)) (at 1 args), ")"]
+  | is "import" (code_in i) = ["io.", at 1 (code_in i), "(", comma (zip operand (at 1 i) args), ")"]
+  | otherwise = ["i", show (numbered (now "instructions") (glue (tail (tail i))) i), "(", comma (zip operand (at 1 i) args), ")"]
+def operand t c                         // c as one of type t, or something is thrown
+  | t == "long" = ["BigInt(", operand "int" c, ")"]
+  | any (== t) ["int", "float", "text"] and not (t == type_of c or t == "float" and type_of c == "int") = ["to_", t, "(", value c, ")"]
+  | otherwise = value c
+def type_of c
+  | is "do" c = at 2 (at 1 c)
+  | is "constant" c and kind (at 1 c) == "number" = "int"
+  | is "constant" c and kind (at 1 c) == "string" = "text"
+  | is "let" c = type_of (at 3 c)
+  | is "if" c and type_of (at 2 c) == type_of (at 3 c) = type_of (at 2 c)
+  | otherwise = "any"
 def struct_name i = let _ = numbered (now "structs") (at 1 (code_in i)) (code_in i): "s_" ++ at 1 (code_in i)
 
 // ---- the end of a function: statements that go on to its continuation, back, with c. For a plain one, that is false ----
@@ -77,14 +88,14 @@ def js_for base scope uses file xs files:
   def globals = now "globals"
   zip (\f n -> put_its "number" f n) functions (numbers 0 (length functions))
   zip (\g n -> put_its "number" g n) globals (numbers 0 (length globals))
-  numbered (now "structs") "function" ["make", "function", 2]
+  map (\p -> numbered (now "structs") p ["make", p, 2]) ["function", "wrong"]
   def code = [map written_function functions, "function begin(k)", body_text start "k", "\n"]
   def letters xs = comma (zip (\_ a -> a) xs ["a", "b", "c", "d", "e"])
-  def struct_text s = ["class s_", at 1 s, "{constructor(", comma (map (\n -> "a" ++ show n) (numbers 0 (at 2 s))), "){", map (\n -> ["this.f", show n, "=a", show n, ";"]) (numbers 0 (at 2 s)), "}}\n"]
+  def struct_text s = ["class s_", at 1 s, "{constructor(", comma (map (\n -> "a" ++ show n) (numbers 0 (at 2 s))), "){", map (\n -> ["this.f", show n, "=a", show n, ";"]) (numbers 0 (at 2 s)), "}static of(a){return a instanceof s_", at 1 s, "?a:wrong('", at 1 s, "',a)}}\n"]
   def instruction_text i n = ["const i", show n, "=(", letters (at 1 i), ")=>", (if at 2 i == "none" | ["{", at 4 i, "}"] | at 4 i), "\n"]
-  glue ["export default (io, memory) => {\nconst bytes = new Uint8Array(memory.buffer), words = new DataView(memory.buffer)\nconst made = (n, code) => { const f = new s_function(n, null); f.f1 = code(f); return f }\n"
+  glue ["export default (io, memory) => {\nconst bytes = new Uint8Array(memory.buffer), words = new DataView(memory.buffer), encode = s => new TextEncoder().encode(s)\nconst fail = fault => { throw { fault } }, crash = () => { throw 'a fault that nothing caught' }, wrong = (what, a) => fail(new s_wrong(encode(what), a))\nconst to_int = a => Number.isInteger(a) && a << 1 >> 1 === a ? a : wrong('number', a), to_float = a => typeof a === 'number' ? a : wrong('number', a), to_text = a => a instanceof Uint8Array ? a : wrong('string', a)\nconst made = (n, code) => { const f = new s_function(n, null); f.f1 = code(f); return f }\n"
     , map struct_text (all_of "structs"), numbered_lines instruction_text (all_of "instructions")
-    , numbered_lines (\v n -> ["const s", show n, "=new TextEncoder().encode(", show v, ")\n"]) (all_of "strings")
+    , numbered_lines (\v n -> ["const s", show n, "=encode(", show v, ")\n"]) (all_of "strings")
     , (if empty globals | "" | ["let ", comma (map (\g -> value ["global", g]) globals), "\n"]), code
-    , "for (let next = begin(() => 0); next; ) next = next()\n}\n"]
+    , "let next = () => begin(() => 0)\nwhile (next) try { while (next) next = next() } catch (e) {     // what isn't an object is the system's\n  if (!(e instanceof Object)) throw e\n  next = () => ", function_name (now "caught"), "('fault' in e ? e.fault : encode(String(e)), () => 0)\n}\n}\n"]
 def numbered_lines f xs = zip f xs (numbers 0 (length xs))

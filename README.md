@@ -43,7 +43,7 @@ was made by an interpreter written in JavaScript by hand, which is in git.
     node digamma/digamma.mjs gen/hypha.vau --js program.hypha file ...    > program.mjs
 
 A program is hypha on `wasm/machine.hypha`, whose instructions are functions, with their code in both languages next to them.
-Only what `main` uses is in the result: printing a line takes 1 KB. If the program is an interpreter like `digamma.hypha`,
+Only what `main` uses is in the result: printing a line takes 2 KB. If the program is an interpreter like `digamma.hypha`,
 its `main` gets the functions of the files.
 
 `wasm/core.hypha` compiles functions of ϝ as they are after loading, so names are looked up and macros expanded by running
@@ -54,6 +54,14 @@ one made with `ϝ`, is left to the interpreter.
 
 The definitions of a file in `gen/` are taken from `gen/digamma.wasm` if that was made from the same text, after the
 same files. Without them everything still works, about 5 times slower. A function made by compiled code has no `closure`.
+
+## Faults
+
+`(attempt f bad)` calls `f` without operands, and `(bad why)` if something in it goes wrong. `(error why)` does, with any
+value as the reason; so do a value that a primitive isn't for, a missing name or file, and text that can't be read. Hypha has
+both too: `attempt (\_ -> e) (\why -> ...)`, compiled or not. An `attempt` is also a `reset`, so a fault goes to
+the innermost one that is running, and a continuation taken out of one no longer has it. Without one, a fault ends
+the program. Running out of memory, or never ending, can't be caught.
 
 ## Preparing code
 

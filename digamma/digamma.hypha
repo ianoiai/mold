@@ -3,7 +3,7 @@ use "text.hypha"
 // ϝ: a minimal evaluator, as a program for wasm/wasm.hypha. Pairs, strings and continuations are hypha's, so `shift` here is
 // `shift` there (Reynolds 1972). Everything that isn't in the tables below is defined in ϝ itself.
 struct symbol: label code_of            // code_of: its hash
-struct env: names up                    // names: a tree of bindings, in the order of hashes
+struct environment: names up            // names: a tree of bindings, in the order of hashes
 struct binding: key bound_to lower higher
 struct operative: acts made             // acts: operands -> environment -> value. made: what ϝ or macro made it from, or false
 struct applicative: of said             // evaluates operands, then acts as `of`. So does a function of WebAssembly
@@ -22,16 +22,19 @@ def put_in e s v b:
 def hang new b
   | new.key.code_of < b.key.code_of = (if empty b.lower | set_lower b new | hang new b.lower)
   | otherwise = (if empty b.higher | set_higher b new | hang new b.higher)
-def symbols = env [] []
+def symbols = environment [] []
 def intern t:
   def h = hash t 31 0 7
   def b = look t h symbols.names
   if empty b | (let s = symbol t h: let _ = put symbols s s: s) | b.key
-def extend e = env [] (if is_env e | e | [])
+def extend e = environment [] (if is_environment e | e | [])
 def is_bound s e = not (empty (find s e))
 def value s e = let b = find s e: if empty b | complain "unbound" s | b.bound_to
 def import from to = import_all from.names to
 def import_all b to = if empty b | void | (let _ = put to b.key b.bound_to: let _ = import_all b.lower to: import_all b.higher to)
+def described why = if is_wrong why | join ["expected ", why.what, ", got ", show why.got] | why
+def uncaught why = failed (if is_text why | why | show why)
+def attempted f bad = attempt (\_ -> call_all f []) (\why -> call_all bad [why])
 def complain why x = error (join [why, ": ", show x])
 def bind p v e                          // match a tree of names against a value
   | is_symbol p = (let _ = put e p v: e)
@@ -118,7 +121,7 @@ def kind x
   | is_symbol x = "symbol"
   | is_combiner x = "function"
   | is_operative x = "operative"
-  | is_env x = "environment"
+  | is_environment x = "environment"
   | is_text x = "string"
   | is_number x = "number"
   | x == void = "undefined"
@@ -140,7 +143,7 @@ def primitives _ = [["+", add], ["-", subtract], ["*", multiply], ["<", less], [
   , ["cons", cons], ["car", car], ["cdr", cdr], ["pair?", is_a_pair], ["null?", is_null], ["symbol?", is_name], ["operative?", is_ϝ]
   , ["eval", evaluate], ["wrap", wrap], ["unwrap", unwrap], ["macro", macro], ["noted", noted], ["note", note], ["closure", closure]
   , ["extend", extend], ["put", put], ["bound?", is_bound], ["import", import], ["symbol->string", label_of], ["string->symbol", intern]
-  , ["string-length", length_of], ["substring", slice], ["char", character], ["byte", letter], ["read", read_text], ["show", show], ["error", error]
+  , ["string-length", length_of], ["substring", slice], ["char", character], ["byte", letter], ["read", read_text], ["show", show], ["error", error], ["attempt", attempted]
   , ["print", print], ["write", written], ["file-text", needed], ["beside", beside], ["digest", digest], ["arguments", told], ["generated", generated], ["compiled", compiled]]
 def is_a_pair x = is_pair x
 

@@ -277,6 +277,7 @@ def prepared base scope uses file xs files:
   def functions = map compiled_file (if has_ϝ 0 | files | [])
   written 0
   def start = call "main" [listed (map record_of functions)]
+  set "caught" (runtime "caught")
   written 0
   making (now "globals") start
 def making gs c = if empty gs | c | making (tail gs) ["global=", head gs, its "core" (head gs), c]

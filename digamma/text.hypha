@@ -13,11 +13,12 @@ def filled t i ts:
   | copy_text t i ts.head 0 (size ts.head)
     filled t (i + size ts.head) ts.tail
 def slice t i j:
+  def from = if i < 0 | 0 | i
   def end = if size t < j | size t | j
-  def s = new_text (if end < i | 0 | end - i)
-  copy_text s 0 t i (size s)
+  def s = new_text (if end < from | 0 | end - from)
+  copy_text s 0 t from (size s)
   s
-def character t i = let b = (if i < size t | byte_at t i | 0): slice t i (i + (if b < 192 | 1 | (if b < 224 | 2 | (if b < 240 | 3 | 4))))
+def character t i = let b = (if i < size t and not (i < 0) | byte_at t i | 0): slice t i (i + (if b < 192 | 1 | (if b < 224 | 2 | (if b < 240 | 3 | 4))))
 def same_text a b = a == b or size a == size b and first_difference a b 0 == size a
 def first_difference a b i = if i < size a and i < size b | (if byte_at a i == byte_at b i | first_difference a b (i + 1) | i) | i
 def less_text a b = let i = first_difference a b 0: i < size b and (i == size a or byte_at a i < byte_at b i)
@@ -66,13 +67,18 @@ def write_part to t i j:
   buffer (j - i)
   if fd_write to 0 1 64 == 0 | write to t (i + word_at 64) | void
 def print t = write 1 (join [t, "\n"]) 0
-def error why:
-  write 2 (join [why, "\n"]) 0
+def error why = throw why
+def failed t:
+  write 2 (join [t, "\n"]) 0
   proc_exit 1
+def uncaught why = failed (if is_text why | why | "a fault")
+// At most n bytes from there: "" at the end, false if there is nothing to read, as in a directory.
+def read_part from n:
+  buffer n
+  if fd_read from 0 1 64 == 0 | taken (new_text (word_at 64)) 0 (word_at 64) 1024 | false
 def read_all from parts:
-  buffer 32768
-  fd_read from 0 1 64
-  if word_at 64 == 0 | join (backwards parts []) | read_all from (cons (taken (new_text (word_at 64)) 0 (word_at 64) 1024) parts)
+  def t = read_part from 32768
+  if t and not (size t == 0) | read_all from (cons t parts) | t and join (backwards parts [])
 def backwards xs ys = if empty xs | ys | backwards xs.tail (cons xs.head ys)
 // The text of a file, or false. The first directory that is open is the one this runs in, and the second is /.
 def file_text path:

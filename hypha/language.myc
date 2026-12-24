@@ -233,6 +233,8 @@ map:
     list (list 'noted (two noted)) (list 'note note) (list 'closure (λ (f) (let ((c (closure f))) (if (pair? c) (list (car c) (cdr c)) c)))):
       list 'reset (λ (f) (reset (f void)))
       list 'shift (λ (f) (shift k (f k)))
+      list 'error error
+      list 'attempt (two (λ (f bad) (attempt (λ () (f void)) bad)))
     // for keywords: a scope comes first; results are [expression, unused terms]
     list:
       list 'fruit (two (λ (s ts) (let (((x . t) (fruit ts s #f))) (list x t))))

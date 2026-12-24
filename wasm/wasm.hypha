@@ -81,8 +81,8 @@ def unpacked xs self t i f              // its captured variables, from what it 
   | otherwise = let n = place "any" f: let _ = put f (head xs) [n, "any"]: [self, "fb16", u t, "fb02", u t, u i, "21", u n, unpacked (tail xs) self t (i + 1) f]
 
 // Types of what is on the stack: any, an int that fits in 31 bits, a float, long, a test, text, a continuation, none
-def types_of = [["any", any_type, "", ""], ["int", "7f", "fb1c", "fb166cfb1d"], ["float", "7c", "fb0002", ""], ["long", "7e", "", ""]
-  , ["test", "7f", ["04", any_type, "23010523000b"], "2300d345"], ["text", "6300", "", "fb1600"], ["continuation", continuation, "", "fb1603"]]
+def types_of = [["any", any_type, "", ""], ["int", "7f", "fb1c", ""], ["float", "7c", "fb0002", ""], ["long", "7e", "", ""]
+  , ["test", "7f", ["04", any_type, "23010523000b"], "2300d345"], ["text", "6300", "", ""], ["continuation", continuation, "", "fb1603"]]
 def about t = first (\r -> head r == t) types_of        // [name, bits, how to make any of it, and the other way]
 def bits t = at 1 (about t)
 def to want r
@@ -92,9 +92,28 @@ def to want r
   | want == "float" and at 0 r == "int" = [at 1 r, "b7"]
   | want == "long" = [to "int" r, "ac"]
   | want == "any" = [at 1 r, at 2 (about (at 0 r))]
-  | at 0 r == "any" and want == "float" = ["027c02646c", at 1 r, "fb1801006d6cfb1602fb0202000c010bfb1db70b"]    // from an int too
-  | at 0 r == "any" = [at 1 r, at 3 (about want)]
+  | want == "continuation" or want == "test" = [at 1 r, at 3 (about want)]
+  | at 0 r == "any" = checked want (at 1 r)
   | otherwise = to want ["any", to "any" r]
+
+// Any value as one of type t, a name above or [struct, number of fields]. What is right already doesn't call anything,
+// and V8 only sees that a variable needs no second check if the call doesn't come back: 00 says so.
+def checked t code
+  | t == "float" = ["027c02646c", code, "fb1801006d6c", "10", u (checker t), "0c010bfb1db70b"]           // it can be an int
+  | otherwise = let i = heap_type t: ["0264", i, code, "fb1801006d", i, "10", u (checker t), "000b", (if t == "int" | "fb1d" | "")]
+def heap_type t = if is_pair t | u (struct_type (head t) (at 1 t)) | (if t == "int" | "6c" | "00")
+// The function that takes any value and gives it as one of type t, or throws.
+def checker t:
+  def key = symbol ("%checker " ++ (if is_pair t | head t | t))
+  if bound key (now "types") | eval key (now "types") | (let i = new_function 0: let _ = put (now "types") key i: let _ = write_checker i t: i)
+def write_checker i t:
+  def r                                 // [its type, code to go on to the end with it on the stack, or else leave the block]
+    | t == "float" = ["7c", "2000fb1901006d02fb020200"]
+    | otherwise = [["64", heap_type t], ["2000fb1901006d", heap_type t]]
+  def what = if is_pair t | head t | (if t == "text" | "string" | "number")
+  def f = new_frame 1 false
+  def n = u (place "any" f)
+  function_is i (type_index ["6001", any_type, "01", head r]) f ["026d", at 1 r, "0f0b21", n, "23", u (string_index what), "20", n, "fb00", u (struct_type "wrong" 2), "0800"]
 
 // Code that leaves the value of a simple c on the stack: [type, bytes]
 def value c f
@@ -135,12 +154,13 @@ def done types type code args f:        // an instruction, or a word for what de
   def is x = is_pair code and head code == x
   def t _ = struct_type (at 1 code) (at 2 code)
   def before = each_to types args f
+  def struct code_of_it = checked [at 1 code, at 2 code] code_of_it
   def answer
     | is "returning" = [type, its "own" f]
     | is "make" = [type, [before, "fb00", u (t 0)]]
     | is "test" = [type, [before, "fb14", u (t 0)]]
-    | is "field" = [type, [before, "fb16", u (t 0), "fb02", u (t 0), u (at 3 code)]]
-    | is "set" = [type, [head before, "fb16", u (t 0), tail before, "fb05", u (t 0), u (at 3 code)]]
+    | is "field" = [type, [struct before, "fb02", u (t 0), u (at 3 code)]]
+    | is "set" = [type, [struct (head before), tail before, "fb05", u (t 0), u (at 3 code)]]
     | is "import" = [type, [before, "10", u (numbered (now "imports") (at 1 code) [])]]
     | otherwise = [type, [before, code]]
   answer
@@ -189,7 +209,10 @@ def wasm_for base scope uses file xs files:
   function_is begin (function_type 0) f (ending start f)
   function_is halt 4 (new_frame 2 false) "2000"
   def strings_here = placed (all_of "strings") 0 (3 + length globals)
-  function_is run (system_type "600000") (new_frame 0 false) [map at0 strings_here, "d005", "d2", mentioned halt, "d003", "fb0003", "10", u begin, "1a"]
+  def r = new_frame 0 false
+  def thrown = u (place "any" r)
+  def until_thrown code = ["02", any_type, "1f4001000000d005", code, "d2", mentioned halt, "d003fb000310", u (if empty code | begin | function_index_of (now "caught")), "1a0b0f0b21", thrown]
+  function_is run (system_type "600000") r [map at0 strings_here, until_thrown [], "0340", until_thrown ["20", thrown], "0c000b"]
   sections run (3 + length globals + length strings_here)
 def at0 r = head r
 def placed vs at_byte i                 // [code that makes a string, its bytes]
@@ -209,7 +232,7 @@ def sections run variables:
   def bodies = in_order (now "bodies") (extend false) 0
   def strings_here = map symbol (all_of "strings")
   def after_types = [section 2 (vector imports)
-    , section 3 (vector (map (\b -> type_number (at 1 b)) bodies)), section 5 "010001"
+    , section 3 (vector (map (\b -> type_number (at 1 b)) bodies)), section 5 "010028", section 13 ["0100", type_number (system_type ["6001", any_type, "00"])]
     , section 6 (vector (append [["630100", "fb01010b"], ["630100", "fb01010b"], ["630100", "fb01010b"]] (map (\_ -> [any_type, "01d06d0b"]) (numbers 3 variables))))
     , section 7 (vector [[text_bytes "memory", "0200"], [text_bytes "_start", "00", u run]])
     , section 9 ["01", "0300", vector (all_of "mentioned")], section 12 "01", section 10 (vector (map (at 2) bodies)), section 11 ["0101", sized strings_here]]
