@@ -1,15 +1,10 @@
-// hypha: a small functional language, as keywords for fruiting and functions to run with.
-//   hypha       the scope every hypha file starts from
-//   runtime    the environment its rewritten expressions are evaluated in
-
-// ---- bodies ----
 define body:
   λ (ts s):
     cond
     | (null? ts): oops "missing body" s
     | (is 'block (car ts)): scoped (cdr (car ts)) s
     | (is 'alts (car ts)): guards (cdr (car ts)) s
-    | else: expression (cdr ts) s         // after = or ->
+    | else: expression (cdr ts) s
 define guards:
   λ (alts s):
     let ((((_ (_ line . ts)) . more) alts)):
@@ -21,15 +16,14 @@ define function:
     let ((inside (extend s))):
       map (λ (p) (variable p inside)) ps
       let ((x (body r inside))):
-        curried ps (if (or (null? ps) (not (bound? 'first (eval '%file s)))) x (list (list '%λ '(_) x) (get 'first s)))   // for keywords: what every function does first
+        curried ps (if (or (null? ps) (not (bound? 'first (eval '%file s)))) x (list (list '%λ '(_) x) (get 'first s)))
 define curried (λ (ps x) (if (null? ps) x (list '%λ (list (car ps)) (curried (cdr ps) x))))
 
-// ---- hypha's keywords ----
 define hypha (extend #f)
 define keyword (λ (name f) (declare name f hypha))
 put hypha (string->symbol "\\"):
   ϝ (t s) _: let (((ps . r) (split '-> t))) (cons (function ps r s) ())
-put hypha 'ϝ:                             // ϝ x y e -> b: gets its operands as code, one at a time, then the caller's environment
+put hypha 'ϝ:
   ϝ (t s) _:
     let (((ps . r) (split '-> t)) (inside (extend s))):
       map (λ (p) (variable p inside)) ps
@@ -47,7 +41,7 @@ keyword 'def:
   λ ((n . t) s):
     variable n s
     λ () (let (((ps . r) (split '= t))) (list (list '%define n (function ps r s))))
-keyword 'macro:                           // a function of delayed arguments, under a name of its own
+keyword 'macro:
   λ ((n . t) s):
     let (((ps . r) (split '= t)) (f (string->symbol (string-append "%macro-" (symbol->string n))))):
       put s n (ϝ (t here) _ (let (((xs . u) (delayed ps t here))) (cons (cons f xs) u)))
@@ -55,13 +49,13 @@ keyword 'macro:                           // a function of delayed arguments, un
         let ((inside (extend s))):
           map (λ (p) (put inside p (ϝ (t _) _ (cons (list p) t)))) ps
           list (list '%define f (list '%λ ps (body r inside)))
-keyword 'record:                          // record p: a b ... is [a, b, ...], made by p a b ..., and functions a, b ... to read it
+keyword 'record:
   λ ((n . t) s):
     let ((fields (if (and (one? t) (is 'block (car t))) (apply join-lists (map (λ ((_ _ . ts)) ts) (cdr (car t)))) ()))):
       if (and (pair? fields) (all symbol? fields)) (variable n s) (oops "expected record name: field ..." s)
       place fields 0 s
       λ () (cons (list '%define n (curried fields (cons '%list fields))) (readers fields '%record))
-define place:                             // records can share a field where it means the same: the same place in the list
+define place:
   λ (fields i s):
     if (null? fields) ():
       let ((m (meaning (car fields) s))):
@@ -82,8 +76,7 @@ define delayed:
       let (((x . _) (primary (if (null? t) t (list (car t))) here))):
         let (((xs . u) (delayed (cdr ps) (cdr t) here))) (cons (cons (list '%λ () x) xs) u)
 
-// ---- files and operators ----
-keyword 'syntax:                          // the parser has already applied it
+keyword 'syntax:
   λ ((name) s):
     depend (digest (file-text (beside (get 'name s) name))) s
     λ () ()
@@ -95,12 +88,12 @@ keyword 'use:
       add-facts (get 'facts theirs) s
       if (get 'rule theirs) (set 'rule (get 'rule theirs) s) #f
       λ () (list (list '%use name))
-keyword 'grammar:                         // each keyword records its terms as a fact
+keyword 'grammar:
   λ ((name . keywords) s):
     set 'rule (eval 'rule (cdr (load-for name s))) s
     map (λ (k) (declare k (recorder (symbol->string k)) s)) keywords
     λ () ()
-keyword 'keywords:                        // a file whose list `keywords` pairs names with functions, run while rewriting
+keyword 'keywords:
   λ ((name) s):
     map:
       λ ((n f)):
@@ -118,12 +111,8 @@ define recorder:
       add-facts (list (cons keyword (map (λ (x) (if (symbol? x) (id x s) x)) t))) s
       λ () ()
 
-
-// A module is (scope . environment). Its translation may be kept in gen/, as a stamp, its declarations
-// and its code. The stamp covers its text and everything it uses, so an old one is never taken.
 define loaded (extend #f)
-define own:                               // what only this file sees: its name, `reference` to name something in it from elsewhere,
-                                          // and `module`, a scope inside another file, for reading text of someone else's in it
+define own:
   λ (file):
     let ((e (extend runtime))):
       put e '%here file
@@ -145,7 +134,7 @@ define load-for:
     let ((module (load-hypha (beside (get 'name s) name)))):
       depend (get 'stamp (car module)) s
       module
-define load-hypha:                        // each file once
+define load-hypha:
   λ (file):
     let ((key (string->symbol file))):
       if (bound? key loaded) (eval key loaded):
@@ -158,7 +147,7 @@ define file-scope:
     let ((s (new-scope hypha runtime file))):
       set 'uses "" s
       s
-define stamped:                           // once everything it uses has been loaded
+define stamped:
   λ (file s):
     set 'stamp (digest (string-append (get 'uses s) (file-text file))) s
     get 'stamp s
@@ -176,16 +165,15 @@ define kept:
           map (λ (g) (announce g s)) declarations
           map (λ (x) (record x s)) xs
           if (eq? stamp (stamped file s)) (cons s xs) #f
-define declarations:                      // what `announce` needs of a file, without the bodies
+define declarations:
   λ (file s):
     map:
       λ ((group line . ts)) (append (list group line) (if (or (eq? (car ts) 'def) (eq? (car ts) 'macro)) (car (split '= ts)) ts))
-      filter (λ ((_ _ . ts)) (or (declaration? (car ts) s) (declaration? (car ts) hypha))) (parse-file file)   // a file can define `keywords` and use it
+      filter (λ ((_ _ . ts)) (or (declaration? (car ts) s) (declaration? (car ts) hypha))) (parse-file file)
 
-// ---- what rewritten programs can use ----
 define runtime (extend #f)
 define any (λ (p xs) (if (null? xs) #f (or (p (car xs)) (any p (cdr xs)))))
-define two (macro (ϝ (f) _ (list λ '(a) (list λ '(b) (list f 'a 'b)))))       // f, for arguments one at a time
+define two (macro (ϝ (f) _ (list λ '(a) (list λ '(b) (list f 'a 'b)))))
 define three (macro (ϝ (f) _ (list λ '(a) (list λ '(b) (list λ '(c) (list f 'a 'b 'c))))))
 define body-in (λ (xs e) (if (null? xs) void (let ((_ (eval (car xs) e))) (body-in (cdr xs) e))))
 define named-in:
@@ -197,11 +185,11 @@ map:
   list (list '%ϝ ϝ) (list '%λ λ) (list '%define define) (list '%if if) (list '%list list):
     list '%use (ϝ (name) e (import (cdr (load-hypha (beside (eval '%here e) name))) e))
     list '%from (ϝ (file name) _ (eval name (cdr (load-hypha file))))
-    list '%of (ϝ names e (named-in (eval '%here e) names))      // (%of file ... name): each file as the one before means it
-    list '%runtime (ϝ (name) _ (eval name runtime))             // whatever the program calls by that name
-    list '%typed (ϝ (_ x) e (eval x e))   // an expression carrying a type
+    list '%of (ϝ names e (named-in (eval '%here e) names))
+    list '%runtime (ϝ (name) _ (eval name runtime))
+    list '%typed (ϝ (_ x) e (eval x e))
     list '%begin (ϝ xs e (body-in xs e))
-    list '%constant (ϝ (v) _ v)           // a value already computed
+    list '%constant (ϝ (v) _ v)
 map:
   λ ((n v)):
     variable n hypha
@@ -212,7 +200,7 @@ map:
       list 'tail cdr
       list 'name (λ (t) (if (symbol? t) (symbol->string t) (name t)))
       list 'symbol string->symbol
-      list 'stem (λ (s) (substring s 0 (past (λ (c) (not (eq? c "%"))) s 0)))   // a name without what follows %
+      list 'stem (λ (s) (substring s 0 (past (λ (c) (not (eq? c "%"))) s 0)))
       list 'kind kind
       list 'show show
       list 'symbolic (λ (s) (op? (char s 0)))
@@ -227,16 +215,13 @@ map:
         list 'filter filter
         list 'any any
         list 'same same
-    // for operatives
     list (list 'extend extend) (list 'put (three put)) (list 'import (two import)):
-      list 'operative (λ (f) (ϝ xs e ((f xs) e)))   // gets all its operands in one list
-    // for functions about control, and about functions
+      list 'operative (λ (f) (ϝ xs e ((f xs) e)))
     list (list 'noted (two noted)) (list 'note note) (list 'closure (λ (f) (let ((c (closure f))) (if (pair? c) (list (car c) (cdr c)) c)))):
       list 'reset (λ (f) (reset (f void)))
       list 'shift (λ (f) (shift k (f k)))
       list 'error error
       list 'attempt (two (λ (f bad) (attempt (λ () (f void)) bad)))
-    // for keywords: a scope comes first; results are [expression, unused terms]
     list:
       list 'fruit (two (λ (s ts) (let (((x . t) (fruit ts s #f))) (list x t))))
       list 'term (two (λ (s ts) (let (((x . t) (primary ts s))) (list x t))))
@@ -253,12 +238,12 @@ map:
       list 'assign (three (λ (s x v) (put (eval '%values s) x v)))
       list 'evaluate (two (λ (s x) (eval x (eval '%values s))))
       list 'known (two (λ (s x) (bound? x (eval '%values s))))
-      list 'top (λ (s) (get 'exports s))                              // the scope of the whole file
-      list 'used (two (λ (s name) (car (load-hypha (beside (get 'name s) name)))))   // of a file that s's could use
-      list 'expressions (λ (s) (get 'code s))                         // the file's, so far, the last one first
-      list 'agree (three (λ (s t x) (eq? (meaning x s) (meaning x t))))   // does x mean the same in both?
+      list 'top (λ (s) (get 'exports s))
+      list 'used (two (λ (s name) (car (load-hypha (beside (get 'name s) name)))))
+      list 'expressions (λ (s) (get 'code s))
+      list 'agree (three (λ (s t x) (eq? (meaning x s) (meaning x t))))
       list 'complain (two (λ (s why) (complain why s)))
-      list 'fresh:                        // a number never given before
+      list 'fresh:
         λ (_):
           put counter 'n (+ 1 (eval 'n counter))
           eval 'n counter

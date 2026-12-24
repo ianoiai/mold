@@ -2,9 +2,6 @@ use "../hypha/prelude.hypha"
 use "../phagy/phagy.hypha"
 use "core.hypha"
 
-// JavaScript for functions as core.hypha leaves them: a module whose default export is a function of what the system calls
-// are, and of memory for them, that runs the program. A function that isn't `plain` gets its continuation as k, and returns
-// what to do next, which a loop does (a trampoline: Baker 1995 has other ways, and the history). So does a continuation.
 def comma xs = if empty xs | [] | (if empty (tail xs) | xs | [head xs, ",", comma (tail xs)])
 def variable_name x = if kind x == "symbol" | "v" ++ part (name x) 1 (text_size (name x)) | x
 def variables xs = comma (map variable_name xs)
@@ -23,7 +20,7 @@ def value c
   | is "if" c = ["(", value (at 1 c), "!==false?", value (at 2 c), ":", value (at 3 c), ")"]
 def values cs = comma (map value cs)
 def constant_text v = if v == true | "true" | (if v == false | "false" | (if empty v | "null" | (if kind v == "string" | ["s", show (numbered (now "strings") ("string " ++ v) v)] | (if kind v == "number" | ["(", show v, ")"] | "undefined"))))
-def function_text f:                    // as a value
+def function_text f:
   def xs = variables (its "variables" f)
   def call = [function_name f, "(", xs]
   ["made(", show (length (its "variables" f)), ",_=>(", comma (append (map variable_name (its "variables" f)) ["k"]), ")=>", (if is_plain f | ["{const _=", call, ");return ()=>k(_)}"] | [call, (if empty xs | "" | ","), "k)"]), ")"]
@@ -35,7 +32,7 @@ def done i args
   | is "set" (code_in i) = ["void(", struct_name i, ".of(", value (head args), ").f", show (at 3 (code_in i)), "=", operand (at 1 (at 1 i)) (at 1 args), ")"]
   | is "import" (code_in i) = ["io.", at 1 (code_in i), "(", comma (zip operand (at 1 i) args), ")"]
   | otherwise = ["i", show (numbered (now "instructions") (glue (tail (tail i))) i), "(", comma (zip operand (at 1 i) args), ")"]
-def operand t c                         // c as one of type t, or something is thrown
+def operand t c
   | t == "long" = ["BigInt(", operand "int" c, ")"]
   | any (== t) ["int", "float", "text"] and not (t == type_of c or t == "float" and type_of c == "int") = ["to_", t, "(", value c, ")"]
   | otherwise = value c
@@ -48,7 +45,6 @@ def type_of c
   | otherwise = "any"
 def struct_name i = let _ = numbered (now "structs") (at 1 (code_in i)) (code_in i): "s_" ++ at 1 (code_in i)
 
-// ---- the end of a function: statements that go on to its continuation, back, with c. For a plain one, that is false ----
 def body_text c back:
   def before = now "locals"
   set "locals" []
@@ -80,7 +76,6 @@ def written_function f:
     | otherwise = [comma (append (map variable_name xs) ["k"]), ")", body_text (its "core" f) "k"]
   ["function ", function_name f, "(", t, "   // ", name (its "name" f), "\n"]
 
-// ---- the module ----
 def js_for base scope uses file xs files:
   def start = prepared base scope uses file xs files
   zip set ["locals", "function", "strings", "instructions", "structs"] [[], false, new_table 0, new_table 0, new_table 0]

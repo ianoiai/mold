@@ -1,12 +1,9 @@
 use "values.hypha"
 
-// Are a function's cases enough, and does it stop?
 record alternative: maker arity                             // a constructor and how many arguments it has
 record argument_tree: whole subtrees                        // a pattern as code, and its arguments'
 record spine: called given                                  // of a call: f, and its arguments
 
-// ---- coverage: split on the first column until nothing is left to tell apart ----
-// The siblings in a pattern are all constructors of the type, an alternative each.
 def covers rows
   | empty rows = false
   | empty (head rows) = true
@@ -20,13 +17,9 @@ def those_of c r
   | otherwise = []
 def range n = if n == 0 | [] | append (range (n - 1)) [n - 1]
 
-// ---- termination: the size-change principle (Lee, Jones and Ben-Amram 2001) ----
-// A call is a table: how does its argument j compare with parameter i? 2 smaller, 1 the same, 0 unknown.
-// If a function ran forever, some combination of calls would repeat forever; so each combination that
-// repeats must make some argument smaller every time.
 def table n f = map (\i -> map (f i) (range n)) (range n)
-def call_sizes f trees c = map (sizes trees) (calls f c)    // trees: each pattern's
-def calls f c                                               // the arguments of every call of f in the code c
+def call_sizes f trees c = map (sizes trees) (calls f c)
+def calls f c
   | not (kind c == "list") = (if c == f | [[]] | [])
   | otherwise = let u = unwind c []: append (if u.called == f | [u.given] | []) (concat (map (calls f) (if u.called == f | u.given | c)))
 def unwind c args = if kind c == "list" and length c == 2 | unwind (head c) (cons (at 1 c) args) | spine c args

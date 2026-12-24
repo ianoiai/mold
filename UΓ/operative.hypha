@@ -1,17 +1,6 @@
 use "../UΠ/rules.hypha"
 use "../U□/code.hypha"
 
-// ϝ with types, on top of U□ and context.hypha. An operative gets its operand as code, and the environment it is in:
-//   ϝ Γ (c : A) r → b     an operative: Γ is the context, c : Γ ⊢ A is code, and r : $ Γ is the environment, so $ c r : A
-//   ϝ Γ (c : A) r ⇝ B     its type. B can depend on all three
-//   A ⇝ B                 the same, if it doesn't
-//   f a                   f Γ (box (λ r → a)) r, where Γ is the variables that a uses
-//
-// It is a function under another type, ["⇝", A, that function's type], and only its type says how to call it. So an
-// unknown f : A → B can't see its operand, and in  λ x → f x  the operand is x, whatever that will be.
-//
-// Γ is code for a U 0, and A is outside it, so an operand can't use a variable whose type is in a larger universe, nor
-// have a type that depends on a variable in it. And the size of what it computes isn't known to the termination check.
 record operative_value: form operand_type call_type
 former "⇝":
   arguments t = [argument type t.operand_type, argument type t.call_type]
@@ -23,10 +12,10 @@ former "⇝":
   grade = 2
   wrong = "an operative"
 record printed: ctx operand env yields                      // the names of Γ, c and r, and what is under them
-def operative_text short a xs                               // xs: what is printed
+def operative_text short a xs
   | any (\x -> mentions x xs.yields) (take 3 xs) = "ϝ " ++ text xs.ctx ++ " (" ++ text xs.operand ++ " : " ++ a ++ ") " ++ text xs.env ++ " ⇝ " ++ text xs.yields
   | otherwise = short ++ " ⇝ " ++ text xs.yields
-def bound_in p n = if n == 0 | [p] | (let f = at 2 (tail p): cons (head (at 1 f)) (bound_in (at 2 f) (n - 1)))     // code for a Π of n variables
+def bound_in p n = if n == 0 | [p] | (let f = at 2 (tail p): cons (head (at 1 f)) (bound_in (at 2 f) (n - 1)))
 def context_type = data ["□", data ["U", 0]]
 def environment_type G = [reference "$", G]
 def code_type_in G a = data ["□", data ["Π", environment_type G, lambda (symbol "_") a]]
@@ -52,9 +41,6 @@ def operative s ts:
   | parsed (typed (of (code b.result)) ["U", larger 1 (larger m (level r.scope b.result))]) b.unused
   | parsed (typed (abstracted [G.own, c.own, r.own] (code b.result)) (evaluate s (of (quote type (type_of r.scope b.result) 0)))) b.unused
 
-// ---- calls ----
-// The code of an operand can use what is defined at the top, and in $ anything, like in box. The other variables it
-// mentions, and those their types mention, become the environment.
 def operate s f a:
   def t = type_of s f
   def e = settled s (code (expect s t.operand_type a))
@@ -69,7 +55,6 @@ def operate s f a:
   typed (applied (code f) args) (instance t.call_type (map (evaluate s) args))
 def from here x = code (term here [symbol x]).result
 
-// the variables of s in c, but for those in a $
 def variables s c = filter (\x -> any (\l -> l.local == x) (locals s)) (symbols c)
 def symbols c
   | kind c == "symbol" = [c]
@@ -79,7 +64,7 @@ def put_in ys c
   | kind c == "symbol" = lookup ys c
   | is_atom c or is_splice c = c
   | otherwise = map (put_in ys) c
-// a pattern can have decided what a variable is: then that, in its place
+
 def settled s c = put_in (concat (map (decided s) (variables s c))) c
 def decided s x:
   def t = local_type s x
@@ -87,7 +72,6 @@ def decided s x:
   if equal t v (variable_of t x) | [] | [renaming x (settled s (quote t v 0))]
 def local_type s x = (head (filter (\l -> l.local == x) (locals s))).its_sort
 
-// for each variable in c, after those that its type mentions
 record captive: local domain                                // a symbol, and its type's code
 def captured s c done = captured_each s (variables s c) done
 def captured_each s xs done
@@ -98,7 +82,6 @@ def captured_each s xs done
       level_of (evaluate s t) == 0 or complain s ("an operand can only use variables of types in U 0, not " ++ stem (name (head xs)) ++ " : " ++ text t)
       captured_each s (tail xs) (append (captured s t done) [captive (head xs) t])
 
-// One variable is its own environment, and x, y ... are  and x (and y ...)
 def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [renaming (head G).local y] (context here (tail G)))
 def context here G
   | empty G = from here "None"
@@ -108,7 +91,7 @@ def environment here G
   | empty G = from here "none"
   | empty (tail G) = (head G).local
   | otherwise = applied (from here "and") [(head G).domain, rest_of here G, (head G).local, environment here (tail G)]
-def projections here G r done                               // renamings, to code for each from r
+def projections here G r done
   | empty G = done
   | empty (tail G) = append done [renaming (head G).local r]
   | otherwise:

@@ -1,12 +1,10 @@
 use "../hypha/prelude.hypha"
 use "search.hypha"
 
-// Goals that wait until one of the unknowns they are `on` is known. They are part of the state; `shown` is what to print
-// for one, if it still waits in an answer.
 record pause: on goal shown
 def pauses = symbol "%pauses"
 def waiting s = if bound pauses s | eval pauses s | []
-def is_unsolved s = any (\p -> head p.shown == "≐") (waiting s)       // does an equation still wait?
+def is_unsolved s = any (\p -> head p.shown == "≐") (waiting s)
 def with_waiting ps s:
   def e = extend s
   put e pauses ps
@@ -22,6 +20,5 @@ former "unknown":
   conditions labels s = map (\p -> map (filled labels s) p.shown) (filter (matters labels) (waiting s))
 def matters labels p = not (head p.shown == "#") or not (any (\x -> kind x == "symbol" and not (bound x labels)) (tail p.shown))
 
-// what f, which has one answer at most, says already: true or false, or "maybe" if it would have to wait
 def surely f s = let r = f s: if empty r | false | (if same_length (waiting (head r)) (waiting s) | true | "maybe")
 def same_length xs ys = if empty xs or empty ys | empty xs and empty ys | same_length (tail xs) (tail ys)

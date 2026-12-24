@@ -4,19 +4,17 @@ data Less:
   ℕ → ℕ → U 0
   | base : Π (n : ℕ) → Less 0 (suc n)
   | step : Π (m n : ℕ) → Less m n → Less (suc m) (suc n)
-// a number below n
+
 data Fin (n : ℕ):
   U 0
   | fin : Π (m : ℕ) → ÷ (Less m n) → Fin n
 fin 3 0 (irr (base 2))
 
-// one more, and the proof of it from the proof there was
 def next:
   Π (n : ℕ) → Fin n → Fin (suc n)
   | n (fin m p) = fin (suc n) (suc m) (since p (λ (l : Less m n) → irr (step m n l)))
 next 3 (fin 3 0 (irr (base 2)))
 
-// which proof it is doesn't matter, by computing alone
 data Id (A : U 0) (a : A):
   A → U 0
   | yes : Id A a a

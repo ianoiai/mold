@@ -1,6 +1,5 @@
 use "U≡.hypha"
 
-// functions that agree everywhere are equal
 def funext:
   Π (A : U 0) (B : U 0) (f : A → B) (g : A → B) → (Π (x : A) → f x ≡ g x) → f ≡ g
   λ (A : U 0) (B : U 0) (f : A → B) (g : A → B) (h : Π (x : A) → f x ≡ g x) → ⟨ i ⟩ λ (x : A) → h x @ i
@@ -12,7 +11,6 @@ def trans:
   Π (A : U 0) (a : A) (b : A) (c : A) → a ≡ b → b ≡ c → a ≡ c
   λ (A : U 0) (a : A) (b : A) (c : A) (p : a ≡ b) (q : b ≡ c) → coe (⟨ i ⟩ a ≡ q @ i) 0 1 p
 
-// what holds for a holds for whatever equals it
 def J:
   Π (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) → P a (refl a) → Π (b : A) (p : a ≡ b) → P b p
   λ (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) (b : A) (p : a ≡ b) → coe (⟨ i ⟩ P (p @ i) (coe (⟨ j ⟩ a ≡ p @ j) 0 i (refl a))) 0 1 x
@@ -20,12 +18,10 @@ def J_refl:
   Π (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) → J A a P x a (refl a) ≡ x
   λ (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) → refl x
 
-// any two proofs of an equation are the same
 def unique:
   Π (A : U 0) (a : A) (b : A) (p : a ≡ b) (q : a ≡ b) → p ≡ q
   λ (A : U 0) (a : A) (b : A) (p : a ≡ b) (q : a ≡ b) → refl p
 
-// a quotient: unordered pairs of numbers
 data Pair:
   U 0
   | pair : ℕ → ℕ → Pair
@@ -48,7 +44,6 @@ def plus_comm:
   | 0 n = sym ℕ (plus n 0) n (plus_zero n)
   | (suc m) n = trans ℕ (suc (plus m n)) (suc (plus n m)) (plus n (suc m)) (⟨ i ⟩ suc (plus_comm m n @ i)) (sym ℕ (plus n (suc m)) (suc (plus n m)) (plus_suc n m))
 
-// a function on it has to treat both orders alike
 def total:
   Pair → ℕ
   | (pair m n) = plus m n

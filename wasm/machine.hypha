@@ -2,8 +2,6 @@ grammar "../hypha/ops.hypha" infixl infixr infix
 keywords "../hypha/let.hypha"
 keywords "struct.hypha"
 
-// What programs for wasm.hypha are made of. An int fits in 31 bits. Everything else is as it is in hypha, but `==` only
-// knows if two things are the same one, and + - * < are for ints.
 infixl * ~over +
 infixl + ~over ==
 infixl - ~like +
@@ -19,7 +17,7 @@ wasm int int -> int:
   + "6a" "(a+b)<<1>>1"
   - "6b" "(a-b)<<1>>1"
   * "6c" "Math.imul(a,b)<<1>>1"
-  over "6d" "a/b|0"                             // divided by
+  over "6d" "a/b|0"
   rest_over "6f" "a%b"
   bits_and "71" "a&b"
 wasm int int -> test: < "48" "a<b"
@@ -45,12 +43,12 @@ wasm float float -> test:
 wasm float -> float: round_down "9c" "Math.floor(a)"
 wasm int -> float: float_of "b7" "a"
 wasm float -> int: int_of "fc02" "Math.trunc(a)"
-wasm int -> text: new_text "fb0700" "new Uint8Array(a)"     // text is bytes: UTF-8
+wasm int -> text: new_text "fb0700" "new Uint8Array(a)"
 wasm text -> int: size "fb0f" "a.length"
 wasm text int -> int: byte_at "fb0d00" "a[b]"
 wasm text int int -> none: set_byte "fb0e00" "a[b]=c"
-wasm text int text int int -> none: copy_text "fb110000" "a.set(c.subarray(d,d+e),b)"         // to, where, from, where, how much
-wasm int -> int: from_memory "2d0000" "bytes[a]"   // which is only for talking to the system
+wasm text int text int int -> none: copy_text "fb110000" "a.set(c.subarray(d,d+e),b)"
+wasm int -> int: from_memory "2d0000" "bytes[a]"
 wasm int int -> none:
   to_memory "3a0000" "bytes[a]=b"
   set_word "360200" "words.setInt32(a,b,true)"
@@ -61,9 +59,6 @@ def cons a d = pair a d []
 struct cell: inside
 struct wrong: what got                  // the fault of an instruction: a value that isn't what it is for
 
-// ---- functions ----
-// A function takes up to 3 arguments, or a list if its arity is 0. If it isn't clear which one is called, that is decided
-// here (Marlow and Peyton Jones 2004): `exactly` is a call with as many as it takes.
 wasm any -> int: arity "fb1605fb020500" "a.f0"
 wasm any any -> any: exactly1 ["exactly"]
 wasm any any any -> any: exactly2 ["exactly"]
@@ -75,11 +70,8 @@ def apply1 f a
   | otherwise = \b c -> exactly3 f a b c
 def apply2 f a b = if is_function f and arity f == 2 | exactly2 f a b | apply1 (apply1 f a) b
 def apply3 f a b c = if is_function f and arity f == 3 | exactly3 f a b c | apply1 (apply2 f a b) c
-def call_all f vs = exactly1 f vs.head              // for what isn't a function: an error, unless the program has its own
+def call_all f vs = exactly1 f vs.head
 
-// ---- continuations ----
-// `returning` is what the function it is in returns to, and `resume k v` returns v there instead. That is enough for
-// Danvy and Filinski's shift and reset (1990), with a list of what is around each reset (Felleisen's metacontinuation).
 wasm -> continuation: returning ["returning"]
 wasm any any -> any: resume ["resume"]
 wasm any -> any: throw "0800" "fail(a)"
@@ -92,8 +84,7 @@ def leave v:
 def reset go:
   enter returning
   leave (go void)
-// `attempt go bad` is a reset, and `bad why` if something is thrown in go. `throw` ends plain functions too: what runs the
-// program catches it, and calls `caught`. In what a program lets out of `attempt`, faults are for whoever resumes it.
+
 def attempt go bad:
   set_inside outer (pair returning outer.inside bad)
   leave (go void)
@@ -102,7 +93,7 @@ def unwound ks why
   | empty ks = uncaught why
   | empty ks.kept = unwound ks.tail why
   | otherwise = let _ = set_inside outer ks.tail: resume ks.head (apply1 ks.kept why)
-def described why = why                 // a program can have its own of these
+def described why = why
 def uncaught why = trap
 def shift f:
   def k = returning

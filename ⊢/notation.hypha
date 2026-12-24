@@ -1,9 +1,6 @@
 use "../hypha/prelude.hypha"
 use "formers.hypha"
 
-//   former "Π" ...:           answers for these forms, a line each
-//     read t v k = ...
-// An answer is written as after `def`, but it can't call itself: in  same t a b k = ...  another `same` is meant.
 def form_rule s ts = [cons (symbol "%begin") (map (answer_rule s (cons (symbol "%list") (but_last ts))) (tail (last ts))), []]
 def answer_rule s xs g:
   def ts = tail (tail g)

@@ -3,10 +3,6 @@ use "bag.hypha"
 use "arithmetic.hypha"
 use "../U□/same.hypha"
 
-// A solver for equations of sums and products, by reflection:  prove (a ≟ b)  is a proof of a ≡ b, if the two are the
-// same polynomial. It is an ordinary operative, so nothing needs to trust it: only what it gives is checked.
-//
-// A polynomial is a bag of terms, and a term is a bag of factors, which are code for anything else.
 def Term : Ctx → U 0 = λ (Γ : Ctx) → List (Γ ⊢ ℕ)
 def same_code:
   Π (Γ : Ctx) (x y : Γ ⊢ ℕ) → Maybe (x ≡ y) → Maybe (Π (r : $ Γ) → $ x r ≡ $ y r)
@@ -21,7 +17,6 @@ def terms:
   λ (Γ : Ctx) → bag ($ Γ) (Term Γ) plus 0 (product Γ) plus_swap (alike ($ Γ) (Γ ⊢ ℕ) (factors Γ))
 def sum : Π (Γ : Ctx) → List (Term Γ) → $ Γ → ℕ = λ (Γ : Ctx) → total ($ Γ) (Term Γ) (terms Γ)
 
-// ---- the polynomial of c m + k ----
 data Flat (Γ : Ctx) (c : Γ ⊢ ℕ) (m : Term Γ) (k : List (Term Γ)):
   U 0
   | flat : Π (l : List (Term Γ)) → (Π (r : $ Γ) → sum Γ l r ≡ plus (times ($ c r) (product Γ m r)) (sum Γ k r)) → Flat Γ c m k
@@ -35,7 +30,6 @@ def after:
   Π (Γ : Ctx) (a b : Γ ⊢ ℕ) (m : Term Γ) (k : List (Term Γ)) → Flat Γ b m k → (Π (l : List (Term Γ)) → Flat Γ a m l) → Flat Γ (box (λ (r : $ Γ) → plus ($ a r) ($ b r))) m k
   | Γ a b m k (flat l p) f = plus_flat Γ a b m k l p (f l)
 
-// a times every term of l, and k
 data Each (Γ : Ctx) (a : Γ ⊢ ℕ) (l k : List (Term Γ)):
   U 0
   | each : Π (h : List (Term Γ)) → (Π (r : $ Γ) → sum Γ h r ≡ plus (times ($ a r) (sum Γ l r)) (sum Γ k r)) → Each Γ a l k
@@ -64,7 +58,6 @@ def flatten:
   | Γ (box (λ (r : $ Γ) → zero)) m k = flat Γ (box (λ (r : $ Γ) → 0)) m k k (λ (r : $ Γ) → refl (sum Γ k r))
   | Γ c m k = flat Γ c m k (more (Term Γ) (more (Γ ⊢ ℕ) c m) k) (λ (r : $ Γ) → refl (plus (times ($ c r) (product Γ m r)) (sum Γ k r)))
 
-// ---- the solver ----
 infix ≟ ~over →
 data Equation:
   U 0
@@ -73,7 +66,6 @@ data Unsolved:
   U 0
   | unsolved : Unsolved
 
-// what there is to say about an equation in Γ: a proof for every environment, or nothing
 data Answer (Γ : Ctx):
   U 1
   | known : Π (Goal : $ Γ → U 0) → (Π (r : $ Γ) → Goal r) → Answer Γ

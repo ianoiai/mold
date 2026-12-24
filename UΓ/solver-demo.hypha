@@ -1,7 +1,6 @@
 use "solver.hypha"
 use "arithmetic.hypha"
 
-// (x + y) (x + y) = x x + 2 x y + y y
 def square:
   Π (x y : ℕ) → times (plus x y) (plus x y) ≡ plus (times x x) (plus (times 2 (times x y)) (times y y))
   λ (x y : ℕ) → prove (times (plus x y) (plus x y) ≟ plus (times x x) (plus (times 2 (times x y)) (times y y)))

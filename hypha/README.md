@@ -1,0 +1,161 @@
+# hypha
+
+A small functional language, as keywords for [`fruiting/`](../fruiting) and functions to run with.
+
+| File | |
+|---|---|
+| [`hypha.myc`](hypha.myc) | the command: runs, rewrites, translates and compiles files |
+| [`language.myc`](language.myc) | the language |
+| [`prelude.hypha`](prelude.hypha) | operators, with their precedence, and `$`, `∘`, `and` and `or` |
+| [`ops.hypha`](ops.hypha) | what `infixl`, `infixr` and `infix` mean |
+| [`let.hypha`](let.hypha) | `let x = e: body`, as a file of keywords |
+| [`hypha-demo.hypha`](hypha-demo.hypha) | the language without operators |
+| [`ops-demo.hypha`](ops-demo.hypha) | the language with them |
+| [`inuse.hypha`](inuse.hypha) | the notation, extended for a file or a block |
+
+    node digamma/digamma.mjs gen/hypha.vau file.hypha                run it
+    node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha      print it as S-expressions of ϝ
+    node digamma/digamma.mjs gen/hypha.vau --translate file.hypha    print what gen/ keeps of it
+    node digamma/digamma.mjs gen/hypha.vau --wasm file.hypha f ...   print a program as WebAssembly
+    node digamma/digamma.mjs gen/hypha.vau --js file.hypha f ...     the same, as JavaScript
+
+The `main` of a program gets the functions of the files `f ...`, which are loaded for that or have a translation.
+
+## Examples
+
+From [`hypha-demo.hypha`](hypha-demo.hypha), without operators:
+
+    def fact n
+      | == n 0 = 1
+      | otherwise = * n (fact (- n 1))
+    fact 5                       // 120
+
+    macro or2 a b = (\t -> if t | t | b) a
+    def t = 5
+    or2 false (or2 false t)      // 5
+
+From [`ops-demo.hypha`](ops-demo.hypha), with them. Names can be operators too:
+
+    infixl +++ ~over + ~under *
+    def +++ a b = a * 10 + b
+    1 + 2 +++ 3 * 1              // 24
+
+    infixl minus ~like +
+    def minus a b = a - b
+    10 minus 3 - 2               // 5
+
+    (+ 1) ∘ (* 2) $ 5            // 11
+
+## Fields
+
+`x.f`, without spaces, is `(f x)`, for any function `f`, as in D (Bright), Nim (Rumpf) and Koka (Leijen). It binds
+tighter than a call, so `g x.f y` is `g (f x) y`. This is the notation's, so it also works in the theories, and in
+patterns: `n.suc` is `(suc n)`. With spaces, `.` is an operator like any other, and nothing defines it yet.
+
+`record` names the places in a list, in hypha:
+
+    record binder:
+      symbol_of        // comments fit here
+      type_code level
+
+    def b = binder x a 0      // [x, a, 0]
+    b.level                   // 0
+
+A field is a function, as in Hoare's records (1965), so `map level bs` works too, and lists made elsewhere can be read
+with it. Nothing checks that a value is of some record. Two records can share a field if it is in the same place in
+both; otherwise that is an error, also between a file and those it uses. A variable or definition with a field's name
+hides it, and a field hides what had its name before, such as hypha's `variable`, also in files that use this one.
+
+## Extending hypha
+
+`macro f a b = ...` delays its arguments. `keywords "file"` goes further: it runs a hypha file while
+rewriting, and takes its list `keywords` of `[name, function]`. Each function gets a scope and the terms
+after the keyword, and returns `[expression, unused terms]`; `hypha/let.hypha` is a small example. Either
+kind is an infix operator once an `infixl`, `infixr` or `infix` line names it.
+
+These functions are for such files:
+
+| | |
+|---|---|
+| `fruit s ts`, `term s ts` | rewrite as much as possible, or one term: `[expression, unused terms]` |
+| `expression s ts`, `group s g`, `block s b` | rewrite all of it: an expression |
+| `enter s` | a scope inside `s` |
+| `variable s x`, `declare s x f` | make `x` a variable, or a keyword |
+| `evaluate s e`, `assign s x v` | run code while rewriting, and give names values for it |
+| `reference "x"` | an expression for this file's `x`, usable anywhere |
+| `module s "file"` | a scope inside another file, for text that belongs there |
+| `complain s why` | stop, with the file and line |
+| `top s`, `used s "file"` | the scope of the whole file, and of one it uses |
+| `expressions s` | what the file was rewritten to, up to here, the last line first |
+| `agree s t x` | does `x` mean the same in both scopes? |
+| `name`, `symbol`, `kind`, `show`, `fresh` | look at terms and values, and make new ones |
+
+Keywords named `%apply`, `%literal` and `%line` are asked for every call, every number or string, and every
+line that is just an expression.
+
+## ϝ in hypha
+
+`ϝ x y e -> b` is an operative: `x` and `y` are its operands as code, already rewritten to S-expressions, and
+`e` is the environment it is used in. `eval c e` runs code. An ordinary function that is given an operative
+passes on its own code, so this is for programs about code. `operative f` is one that gets all its operands at
+once: `f xs e`, with `xs` a list.
+
+`reset (\_ -> e)` and `shift (\k -> e)` are ϝ's, as functions, and so are `noted f x`, `note f` and `closure f`.
+
+## How it works: ops.hypha
+
+This is written in plain, prefix hypha. A fact is `[keyword, operator, "~", kind, target, ..., "~", kind, ...]`.
+
+| | |
+|---|---|
+| `pick kind now terms` | the targets listed under `~kind` |
+| `edges facts` | pairs `[tighter, looser]` |
+| `rep facts o` | follow `~like` to the operator naming the node |
+| `over es a b` | is there a path from `a` down to `b`? |
+| `decide facts a b` | compares classes, resolving each operator once |
+
+## How it works: language.myc
+
+`hypha` is the scope every hypha file starts from, and `runtime` the environment its rewritten expressions are evaluated in.
+
+**Keywords.**
+
+| | |
+|---|---|
+| `ϝ x y e -> b` | gets its operands as code, one at a time, then the caller's environment |
+| `macro` | a function of delayed arguments, under a name of its own |
+| `record p: a b ...` | `[a, b, ...]`, made by `p a b ...`, and functions `a`, `b` ... to read it. Records can share a field where it means the same: the same place in the list |
+| `syntax` | does nothing more, as the parser has already applied it |
+| `grammar` | each keyword it names records its terms as a fact |
+| `keywords` | a file whose list `keywords` pairs names with functions, run while rewriting |
+
+A file's record can have `first`: what every function written after that does first. Keywords can set it, as `counted` in
+[`actors/counting.hypha`](../actors/counting.hypha) does.
+
+**Modules.** A module is `(scope . environment)`, and `load-hypha` loads each file once. Its translation may be kept in `gen/`, as a
+stamp, its declarations and its code. The stamp covers its text and everything it uses, so an old one is never taken; `stamped`
+makes it once everything the file uses has been loaded. `declarations` is what `announce` needs of a file, without the bodies. A
+file can define `keywords` and use it.
+
+`own` has what only this file sees: its name, `reference`, to name something in it from elsewhere, and `module`, a scope inside
+another file, for reading text of someone else's in it.
+
+**What rewritten programs can use.** `two` and `three` make a function take its arguments one at a time. Names with `%` are for
+what fruiting and keywords write:
+
+| | |
+|---|---|
+| `(%from file name)` | what `name` is in that file |
+| `(%of file ... name)` | the same, where each file is as the one before means it |
+| `(%runtime name)` | that function, whatever the program calls by that name |
+| `(%typed t x)` | an expression carrying a type |
+| `(%constant v)` | a value already computed |
+
+`stem` is a name without what follows `%`, and `fresh` gives a number never given before. In functions for keywords a scope comes
+first, and results are `[expression, unused terms]`.
+
+## How it works: hypha.myc
+
+`functions` has the names of the functions among definitions. `to-compile` has, for each file, what says that it is this one, its
+environment, and its names; `before` says which were loaded, as in [`digamma/digamma.hypha`](../digamma/digamma.hypha). In `program`,
+`from` is what makes it: `wasm_for` or `js_for`, in its file.

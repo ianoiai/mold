@@ -1,16 +1,10 @@
 use "U≡.hypha"
 infixr ⇒
 
-// Normalization by evaluation, proved correct, in the style of Altenkirch and Kaposi: terms are typed
-// and equal up to conversion from the start, so nothing can tell convertible terms apart, and they are
-// evaluated into a predicate on terms, which carries the proofs along. The language is combinators:
-// simple types, k and s. It has no variables, so none of the paper's contexts and renamings.
-
-// ---- the language ----
 data Ty:
   U 0
   | 𝔹 : Ty
-  | ⇒ : Ty → Ty → Ty                       // infixr, like →
+  | ⇒ : Ty → Ty → Ty
 
 data Tm:
   Ty → U 0
@@ -22,7 +16,6 @@ data Tm:
   | k_eq : Π (A B : Ty) (x : Tm A) (y : Tm B) → app B A (app A (B ⇒ A) (k A B) x) y ≡ x
   | s_eq : Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) → app A C (app (A ⇒ B) (A ⇒ C) (app (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) f) g) x ≡ app B C (app A (B ⇒ C) f x) (app A B g x)
 
-// ---- normal forms: combinators without all their arguments ----
 data NF:
   Ty → U 0
   | n_tt : NF 𝔹
@@ -53,7 +46,6 @@ def embed:
   | _ (n_s1 A B C f) = s1 A B C (embed (A ⇒ B ⇒ C) f)
   | _ (n_s2 A B C f g) = s2 A B C (embed (A ⇒ B ⇒ C) f) (embed (A ⇒ B) g)
 
-// a normal form of t: one that is equal to t
 data Nf (A : Ty) (t : Tm A):
   U 0
   | nf : Π (n : NF A) → embed A n ≡ t → Nf A t
@@ -74,7 +66,6 @@ def nf_s2:
   Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) → Nf (A ⇒ B ⇒ C) f → Nf (A ⇒ B) g → Nf (A ⇒ C) (s2 A B C f g)
   λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (p : Nf (A ⇒ B ⇒ C) f) (q : Nf (A ⇒ B) g) → nf (A ⇒ C) (s2 A B C f g) (n_s2 A B C (form (A ⇒ B ⇒ C) f p) (form (A ⇒ B) g q)) (⟨ i ⟩ s2 A B C (equals (A ⇒ B ⇒ C) f p @ i) (equals (A ⇒ B) g q @ i))
 
-// ---- the predicate: t has a normal form, and a function also takes such arguments to such results ----
 data Both (X Y : U 0):
   U 0
   | both : X → Y → Both X Y
@@ -93,7 +84,6 @@ def apply:
   Π (A B : Ty) (f : Tm (A ⇒ B)) → P (A ⇒ B) f → Π (x : Tm A) → P A x → P B (app A B f x)
   | A B f (both n g) x p = g x p
 
-// ---- evaluation: every term satisfies it ----
 def eval_k:
   Π (A B : Ty) → P (A ⇒ B ⇒ A) (k A B)
   λ (A B : Ty) → pack A (B ⇒ A) (k A B) (nf (A ⇒ B ⇒ A) (k A B) (n_k0 A B) (refl (k A B))) (λ (x : Tm A) (p : P A x) → pack B A (k1 A B x) (nf_k1 A B x (quote A x p)) (λ (y : Tm B) (_ : P B y) → coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 1 p))
@@ -114,20 +104,18 @@ def eval:
   | _ (k_eq A B x y) = ⟨ i ⟩ coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 (~ i) (eval A x)
   | _ (s_eq A B C f g x) = ⟨ i ⟩ coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 (~ i) (s_result A B C f g x (eval (A ⇒ B ⇒ C) f) (eval (A ⇒ B) g) (eval A x))
 
-// ---- normalization, and what the paper proves of it ----
 def norm:
   Π (A : Ty) → Tm A → NF A
   λ (A : Ty) (t : Tm A) → form A t (quote A t (eval A t))
 
-// a term equals its normal form
 def completeness:
   Π (A : Ty) (t : Tm A) → embed A (norm A t) ≡ t
   λ (A : Ty) (t : Tm A) → equals A t (quote A t (eval A t))
-// equal terms have the same normal form
+
 def soundness:
   Π (A : Ty) (t u : Tm A) → t ≡ u → norm A t ≡ norm A u
   λ (A : Ty) (t u : Tm A) (p : t ≡ u) → ⟨ i ⟩ norm A (p @ i)
-// a normal form is its own
+
 def stability:
   Π (A : Ty) (n : NF A) → norm A (embed A n) ≡ n
   | _ n_tt = refl n_tt
@@ -138,7 +126,6 @@ def stability:
   | _ (n_s1 A B C f) = ⟨ i ⟩ n_s1 A B C (stability (A ⇒ B ⇒ C) f @ i)
   | _ (n_s2 A B C f g) = ⟨ i ⟩ n_s2 A B C (stability (A ⇒ B ⇒ C) f @ i) (stability (A ⇒ B) g @ i)
 
-// so convertibility isn't trivial: a path from tt to ff would make their normal forms equal
 data Empty:
   U 0
 def is_tt:
@@ -154,7 +141,6 @@ def tt_is_not_ff:
   tt ≡ ff → Empty
   λ (p : tt ≡ ff) → coe (⟨ i ⟩ is_tt 𝔹 (norm 𝔹 (p @ i))) 0 1 0
 
-// ---- running it ----
 def identity:
   Π (A : Ty) → Tm (A ⇒ A)
   λ (A : Ty) → s2 A (A ⇒ A) A (k A (A ⇒ A)) (k A A)

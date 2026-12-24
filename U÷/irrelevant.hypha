@@ -1,12 +1,5 @@
 use "../UΠ/rules.hypha"
 
-// Proofs that only matter by being there, on top of UΠ, after Pfenning 2001:
-//   ÷ A          that there is an A, no matter which: all its values are equal
-//   irr a        there is one, as a is one
-//   since p f    for p : ÷ A and f : A → B, if B is irrelevant too, as its former says with ["irrelevant", true]
-//
-// ["irr"] is the only value there is, so an a is never evaluated: irr is an operative. But it stays in the code, as
-// a definition that needs itself there would prove anything.
 former "÷":
   arguments t = [[type, at 1 t]]
   element _ _ _ = ["irr"]

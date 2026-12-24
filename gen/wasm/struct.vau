@@ -1,5 +1,5 @@
-"303711604-87132112"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 8 def struct s ts) (#%group 9 def line g) (#%group 10 def fields_of p fields) (#%group 15 def length xs) (#%group 16 def instructions s ts) (#%group 20 def listed t) (#%group 21 def last xs) (#%group 22 def but_last xs) (#%group 23 def defined s rs) (#%group 28 def keywords))
+"427602141-787563525"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 3 def struct s ts) (#%group 4 def line g) (#%group 5 def fields_of p fields) (#%group 10 def length xs) (#%group 11 def instructions s ts) (#%group 15 def listed t) (#%group 16 def last xs) (#%group 17 def but_last xs) (#%group 18 def defined s rs) (#%group 23 def keywords))
 (%use "../hypha/prelude.hypha")
 (%define struct (%λ (s) (%λ (ts) ((defined s) ((fields_of (name (head ts))) ((map name) (line (head (tail (head (tail ts)))))))))))
 (%define line (%λ (g) (tail (tail g))))

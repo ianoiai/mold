@@ -1,6 +1,5 @@
 use "../wasm/machine.hypha"
 
-// Strings, which are UTF-8, whole numbers, and the system, as WASI has it (preview 1, 2019).
 def letter b:
   def t = new_text 1
   set_byte t 0 b
@@ -25,7 +24,6 @@ def less_text a b = let i = first_difference a b 0: i < size b and (i == size a 
 def hash t m i h = if i == size t | bits_and (h * 663608941) 1073741823 | hash t m (i + 1) (h * m + byte_at t i)
 def digest t = join [show_number (hash t 31 0 7), "-", show_number (hash t 1000003 0 7)]
 
-// ---- numbers: ints, or floats if they are large ----
 def number x = if float_less x 1073741824 and float_less (0 - 1073741824) x | int_of x | x
 def add a b = number (float_add a b)
 def subtract a b = number (float_sub a b)
@@ -37,7 +35,7 @@ def digits x rest:
   def q = round_down (float_div x 10)
   def t = join [letter (48 + int_of (float_sub x (float_mul q 10))), rest]
   if float_same q 0 | t | digits q t
-def number_in t                         // or false
+def number_in t
   | size t == 0 or byte_at t (size t - 1) == 45 = false
   | byte_at t 0 == 45 = let n = digits_in t 1 0: n and subtract 0 n
   | otherwise = digits_in t 0 0
@@ -46,8 +44,6 @@ def digits_in t i n
   | byte_at t i < 48 or 57 < byte_at t i = false
   | otherwise = digits_in t (i + 1) (add (multiply n 10) (byte_at t i - 48))
 
-// ---- the system ----
-// It only sees memory: 0 for what is asked for, 64 for what comes back, and 1024 on for bytes.
 wasm int int int int -> int:
   fd_write ["import", "fd_write"]
   fd_read ["import", "fd_read"]
@@ -72,19 +68,19 @@ def failed t:
   write 2 (join [t, "\n"]) 0
   proc_exit 1
 def uncaught why = failed (if is_text why | why | "a fault")
-// At most n bytes from there: "" at the end, false if there is nothing to read, as in a directory.
+
 def read_part from n:
   buffer n
   if fd_read from 0 1 64 == 0 | taken (new_text (word_at 64)) 0 (word_at 64) 1024 | false
 def read_all from parts:
   def t = read_part from 32768
   if t and not (size t == 0) | read_all from (cons t parts) | t and join (backwards parts [])
-// The next line from there with its end, or what is left, "" at the end.
+
 def line_from from parts:
   def t = read_part from 1 or ""
   if same_text t "" or same_text t "\n" | join (backwards (cons t parts) []) | line_from from (cons t parts)
 def backwards xs ys = if empty xs | ys | backwards xs.tail (cons xs.head ys)
-// The text of a file, or false. The first directory that is open is the one this runs in, and the second is /.
+
 def file_text path:
   def absolute = starts path "/"
   given path (if absolute | 1 | 0) (size path) 1024
@@ -102,7 +98,6 @@ def arguments _:
 def arguments_from i n = if i == n | [] | (let at = word_at (1024 + 4 * i): cons (taken (new_text (length_at at 0)) 0 (length_at at 0) at) (arguments_from (i + 1) n))
 def length_at at n = if from_memory (at + n) == 0 | n | length_at at (n + 1)
 
-// ---- paths ----
 def starts t p = same_text (slice t 0 (size p)) p
 def after_last b t i = if i == 0 | 0 | (if byte_at t (i - 1) == b | i | after_last b t (i - 1))
 def directory path = slice path 0 (after_last 47 path (size path))

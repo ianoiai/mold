@@ -1,12 +1,9 @@
 use "../U□/U□.hypha"
 
-// Contextual code (Nanevski, Pfenning and Pientka 2008), as a library: a context is code for the type of its
-// environments, and code in a context is code for a function of one.
 def Ctx : U 1 = □ (U 0)
 infix ⊢ ~over →
 def ⊢ : Ctx → U 0 → U 0 = λ (Γ : Ctx) (A : U 0) → □ ($ Γ → A)
 
-// what the environment of more than one variable, or of none, is made of
 data None:
   U 0
   | none : None
@@ -21,11 +18,11 @@ def second:
   | A B (and a b) = b
 
 def eval : Π (Γ : Ctx) (A : U 0) → Γ ⊢ A → $ Γ → A = λ (Γ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : $ Γ) → $ c r
-// c, with code in Δ for all its variables
+
 def subst:
   Π (Γ Δ : Ctx) (A : U 0) → Γ ⊢ A → Δ ⊢ $ Γ → Δ ⊢ A
   λ (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) → box (λ (d : $ Δ) → $ c ($ r d))
-// partial evaluation: c, with code for only some of its variables
+
 def some:
   Π (Γ Δ : Ctx) (A : U 0) → □ ($ Γ → $ Δ → A) → □ ($ Γ) → Δ ⊢ A
   λ (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) → box ($ c ($ r))

@@ -1,12 +1,5 @@
 use "../UΠ/rules.hypha"
 
-// XTT (Sterling, Angiuli and Gratzer 2019), as a type former for UΠ: paths, and quotients by them.
-//
-//   a ≡ b, Path L a b      paths: ⟨ i ⟩ a, p @ r, refl a, coe L r r' a
-//   | p : ... → c a ≡ c b  a constructor that is a path, in a data type: a quotient
-//
-// ["≡", A, B, a, b] is the type of paths from a : A to b : B, and ["path", a, b] is one. A path is known by its two
-// ends, so all paths of a type are equal.
 record paths: form from_type to_type origin target
 former "≡":
   arguments t = [argument type t.from_type, argument type t.to_type, argument t.from_type t.origin, argument t.to_type t.target]
@@ -20,17 +13,14 @@ former "≡":
   cast _ b _ = ["path", b.origin, b.target]
   makes s t = if equal type t.from_type t.to_type | t.from_type | complain s "both ends of a constructor must have the same type"
   respects t u f = ["≡", u t.origin, u t.target, f t.origin, f t.target]
-def end r p = at (r + 1) p                                  // a path's end, r = 0 or 1
+def end r p = at (r + 1) p
 
-// ---- rules ----
-// Two things under ⟨ i ⟩ are equal if they are at both ends. So the body is checked twice, with 0 and
-// with 1 for i, and that is all there is to a path: i never appears in a value.
 def path = rule a b:
   a ⇒ A
   b ⇒ B
   data ["path", a, b] ⇒ ["≡", A, B, a, b]
 record one_side: body_read codes_found
-// Only code can tell equal things apart, so a file with code gives what it has to `coded`, and it must be the same twice.
+
 def path_lambda s ts:
   def side n:
     def inside = enter s
@@ -47,7 +37,7 @@ def path_lambda s ts:
   map (coded s) a.codes_found
   parsed (path s a.body_read.result b.body_read.result) a.body_read.unused
 def reflexivity s a = path s a a
-def corner s e                                              // a point of the interval: 0 or 1
+def corner s e
   | tag (type_of s e) == "I" = code e
   | code e == code (number s 0) = 0
   | code e == code (number s 1) = 1
@@ -66,8 +56,6 @@ def coercion = rule l r q a:
 def path_type s l a b = formed s "≡" [] [end_of s l (number s 0), end_of s l (number s 1), a, b]
 def equation s a b = let t = type_of s a: let A = typed (quote type t 0) ["U", level_of t]: formed s "≡" [] [A, A, a, b]
 
-// ---- coercion ----
-// x : a as an element of b, when there is a path from a to b
 def cast a b x
   | equal type a b = x
   | tag a == tag b and is_former (tag b) = how (tag b) "cast" stuck_cast a b x
@@ -77,7 +65,7 @@ former "Π":
   cast a b f = \y -> let z = cast b.domain a.domain y: cast (a.family z) (b.family y) (f z)
 def recast a b x r = if equal type r.reached b | made_value "made" x.atom r.remade_operands x.info | stuck_cast a b x
 def stuck_cast a b x = unquote b (call (reference "cast") [argument type a, argument type b, argument a x])
-// arguments for a constructor of type t: new parameters, and the others cast; and the type they reach
+
 record remaking: remade_operands reached
 def remake t params args done
   | empty args = remaking done t

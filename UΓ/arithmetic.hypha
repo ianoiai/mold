@@ -1,6 +1,5 @@
 use "../U≡/U≡.hypha"
 
-// Sums and products of numbers, and the laws of them that solver.hypha needs
 def plus:
   ℕ → ℕ → ℕ
   | 0 n = n
@@ -10,7 +9,6 @@ def times:
   | 0 n = 0
   | (suc m) n = plus n (times m n)
 
-// ⟨ i ⟩ writes its body twice, so a proof used in it is run twice. These are given it, and run it once
 def under:
   Π (f : ℕ → ℕ) (a b : ℕ) → a ≡ b → f a ≡ f b
   λ (f : ℕ → ℕ) (a b : ℕ) (p : a ≡ b) → ⟨ i ⟩ f (p @ i)
@@ -24,7 +22,6 @@ def between:
   Π (a b c d : ℕ) → a ≡ b → c ≡ d → a ≡ c → b ≡ d
   λ (a b c d : ℕ) (p : a ≡ b) (q : c ≡ d) (s : a ≡ c) → coe (⟨ i ⟩ p @ i ≡ q @ i) 0 1 s
 
-// ---- plus ----
 def plus_zero:
   Π (n : ℕ) → plus n 0 ≡ n
   | 0 = refl 0
@@ -42,7 +39,6 @@ def plus_swap:
   | 0 b c = refl (plus b c)
   | (suc a) b c = trans (suc (plus a (plus b c))) (suc (plus b (plus a c))) (plus b (suc (plus a c))) (under suc (plus a (plus b c)) (plus b (plus a c)) (plus_swap a b c)) (plus_suc b (plus a c))
 
-// ---- times ----
 def times_zero:
   Π (a : ℕ) → times a 0 ≡ 0
   | 0 = refl 0
@@ -58,7 +54,7 @@ def times_turned:
   Π (a b : ℕ) → times a b ≡ times b a
   | 0 b = back (times b 0) 0 (times_zero b)
   | (suc a) b = trans (plus b (times a b)) (plus b (times b a)) (times b (suc a)) (under (plus b) (times a b) (times b a) (times_turned a b)) (back (times b (suc a)) (plus b (times b a)) (times_suc b a))
-// (a + b) c, and a (b + c)
+
 def times_sum:
   Π (a b c : ℕ) → times (plus a b) c ≡ plus (times a c) (times b c)
   | 0 b c = refl (times b c)
@@ -74,7 +70,6 @@ def times_swap:
   Π (a b c : ℕ) → times a (times b c) ≡ times b (times a c)
   λ (a b c : ℕ) → trans (times a (times b c)) (times (times b a) c) (times b (times a c)) (trans (times a (times b c)) (times (times a b) c) (times (times b a) c) (times_nested a b c) (under (λ (x : ℕ) → times x c) (times a b) (times b a) (times_turned a b))) (back (times b (times a c)) (times (times b a) c) (times_nested b a c))
 
-// ---- what turning into a polynomial comes to; see solver.hypha ----
 def suc_law:
   Π (a m k l : ℕ) → l ≡ plus (times a m) k → plus m l ≡ plus (times (suc a) m) k
   λ (a m k l : ℕ) (p : l ≡ plus (times a m) k) → trans (plus m l) (plus m (plus (times a m) k)) (plus (plus m (times a m)) k) (under (plus m) l (plus (times a m) k) p) (plus_nested m (times a m) k)

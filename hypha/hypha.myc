@@ -1,9 +1,3 @@
-// node digamma/digamma.mjs gen/hypha.vau file.hypha                run it
-// node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha      print it as S-expressions of ϝ
-// node digamma/digamma.mjs gen/hypha.vau --translate file.hypha    print what gen/ keeps of it
-// node digamma/digamma.mjs gen/hypha.vau --wasm file.hypha f ...   print a program as WebAssembly, whose main gets the functions of
-//                                                               the files f ..., which are loaded here or have a translation
-// node digamma/digamma.mjs gen/hypha.vau --js file.hypha f ...   the same, as JavaScript
 load "mycelium.vau"
 load "fruiting.vau"
 load "language.vau"
@@ -12,11 +6,11 @@ define run:
   λ (file):
     let (((_ . xs) (translate file)) (e (own file))):
       map (λ (x) (let ((v (eval x e))) (if (eq? v void) void (print (show v))))) xs
-define functions:                         // the names of those among definitions
+define functions:
   λ (xs) (map second (filter (λ (x) (and (member (car x) '(define %define)) (function? (second (cdr x))))) (filter pair? xs)))
 define function? (λ (x) (and (pair? x) (member (car x) '(λ %λ))))
-define to-compile:                       // for each file, [what says that it is this one, its environment, its names]
-  λ (files before):                      // before: which were loaded, as in digamma.hypha
+define to-compile:
+  λ (files before):
     cond
     | (null? files): ()
     | (generated (car files)):
@@ -27,7 +21,7 @@ define to-compile:                       // for each file, [what says that it is
           cons:
             list (string-append (digest text) before) mycelium (functions (read text))
             to-compile (cdr files) (digest (string-append text before))
-define program:                           // from is what makes it: wasm_for or js_for, in its file
+define program:
   λ (from file files):
     let ((uses (λ (file name) (let ((f (beside file name))) (cons f (get 'code (car (load-hypha f))))))) (prelude (cdr (closure append)))):
       write:
