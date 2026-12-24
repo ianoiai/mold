@@ -132,7 +132,7 @@ def call d args:
   def outer = calls_of d
   def crossed = not (empty outer) and not (at 2 (head outer) == now "guard")
   def like = if crossed | filter (\e -> all_grown (head e) args) outer | []
-  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) args) (if crossed | like | first_of outer)
+  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) args and outline (head e) == outline args) (if crossed | like | first_of outer)
   def other = if not crossed | false | (if not (empty like) | head like | 3 * size (head (last outer)) < size args and head outer)
   def changed = if not other | [] | zip (\a b -> some is_open b and not (a == b)) (head other) args
   def loop = known_in "loops" d args or (if same and not (inside same) or known_in "met" d args | [0, 0, false] | false)
@@ -164,7 +164,7 @@ def within d args entry:                // evaluate a call, knowing that it is b
   keeping ["active"] \_ -> let _ = set "active" inside: apply (at 1 d) args
 def apply f args = if empty args | f | apply (f (head args)) (tail args)
 def function_for d f args write:        // f's definition
-  def inside = each (\v -> if is_unknown v | unknown (variable 0) | v) args
+  def inside = renamed args (map (\c -> [c, unknown (variable 0)]) (holes args))
   def c = write \_ -> within d inside [inside, f, now "guard"]
   [symbol "%define", f, if empty (holes args) | [symbol "%λ", [], c] | functions (holes inside) c]
 def shared_function d args:
@@ -189,9 +189,15 @@ def common old v
   | v == old or not (is_pair v and is_pair old) and settled old v = v
   | is_pair v and is_pair old = cons (common (head old) (head v)) (common (tail old) (tail v))
   | otherwise = vague v
+// Unknown values in arguments, each once, and the arguments with their number in place of them, in `hole`: two that are
+// the same stay the same, so a function gets one of them.
 def hole = extend false
-def outline args = each (\v -> if is_unknown v | hole | (if is_open v | "function" | v)) args
-def holes args = map (\v -> head (note v)) (filter is_unknown (leaves args []))
+def renamed args new = each (\v -> if is_unknown v | at 1 (first (\p -> head p == head (note v)) new) | v) args
+def outline args = each (\v -> if is_open v | "function" | v) (renamed args (nth_holes (holes args) 0))
+def nth_holes cs n = if empty cs | [] | cons [head cs, nth_hole n] (nth_holes (tail cs) (n + 1))
+def nth_hole n = [hole, n]
+def holes args = once (map (\v -> head (note v)) (filter is_unknown (leaves args [])))
+def once xs = if empty xs | [] | cons (head xs) (once (filter (\x -> not (x == head xs)) (tail xs)))
 
 // ---- how large a value is ----
 // A function is as large as what it has captured: the values of the names in its code that aren't its own, or its
