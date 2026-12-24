@@ -5,10 +5,18 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation'])
+const files = readFileSync('build', 'utf8').match(/^files="(.*)"/m)[1].split(' ')
+for (const f of files)
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
-for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
-  is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
+const compiled = (kind, ...files) => spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', kind, 'digamma/digamma.hypha', ...files], { maxBuffer: 1e9 }).stdout
+is('gen/digamma.wasm makes itself', compiled('--wasm', 'gen/mycelium.vau', 'gen/fruiting.vau', 'gen/language.vau', ...files.map(f => f + '.hypha')).equals(readFileSync('gen/digamma.wasm')), true)
+// a program without the interpreter
+writeFileSync('_t.hypha', 'use "digamma/text.hypha"\ndef twice f x = f (f x)\ndef main _ = print (show_number (reset \\_ -> 1 + shift \\k -> twice k 40))\n')
+for (const kind of ['wasm']) {
+  writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--' + kind, '_t.hypha']).stdout)
+  is(`a program as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '42\n')
+}
+rmSync('_program.mjs')
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
 t('5', '1 * 2 + 3'); t('9', '10 - 3 + 2'); t('#t', '1 + 2 * 3 == 7'); t('"abc"', '"a" ++ "b" ++ "c"'); t('5', '10 - 3 - 2')
@@ -122,8 +130,8 @@ const skein = src => { writeFileSync('gen/_t.vau', `(load "mycelium.vau")\n(load
 is('compiled', skein(`(print (show (list (pair? (closure groups)) (pair? (closure filter)))))
 (define d (cdr (load-hypha "hypha/prelude.hypha")))
 (print (show (reset (+ 1 (car (((eval 'map d) (λ (x) (shift k (k (k x))))) '(1)))))))`), '(#t #t)\n3')
-is('no shift past compiled code', skein(`(put hypha 'odd (ϝ (t s) _ (shift k t)))
-(print (show (expression (cdr (cdr (car (parse "odd" plain-table)))) (file-scope "x"))))`), 'shift without a reset, called from JavaScript')
+is('shift past compiled code', skein(`(put hypha 'odd (ϝ (t s) _ (shift k t)))
+(print (show (expression (cdr (cdr (car (parse "odd" plain-table)))) (file-scope "x"))))`), '()')
 is('phageskein', skein(`(define more-of (λ (x k) (cond ((null? x) (k 0)) (else (let (((a . b) x)) (k (+ a 1)))))))
 (define f (λ (x) (or (more-of x (λ (n) (and (< n 3) n))) 9)))
 (define g ((eval 'phageskein skein) f))

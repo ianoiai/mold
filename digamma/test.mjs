@@ -1,8 +1,10 @@
-import { environment, run, show } from './digamma.mjs'
+import { spawnSync } from 'node:child_process'
+import { writeFileSync, rmSync } from 'node:fs'
 let n = 0
-const t = (src, want) => {
-  let got
-  try { got = show(run(src, environment()).at(-1)) } catch (e) { got = e.message }
+const t = (src, want) => {                             // the last line that it prints
+  writeFileSync('_t.vau', src)
+  const r = spawnSync('node', ['digamma/digamma.mjs', '_t.vau'], { encoding: 'utf8' })
+  const got = (r.stderr || r.stdout).trim().split('\n').at(-1)
   if (got === want) n++
   else { console.log('FAIL', src, '\n  got', got, 'want', want); process.exitCode = 1 }
 }
@@ -35,4 +37,5 @@ t('(define f ((λ (y) (λ (x) (+ x y))) 5)) (list (car (car (closure f))) (eval 
 // long chains of returns don't grow the stack
 t('(define f (λ (n) (if (< n 1) #t (if (f (- n 1)) #t #f)))) (f 100000)', '#t')
 t('(define f (λ (n) (if (< n 1) 1 ((λ () (f (- n 1)) 2))))) (f 100000)', '2')
+rmSync('_t.vau')
 console.log(n, 'ok')

@@ -2,31 +2,59 @@
 // A tree is an atom or (parens group ...), (brackets group ...), (block group ...), (alts block ...);
 // a group is (#%group line term ...).
 
-define put (λ (e s v) (eval (list define s (list quote v)) e))
 define is (λ (kind t) (if (pair? t) (eq? (car t) kind) #f))
 define second (λ (x) (car (cdr x)))
 define one? (λ (xs) (if (pair? xs) (null? (cdr xs)) #f))
 define join (λ (xs) (apply string-append xs))
 
 // ---- tokens: each knows how to find the next ----
-define blanks "(?:\\s|//[^\\n]*)*"
-define newline "[^\\n]*\\n"
-define op "[^\\p{L}\\p{N}\\[\\]\\s(),;\\x22`_]"
-define token:
-  join:
-    list "\\d+|\\x22(?:\\\\.|[^\\x22\\\\])*\\x22|[\\[\\](),;]|[\\p{L}_][\\p{L}\\p{N}_']*|":
-      op
-      "*(?!:)"
-      op
-      "|:+|$|[^]"
+// A character is a string, and a set of them is a string of ranges: the first and the last of each.
+define in?:
+  λ (c set i):
+    if (not (< i (string-length set))) #f:
+      let ((from (char set i))):
+        let ((j (+ i (string-length from)))):
+          let ((to (char set j))):
+            if (or (< c from) (< to c)) (in? c set (+ j (string-length to))) #t
+define digit? (λ (c) (in? c "09" 0))
+define op? (λ (c) (in? c "!!#'*+-/:?@@\\\\^^{~¡¿××÷÷‐⁞⁺⁾₊₎₠₿←⯿、〃〈〠" 0))
+define letter? (λ (c) (if (< "~" c) (not (op? c)) (in? c "AZ__az" 0)))
+define past (λ (good? text i) (let ((c (char text i))) (if (and (not (eq? c "")) (good? c)) (past good? text (+ i (string-length c))) i)))
+define past-blanks:
+  λ (text i):
+    cond
+    | (in? (char text i) "\t " 0): past-blanks text (+ i 1)
+    | (eq? (substring text i (+ i 2)) "//"): past-blanks text (past (λ (c) (not (eq? c "\n"))) text i)
+    | else: i
+define past-string:                       // from after the first ", if there is another
+  λ (text i start):
+    let ((c (char text i))):
+      cond
+      | (eq? c ""): start
+      | (eq? c "\""): + i 1
+      | else: past-string text (+ i (if (eq? c "\\") 2 (string-length c))) start
+define past-token:
+  λ (text i):
+    let ((c (char text i))):
+      cond
+      | (digit? c): past digit? text i
+      | (letter? c): past (λ (c) (or (letter? c) (or (digit? c) (eq? c "'")))) text i
+      | (op? c):
+          let ((j (before-colons text i (past op? text i)))) (if (eq? i j) (past op? text i) j)
+      | (eq? c "\""): past-string text (+ i 1) (+ i 1)
+      | else: + i (string-length c)
+define before-colons:                     // they are a token of their own
+  λ (text i j): if (and (< i j) (eq? (substring text (- j 1) j) ":")) (before-colons text i (- j 1)) j
 define new-lines:                         // the line, and where it starts, after moving from i to j
   λ (text i j line start):
-    let ((k (match-at newline text i))):
-      if (and k (not (< j k))) (new-lines text k j (+ line 1) k) (list line start)
+    cond
+    | (not (< i j)): list line start
+    | (eq? (substring text i (+ i 1)) "\n"): new-lines text (+ i 1) j (+ line 1) (+ i 1)
+    | else: new-lines text (+ i 1) j line start
 define lex:
   λ (text i line start fresh):
-    let ((from (match-at blanks text i))):
-      let (((line2 start2) (new-lines text i from line start)) (to (match-at token text from))):
+    let ((from (past-blanks text i))):
+      let (((line2 start2) (new-lines text i from line start)) (to (past-token text from))):
         list (substring text from to) line2 (- from start2) (or fresh (< line line2)) (eq? from i):
           λ () (lex text to line2 start2 #f)
 define text (λ ((v . _)) v)
@@ -75,7 +103,7 @@ define then-more:                         // the term x, and the rest
 define field?:                            // x.f, without spaces, is (f x)
   λ (t):
     and (and (eq? (text t) ".") (touching? t)):
-      and (touching? (next t)) (match-at "[\\p{L}_]" (text (next t)) 0)
+      and (touching? (next t)) (letter? (char (text (next t)) 0))
 define atom (λ (t c) (then-more (car (read (text t))) (next t) c))
 define block:
   λ (t c): let (((gs . u) (groups (next t) (second c) #f c))) (cons (list (cons 'block gs)) u)
@@ -110,7 +138,7 @@ define plain-table:
     list "," 'separator
     list ";" 'separator
     list "`" (cons (λ (t c) (stray t)) never)
-    list "\u0022" (cons (λ (t c) (stray t)) never)
+    list "\"" (cons (λ (t c) (stray t)) never)
     list "|":
       cons:
         λ (t c) (let (((bs . u) (alts t (col t) c))) (cons (list (cons 'alts bs)) u))
@@ -129,7 +157,7 @@ define first car
 define word?:
   λ (u table):
     and (touching? u):
-      and (eq? (lookup (text u) table) (eval '%atom table)) (not (match-at "\\x22" (text u) 0))
+      and (eq? (lookup (text u) table) (eval '%atom table)) (not (eq? (char (text u) 0) "\""))
 define word:
   λ (t sofar table):
     let ((u (next t))):

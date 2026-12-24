@@ -1,8 +1,8 @@
-// node digamma/digamma.mjs gen/hypha.vau file.hypha               run it
-// node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha     print it as S-expressions of ϝ
-// node digamma/digamma.mjs gen/hypha.vau --translate file.hypha   print what gen/ keeps of it
-// node digamma/digamma.mjs gen/hypha.vau --js file                JavaScript for its functions: for a .vau file loaded here, or
-//                                                                 a .hypha file with a translation in gen/
+// node digamma/digamma.mjs gen/hypha.vau file.hypha                run it
+// node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha      print it as S-expressions of ϝ
+// node digamma/digamma.mjs gen/hypha.vau --translate file.hypha    print what gen/ keeps of it
+// node digamma/digamma.mjs gen/hypha.vau --wasm file.hypha f ...   print a program as WebAssembly, whose main gets the functions of
+//                                                               the files f ..., which are loaded here or have a translation
 load "mycelium.vau"
 load "fruiting.vau"
 load "language.vau"
@@ -11,19 +11,27 @@ define run:
   λ (file):
     let (((_ . xs) (translate file)) (e (own file))):
       map (λ (x) (let ((v (eval x e))) (if (eq? v void) void (print (show v))))) xs
-define definitions:                      // [name, is it a function?] for each
-  λ (xs):
+define functions:                         // the names of those among definitions
+  λ (xs) (map second (filter (λ (x) (and (member (car x) '(define %define)) (function? (second (cdr x))))) (filter pair? xs)))
+define function? (λ (x) (and (pair? x) (member (car x) '(λ %λ))))
+define to-compile:                       // for each file, [what says that it is this one, its environment, its names]
+  λ (files before):                      // before: which were loaded, as in digamma.hypha
     cond
-    | (null? xs): ()
-    | (member (car (car xs)) '(define %define)): cons (list (second (car xs)) (function? (second (cdr (car xs))))) (definitions (cdr xs))
-    | else: definitions (cdr xs)
-define function? (λ (x) (if (pair? x) (if (member (car x) '(λ %λ)) #t #f) #f))
-define compiler:                         // a change in any of these can change what it makes
-  list "digamma/digamma.mjs" "mycelium/mycelium.myc" "fruiting/fruiting.myc" "hypha/language.myc" "hypha/hypha.myc" "hypha/ops.hypha" "hypha/let.hypha" "hypha/prelude.hypha" "phagy/phagy.hypha" "phagy/js.hypha"
-define js:
-  λ (source env hypha?):
-    let ((file-for (eval 'file_for (cdr (load-hypha "phagy/js.hypha"))))):
-      print (string-append "// " (digest (join (cons source (map file-text compiler)))) (join (map (λ (f) (string-append " " f)) compiler)) "\n" ((((file-for mycelium) env) hypha?) (definitions (filter pair? (read source)))))
+    | (null? files): ()
+    | (generated (car files)):
+        let (((s . e) (load-hypha (car files)))):
+          cons (list (string-append (get 'stamp s) before) e (functions (get 'code s))) (to-compile (cdr files) before)
+    | else:
+        let ((text (file-text (car files)))):
+          cons:
+            list (string-append (digest text) before) mycelium (functions (read text))
+            to-compile (cdr files) (digest (string-append text before))
+define program:                           // from is what makes it: wasm_for, in its file
+  λ (from file files):
+    let ((uses (λ (file name) (let ((f (beside file name))) (cons f (get 'code (car (load-hypha f))))))) (prelude (cdr (closure append)))):
+      write:
+        (((((from mycelium) runtime) (two uses)) file) (cdr (translate file))):
+          cons (list "" prelude '(map not append apply)) (to-compile files "")
 define _:
   let ((args (arguments))):
     cond
@@ -31,8 +39,5 @@ define _:
     | (eq? (car args) "--translate"):
         let (((s . xs) (translate (second args)))):
           print-all (cons (get 'stamp s) (cons (declarations (second args) s) xs))
-    | (eq? (car args) "--js"):
-        let ((file (second args))):
-          let ((source (generated file))):
-            if source (js source (cdr (load-hypha file)) #t) (js (file-text file) mycelium #f)
+    | (eq? (car args) "--wasm"): program (eval 'wasm_for (cdr (load-hypha "wasm/wasm.hypha"))) (second args) (cdr (cdr args))
     | else: run (car args)

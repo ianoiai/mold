@@ -184,8 +184,8 @@ def holes args = map (\v -> head (note v)) (filter is_unknown (leaves args []))
 // file's. That is kept in the environment it was made in, and a function in itself counts once.
 def size v = if is_pair v | size (head v) + size (tail v) | (if is_number v | (if v < 0 | 0 - v | v) | (if is_open v | size_of_function v | 1))
 def sizes = symbol "%sizes"
-def size_of_function f:
-  def e = at 1 (closure (if note f | at 1 (at 2 (note f)) | f))
+def size_of_function f = let c = closure (if note f | at 1 (at 2 (note f)) | f): if c | size_in (at 1 c) f | 1 + size []       // compiled: that isn't known
+def size_in e f:
   def kept = if bound sizes e | eval sizes e | []
   def seen = first (\s -> head s == f) kept
   def keep n = let _ = put e sizes (cons [f, n] kept): n

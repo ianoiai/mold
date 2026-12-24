@@ -149,7 +149,7 @@ define load-hypha:                        // each file once
     let ((key (string->symbol file))):
       if (bound? key loaded) (eval key loaded):
         let (((s . xs) (or (kept file) (translate file))) (e (extend (own file)))):
-          map (λ (x) (eval x e)) xs
+          map (λ (x) (eval x e)) (compiled (get 'stamp s) xs e)
           put loaded key (cons s e)
           cons s e
 define file-scope:
@@ -174,7 +174,7 @@ define kept:
         let (((stamp declarations . xs) (read text)) (s (file-scope file))):
           map (λ (g) (announce g s)) declarations
           map (λ (x) (record x s)) xs
-          if (eq? stamp (stamped file s)) (cons s (compiled file text xs)) #f
+          if (eq? stamp (stamped file s)) (cons s xs) #f
 define declarations:                      // what `announce` needs of a file, without the bodies
   λ (file s):
     map:
@@ -184,8 +184,8 @@ define declarations:                      // what `announce` needs of a file, wi
 // ---- what rewritten programs can use ----
 define runtime (extend #f)
 define any (λ (p xs) (if (null? xs) #f (or (p (car xs)) (any p (cdr xs)))))
-define two (λ (f) (curry f 2))
-define three (λ (f) (curry f 3))
+define two (macro (ϝ (f) _ (list λ '(a) (list λ '(b) (list f 'a 'b)))))       // f, for arguments one at a time
+define three (macro (ϝ (f) _ (list λ '(a) (list λ '(b) (list λ '(c) (list f 'a 'b 'c))))))
 define body-in (λ (xs e) (if (null? xs) void (let ((_ (eval (car xs) e))) (body-in (cdr xs) e))))
 define named-in:
   λ (file (x . more)): if (null? more) (eval x (cdr (load-hypha file))) (named-in (beside file x) more)
@@ -211,10 +211,10 @@ map:
       list 'tail cdr
       list 'name (λ (t) (if (symbol? t) (symbol->string t) (name t)))
       list 'symbol string->symbol
-      list 'stem (λ (s) (substring s 0 (match-at "[^%]*" s 0)))   // a name without what follows %
+      list 'stem (λ (s) (substring s 0 (past (λ (c) (not (eq? c "%"))) s 0)))   // a name without what follows %
       list 'kind kind
       list 'show show
-      list 'symbolic (λ (s) (if (match-at op s 0) #t #f))
+      list 'symbolic (λ (s) (op? (char s 0)))
     map:
       λ ((n f)) (list n (two f))
       list (list '+ +) (list '- -) (list '* *) (list '< <) (list '== equal?) (list '++ string-append):

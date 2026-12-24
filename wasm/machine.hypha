@@ -1,0 +1,96 @@
+grammar "../hypha/ops.hypha" infixl infixr infix
+keywords "../hypha/let.hypha"
+keywords "struct.hypha"
+
+// What programs for wasm.hypha are made of. An int fits in 31 bits. Everything else is as it is in hypha, but `==` only
+// knows if two things are the same one, and + - * < are for ints.
+infixl * ~over +
+infixl + ~over ==
+infixl - ~like +
+infix ==
+infix < ~like ==
+infixr and ~over or ~under ==
+infixr or ~under ==
+macro and a b = if a | b | false
+macro or a b = (\t -> if t | t | b) a
+
+wasm any any -> test: == "d3"
+wasm int int -> int:
+  + "6a"
+  - "6b"
+  * "6c"
+  over "6d"                             // divided by
+  rest_over "6f"
+  bits_and "71"
+wasm int int -> test: < "48"
+wasm any -> test:
+  empty "d1"
+  is_int "fb146c"
+  is_float "fb1402"
+  is_text "fb1400"
+  is_function "fb1405"
+wasm test -> test: not "45"
+wasm -> any: void "2302"
+wasm int -> int: as_int ""
+wasm float float -> float:
+  float_add "a0"
+  float_sub "a1"
+  float_mul "a2"
+  float_div "a3"
+wasm float float -> test:
+  float_less "63"
+  float_same "61"
+wasm float -> float: round_down "9c"
+wasm int -> float: float_of "b7"
+wasm float -> int: int_of "fc02"
+wasm int -> text: new_text "fb0700"     // text is bytes: UTF-8
+wasm text -> int: size "fb0f"
+wasm text int -> int: byte_at "fb0d00"
+wasm text int int -> none: set_byte "fb0e00"
+wasm text int text int int -> none: copy_text "fb110000"         // to, where, from, where, how much
+wasm int -> int: from_memory "2d0000"   // which is only for talking to the system
+wasm int int -> none:
+  to_memory "3a0000"
+  set_word "360200"
+wasm int -> int: word_at "280200"
+
+struct pair: head tail kept             // kept: what digamma makes of it as code
+def cons a d = pair a d []
+struct cell: inside
+
+// ---- functions ----
+// A function takes up to 3 arguments, or a list if its arity is 0. If it isn't clear which one is called, that is decided
+// here (Marlow and Peyton Jones 2004): `exactly` is a call with as many as it takes.
+wasm any -> int: arity "fb1605fb020500"
+wasm any any -> any: exactly1 ["exactly"]
+wasm any any any -> any: exactly2 ["exactly"]
+wasm any any any any -> any: exactly3 ["exactly"]
+def apply1 f a
+  | not (is_function f) = call_all f [a]
+  | arity f < 2 = exactly1 f (if arity f == 0 | [a] | a)
+  | arity f == 2 = \b -> exactly2 f a b
+  | otherwise = \b c -> exactly3 f a b c
+def apply2 f a b = if is_function f and arity f == 2 | exactly2 f a b | apply1 (apply1 f a) b
+def apply3 f a b c = if is_function f and arity f == 3 | exactly3 f a b c | apply1 (apply2 f a b) c
+def call_all f vs = exactly1 f vs.head              // for what isn't a function: an error, unless the program has its own
+
+// ---- continuations ----
+// `returning` is what the function it is in returns to, and `resume k v` returns v there instead. That is enough for
+// Danvy and Filinski's shift and reset (1990), with a list of what is around each reset (Felleisen's metacontinuation).
+wasm -> continuation: returning ["returning"]
+wasm any any -> any: resume ["resume"]
+def outer = cell []
+def enter k = set_inside outer (cons k outer.inside)
+def leave v:
+  def k = outer.inside.head
+  set_inside outer outer.inside.tail
+  resume k v
+def reset go:
+  enter returning
+  leave (go void)
+def shift f:
+  def k = returning
+  leave (f (\v -> resumed k v))
+def resumed k v:
+  enter returning
+  resume k v

@@ -2,4 +2,4 @@
 define extend-table:
   λ (table):
     let (((terms . _) (lookup "%atom" table))):
-      with table (list "%atom" (cons terms (λ (t c) (and (< (second c) (col t)) (match-at op (text t) 0)))))
+      with table (list "%atom" (cons terms (λ (t c) (and (< (second c) (col t)) (op? (char (text t) 0))))))
