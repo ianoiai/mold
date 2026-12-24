@@ -34,7 +34,7 @@ def typed code t = [symbol "%typed", t, code]
 def is_typed e = kind e == "list" and not (empty e) and name (head e) == "%typed"
 def type_of s e = if is_typed e | at 1 e | complain s "untyped expression"
 def code e = at 2 e
-def value s e = evaluate s (code e)
+def value s e = if length e == 4 | at 3 e s | evaluate s (code e)
 def expect s t e                                            // e, if its type is t; a hole decides what it is
   | tag (type_of s e) == "hole" = at 1 (type_of s e) s t
   | equal type t (type_of s e) = e
@@ -98,6 +98,28 @@ def named s xs a n done
 def lambdas ps c = if empty ps | c | lambda (head ps).local (lambdas (tail ps) c)
 def products ps c = if empty ps | c | data ["Π", (head ps).domain, lambda (head ps).local (products (tail ps) c)]
 
+// ---- values of calls ----
+// The value of f a is that of f, given that of a. So a call remembers it, once it is asked for: otherwise every call around
+// it would run all its code again. It is a fourth part of the expression, from a scope to the value there. That is
+// only the kept one in the scope where the call was checked, and as long as no variable was decided since, which
+// patterns do: the value could mention that variable. Whatever decides one must use `decide`.
+def call_of s f a B:                                        // f a, for f : Π A B
+  def v = value s a
+  def c = [code f, code a]
+  append (typed c (B v)) [kept s c \_ -> value s f v]
+def kept s c make:
+  def before = decided 0
+  def cell = extend false
+  def v = symbol "v"
+  def worth_in t
+    | not (t == s and decided 0 == before) = evaluate t c
+    | otherwise = let _ = (if bound v cell | false | put cell v (make 0)): eval v cell
+  worth_in
+def decisions = extend false                                // how many there were
+put decisions (symbol "n") 0
+def decided _ = eval (symbol "n") decisions
+def decide s x v = let _ = put decisions (symbol "n") (decided 0 + 1): assign s x v
+
 // ---- rules ----
 // A keyword takes a scope and the terms after it, and gives what it `parsed`. Most rules only
 // need the next n expressions: reading n f reads them for f. Those with binders get what is under them.
@@ -119,7 +141,7 @@ def application s f a = how (tag (type_of s f)) "apply" call_function s f a
 def call_function = rule f a:
   f ⇒ Π A B
   a ⇐ A
-  [f, a] ⇒ B a
+  call_of s f a B
 def number s n
   | not (kind n == "number") = complain s "only numbers can be written here"
   | n == 0 = (term s [symbol "zero"]).result
@@ -170,7 +192,7 @@ def by_cases s x a t alts:
   covers (map shapes cases) or complain s (name x ++ " doesn't cover every case")
   stops points
   def c = [[[[[builtin "clauses", [symbol "%constant", u]], size], data (map clause points)], data []], a]
-  assign inside u (evaluate s c)
+  decide inside u (evaluate s c)
   assign s u (evaluate s c)
   stops (append points (map (\c -> case (c.body (evaluate s u)) c.shapes [] c.trees) (filter (\c -> not (is_point c)) cases)))
   finish s x u t c
@@ -229,7 +251,7 @@ def solve s as bs:                                          // make as equal to 
   | solve_one s (head as).sort (head as).worth (head bs).worth and solve s (tail as) (tail bs)
 def solve_one s t a b
   | equal t a b = true
-  | tag a == "stuck" and kind (a.unstuck 0) == "symbol" and not (mentions (a.unstuck 0) (quote t b 0)) = let _ = assign s (a.unstuck 0) b: true
+  | tag a == "stuck" and kind (a.unstuck 0) == "symbol" and not (mentions (a.unstuck 0) (quote t b 0)) = let _ = decide s (a.unstuck 0) b: true
   | otherwise = complain s ("this pattern is for " ++ text (quote t b 0) ++ ", not " ++ text (quote t a 0))
 
 // ---- data types ----

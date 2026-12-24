@@ -1,4 +1,4 @@
-"2840b4c3946aa44b4caaabee7bf1bfaa3f42fe6c"
+"bfbe7a088cbf6c6ff42a49287e7c4e900d76370f"
 ((#%group 1 keywords "../hypha/rule.hypha") (#%group 2 use "../UΠ/rules.hypha") (#%group 11 record paths (block (#%group 11 form from_type to_type origin target))) (#%group 19 def end r p) (#%group 24 def path) (#%group 28 record one_side (block (#%group 28 body_read codes_found))) (#%group 30 def path_lambda s ts) (#%group 45 def reflexivity s a) (#%group 46 def corner s e) (#%group 51 def flip s r) (#%group 52 def end_of) (#%group 56 def coercion) (#%group 62 def between) (#%group 67 def path_type s l a b) (#%group 68 def equation s a b) (#%group 72 def cast a b x) (#%group 78 def recast a b x r) (#%group 79 def stuck_cast a b x) (#%group 81 record remaking (block (#%group 81 remade_operands reached))) (#%group 82 def remake t params args done) (#%group 85 def remade t params args done v) (#%group 87 def keywords))
 (%use "../UΠ/rules.hypha")
 (%define paths (%λ (form) (%λ (from_type) (%λ (to_type) (%λ (origin) (%λ (target) (%list form from_type to_type origin target)))))))
