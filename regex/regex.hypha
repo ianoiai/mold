@@ -65,6 +65,32 @@ def reversed xs ys = if empty xs | ys | reversed (tail xs) (cons (head xs) ys)
 
 def matcher source forms yes r regs i s = run 1000000 source [forms, yes] [[[r], regs]] false i s
 
+def most_states = 100
+def automaton source forms yes r regs i s:
+  def blank = map (\_ -> false) regs
+  if few_states [forms, yes] blank most_states [[[r]]] [] | matcher (first_five source) forms yes r regs i s | at 5 source (rows forms blank (derivatives forms blank [[r]] [])) yes regs i s
+def first_five xs = map (\n -> at n xs) [0, 1, 2, 3, 4]
+def few_states how blank room todo known
+  | empty todo = true
+  | member (head todo) known = few_states how blank room (tail todo) known
+  | room == 0 = false
+  | otherwise = few_states how blank (room - 1) (append (next_states how (open (head how) (map (\left -> [left, blank]) (head todo)) true [])) (tail todo)) (cons (head todo) known)
+def next_states how ts:
+  def live = filter (\t -> not (accepts t)) ts
+  def next c = let left = after c live []: map head (if at 1 how | sorted left | left)
+  if at 1 how and any accepts ts | [] | map next (cons 0 (needed live 0 (cuts live)))
+
+def items forms blank left = open forms [[left, blank]] true []
+def derivatives forms blank todo known
+  | empty todo = known
+  | member (head todo) known = derivatives forms blank (tail todo) known
+  | otherwise = derivatives forms blank (append (map (\t -> tail (head t)) (filter (\t -> not (accepts t)) (items forms blank (head todo)))) (tail todo)) (append known [head todo])
+def rows forms blank known = map (\left -> map (item known) (items forms blank left)) known
+def item known t:
+  def notes = if any (\x -> x) (at 1 t) | at 1 t | []
+  if accepts t | [0, 0, 0 - 1, notes] | [head (range t), at 1 (range t), index (tail (head t)) known 0, notes]
+def index x xs n = if x == head xs | n | index x (tail xs) (n + 1)
+
 def all_forms = cons tag (cons lazy plain)
 def character c = ["in", c, c + 1]
 def seq rs = if empty rs | [""] | [".", head rs, seq (tail rs)]
