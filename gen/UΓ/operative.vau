@@ -1,4 +1,4 @@
-"0cff8eabf755ecc19f9b96a77db88e884dcd36bc"
+"2bb6ec97927ce8fe4cbcb63a670d9f1b67adb740"
 ((#%group 1 use "../UΠ/rules.hypha") (#%group 2 use "../U□/code.hypha") (#%group 19 def operative_text short a xs) (#%group 22 def bound_in p n) (#%group 23 def context_type) (#%group 24 def environment_type G) (#%group 25 def code_type_in G a) (#%group 26 def operative_type a G c r b) (#%group 29 def simple_type) (#%group 34 def operative s ts) (#%group 51 def operate s f a) (#%group 63 def from here x) (#%group 66 def variables s c) (#%group 67 def symbols c) (#%group 71 def put_in ys c) (#%group 76 def settled s c) (#%group 77 def decided s x) (#%group 81 def local_type s x) (#%group 84 def captured s c done) (#%group 85 def captured_each s xs done) (#%group 94 def rest_of here G) (#%group 95 def context here G) (#%group 99 def environment here G) (#%group 103 def projections here G r done) (#%group 110 def keywords))
 (%use "../UΠ/rules.hypha")
 (%use "../U□/code.hypha")
