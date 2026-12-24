@@ -217,7 +217,7 @@ So their types must be in `U 0`, and an operand's type can't depend on one of th
 is never known to be for something smaller.
 
 What an operative gives can have a type that depends on what it gets, written `ϝ Γ (c : A) r ⇝ B`. In
-`UΓ/solver.hypha`, `prove (a ≟ b)` is a proof of `a ≡ b` if `a` and `b` are the same sum up to associativity and zero.
+`UΓ/solver.hypha`, `prove (a ≟ b)` is a proof of `a ≡ b` if `a` and `b` add up the same things, in any order.
 
 ## Running
 
