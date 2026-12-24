@@ -31,9 +31,10 @@ are known. `e` can use what is defined above it, and files in `use`.
 A call that comes back to itself with the same known arguments becomes a function of the unknown ones, written
 once. So does a large call that is met a second time, so a state that many ways lead to is not written for each of
 them. A call can also keep coming back with other arguments, and never end. It is suspect when they are over three
-times as large as the first, or like those of a call around it, but for larger numbers, other continuations, or,
-if nothing else is known, longer lists. Such a continuation is unknown from the start, so it is written once, as a
-function, and not at every way out of the recursion. Of what is known otherwise, only what grows is given up: a program stays
+times as large as the first, or like those of a call around it, but for larger numbers, continuations that go on with the
+ones before, or, if nothing else is known, longer lists. Such a continuation is unknown from the start, so it is written once, as a
+function, and not at every way out of the recursion. A function is known by its code and what it has captured, so one that is
+made again and again, like the next step of an automaton, is still the same. Of what is known otherwise, only what grows is given up: a program stays
 known to its interpreter, however long it is. What is left gives the same results, fails in the same way, and does
 nothing twice that was done once. But:
 
@@ -84,20 +85,21 @@ written as that code. The rest are open: they are written by applying them to so
 | `scope` | where to complain, or false if a value is wanted, and not code: then what needs code is `stuck` |
 | `count` | of variables made |
 | `guard` | how many ifs and λs that may never run are around |
-| `active` | for each definition, its calls being evaluated: `[arguments, name or false, guard]`, innermost first |
-| `loops` | calls to treat otherwise: `[code, outline of arguments, false for a loop, or which functions to give up]` |
+| `active` | for each definition, its calls being evaluated: `[shape of the arguments, name or false, guard]`, innermost first |
+| `loops` | calls to treat otherwise: `[code, outline of arguments, false for a loop, or what to give up in them]` |
 | `shared` | functions written for loops, that can be used anywhere: `[[code, outline], name]` |
 | `written` | their definitions |
 | `met` | large calls that were evaluated once: `[code, outline]` |
 | `floor` | the guard where the function being written starts: nothing further out can start over from in it |
 | `files` | environments with the definitions of a file; see below |
+| `cut` | functions that were met inside themselves; see below |
 | `function` | how `lift` writes a function |
 
 `keeping xs go` is `go 0`, and then these fields are as before. `tried go` is `go 0`, or what stops it, starting over as long as
 that is up to this place; `again guard` says to start over what is inside that many ifs and λs.
 
 **Writing code.** `lift v` is code for a value. `residual c` is for code whose value is needed here: it gets a name in the code around
-it. `apart a` is for code of what may not run, or runs later. `named x c b` is `let x = c: b`, with `c` put in its place if that
+it. `inside_that go` is `tried go`, one `if` or λ further in, and `apart a` is for code of what may not run, or runs later. `named x c b` is `let x = c: b`, with `c` put in its place if that
 changes neither what is evaluated nor in which order. To know that, `seek x c` says `"found"` if `x` is evaluated before anything
 that matters, and `"pass"` if nothing in `c` matters. `harmless c` is a call of a primitive that can't fail, or that needs more
 arguments.
@@ -112,10 +114,10 @@ asked about after one.
 
 A call might also come back with other arguments, without end. It can't if they stay small, counting what functions have captured,
 and are never alike. So it is suspect if they are much larger than the first time, or like those of a call around it, but for
-larger numbers, other functions that aren't smaller, or, if that is all it knows, lists with the ones before in them. Nothing is
-gained by knowing a function like that, but code that repeats what it does at every way out: evaluation starts over from the
-other call, with the function unknown. In any other case, functions are given up here, or if there are none, what differs and
-isn't smaller.
+larger numbers, functions that have captured the ones before, or, if that is all it knows, lists with the ones before in them.
+Nothing is gained by knowing a function like that, but code that repeats what it does at every way out: evaluation starts over from
+the other call, with the function unknown. In any other case, what differs and isn't smaller is given up here. In a function
+with the same code, that is only what differs in what it captured: a counter in an actor, say, and not what the actor does.
 
 Most calls only pass on what is unknown in their arguments, if there is any. ϝ evaluates those as they are, with definitions that
 are kept for that, in `plain`. What needs to know something unknown fails there, as does what uses a name that isn't in `plain`,
@@ -128,14 +130,25 @@ and the definition is evaluated here from then on: `not_plain` has those that fa
 | `known_in x d args` | what is said about this call in the field `x` |
 | `noticed d args before v` | `v`, for a call that made more than a hundred variables if the count was `before` |
 | `within d args entry` | evaluate a call, knowing that it is being evaluated |
-| `function_for d f args write` | the definition of a function `f` for such a call |
+| `function_for d f args shape write` | the definition of a function `f` for such a call |
 
-`holes args` has the unknown values in arguments, each once. `outline args` is the arguments with a number in place of each, in
-`hole`: two that are the same stay the same, so a function gets one of them.
+**The same function.** Two functions are the same if their code is, their file, and what they have captured: the values of the names
+in their code that aren't their own, or their file's. Bondorf's Similix (1991) compares closures like that. `laid v` is the shape
+of `v`: `v` with, for each open function in it, `[made, [code, file, number of arguments it has, again], captured, size, holes]`,
+where `again` says how many functions further out it was met before, if it is in itself. What a function has captured is kept in
+the environment it was made in, unless it was `cut` short at a function further out. What a compiled function captured isn't known,
+so it is only the same as itself.
 
-**How large a value is.** A function is as large as what it has captured: the values of the names in its code that aren't its own,
-or its file's. That is kept in the environment it was made in, and a function in itself counts once. What a compiled function
-captured isn't known, so it counts as nothing.
+| | |
+|---|---|
+| `holes shape` | the unknown values in it, each once |
+| `numbered shape` | with a number in place of each, in `hole`: two that are the same stay the same, so a function gets one of them |
+| `outline shape` | that, and all compiled functions alike, as they are made again when evaluation starts over |
+| `size shape` | a function is as large as what it has captured, and one more |
+| `contains a v` | is the function `a` captured in `v`, however deep? |
+| `related p a b` | are these the same, but where `p` says that they may differ? |
+| `common old v` | what to give up in `v`: a tree like the shape, with `kept` or `vague`, a function for what is there |
+| `changed how v` | `v` with that done. Functions that have captured something it changes are made again, in an environment of their own |
 
 **Primitives** are written `%name`, until it is clear what `name` means where the code goes. `primitives` has, for each,
 `[number of arguments, can't it fail?, name]`. In `alike`, what is unknown is only maybe the same, even as itself: NaN isn't.

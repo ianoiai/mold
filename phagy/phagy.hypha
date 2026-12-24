@@ -15,7 +15,6 @@ def is_pair v = kind v == "list" and not (empty v)
 def leaves v rest = if is_pair v | leaves (head v) (leaves (tail v) rest) | cons v rest
 def some p v = any p (leaves v [])
 def each f v = if is_pair v | cons (each f (head v)) (each f (tail v)) | f v
-def related p a b = a == b or (if is_pair a and is_pair b | related p (head a) (head b) and related p (tail a) (tail b) | p a b)
 
 def state = extend false
 def now x = eval (symbol x) state
@@ -41,6 +40,7 @@ def tried go:
 def again guard = [symbol "%again", guard]
 def is_again c = is_pair c and is_form "%again" c
 def stuck = symbol "%stuck"
+def is_stopped c = c == stuck or is_again c
 
 def is_form n c = head c == symbol n
 def functions xs c = if empty xs | c | [symbol "%λ", [head xs], functions (tail xs) c]
@@ -54,8 +54,9 @@ def residual c
   | otherwise = unknown c
 macro apart a = written_apart \_ -> a
 def written_apart go:
-  def c = keeping ["guard"] \_ -> let _ = set "guard" (now "guard" + 1): tried \_ -> lift (go 0)
-  if c == stuck or is_again c | shift (\_ -> c) | c
+  def c = inside_that \_ -> lift (go 0)
+  if is_stopped c | shift (\_ -> c) | c
+def inside_that go = keeping ["guard"] \_ -> let _ = set "guard" (now "guard" + 1): tried go
 def lift v
   | note v and head (note v) = head (note v)
   | is_list v = cons (symbol "%list") (map lift v)
@@ -70,7 +71,7 @@ def is_env v = kind v == "environment"
 def vague v = if is_unknown v | v | residual (lift v)
 
 def named x c b:
-  def n = if b == stuck or is_again b | 0 - 1 | length (filter (== x) (leaves b []))
+  def n = if is_stopped b | 0 - 1 | length (filter (== x) (leaves b []))
   def answer
     | n < 0 or n == 0 and seek x c == "pass" = b
     | n == 1 and seek x b == "found" = each (\y -> if y == x | c | y) b
@@ -99,24 +100,24 @@ def awaiting d n args:
   noted (\a -> let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all) [false, false, d, args]
 def call d args = let r = done_plainly d args: if r | head r | call_apart d args
 def call_apart d args:
+  def shape = laid args
   def outer = calls_of d
   def crossed = not (empty outer) and not (at 2 (head outer) == now "guard")
-  def like = if crossed | filter (\e -> all_grown (head e) args) outer | []
-  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) args and outline (head e) == outline args) (if crossed | like | first_of outer)
-  def other = if not crossed | false | (if not (empty like) | head like | 3 * size (head (last outer)) < size args and head outer)
-  def changed = if not other | [] | zip (\a b -> some is_open b and not (a == b)) (head other) args
-  def loop = known_in "loops" d args or (if same and not (inside same) or known_in "met" d args | [0, 0, false] | false)
-  def start_over e which = let _ = set "loops" (cons [at 0 d, outline args, which] (now "loops")): shift \_ -> again (at 2 e)
+  def like = if crossed | filter (\e -> all_grown (head e) shape) outer | []
+  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) shape and numbered (head e) == numbered shape) (if crossed | like | first_of outer)
+  def other = if not crossed | false | (if not (empty like) | head like | 3 * size (head (last outer)) < size shape and head outer)
+  def less = if other | zip (\old v -> if built_on old v | vague | common old v) (head other) shape | []
+  def loop = known_in "loops" d shape or (if same and not (inside same) or known_in "met" d shape | [0, 0, false] | false)
+  def start_over e which = let _ = set "loops" (cons [at 0 d, outline (head e), which] (now "loops")): shift \_ -> again (at 2 e)
   def answer
-    | same and inside same and at 1 same = residual (applied (at 1 same) (holes args))
+    | same and inside same and at 1 same = residual (applied (at 1 same) (holes shape))
     | same and inside same = start_over same false
-    | loop and at 2 loop = call d (zip without_functions (at 2 loop) args)
-    | any (== true) changed = (if empty like or not (inside other) | call d (zip without_functions changed args) | start_over other changed)
-    | other and not (related settled (head other) args) = call d (zip common_argument (head other) args)
-    | not loop = noticed d args (now "count") (within d args [args, false, now "guard"])
-    | at 2 d and every is_unknown args = residual (calls (at 2 d) (holes args))
-    | at 2 d and not (some is_open args) = residual (applied (shared_function d args) (holes args))
-    | otherwise = let f = variable 0: residual [[symbol "%λ", [], function_for d f args written_apart, applied f (holes args)]]
+    | loop and at 2 loop = call d (changed (at 2 loop) args)
+    | other and some (== vague) less = (if some (== made) shape and not (empty like) and inside other | start_over other less | call d (changed less args))
+    | not loop = noticed d shape (now "count") (within d args [shape, false, now "guard"])
+    | at 2 d and every is_unknown args = residual (calls (at 2 d) (holes shape))
+    | at 2 d and not (some is_open shape) = residual (applied (shared_function d args shape) (holes shape))
+    | otherwise = let f = variable 0: residual [[symbol "%λ", [], function_for d f args shape written_apart, applied f (holes shape)]]
   answer
 
 def not_plain = extend false
@@ -142,7 +143,7 @@ def known_in x d args:
   def of_d = filter (\l -> at 0 l == at 0 d) (now x)
   if empty of_d | false | let o = outline args: first (\l -> at 1 l == o) of_d
 def noticed d args before v:
-  (if is_unknown v and at 2 d and 0 < now "guard" and before + 100 < now "count" and not (some is_open args) | set "met" (cons [at 0 d, outline args] (now "met")) | false)
+  (if is_unknown v and at 2 d and 0 < now "guard" and before + 100 < now "count" | set "met" (cons [at 0 d, outline args] (now "met")) | false)
   v
 def calls_of d = if bound (at 3 d) (now "active") | eval (at 3 d) (now "active") | []
 def within d args entry:
@@ -150,53 +151,120 @@ def within d args entry:
   put inside (at 3 d) (cons entry (calls_of d))
   keeping ["active"] \_ -> let _ = set "active" inside: apply (at 1 d) args
 def apply f args = if empty args | f | apply (f (head args)) (tail args)
-def function_for d f args write:
-  def inside = renamed args (map (\c -> [c, unknown (variable 0)]) (holes args))
-  def c = write \_ -> within d inside [inside, f, now "guard"]
-  [symbol "%define", f, if empty (holes args) | [symbol "%λ", [], c] | functions (holes inside) c]
-def shared_function d args:
-  def e = first (\e -> at 0 e == [at 0 d, outline args]) (now "shared")
-  if e | at 1 e | written_once d args (symbol ("%f" ++ show (length (now "shared"))))
-def written_once d args f:
-  set "shared" (cons [[at 0 d, outline args], f] (now "shared"))
-  def c = function_for d f args alone
+def function_for d f args shape write:
+  def new = map (\c -> [c, unknown (variable 0)]) (holes shape)
+  def inside = changed (each (\u -> if is_unknown u | (\_ -> at 1 (first (\p -> head p == head (note u)) new)) | (if empty u | u | kept)) shape) args
+  def c = write \_ -> within d inside [laid inside, f, now "guard"]
+  def ps = map (\p -> head (note (at 1 p))) new
+  [symbol "%define", f, if empty ps | [symbol "%λ", [], c] | functions ps c]
+def shared_function d args shape:
+  def o = numbered shape
+  def e = first (\e -> at 0 e == [at 0 d, o]) (now "shared")
+  if e | at 1 e | written_once d args shape o (symbol ("%f" ++ show (length (now "shared"))))
+def written_once d args shape o f:
+  set "shared" (cons [[at 0 d, o], f] (now "shared"))
+  def c = function_for d f args shape alone
   set "written" (cons c (now "written"))
   f
-def alone go = keeping ["guard", "floor"] \_ -> let _ = zip set ["guard", "floor"] [now "guard" + 1, now "guard" + 1]: tried \_ -> lift (go 0)
+def alone go = keeping ["floor"] \_ -> let _ = set "floor" (now "guard" + 1): inside_that \_ -> lift (go 0)
 
+def related p a b
+  | a == b = true
+  | not (is_pair a and is_pair b) or is_made a and not (is_made b) = p a b
+  | is_made a = at 1 a == at 1 b and related p (at 2 a) (at 2 b) or p a b
+  | otherwise = related p (head a) (head b) and related p (tail a) (tail b)
 def all_grown as bs = related no_smaller as bs or every (== true) (zip (\a b -> is_unknown b or built_on a b) as bs)
 def built_on a b = is_pair a and is_pair b and ends_in a (tail b)
 def ends_in a b = is_pair b and (a == b or ends_in a (tail b))
-def common_argument old v = if built_on old v | vague v | common old v
-def no_smaller a b = is_unknown a and is_unknown b or is_open a and is_open b and not (size b < size a) or is_number a and is_number b and size a < size b
+def no_smaller a b
+  | is_made a = is_made b and contains a b
+  | otherwise = is_unknown a and is_unknown b or is_number a and is_number b and size a < size b
+def contains a v
+  | is_made v = a == v or at 3 a < at 3 v and contains a (at 2 v)
+  | is_pair v = contains a (head v) or contains a (tail v)
+  | otherwise = false
 def is_number v = kind v == "number"
-def settled old v = is_unknown v or size v < size old
-def without_functions which v = if which | each (\x -> if is_open x | vague x | x) v | v
+def kept = symbol "%kept"
 def common old v
-  | v == old or not (is_pair v and is_pair old) and settled old v = v
+  | old == v or is_unknown v = kept
+  | is_made v = (if is_made old and at 1 v == at 1 old and not (contains old v) | [made, kept, zip common (at 2 old) (at 2 v)] | vague)
   | is_pair v and is_pair old = cons (common (head old) (head v)) (common (tail old) (tail v))
-  | otherwise = vague v
+  | size v < size old = kept
+  | otherwise = vague
+def changed how v = remade how v []
+def remade how v seen
+  | kind how == "function" = how v
+  | how == kept and empty seen = v
+  | is_pair v = cons (remade (head (paired how)) (head v) seen) (remade (tail (paired how)) (tail v) seen)
+  | is_open v and is_ours (base v) = remade_function (if is_pair how and is_pair (at 2 how) | at 2 how | []) v seen
+  | otherwise = v
+def paired how = if how == kept | cons kept kept | how
+def remade_function hows v seen:
+  def f = base v
+  def before = first (\p -> head p == f) seen
+  def e = extend (self (at 1 (closure f)))
+  def g = if before | at 1 before | (if empty (locals f) | f | eval (cons (symbol "%λ") (at 0 (closure f))) e)
+  def seen_now = if before or not (is_recursive f) | seen | cons [f, g] seen
+  def all = append hows (map (\_ -> kept) (append (given v) (locals f)))
+  def args = zip (\x how -> remade how x seen_now) (given v) all
+  if before | false | zip (\x how -> put e x (remade how (eval x (at 1 (closure f))) seen_now)) (locals f) (after_n (length args) all)
+  if note v | awaiting (with_code g (at 2 (note v))) (arity (at 0 (at 2 (note v))) - length args) args | g
+def with_code g d = if g == at 1 d | d | [at 0 d, g, at 2 d, at 3 d, false]
+def after_n n xs = if n == 0 or empty xs | xs | after_n (n - 1) (tail xs)
 
+def made = extend false
+def is_made v = is_pair v and head v == made
+def base v = if note v | at 1 (at 2 (note v)) | v
+def given v = if note v | at 3 (note v) | []
+def laid v = laid_in v []
+def laid_in v seen
+  | is_pair v = (let x = laid_in (head v) seen: let xs = laid_in (tail v) seen: if same x (head v) and same xs (tail v) | v | cons x xs)
+  | not (is_open v) or not (is_ours (base v)) = v
+  | otherwise = shape_of (base v) (laid_in (given v) seen) seen
+def shape_of f args seen:
+  def again = any (== f) seen and [place_in f seen]
+  def vs = append args (if again | cut_at f | captured f seen)
+  [made, [at 0 (closure f), self (at 1 (closure f)), length args, again], vs, 1 + size vs, holes vs]
+set "cut" []
+def cut_at f = let _ = set "cut" (cons f (now "cut")): []
+def captured f seen:
+  def before = first (\s -> head s == f) (shapes_in f)
+  if before | at 1 before | captured_anew f seen
+def captured_anew f seen:
+  def outside = now "cut"
+  set "cut" []
+  def vs = laid_in (values_of f) (cons f seen)
+  def cut = filter (\g -> not (g == f)) (now "cut")
+  if empty cut | put (at 1 (closure f)) shapes (cons [f, vs, not (empty (now "cut"))] (shapes_in f)) | false
+  set "cut" (append cut outside)
+  vs
+def shapes_in f = let e = at 1 (closure f): if bound shapes e | eval shapes e | []
+def is_recursive f = let s = first (\s -> head s == f) (shapes_in f): not s or at 2 s
+def shapes = symbol "%shapes"
+def is_ours f = let c = closure f: c and bound about (at 1 c)
+def values_of f = map (\x -> eval x (at 1 (closure f))) (locals f)
+def locals f = let c = closure f: filter (is_local (at 1 c)) (names (tail (at 0 c)) (head (at 0 c)) [])
 def hole = extend false
-def renamed args new = each (\v -> if is_unknown v | at 1 (first (\p -> head p == head (note v)) new) | v) args
-def outline args = each (\v -> if is_open v | "function" | v) (renamed args (nth_holes (holes args) 0))
-def nth_holes cs n = if empty cs | [] | cons [head cs, nth_hole n] (nth_holes (tail cs) (n + 1))
-def nth_hole n = [hole, n]
-def holes args = once (map (\v -> head (note v)) (filter is_unknown (leaves args [])))
+def outline shape = each (\v -> if is_open v | "function" | v) (numbered shape)
+def numbered shape = numbered_by (holes shape) shape
+def numbered_by cs v
+  | is_made v = (if empty (at 4 v) | v | [made, at 1 v, numbered_by cs (at 2 v)])
+  | is_pair v = cons (numbered_by cs (head v)) (numbered_by cs (tail v))
+  | is_unknown v = [hole, place_in (head (note v)) cs]
+  | otherwise = v
+def place_in x xs = if x == head xs | 0 | 1 + place_in x (tail xs)
+def holes shape = once (holes_in shape [])
+def holes_in v rest
+  | is_made v = append (at 4 v) rest
+  | is_pair v = holes_in (head v) (holes_in (tail v) rest)
+  | is_unknown v = cons (head (note v)) rest
+  | otherwise = rest
 def once xs = if empty xs | [] | cons (head xs) (once (filter (\x -> not (x == head xs)) (tail xs)))
-
-def size v = if is_pair v | size (head v) + size (tail v) | (if is_number v | (if v < 0 | 0 - v | v) | (if is_open v | size_of_function v | 1))
-def sizes = symbol "%sizes"
-def size_of_function f = let c = closure (if note f | at 1 (at 2 (note f)) | f): if c | size_in (at 1 c) f | 1 + size []
-def size_in e f:
-  def kept = if bound sizes e | eval sizes e | []
-  def seen = first (\s -> head s == f) kept
-  def keep n = let _ = put e sizes (cons [f, n] kept): n
-  if seen | at 1 seen | let _ = keep 1: keep (1 + size (captured f))
-def captured f
-  | note f = append (at 3 (note f)) (captured (at 1 (at 2 (note f))))
-  | closure f and bound about (at 1 (closure f)) = let c = closure f: map (\x -> eval x (at 1 c)) (filter (is_local (at 1 c)) (names (tail (at 0 c)) (head (at 0 c)) []))
-  | otherwise = []
+def size v
+  | is_made v = at 3 v
+  | is_pair v = size (head v) + size (tail v)
+  | is_number v = (if v < 0 | 0 - v | v)
+  | otherwise = 1
 def names c own found
   | is_pair c and is_form "%λ" c = names (at 2 c) (append (at 1 c) own) found
   | is_pair c = names (tail c) own (names (head c) own found)
