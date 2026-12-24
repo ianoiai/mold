@@ -12,13 +12,15 @@ use "../U□/code.hypha"
 //
 // Γ is code for a U 0, and A is outside it, so an operand can't use a variable whose type is in a larger universe, nor
 // have a type that depends on a variable in it. And the size of what it computes isn't known to the termination check.
-former "⇝" [["arguments", \t -> [[type, at 1 t], [type, at 2 t]]]
-    , ["element", \t args end -> element (at 2 t) args end], ["read", \t v k -> quote (at 2 t) v k]
-    , ["same", \t a b k -> same (at 2 t) a b k], ["apply", \s f a -> operate s f a]
-    , ["text", \d -> operative_text (inside 1 (at 1 d)) (text (at 1 d)) (bound_in (at 2 d) 3)], ["grade", 2], ["wrong", "an operative"]]
-def operative_text short a xs                               // xs: Γ, c, r, and what is under them
-  | any (\x -> mentions x (at 3 xs)) (take 3 xs) = "ϝ " ++ text (at 0 xs) ++ " (" ++ text (at 1 xs) ++ " : " ++ a ++ ") " ++ text (at 2 xs) ++ " ⇝ " ++ text (at 3 xs)
-  | otherwise = short ++ " ⇝ " ++ text (at 3 xs)
+record operative_value: form operand_type call_type
+former "⇝" [["arguments", \t -> [argument type t.operand_type, argument type t.call_type]]
+    , ["element", \t args end -> element t.call_type args end], ["read", \t v k -> quote t.call_type v k]
+    , ["same", \t a b k -> same t.call_type a b k], ["apply", \s f a -> operate s f a]
+    , ["text", \d -> operative_text (inside 1 d.operand_type) (text d.operand_type) (bound_in d.call_type 3)], ["grade", 2], ["wrong", "an operative"]]
+record printed: ctx operand env yields                      // the names of Γ, c and r, and what is under them
+def operative_text short a xs                               // xs: what is printed
+  | any (\x -> mentions x xs.yields) (take 3 xs) = "ϝ " ++ text xs.ctx ++ " (" ++ text xs.operand ++ " : " ++ a ++ ") " ++ text xs.env ++ " ⇝ " ++ text xs.yields
+  | otherwise = short ++ " ⇝ " ++ text xs.yields
 def bound_in p n = if n == 0 | [p] | (let f = at 2 (tail p): cons (head (at 1 f)) (bound_in (at 2 f) (n - 1)))     // code for a Π of n variables
 def context_type = data ["□", data ["U", 0]]
 def environment_type G = [reference "$", G]
@@ -37,33 +39,33 @@ def operative s ts:
   def a = group s (at 1 (last p))
   def m = level s a
   def G = assume s (at 0 ts) (evaluate s context_type)
-  def c = assume (at 0 G) (head p) (evaluate (at 0 G) (code_type_in (at 1 G) (code a)))
-  def r = assume (at 0 c) (at 2 ts) (evaluate (at 0 c) (environment_type (at 1 G)))
-  def b = fruit (at 0 r) (drop 4 ts)
-  def of t = operative_type (code a) (at 1 G) (at 1 c) (at 1 r) t
+  def c = assume G.scope (head p) (evaluate G.scope (code_type_in G.own (code a)))
+  def r = assume c.scope (at 2 ts) (evaluate c.scope (environment_type G.own))
+  def b = fruit r.scope (drop 4 ts)
+  def of t = operative_type (code a) G.own c.own r.own t
   if name (at 3 ts) == "⇝"
-  | [typed (of (code (head b))) ["U", larger 1 (larger m (level (at 0 r) (head b)))], at 1 b]
-  | [typed (abstracted [at 1 G, at 1 c, at 1 r] (code (head b))) (evaluate s (of (quote type (type_of (at 0 r) (head b)) 0))), at 1 b]
+  | parsed (typed (of (code b.result)) ["U", larger 1 (larger m (level r.scope b.result))]) b.unused
+  | parsed (typed (abstracted [G.own, c.own, r.own] (code b.result)) (evaluate s (of (quote type (type_of r.scope b.result) 0)))) b.unused
 
 // ---- calls ----
 // The code of an operand can use what is defined at the top, and in $ anything, like in box. The other variables it
 // mentions, and those their types mention, become the environment.
 def operate s f a:
   def t = type_of s f
-  def e = settled s (code (expect s (at 1 t) a))
+  def e = settled s (code (expect s t.operand_type a))
   def G = captured s e []
-  def xs = map (at 0) G
-  def given = variables s (settled s (quote type (at 1 t) 0))
-  any (\x -> any (== x) xs) given and complain s ("the type of an operand can't depend on a variable in it: " ++ type_text (at 1 t))
+  def xs = map local G
+  def given = variables s (settled s (quote type t.operand_type 0))
+  any (\x -> any (== x) xs) given and complain s ("the type of an operand can't depend on a variable in it: " ++ type_text t.operand_type)
   def here = module s "context.hypha"
   def r = unique (symbol "r")
   def operand = lambda r (put_in (projections here G r []) e)
   def args = [boxed s (context here G), boxed s operand, environment here G]
-  typed (applied (code f) args) (instance (at 2 t) (map (evaluate s) args))
-def from here x = code (head (term here [symbol x]))
+  typed (applied (code f) args) (instance t.call_type (map (evaluate s) args))
+def from here x = code (term here [symbol x]).result
 
 // the variables of s in c, but for those in a $
-def variables s c = filter (\x -> any (\l -> at 0 l == x) (locals s)) (symbols c)
+def variables s c = filter (\x -> any (\l -> l.local == x) (locals s)) (symbols c)
 def symbols c
   | kind c == "symbol" = [c]
   | is_atom c or is_splice c = []
@@ -77,34 +79,35 @@ def settled s c = put_in (concat (map (decided s) (variables s c))) c
 def decided s x:
   def t = local_type s x
   def v = evaluate s x
-  if equal t v (variable_of t x) | [] | [[x, settled s (quote t v 0)]]
-def local_type s x = at 1 (head (filter (\l -> at 0 l == x) (locals s)))
+  if equal t v (variable_of t x) | [] | [renaming x (settled s (quote t v 0))]
+def local_type s x = (head (filter (\l -> l.local == x) (locals s))).its_sort
 
-// [variable, its type's code] for each in c, after those that its type mentions
+// for each variable in c, after those that its type mentions
+record captive: local domain                                // a symbol, and its type's code
 def captured s c done = captured_each s (variables s c) done
 def captured_each s xs done
   | empty xs = done
-  | any (\d -> at 0 d == head xs) done = captured_each s (tail xs) done
+  | any (\d -> d.local == head xs) done = captured_each s (tail xs) done
   | otherwise:
       def t = settled s (quote type (local_type s (head xs)) 0)
       level_of (evaluate s t) == 0 or complain s ("an operand can only use variables of types in U 0, not " ++ stem (name (head xs)) ++ " : " ++ text t)
-      captured_each s (tail xs) (append (captured s t done) [[head xs, t]])
+      captured_each s (tail xs) (append (captured s t done) [captive (head xs) t])
 
 // One variable is its own environment, and x, y ... are  and x (and y ...)
-def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [[at 0 (head G), y]] (context here (tail G)))
+def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [renaming (head G).local y] (context here (tail G)))
 def context here G
   | empty G = from here "None"
-  | empty (tail G) = at 1 (head G)
-  | otherwise = [[from here "And", at 1 (head G)], rest_of here G]
+  | empty (tail G) = (head G).domain
+  | otherwise = [[from here "And", (head G).domain], rest_of here G]
 def environment here G
   | empty G = from here "none"
-  | empty (tail G) = at 0 (head G)
-  | otherwise = applied (from here "and") [at 1 (head G), rest_of here G, at 0 (head G), environment here (tail G)]
-def projections here G r done                               // [variable, code for it from r] each
+  | empty (tail G) = (head G).local
+  | otherwise = applied (from here "and") [(head G).domain, rest_of here G, (head G).local, environment here (tail G)]
+def projections here G r done                               // renamings, to code for each from r
   | empty G = done
-  | empty (tail G) = append done [[at 0 (head G), r]]
+  | empty (tail G) = append done [renaming (head G).local r]
   | otherwise:
-      def part x = applied (from here x) (append (map (put_in done) [at 1 (head G), rest_of here G]) [r])
-      projections here (tail G) (part "second") (append done [[at 0 (head G), part "first"]])
+      def part x = applied (from here x) (append (map (put_in done) [(head G).domain, rest_of here G]) [r])
+      projections here (tail G) (part "second") (append done [renaming (head G).local (part "first")])
 
 def keywords = [["⇝", reading 2 simple_type], ["ϝ", operative]]
