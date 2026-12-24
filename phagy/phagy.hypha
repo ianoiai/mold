@@ -225,8 +225,11 @@ def remade how v seen
   | kind how == "function" = how v
   | how == kept and empty seen = v
   | is_pair v = cons (remade (head (paired how)) (head v) seen) (remade (tail (paired how)) (tail v) seen)
-  | is_open v and is_ours (base v) = remade_function (if is_pair how and is_pair (at 2 how) | at 2 how | []) v seen
+  | is_open v and note v and not (is_ours (base v)) = given_again (at 2 (note v)) (zip (\x h -> remade h x seen) (given v) (append (parts_of how) (map (\_ -> kept) (given v))))
+  | is_open v and is_ours (base v) = remade_function (parts_of how) v seen
   | otherwise = v
+def parts_of how = if is_pair how and is_pair (at 2 how) | at 2 how | []
+def given_again d args = awaiting d (arity (at 0 d) - length args) args
 def paired how = if how == kept | cons kept kept | how
 def remade_function hows v seen:
   def f = base v
@@ -237,7 +240,7 @@ def remade_function hows v seen:
   def all = append hows (map (\_ -> kept) (append (given v) (locals f)))
   def args = zip (\x how -> remade how x seen_now) (given v) all
   if before | false | zip (\x how -> put e x (remade how (eval x (at 1 (closure f))) seen_now)) (locals f) (after_n (length args) all)
-  if note v | awaiting (with_code g (at 2 (note v))) (arity (at 0 (at 2 (note v))) - length args) args | g
+  if note v | given_again (with_code g (at 2 (note v))) args | g
 def with_code g d = if g == at 1 d | d | [at 0 d, g, at 2 d, at 3 d, false]
 def after_n n xs = if n == 0 or empty xs | xs | after_n (n - 1) (tail xs)
 
@@ -248,12 +251,14 @@ def given v = if note v | at 3 (note v) | []
 def laid v = laid_in v []
 def laid_in v seen
   | is_pair v = (let x = laid_in (head v) seen: let xs = laid_in (tail v) seen: if same x (head v) and same xs (tail v) | v | cons x xs)
-  | not (is_open v) or not (is_ours (base v)) = v
+  | not (is_open v) or not (note v or is_ours v) = v
+  | not (is_ours (base v)) = node [base v] (laid_in (given v) seen)
   | otherwise = shape_of (base v) (laid_in (given v) seen) seen
 def shape_of f args seen:
   def again = any (== f) seen and [place_in f seen]
   def vs = append args (if again | cut_at f | captured f seen)
-  [made, [at 0 (closure f), self (at 1 (closure f)), length args, again], vs, 1 + size vs, holes vs]
+  node [at 0 (closure f), self (at 1 (closure f)), length args, again or length vs] vs
+def node code vs = [made, code, vs, 1 + size vs, holes vs]
 set "cut" []
 def cut_at f = let _ = set "cut" (cons f (now "cut")): []
 def captured f seen:
@@ -357,7 +362,10 @@ def host x = symbol ("%" ++ x)
 def primitive x n total ready f:
   def run args = if ready args | apply f args | residual (calls (host x) (map lift args))
   put primitives (host x) [n, total, symbol x]
-  meaning x (known (if n == 1 | \a -> run [a] | \a b -> run [a, b]) (host x))
+  def two a b = run [a, b]
+  def d = [two_λs, two, false, symbol (show (fresh 0)), false]
+  meaning x (known (if n == 1 | \a -> run [a] | \a -> noted (two a) [false, false, d, [a]]) (host x))
+def two_λs = [symbol "%λ", [symbol "a"], [symbol "%λ", [symbol "b"], symbol "a"]]
 def needing total ps xs = map (\x -> primitive x (length ps) total (\args -> every (== true) (zip (\p a -> p a) ps args)) (eval (symbol x) here)) xs
 def is_known v = not (is_unknown v)
 def is_string v = kind v == "string"
