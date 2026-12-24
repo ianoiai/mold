@@ -1,0 +1,30 @@
+use "α菌連.hypha"
+
+// terms that are the same up to names, and some that are not. An unknown can be solved under a binder
+solve 1 \q -> new a b: (a ↦ [a, q]) ≐ (b ↦ [b, 1])
+solve 1 \q -> new a b: (a ↦ q) ≐ (b ↦ a)
+solve 1 \q -> fresh t:
+  new a b:
+    a # t
+    q ≐ [a, t]
+
+def member x xs = fresh y more:
+  xs ≐ cons y more
+  either
+  | x ≐ y
+  | member x more
+def to a b = ["→", a, b]
+// typing rules, for terms with names: they check, infer, and find terms
+def typed ctx t type = either
+  | member [t, type] ctx
+  | fresh f x a:
+      t ≐ [f, x]
+      typed ctx f (to a type)
+      typed ctx x a
+  | fresh body a b:
+      new x:
+        t ≐ (x ↦ body)
+        type ≐ to a b
+        x # ctx
+        typed (cons [x, a] ctx) body b
+solve 1 \q -> new f x: typed [] (f ↦ x ↦ [f, [f, x]]) q

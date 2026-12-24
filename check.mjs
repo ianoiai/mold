@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', '菌連/calls', '菌連/find'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', '菌連/waiting', '菌連/names', '菌連/naming', '菌連/calls', '菌連/find'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
   is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
@@ -268,27 +268,29 @@ every('"U 1 : U 2"|"ℕ → ℕ : U 0"|"0 ≡ 0 : U 0"|"ℕ : U 0"', 'run (U 1)\
 every('"1 : ℕ"', 'def f:\n  □ ℕ → ℕ\n  | (box (suc n)) = 1\n  | c = 0\nf (box 3)')
 only('U⇓/U⇓.hypha', '"1099511627776 : ℕ"', 'repr plus (λ (m n) (m + n))\ndef power:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = power n (plus m m)\nrun (power 40 1)'); only('U⇓/U⇓.hypha', '_t.hypha:6: fruit: unbound □', '□ ℕ')
 // 菌連: relations, run in any direction, and a search that is fair
-is('菌連 demo', node('gen/hypha.vau', '菌連/demo.hypha').split('\n').join('|'), '((1 2 3))|((() (1 2)) ((1) (2)) ((1 2) ()))|(("show_list" ("show_list" "show_nat")))|(("λ" 0 ("λ" 1 ("λ" 2 (1 (0 2))))))|(("λ" 0 ("λ" 1 ("λ" 2 ((0 2) (1 2))))))|()|(1)|()|(((a0 _1) "if" ("#" a0 _1)))|(("→" ("→" _0 _0) ("→" _0 _0)))')
+is('菌連 demo', node('gen/hypha.vau', '菌連/demo.hypha').split('\n').join('|'), '((1 2 3))|((() (1 2)) ((1) (2)) ((1 2) ()))|(("show_list" ("show_list" "show_nat")))|(("λ" 0 ("λ" 1 ("λ" 2 (1 (0 2))))))|(("λ" 0 ("λ" 1 ("λ" 2 ((0 2) (1 2))))))|()')
 const r = (want, src) => t(want, src, 'use "菌連/菌連.hypha"\n')
 r('((1 2))', 'solve 9 \\q -> fresh a b:\n  q ≐ [a, b]\n  [a, 2] ≐ [1, b]'); r('()', 'solve 9 \\q -> [q, q] ≐ [1, 2]'); r('(_0)', 'solve 9 \\q -> yes')
 r('()', 'solve 9 \\q -> q ≐ ["f", q]')                                                   // or it would contain itself
 r('(1 2)', 'def forever q = fresh x: forever q\nsolve 2 \\q -> either\n  | forever q\n  | q ≐ 1\n  | q ≐ 2')
 r('(5)', 'def f s = fresh x:\n  x ≐ 5\n  s ≐ x\nsolve 9 \\q -> f q')                              // the names fresh uses are its own
 r('((1 2) (1 3))', 'solve 9 \\q -> fresh x y:\n  q ≐ [x, y]\n  x ≐ 1\n  either\n  | y ≐ 2\n  | y ≐ 3')
-// names: x ↦ b is the same for any name, and # and swaps are what that takes
-r('(_0)', 'solve 9 \\q -> new a b: (a ↦ b ↦ [a, b]) ≐ (b ↦ a ↦ [b, a])'); r('()', 'solve 9 \\q -> new a b: (a ↦ b ↦ a) ≐ (a ↦ b ↦ b)')
-r('()', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ [1, a]'); r('((%λ (a0) (1 a0)))', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ (a ↦ [1, a])')
-r('()', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (b ↦ a)'); r('(b0)', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (a ↦ b)')
-r('(((a0 _1) "if" ("#" a0 _1)))', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    q ≐ [a, t]')
-r('()', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    [t, q] ≐ [q, a]')
-// calls: ≡ is up to β and η, and unknown functions of variables have one best answer, others many
+// names, as forms on top: x ↦ b is the same for any name
+is('α菌連 demo', node('gen/hypha.vau', '菌連/α-demo.hypha').split('\n').join('|'), '(1)|()|(((a0 _1) "if" ("#" a0 _1)))|(("→" ("→" _0 _0) ("→" _0 _0)))')
+t('(#f)', 'solve 1 \\q -> q ≐ bound (symbol "%λ") forms', 'use "菌連/菌連.hypha"\n')                       // which the core knows nothing of
+const α = (want, src) => t(want, src, 'use "菌連/α菌連.hypha"\n')
+α('(_0)', 'solve 9 \\q -> new a b: (a ↦ b ↦ [a, b]) ≐ (b ↦ a ↦ [b, a])'); α('()', 'solve 9 \\q -> new a b: (a ↦ b ↦ a) ≐ (a ↦ b ↦ b)')
+α('()', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ [1, a]'); α('((%λ (a0) (1 a0)))', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ (a ↦ [1, a])')
+α('()', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (b ↦ a)'); α('(b0)', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (a ↦ b)')
+α('(((a0 _1) "if" ("#" a0 _1)))', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    q ≐ [a, t]')
+α('()', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    [t, q] ≐ [q, a]')
+// calls, on top of names: ≐ is up to β and η, and unknown functions of variables have one best answer, others many
 const calls = (want, src) => t(want, src, 'use "菌連/calling.hypha"\n')
-calls('((%λ (y0) (f1 (y0 y0))))', 'solve_calls 9 \\q -> new x f:\n  x # q\n  [q, x] ≡ [f, [x, x]]')
-calls('((%λ (y0) (suc1 y0)) (%λ (y0) (suc1 m2)))', 'solve_calls 9 \\q -> new suc m: [q, m] ≡ [suc, m]')
-calls('(_0)', 'solve_calls 9 \\q -> new f x: (x ↦ [f, x]) ≡ f'); calls('()', 'solve_calls 9 \\q -> new f g: (g ↦ [f, g]) ≡ g')
-const put_in = 'def put_in x v b = later (act x v false) b\n'                                          // nothing put under a binder is captured by it
-calls('((%λ (y0) ((g1 y0) y0)))', put_in + 'solve_calls 9 \\q -> new x n m g: put_in x q (n ↦ [x, n]) ≡ (m ↦ [[g, m], m])')
-calls('()', put_in + 'solve_calls 9 \\q -> new x n: put_in x q (n ↦ x) ≡ (n ↦ n)')
+calls('((%λ (y0) (f1 (y0 y0))))', 'solve_calls 9 \\q -> new x f:\n  x # q\n  q · x ≐ f · (x · x)')
+calls('((%λ (y0) (suc1 y0)) (%λ (y0) (suc1 m2)))', 'solve_calls 9 \\q -> new suc m: q · m ≐ suc · m')
+calls('(_0)', 'solve_calls 9 \\q -> new f x: (x ↦ f · x) ≐ f'); calls('()', 'solve_calls 9 \\q -> new f g: (g ↦ f · g) ≐ g')
+calls('((%λ (y0) ((g1 y0) y0)))', 'solve_calls 9 \\q -> new x n m g: with x q (n ↦ x · n) ≐ (m ↦ g · m · m)')
+calls('()', 'solve_calls 9 \\q -> new x n: with x q (n ↦ x) ≐ (n ↦ n)')
 // find: search for UΠ, which checks what is found
 is('菌連 proofs', node('gen/hypha.vau', '菌連/proofs.hypha').split('\n').join('|'), '"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"|"cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"')
 const finds = (want, src, before = '') => t(want, src, 'use "U□/same.hypha"\nkeywords "菌連/find.hypha"\n' + before)
