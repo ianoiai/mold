@@ -10,9 +10,13 @@ for (const f of files)
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const compiled = (kind, ...files) => spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', kind, 'digamma/digamma.hypha', ...files], { maxBuffer: 1e9 }).stdout
 is('gen/digamma.wasm makes itself', compiled('--wasm', 'gen/mycelium.vau', 'gen/fruiting.vau', 'gen/language.vau', ...files.map(f => f + '.hypha')).equals(readFileSync('gen/digamma.wasm')), true)
+// the interpreter as JavaScript, running the translator, which it interprets
+writeFileSync('_program.mjs', compiled('--js'))
+for (const a of [['digamma/demo.vau'], ['gen/hypha.vau', '--translate', 'hypha/ops.hypha']])
+  is(`the same in JavaScript: ${a}`, spawnSync('node', ['digamma/digamma.mjs', ...a], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' } }).stdout.equals(spawnSync('node', ['digamma/digamma.mjs', ...a]).stdout), true)
 // a program without the interpreter
 writeFileSync('_t.hypha', 'use "digamma/text.hypha"\ndef twice f x = f (f x)\ndef main _ = print (show_number (reset \\_ -> 1 + shift \\k -> twice k 40))\n')
-for (const kind of ['wasm']) {
+for (const kind of ['wasm', 'js']) {
   writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--' + kind, '_t.hypha']).stdout)
   is(`a program as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '42\n')
 }

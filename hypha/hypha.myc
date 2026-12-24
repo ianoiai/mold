@@ -3,6 +3,7 @@
 // node digamma/digamma.mjs gen/hypha.vau --translate file.hypha    print what gen/ keeps of it
 // node digamma/digamma.mjs gen/hypha.vau --wasm file.hypha f ...   print a program as WebAssembly, whose main gets the functions of
 //                                                               the files f ..., which are loaded here or have a translation
+// node digamma/digamma.mjs gen/hypha.vau --js file.hypha f ...   the same, as JavaScript
 load "mycelium.vau"
 load "fruiting.vau"
 load "language.vau"
@@ -26,7 +27,7 @@ define to-compile:                       // for each file, [what says that it is
           cons:
             list (string-append (digest text) before) mycelium (functions (read text))
             to-compile (cdr files) (digest (string-append text before))
-define program:                           // from is what makes it: wasm_for, in its file
+define program:                           // from is what makes it: wasm_for or js_for, in its file
   λ (from file files):
     let ((uses (λ (file name) (let ((f (beside file name))) (cons f (get 'code (car (load-hypha f))))))) (prelude (cdr (closure append)))):
       write:
@@ -40,4 +41,5 @@ define _:
         let (((s . xs) (translate (second args)))):
           print-all (cons (get 'stamp s) (cons (declarations (second args) s) xs))
     | (eq? (car args) "--wasm"): program (eval 'wasm_for (cdr (load-hypha "wasm/wasm.hypha"))) (second args) (cdr (cdr args))
+    | (eq? (car args) "--js"): program (eval 'js_for (cdr (load-hypha "wasm/js.hypha"))) (second args) (cdr (cdr args))
     | else: run (car args)
