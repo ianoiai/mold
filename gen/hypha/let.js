@@ -1,4 +1,4 @@
-// c70edd555917872ac6cf8938f02ab82f566b0294 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// 112efe4574d5afc9c258e49814b8749e8b8989aa digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v3, v4) => {const v5 = v7(v3, v8(v8(v4))); const v6 = v9(v3); v10(v6, v11(v4)); return list(list(list(v12("%λ"), list(v11(v4)), v13(v6, v11(v2(v5)))), v11(v5)), v8(v2(v5)))}, v1f = made(v1, 2)   // let
 const v2 = (v14) => {return v11(v8(v14))}, v2f = made(v2, 1)   // at1
 const v7 = direct(value(symbol("fruit")), 2)
