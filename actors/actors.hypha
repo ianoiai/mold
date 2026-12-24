@@ -16,35 +16,44 @@ def put_actor me a b = block b.newest (with me a b.actors) b.ready b.others b.ou
 def queued me b = block b.newest b.actors b.ready (cons me b.others) b.out
 def later me go b = let a = the me b: queued me (put_actor me (actor go false a.mail a.unread a.links a.traps) b)
 
-def ask f = shift \k -> [f, k]
+def then f k = [f, k]
 def second xs = xs.tail.head
-def telling f = ask \k me b -> slice me (\_ -> k 0) (f me b)
-def self _ = ask \k me b -> slice me (\_ -> k me) b
-def yield _ = ask \k me b -> later me (\_ -> k 0) b
-def send to m = telling \_ b -> deliver to m b
-def trap _ = telling \me b -> let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread a.links true) b
-def link to = telling \me b -> if empty (the to b) | hears me to "nobody" b | linked me to (linked to me b)
-def kill to why = ask \k me b -> dead to why (later me (\_ -> k 0) b)
-def spawn f = ask \k me b -> (let you = next b.newest: slice me (\_ -> k you) (linked me you (born you f [me] b)))
-def receive p = ask \k me b -> waiting me p k (the me b).mail [] b
+def telling f k me b = slice me (\_ -> k 0) (f me b)
+def asking k me b = slice me (\_ -> k me) b
+def yielding k me b = later me (\_ -> k 0) b
+def sending to m = telling \_ b -> deliver to m b
+def trapping k = telling (\me b -> let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread a.links true) b) k
+def linking to = telling \me b -> if empty (the to b) | hears me to "nobody" b | linked me to (linked to me b)
+def killing to why k me b = dead to why (later me (\_ -> k 0) b)
+def starting go k me b = let you = next b.newest: slice me (\_ -> k you) (linked me you (born you go [me] b))
+def receiving p k me b = waiting me p k (the me b).mail [] b
+
+def ask f = shift (then f)
+def self _ = ask asking
+def yield _ = ask yielding
+def send to m = ask (sending to m)
+def trap _ = ask trapping
+def link to = ask (linking to)
+def kill to why = ask (killing to why)
+def spawn f = ask (starting (to_the_end f))
+def receive p = ask (receiving p)
+def to_the_end f = \_ -> let _ = f 0: ends "done"
 def try go bad = tried (\_ -> [false, go 0]) bad
 def tried go bad:
   def r = attempt go (\why -> [true, why])
   if r.head == false | second r | (if r.head == true | bad (second r) | (let v = ask r.head: tried (\_ -> (second r) v) bad))
 
 def ends why = [\_ me b -> dead me why b, 0]
-def born me f around b = queued me (put_actor me (actor (\_ -> let _ = f 0: ends "done") false [] [] around false) (block me b.actors b.ready b.others b.out))
+def born me go around b = queued me (put_actor me (actor go false [] [] around false) (block me b.actors b.ready b.others b.out))
 def linked me to b = let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread (cons to a.links) a.traps) b
 def waiting me p k xs before b
   | not (empty xs) = (let a = the me b: if fits p xs.head | slice me (\_ -> k xs.head) (put_actor me (actor false false (back before xs.tail) a.unread a.links a.traps) b) | waiting me p k xs.tail (cons xs.head before) b)
   | empty (the me b).unread = (let a = the me b: put_actor me (actor k p (back before []) [] a.links a.traps) b)
   | otherwise = let a = the me b: waiting me p k (back a.unread []) before (put_actor me (actor false false [] [] a.links a.traps) b)
 def fits p m:
-  def n = eval steps left
-  put left steps 1000
   def r = attempt (\_ -> p m) (\_ -> false)
-  put left steps n
-  r == true
+  r == true or was_stopped r and attempt (\_ -> (second r) 0) (\_ -> false) == true
+def was_stopped r = kind r == "list" and not (empty r) and r.head == yielding
 def back xs ys = if empty xs | ys | back xs.tail (cons xs.head ys)
 def deliver to m b
   | not (kind to == "list") = block b.newest b.actors b.ready b.others (cons [to, m] b.out)
@@ -64,20 +73,26 @@ def hears me who why b
 
 def slice me go b = let r = attempt go (\why -> ends why): r.head (second r) me b
 def run b n
-  | not (empty b.ready) and 0 < n = (let _ = put left steps 1000: go_on b.ready.head (block b.newest b.actors b.ready.tail b.others b.out) n)
+  | not (empty b.ready) and 0 < n = go_on b.ready.head (block b.newest b.actors b.ready.tail b.others b.out) n
   | not (empty b.others) and 0 < n = run (block b.newest b.actors (back b.others []) [] b.out) n
-  | otherwise = let _ = put left steps (0 - 1): b
+  | otherwise = b
 def go_on me b n = let a = the me b: if empty a | run b n | run (slice me a.go b) (n - 1)
-def begin f = born first_one f [] (block [] [] [] [] [])
+def begin f = start (to_the_end f)
+def start go = born first_one go [] (block [] [] [] [] [])
 def first_one = [true]
 
-def turn b events n = let c = run (sent events b) n: [block c.newest c.actors c.ready c.others [], back c.out []]
+def turn b events n:
+  put left steps 1000
+  def r = uncounted_turn b events n
+  put left steps (0 - 1)
+  r
+def uncounted_turn b events n = let c = run (sent events b) n: [block c.newest c.actors c.ready c.others [], back c.out []]
 def sent events b = if empty events | b | sent events.tail (deliver events.head.head (second events.head) b)
 
 def left = extend false
 def steps = symbol "steps"
 def step _:
   def n = eval steps left
-  put left steps (n - 1)
+  put left steps (if n == 0 | 1000 | n - 1)
   if n == 0 | yield 0 | 0
 put left steps (0 - 1)
