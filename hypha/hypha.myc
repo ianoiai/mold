@@ -3,7 +3,8 @@
 // node digamma/digamma.mjs gen/hypha.vau --translate file.hypha   print what gen/ keeps of it
 // node digamma/digamma.mjs gen/hypha.vau --js file                JavaScript for its functions: for a .vau file loaded here, or
 //                                                                 a .hypha file with a translation in gen/
-// node digamma/digamma.mjs gen/hypha.vau --wasm file.hypha        a program in WebAssembly, as text for sh's printf
+// node digamma/digamma.mjs gen/hypha.vau --wasm file.hypha file ...  a program in WebAssembly, as text for sh's printf. Functions
+//                                                                 of the other files, as for --js, are put in it for `start`
 load "mycelium.vau"
 load "fruiting.vau"
 load "language.vau"
@@ -25,6 +26,15 @@ define js:
   λ (source env hypha?):
     let ((file-for (eval 'file_for (cdr (load-hypha "phagy/js.hypha"))))):
       print (string-append "// " (digest (join (cons source (map file-text compiler)))) (join (map (λ (f) (string-append " " f)) compiler)) "\n" ((((file-for mycelium) env) hypha?) (definitions (filter pair? (read source)))))
+define with-functions:                   // definitions for the functions of files, and a main that has them.
+  λ (files around xs records):           // around: what says which files were loaded before, as in digamma.hypha
+    if (null? files) (append xs (list (list '%define 'main (list '%λ '(_) (list 'start (cons '%list records)))))):
+      let ((kept (generated (car files)))):
+        let ((source (or kept (file-text (car files))))):
+          let ((key (digest (string-append source around))) (env (if kept (cdr (load-hypha (car files))) mycelium))):
+            let (((lines record) (((((functions-for mycelium) env) (if kept #t #f)) (definitions (filter pair? (read source)))) key))):
+              with-functions (cdr files) (if kept around key) (append xs lines) (cons record records)
+define functions-for (λ (base) ((eval 'functions_for (cdr (load-hypha "phagy/wasm.hypha"))) base))
 define _:
   let ((args (arguments))):
     cond
@@ -38,5 +48,6 @@ define _:
             if source (js source (cdr (load-hypha file)) #t) (js (file-text file) mycelium #f)
     | (eq? (car args) "--wasm"):
         let ((uses (λ (file name) (let ((f (beside file name))) (cons f (get 'code (car (load-hypha f))))))) (file (second args))):
-          map print (((((eval 'wasm_for (cdr (load-hypha "wasm/wasm.hypha"))) mycelium) (two uses)) file) (cdr (translate file)))
+          let ((xs (append (cdr (translate file)) (if (null? (cdr (cdr args))) () (with-functions (cdr (cdr args)) "" () ()))))):
+            map print (((((eval 'wasm_for (cdr (load-hypha "wasm/wasm.hypha"))) mycelium) (two uses)) file) xs)
     | else: run (car args)

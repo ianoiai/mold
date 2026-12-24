@@ -1,4 +1,4 @@
-// 57f0c8bd960d9c5f2945e1417775a789a3c7a9c5 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// fd42f61613d929cf093f1375578330a5fc80e818 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v21) => {return v22(false)}, v1f = made(v1, 1)   // variable_
 const v2 = (v23) => {return v24(v25(v23), "environment")}, v2f = made(v2, 1)   // is_variable
 const v3 = (v26) => {return (v24(v25(v26), "list") !== false ? v27(v28(v26)) : false)}, v3f = made(v3, 1)   // is_pair

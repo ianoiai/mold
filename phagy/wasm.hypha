@@ -1,0 +1,261 @@
+use "../hypha/prelude.hypha"
+use "js.hypha"
+
+// What js.hypha does, for WebAssembly: the functions of a file that ϝ would run, as definitions for wasm/wasm.hypha to
+// compile along with digamma/digamma.hypha. Expressions become what that calls hypha, and values are those of digamma.
+// Here `shift` works past compiled code, so there is nothing to look out for, and what isn't known is found by name.
+//
+// `own` is as in js.hypha, but with code in place of JavaScript, and for functions how they take arguments:
+//   [name, "value", code]    [name, "function", x, groups]    [name, "code", c, e, own]
+// A function that takes up to 3 arguments, one call each, gets them all at once. Others, as values, get a list.
+def s x = symbol x
+def does f args = cons (s f) args
+def new_id t = let _ = set "ids" (now "ids" + 1): s ((if stem t == "" | "macro" | stem t) ++ "%" ++ show (now "ids"))
+def function_of xs c = [s "%λ", (if empty xs | [new_id "none"] | xs), c]
+def block_of cs = [cons (s "%λ") (cons [] cs)]
+def let_in x v c = [function_of [x] c, v]
+def lets_in ps c = if empty ps | c | let_in (at 0 (head ps)) (at 1 (head ps)) (lets_in (tail ps) c)
+def define_as x c = [s "%define", x, c]
+def list_of cs = cons (s "%list") cs
+
+// ---- units: definitions outside of functions ----
+def part key n t later = let u = unit_like (same_key key): if u | u | new_part key n (new_id t) later
+def new_part key n x later:
+  def u = new_unit key n later
+  put u (s "id") x
+  u
+def shared_as key t c = its "id" (part key 0 t \u -> [define_as (its "id" u) c])
+def place_of kind x = shared_as [kind, x] (name x) (does "place" [shared_name x, (if kind == "ground" | s "ground_scope" | now "scope"), []])
+def shared_name x = shared_as ["name", x] (name x) (does "intern" [name x])
+def held kind x = does "held" [place_of kind x]
+def number_text v = does "number_in" [show v]
+def is_small v = (0 - 1000000000) < v and v < 1000000000 and match_whole (show v)
+def match_whole t = eval [base "match-at", "-?[0-9]+$", t, 0] (now "base") == base "string-length" t
+def literal v
+  | kind v == "symbol" = shared_name v
+  | is_pair v = shared_as ["constant", v] "list" (parts_of v)
+  | empty v = []
+  | v == true = s "true"
+  | v == false = s "false"
+  | kind v == "string" = v
+  | kind v == "number" = (if is_small v | v | shared_as ["constant", v] "number" (number_text v))
+  | kind v == "undefined" = s "void"
+  | otherwise = strange 0
+def parts_of v
+  | is_pair v = does "cons" [parts_of (head v), parts_of (tail v)]
+  | kind v == "symbol" = does "intern" [name v]
+  | kind v == "number" and not (is_small v) = number_text v
+  | otherwise = literal v
+
+// ---- functions ----
+def by_list groups = 3 < length groups or not (every is_single groups)
+def all_parameters groups = joined_parameters groups
+def fixed ps = if is_pair ps | 1 + fixed (tail ps) | 0
+def rest_of ps = if is_pair ps | rest_of (tail ps) | ps
+def is_known v x e = is_ours v x e
+def function_part v x = part ["function", v] (at 0 (source_of v)) (name x) (written_part v x)
+def written_part v x u:
+  def r = source_of v
+  def c = reset \_ -> direct_function (at 0 r) (at 1 r) (at 1 (closure v)) []
+  put u (s "x") x
+  put u (s "compiled") (if c | true | false)
+  if c | [define_as (its "id" u) c] | [define_as (its "id" u) (left_to_ϝ (at 0 r) x)]
+def left_to_ϝ groups x:
+  def ps = all_parameters groups
+  def ys = map (\_ -> new_id "a") (numbers_to (fixed ps))
+  def r = new_id "rest"
+  def all = (if empty (rest_of ps) | list_of ys | fold_cons ys r)
+  function_of (if empty (rest_of ps) | ys | append ys [r]) (if empty (tail groups) | does "call_all" [held "value" x, all] | does "call_each" [held "value" x, all])
+def fold_cons ys r = if empty ys | r | does "cons" [head ys, fold_cons (tail ys) r]
+def numbers_to n = if n == 0 | [] | cons n (numbers_to (n - 1))
+// With an argument for each parameter, and a list for the rest, if there may be more
+def direct_function groups body e own = let p = given_parameters (all_parameters groups): function_of (at 0 p) (lets_in (at 1 p) (body_of body e (append (at 2 p) own)))
+def given_parameters ps                 // [names, what to define first, own]
+  | empty ps = [[], [], []]
+  | kind ps == "symbol" = let x = new_id (name ps): [[x], [], [[ps, "value", x]]]
+  | otherwise = let x = new_id (called_name (head ps)): let p = taken_apart (head ps) x: let r = given_parameters (tail ps): [cons x (at 0 r), append (at 1 p) (at 1 r), append (at 2 p) (at 2 r)]
+def called_name p = if kind p == "symbol" | name p | "parts"
+def taken_apart p x
+  | empty p or p == s "_" = [[], [], []]
+  | kind p == "symbol" = [[], [], [[p, "value", x]]]
+  | otherwise:
+      def a = new_id "head"
+      def d = new_id "tail"
+      def l = taken_apart (head p) a
+      def r = taken_apart (tail p) d
+      [[], append [[a, does "car" [x]], [d, does "cdr" [x]]] (append (at 1 l) (at 1 r)), append (at 2 l) (at 2 r)]
+// As a value of WebAssembly: with an argument for each call, or one list
+def any_function groups body e own
+  | by_list groups = (let x = new_id "all": let p = from_list (all_parameters groups) x: function_of [x] (lets_in (at 0 p) (body_of body e (append (at 1 p) own))))
+  | otherwise = direct_function groups body e own
+def from_list ps x                      // [what to define first, own]
+  | empty ps = [[], []]
+  | kind ps == "symbol" = [[], [[ps, "value", x]]]
+  | otherwise:
+      def a = new_id (called_name (head ps))
+      def d = new_id "rest"
+      def p = taken_apart (head ps) a
+      def r = from_list (tail ps) d
+      [append [[a, does "first" [x]], [d, does "others" [x]]] (append (at 1 p) (at 0 r)), append (at 2 p) (at 1 r)]
+def made groups f                       // and as one of digamma's
+  | not (by_list groups) = does ("made" ++ show (length groups)) [f]
+  | empty (tail groups) = does "made_all" [f]
+  | otherwise = does "made_many" [length groups, f]
+def made_function u:                    // of a unit
+  def groups = its "n" u
+  def ps = all_parameters groups
+  def x = new_id "all"
+  def f = its "id" u
+  shared_as ["made", f] ("made " ++ name (its "x" u)) (made groups (if by_list groups | function_of [x] (spread f ps x []) | f))
+def spread f ps x args
+  | is_pair ps = (let a = new_id "a": let d = new_id "rest": lets_in [[a, does "first" [x]], [d, does "others" [x]]] (spread f (tail ps) d (append args [a])))
+  | empty ps = cons f (if empty args | [s "void"] | args)
+  | otherwise = cons f (append args [x])
+
+// ---- expressions ----
+def code_of c0 e own:
+  def c = known_runtime (expanded c0 e own)
+  def o = operative_of c e own
+  def go x = code_of x e own
+  def answer
+    | kind c == "symbol" = reference_of c e own
+    | not (is_pair c) = (if kind c == "function" or kind c == "operative" | global_code (s "") c e | literal c)
+    | is_named "%nothing" c = s "void"
+    | lambda_of c e own = made_lambda c e own
+    | not o = call_of c e own
+    | o == base "quote" or is_named "%constant" c = literal (at 1 c)
+    | o == base "if" = [s "%if", go (at 1 c), go (at 2 c), if length c == 4 | go (at 3 c) | s "void"]
+    | o == base "or" = (let t = new_id "or": let_in t (go (at 1 c)) [s "%if", t, t, go (at 2 c)])
+    | is_named "%typed" c = go (at 2 c)
+    | is_named "%begin" c = (if empty (tail c) | s "void" | body_of (tail c) e own)
+    | is_named "%from" c or is_named "%of" c or is_named "%runtime" c = does "once" [shared_as ["once", c] "once" (does "cell" [[]]), literal c]
+    | otherwise = strange 0
+  answer
+def known_runtime c = if is_pair c and is_named "%runtime" c and kind (head c) == "symbol" and primitive_name (eval c (now "env")) | eval c (now "env") | c
+def made_lambda c e own = let r = lambda_of c e own: let p = peeled (at 0 r) (at 1 r) e own []: made (at 0 p) (any_function (at 0 p) (at 1 p) e own)
+def reference_of x e own = let o = entry own x: if o | own_code o | (if bound x e | global_code x (eval x e) e | strange 0)
+def own_code o
+  | at 1 o == "value" = at 2 o
+  | at 1 o == "function" = made (at 3 o) (at 2 o)
+  | otherwise = does "made_all" [function_of [new_id "none"] (code_of (at 2 o) (at 3 o) (at 4 o))]
+def global_code x v e
+  | v == true or v == false = literal v
+  | kind v == "operative" = (let n = first (\n -> base n == v) ["define", "quote", "ϝ", "if", "or"]: if n | held "ground" (s n) | strange 0)
+  | e == now "env" and not (x == s "") = held "value" x
+  | kind v == "function" and primitive_name v = held "ground" (s (primitive_name v))
+  | kind v == "function" and closure v = made_function (function_part v x)
+  | kind v == "undefined" = s "void"
+  | otherwise = strange 0
+
+// ---- calls ----
+def call_of c e own = let r = spine c [] e own: called_with (at 0 r) (at 1 r) e own
+def called_with f gs e own:
+  def o = kind f == "symbol" and entry own f
+  def r = lambda_of f e own
+  def answer
+    | r = more (let_of (at 0 r) (at 1 r) (head gs) e own) (tail gs) e own
+    | o and at 1 o == "code" = more (code_of (at 2 o) (at 3 o) (at 4 o)) (tail gs) e own
+    | o and at 1 o == "function" and not (length gs < length (at 3 o)) = local_call (at 2 o) (at 3 o) gs e own
+    | o = more (own_code o) gs e own
+    | not (kind f == "symbol") = (if kind f == "function" and primitive_name f | primitive_of (primitive_name f) gs e own | more (code_of f e own) gs e own)
+    | not (bound f e) or not (kind (eval f e) == "function") = more (code_of f e own) gs e own
+    | otherwise = global_call f (eval f e) gs e own
+  answer
+def codes g e own = map (\x -> code_of x e own) g
+def more f gs e own                     // calls to a value: up to 3 with one argument at once
+  | empty gs = f
+  | not (is_single (head gs)) = more (does "call_all" [f, list_of (codes (head gs) e own)]) (tail gs) e own
+  | otherwise = let n = singles gs 0: more (does ("call" ++ show n) (cons f (codes (joined (first_of n gs)) e own))) (after n gs) e own
+def singles gs n = if n == 3 or empty gs | n | (if is_single (head gs) | singles (tail gs) (n + 1) | n)
+def local_call x groups gs e own:
+  def n = length groups
+  def args = codes (joined (first_of n gs)) e own
+  more (cons x (if by_list groups | [list_of args] | args)) (after n gs) e own
+def global_call f v gs e own
+  | v == base "list" = more (list_of (codes (head gs) e own)) (tail gs) e own
+  | v == base "put" = more (does "put_value" (codes (head gs) e own)) (tail gs) e own            // the same as the definition does
+  | closure v and is_ϝ_thunks (head gs) e own = more (code_of (at 0 (tail (at 0 (closure v)))) (at 1 (closure v)) (thunks (head (at 0 (closure v))) (head gs) e own)) (tail gs) e own
+  | primitive_name v = primitive_of (primitive_name v) gs e own
+  | uncurried v and not (closure v) = curried_call f v (at 0 (uncurried v)) (at 1 (uncurried v)) gs e own
+  | is_known v f e = (let u = function_part v f: if length gs < length (its "n" u) | more (global_code f v e) gs e own | known_call u gs e own)
+  | otherwise = more (global_code f v e) gs e own
+def curried_call f v g n gs e own       // to g, which takes n arguments at once
+  | length gs < n or not (every is_single (first_of n gs)) = more (global_code f v e) gs e own
+  | primitive_name g = primitive_of (primitive_name g) (cons (joined (first_of n gs)) (after n gs)) e own
+  | is_known g f e = known_call (function_part g f) (cons (joined (first_of n gs)) (after n gs)) e own
+  | otherwise = more (global_code f v e) gs e own
+def known_call u gs e own = let n = length (its "n" u): more (cons (its "id" u) (fitted (all_parameters (its "n" u)) (codes (joined (first_of n gs)) e own))) (after n gs) e own
+def fitted ps cs                        // arguments for a function that takes ps, which is a dummy if there are none
+  | empty ps = (if empty cs | [s "void"] | strange 0)
+  | otherwise = fitted_each ps cs
+def fitted_each ps cs
+  | empty ps = (if empty cs | [] | strange 0)
+  | not (is_pair ps) = [list_of cs]
+  | empty cs = cons (s "void") (fitted_each (tail ps) [])
+  | otherwise = cons (head cs) (fitted_each (tail ps) (tail cs))
+// Those of digamma's that have a function of their own, and how many arguments that takes
+def quick = [["car", "car", 1], ["cdr", "cdr", 1], ["cons", "cons", 2], ["eq?", "identical", 2], ["equal?", "equal", 2], ["+", "add", 2], ["-", "subtract", 2], ["*", "multiply", 2], ["<", "less", 2]
+  , ["string-length", "length_of", 1], ["substring", "substring", 3], ["symbol->string", "label_of", 1], ["string->symbol", "symbol_of", 1], ["pair?", "is_pair", 1], ["null?", "empty", 1], ["symbol?", "is_symbol", 1]
+  , ["kind", "kind", 1], ["bound?", "is_bound", 2], ["match-at", "match_at", 3], ["show", "show", 1], ["eval", "evaluate_in", 2], ["error", "failing", 1]]
+def primitive_of n gs e own:
+  def q = first (\r -> at 0 r == n) quick
+  def cs = codes (head gs) e own
+  def answer
+    | n == "string-append" = does "strings_joined" [list_of cs]
+    | q and length cs == at 2 q = does (at 1 q) cs
+    | otherwise = does "call_all" [held "ground" (s n), list_of cs]
+  more answer (tail gs) e own
+
+// ---- bodies ----
+def let_of ps body g e own = let r = bound_each ps g e own: lets_in (at 0 r) (body_of body e (append (at 1 r) own))
+def bound_each ps g e own               // [what to define, own]
+  | empty ps and empty g = [[], []]
+  | kind ps == "symbol" = (let x = new_id (name ps): [[[x, list_of (codes g e own)]], [[ps, "value", x]]])
+  | empty ps or empty g = strange 0
+  | otherwise:
+      def x = new_id (called_name (head ps))
+      def c = code_of (head g) e own
+      def p = taken_apart (head ps) x
+      def r = bound_each (tail ps) (tail g) e own
+      [cons [x, c] (append (at 1 p) (at 0 r)), append (at 2 p) (at 1 r)]
+def body_of xs e own:                   // definitions can use those before them, and themselves
+  def mine = map (\c -> defined_in c e own) (filter (\c -> is_define c e own) xs)
+  if empty xs
+  | s "void"
+  | (if empty (tail xs) and empty mine | code_of (head xs) e own | block_of (in_order (lines_in xs mine e (append mine own)) (map (at 2) mine)))
+def defined_in c e own:
+  def x = at 1 c
+  def r = lambda_of (at 2 c) e own
+  if not (kind x == "symbol") | strange 0 | (if r | [x, "function", new_id (name x), at 0 (peeled (at 0 r) (at 1 r) e own [])] | [x, "value", new_id (name x)])
+def lines_in xs mine e own
+  | empty xs = []
+  | is_define (head xs) e own = cons (define_as (at 2 (head mine)) (defined_code (at 2 (head xs)) e own)) (lines_in (tail xs) (tail mine) e own)
+  | otherwise = cons (code_of (head xs) e own) (lines_in (tail xs) mine e own)
+def defined_code c e own = let r = lambda_of c e own: if r | (let p = peeled (at 0 r) (at 1 r) e own []: any_function (at 0 p) (at 1 p) e own) | code_of c e own
+def in_order lines later:               // what uses something defined further down is for digamma
+  map (\c -> if is_form "%define" c and mentions_later (at 2 c) (tail_after (at 1 c) later) | strange 0 | false) (filter is_pair lines)
+  lines
+def tail_after x xs = if empty xs | [] | (if head xs == x | tail xs | tail_after x (tail xs))
+def mentions_later c xs = any (\x -> any (== x) xs) (leaves c [])
+
+// ---- files ----
+// What digamma.hypha gets for a file: [definitions, code for its record of them]. key: what says that it is this file
+def functions_for base env hypha names key = keeping (cons "scope" run_fields) \_ -> let _ = zip set run_fields [now "last id", base, env, hypha, names, [], [], false]: functions_in names key
+set "last id" 0
+def functions_in names key:
+  def scope = new_id "scope"
+  set "scope" scope
+  map (\r -> if at 1 r | function_part (eval (head r) (now "env")) (head r) | false) names
+  def before = all_lines []
+  def made_here = filter (\u -> head (its "key" u) == "function" and its "compiled" u and is_function_here (its "x" u) and at 1 (its "key" u) == eval (its "x" u) (now "env")) (now "units")
+  def table = map (\u -> does "cons" [shared_name (its "x" u), made_function u]) made_here
+  def lines = append (all_lines []) before
+  def x = new_id "file"
+  set "last id" (now "ids")
+  [cons (define_as scope (does "cell" [[]])) (append (reverse lines []) [define_as x (does "compiled_file" [key, scope, list_of table])]), x]
+def all_lines done                      // the last one first
+  | empty (now "todo") = done
+  | otherwise:
+      def u = head (now "todo")
+      set "todo" (tail (now "todo"))
+      all_lines (append (reverse (its "later" u u) []) done)

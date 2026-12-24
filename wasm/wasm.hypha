@@ -165,6 +165,7 @@ def first_match p n = if p n | n | first_match p (n + 1)
 def lines_of xs = if empty xs | [] | cons (joined (map (\x -> at 1 (chunk x)) (at_most 64 xs))) (lines_of (beyond 64 xs))
 def at_most n xs = if n == 0 or empty xs | [] | cons (head xs) (at_most (n - 1) (tail xs))
 def beyond n xs = if n == 0 or empty xs | xs | beyond (n - 1) (tail xs)
+def shown_name x = let n = eval [base "match-at", "[^%]*", x, 0] (now "base"): if n == 0 | x | part x 0 n          // without the number that makes it different from others
 def text_bytes x = sized (map (\i -> utf8 (unit_of (part x i (i + 1)))) (numbers 0 (text_size x)))
 def utf8 n                              // for names, so without surrogates
   | n < 128 = byte n
@@ -353,8 +354,8 @@ def field_set code args f = let t = u (struct_type (at 1 code) (at 2 code)): [to
 
 // ---- the end of a function: code that goes on to its continuation with c ----
 def ending c f
-  | simple c = simple_ending c f
   | is "let" c and simple (at 2 c) = (let before = set_place (at 1 c) (value (at 2 c) f) f: [before, ending (at 3 c) f])
+  | simple c = simple_ending c f
   | is "let" c = [continued (at 1 c) (at 3 c) f, ending_with (at 2 c) f]
   | is "if" c and simple (at 1 c) = [to "test" (value (at 1 c) f), "0440", ending (at 2 c) f, "05", ending (at 3 c) f, "0b00"]
   | is "if" c = (let x = new_name 0: ending ["let", x, at 1 c, ["if", x, at 2 c, at 3 c]] f)
@@ -467,5 +468,5 @@ def module_of start data thrown:
     , section 12 "01"
     , section 10 (vector (map (at 2) bodies))
     , section 11 ["01", "01", sized data]
-    , section 0 [text_bytes "name", "01", sized (vector (zip (\i x -> [u i, text_bytes (name x)]) (numbers 0 (now "functions")) (reverse (now "names") [])))]]
+    , section 0 [text_bytes "name", "01", sized (vector (zip (\i x -> [u i, text_bytes (shown_name (name x))]) (numbers 0 (now "functions")) (reverse (now "names") [])))]]
   lines_of (strings ["0061736d01000000", section 1 [u (1 + length (now "system")), "4e", vector types, reverse (now "system") []], written] [])

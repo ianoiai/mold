@@ -1,18 +1,19 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { writeFileSync, readFileSync, rmSync, openSync, closeSync } from 'node:fs'
 const host = process.argv[2] ?? 'digamma/digamma.mjs'  // or digamma/wasm.mjs
-const node = (...a) => { const r = spawnSync('node', [host, ...a], { encoding: 'utf8', maxBuffer: 1e8 }); return (r.stdout + r.stderr).trim() }
+const run = (...a) => { const r = spawnSync('node', a, { encoding: 'utf8', maxBuffer: 1e8 }); return (r.stdout + r.stderr).trim() }
+const node = (...a) => run(host, ...a), inBuild = name => readFileSync('build', 'utf8').match(RegExp(`^${name}="(.*)"`, 'm'))[1].split(' ')
 let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', 'wasm/wasm'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', 'wasm/wasm', 'phagy/wasm'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
-for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
+for (const f of ['mycelium', 'fruiting', 'language', ...inBuild('compiled')])
   is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
-// The wasm build is the same, whoever makes it: so the one in gen/ makes itself, if it is the host.
+// The wasm build is the same, whoever makes it, so it makes itself here. JavaScript would take a minute: see build.
 const wasm = text => /^\\/.test(text) ? Buffer.from(text.split('\\').slice(1).map(x => parseInt(x, 8))) : text
-is('gen/digamma.wasm is up to date', wasm(node('gen/hypha.vau', '--wasm', 'digamma/digamma.hypha')).equals?.(readFileSync('gen/digamma.wasm')), true)
+is('gen/digamma.wasm is up to date', wasm(run('digamma/wasm.mjs', 'gen/hypha.vau', '--wasm', 'digamma/digamma.hypha', ...inBuild('parser'), ...inBuild('compiled').map(f => f + '.hypha'), ...inBuild('tools'))).equals?.(readFileSync('gen/digamma.wasm')), true)
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
 t('5', '1 * 2 + 3'); t('9', '10 - 3 + 2'); t('#t', '1 + 2 * 3 == 7'); t('"abc"', '"a" ++ "b" ++ "c"'); t('5', '10 - 3 - 2')

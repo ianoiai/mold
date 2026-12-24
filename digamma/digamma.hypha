@@ -7,7 +7,9 @@ struct symbol: label hash after
 struct env: names table count up        // the names are in a list, and once there are many, in a table too
 struct binding: key bound_to next chained       // next in the list, and in its place in the table
 struct operative: acts made             // acts: operands -> environment -> value. made: what ϝ or macro made it from, or false
-struct applicative: of note whole          // evaluates operands, then acts as `of`. whole is (f n) for f that takes n arguments one at a time
+struct applicative: of note whole at_once  // evaluates operands, then acts as `of`. whole is (f n) for f that takes n arguments one at a time.
+                                           // at_once: a function of WebAssembly, for as many calls with one argument as it takes, or false
+def function_like acts = applicative (operative acts false) false false false
 
 // ---- symbols ----
 def symbols = cell (new_array 8192)
@@ -107,7 +109,7 @@ def choosing_first xs:
 def resetting xs = let run = body xs: \e -> reset \_ -> run e
 def shifting xs:
   def run = body xs.tail
-  \e -> shift \k -> run (bind xs.head (applicative (operative (\vs _ -> k (first vs)) false) false false) (extend e))
+  \e -> shift \k -> run (bind xs.head (function_like (\vs _ -> k (first vs))) (extend e))
 def made_by_macro f = operative (\xs -> let kept_code = cell []: \e -> expanded f xs kept_code e) f      // f is asked once for each place
 def expanded f xs kept_code e:
   if empty kept_code.inside | set_inside kept_code (code (expansion (combine f xs) e)) | void
@@ -119,7 +121,7 @@ def first vs = if empty vs | void | vs.head
 def second vs = if empty vs | void | first vs.tail
 def third vs = if empty vs | void | second vs.tail
 def taking n f got whole:               // f, once it has n more arguments
-  applicative (operative (\vs _ -> let all = cons (first vs) got: if n == 1 | acting_on f (reverse all []) [] | taking (n - 1) f all false) false) false whole
+  applicative (operative (\vs _ -> let all = cons (first vs) got: if n == 1 | acting_on f (reverse all []) [] | taking (n - 1) f all false) false) false whole false
 def car p = if is_pair p | p.head | complain "not a pair" p
 def cdr p = if is_pair p | p.tail | complain "not a pair" p
 def equal a b
@@ -150,8 +152,76 @@ def match_at p s i:
   if empty (own key patterns) | put patterns key (pattern p) | void
   (own key patterns).bound_to s i (\j -> j)
 
+// ---- for functions compiled by phagy/wasm.hypha ----
+def others vs = if empty vs | vs | vs.tail
+struct place: sought home found       // a name, a cell with the environment it is looked up in, and what that has for it
+def held p:
+  (if empty p.found | (let b = find p.sought p.home.inside: if empty b | complain "unbound" p.sought | set_found p b) | void)
+  p.found.bound_to
+def call_all f vs = if is_applicative f | f.of.acts vs [] | complain "not a combiner" f
+def call_each f vs = if empty vs | f | called_on (call1 f vs.head) vs.tail
+def called_on f vs = call_each f vs
+def call1 f a
+  | not (is_applicative f) = complain "not a combiner" f
+  | is_function f.at_once and arity f.at_once == 1 = exactly1 f.at_once a
+  | otherwise = f.of.acts [a] []
+def call2 f a b
+  | is_applicative f and is_function f.at_once and arity f.at_once == 2 = exactly2 f.at_once a b
+  | otherwise = call1 (call1 f a) b
+def call3 f a b c
+  | is_applicative f and is_function f.at_once and arity f.at_once == 3 = exactly3 f.at_once a b c
+  | is_applicative f and is_function f.at_once and arity f.at_once == 2 = call1 (exactly2 f.at_once a b) c
+  | otherwise = call2 (call1 f a) b c
+def made1 f = applicative (operative (\vs _ -> f (first vs)) false) false false f
+def made2 f = applicative (operative (\vs _ -> let a = first vs: made1 \b -> f a b) false) false false f
+def made3 f = applicative (operative (\vs _ -> let a = first vs: made2 \b c -> f a b c) false) false false f
+def made_all f = function_like \vs _ -> f vs
+def made_many n f = let g = made_all f: taking n g [] [g, n]
+def whole_of f
+  | not (is_function f.at_once) = f.whole
+  | arity f.at_once == 1 = false
+  | otherwise = let n = arity f.at_once: [function_like (\vs _ -> if n == 2 | exactly2 f.at_once (first vs) (second vs) | exactly3 f.at_once (first vs) (second vs) (third vs)), n]
+def once c x:                           // x, evaluated the first time
+  (if empty c.inside | set_inside c [evaluate x []] | void)
+  c.inside.head
+def put_value e s v = let _ = put e s v: void
+def strings_joined ts = join (checked ts ts)
+def length_of t = size (text_in t)
+def substring t i j = slice (text_in t) i j
+def symbol_of t = intern (text_in t)
+def is_bound s e = not (empty (find s (as_env e)))
+def evaluate_in x e = evaluate x (as_env e)
+def failing t = error (text_in t)
+def ground_scope = cell []
+struct compiled_file: stamp its_home functions   // table: pairs of a name and a function, as an environment once it is used
+
+def compiled_files = cell []
+def around = cell ""                    // says which files were loaded before, for `stamp`
+def with_compiled source forms:         // the forms, where a function that was compiled from them takes the place of its definition
+  def key = digest (join [source, around.inside])
+  def f = keyed key compiled_files.inside
+  if empty f | forms | (let _ = used_up f: replaced (tabled f.functions (extend [])) f.its_home forms)
+def used_up f = set_inside compiled_files (all_but f compiled_files.inside)           // a second time, it would be in another environment
+def all_but f fs = if empty fs | fs | (if fs.head == f | fs.tail | cons fs.head (all_but f fs.tail))
+def keyed key fs = if empty fs | fs | (if same_text key fs.head.stamp | fs.head | keyed key fs.tail)
+def tabled rs e = if empty rs | e | (let _ = put e rs.head.head rs.head.tail: tabled rs.tail e)
+def replaced table scope xs = if empty xs | xs | cons (replaced_form table scope xs.head) (replaced table scope xs.tail)
+def replaced_form table scope x:
+  if is_pair x and (x.head == define_symbol or x.head == defined_symbol) and is_symbol x.tail.head
+  | (let b = own x.tail.head table: if empty b | x | [x.head, x.tail.head, [taking_place b.bound_to scope, x.tail.tail.head]])
+  | x
+def define_symbol = intern "define"
+def defined_symbol = intern "%define"
+def taking_place g scope = function_like \vs _ -> placed_for (first vs) g scope
+def placed_for f g scope:
+  if not (is_pair (closure f))
+  | f
+  | set_made g.of (closure f)
+    set_inside scope (closure f).tail
+    g
+
 def ground = extend []
-def primitive x acts = put ground (intern x) (applicative (operative acts false) false false)
+def primitive x acts = put ground (intern x) (function_like acts)
 def special x acts = put ground (intern x) (operative acts false)
 def primitives _:
   special "ϝ" made_by_ϝ
@@ -162,14 +232,14 @@ def primitives _:
   special "reset" resetting
   special "shift" shifting
   primitive "eval" \vs _ -> code (first vs) (as_env (second vs))
-  primitive "wrap" \vs _ -> applicative (first vs) false false
+  primitive "wrap" \vs _ -> applicative (first vs) false false false
   primitive "unwrap" \vs _ -> (first vs).of
   primitive "operative?" \vs _ -> is_operative (first vs)
-  primitive "noted" \vs _ -> applicative (first vs).of (second vs) (first vs).whole
+  primitive "noted" \vs _ -> applicative (first vs).of (second vs) (first vs).whole (first vs).at_once
   primitive "note" \vs _ -> if is_applicative (first vs) | (first vs).note | false
   primitive "closure" \vs _ -> closure (first vs)
   primitive "curry" \vs _ -> taking (second vs) (first vs) [] vs
-  primitive "uncurry" \vs _ -> (first vs).whole
+  primitive "uncurry" \vs _ -> whole_of (first vs)
   primitive "macro" \vs _ -> made_by_macro (first vs)
   primitive "extend" \vs _ -> extend (as_env (first vs))
   primitive "bound?" \vs _ -> not (empty (find (first vs) (as_env (second vs))))
@@ -301,9 +371,12 @@ def for_files file args:
   primitive "digest" \vs _ -> digest (first vs)
   primitive "arguments" \_ _ -> args
   primitive "generated" \vs _ -> file_text (join [without_ending (kept_as (first vs)) (size (kept_as (first vs))), ".vau"])
-  primitive "compiled" \vs _ -> third vs                        // that is JavaScript
-  special "load" \xs e -> let _ = run_body (read (needed (beside file xs.head)) 0) e: void
-def run_body xs e = body xs e
+  primitive "compiled" \vs _ -> with_compiled (second vs) (third vs)
+  special "load" \xs e -> let _ = loaded (needed (beside file xs.head)) e: void
+def loaded text e:
+  def run = body (with_compiled text (read text 0))
+  set_inside around (digest (join [text, around.inside]))
+  run e
 def needed f = let t = file_text f: if is_text t | t | error (join ["no such file: ", f])
 def print t = write 1 (join [t, "\n"])
 def run_file text e = run_each (read text 0) e
@@ -313,7 +386,9 @@ def run_each xs e:
   | def v = reset \_ -> evaluate xs.head e
     (if v == void | void | print (show v))
     run_each xs.tail e
-def main _:
+def start files:                        // main, once hypha has put the compiled functions of some files with it
+  set_inside compiled_files files
+  set_inside ground_scope ground
   def args = arguments void
   primitives void
   if empty args.tail

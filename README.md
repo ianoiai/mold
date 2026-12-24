@@ -47,18 +47,22 @@ shouldn't be compiled, and in ϝ, a function that calls what it is given is only
 
 ## WebAssembly
 
-`digamma/digamma.hypha` is ϝ again, in hypha, and `wasm/wasm.hypha` makes WebAssembly of it: `gen/digamma.wasm`, 60 KB.
+`digamma/digamma.hypha` is ϝ again, in hypha, and `wasm/wasm.hypha` makes WebAssembly of it, `gen/digamma.wasm`.
 That runs all of mold, so it can make itself, and what it makes is the same, byte for byte. JavaScript was only needed
-to get there. It needs a host with WASI, garbage collection and tail calls: `digamma/wasm.mjs` is node's, and wasmtime
-needs none, only slower: a proof that takes node a second took it 35.
+to get there. It needs a host with WASI, garbage collection, tail calls and exceptions: `digamma/wasm.mjs` is node's, and wasmtime
+needs none, only slower.
 
-    host=digamma/wasm.mjs ./build digamma/digamma                   make gen/digamma.wasm with itself
+    ./build digamma/digamma                             make gen/digamma.wasm with itself, or with JavaScript if it isn't there
 
 The interpreter is a definitional one (Reynolds, 1972): pairs, closures and `shift` in ϝ are those of hypha. In the
 machine code, every function gets its continuation as an argument, so every call is a jump (Steele, 1978), and a function
 that needs none is an ordinary one. So nothing uses up the stack, and `shift` works wherever it is.
-It doesn't use the files of `phagy/js.hypha`, which are JavaScript, so it is slower at some things: checking
-`U≡/nbe.hypha` takes about a second, half with those files, and three without.
+
+The parser, the type theories and the compiler itself are in it too, as `phagy/wasm.hypha` does for WebAssembly what
+`phagy/js.hypha` does for JavaScript. Calls in the same file are direct ones, and `shift` works past them. The functions
+of a file are used if its text, and that of ϝ's own files, are still what they were made from, and ϝ runs it otherwise.
+The 16 functions of 876 that it can't compile, mostly rules of the theories, are left to ϝ. Checking `U≡/nbe.hypha` takes
+0.35 seconds, of which 0.1 is to start, and 0.45 with JavaScript. It makes itself in 7, or in a minute from JavaScript.
 
 A program for `wasm/wasm.hypha` is hypha, but means only what it says itself: there are no operatives, `==` is identity,
 and `+` is for numbers of 31 bits. `wasm/machine.hypha` gives names to instructions, and `struct` makes types:
@@ -67,8 +71,9 @@ and `+` is for numbers of 31 bits. `wasm/machine.hypha` gives names to instructi
     struct tree: left right
     def flip t = if is_tree t | tree (flip t.right) (flip t.left) | t
 
-Functions with more than three arguments can't be values. What a letter is, for regular expressions, is asked of the host that makes the program, as a compiler
-knows what a newline is because the one before it did (Thompson, 1984). A node with a newer Unicode makes another file.
+Functions with more than three arguments can't be values. What a letter is, for regular expressions, is asked of the
+host that makes the program, as a compiler knows what a newline is because the one before it did (Thompson, 1984). So
+`gen/digamma.wasm` hands that on, and a node with a newer Unicode, starting from JavaScript, makes another one.
 
 What is different from `digamma.mjs`: `+` is only for numbers, and other mistakes that JavaScript lets pass can stop
 the program without a message. Hexadecimal numbers aren't read, and regular expressions are only what mold needs.
