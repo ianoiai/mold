@@ -134,6 +134,7 @@ larger numbers, functions that have captured the ones before, or, if that is all
 Nothing is gained by knowing a function like that, but code that repeats what it does at every way out: evaluation starts over from
 the other call, with the function unknown. In any other case, what differs and isn't smaller is given up here. In a function
 with the same code, that is only what differs in what it captured: a counter in an actor, say, and not what the actor does.
+If the other call is a function that is being written, that one is written again as a call of the one that knows less.
 
 Most calls only pass on what is unknown in their arguments, if there is any. ϝ evaluates those as they are, with definitions that
 are kept for that, in `plain`. What needs to know something unknown fails there, as does what uses a name that isn't in `plain`,

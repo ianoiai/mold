@@ -183,7 +183,7 @@ def apply f args = if empty args | f | apply (f (head args)) (tail args)
 def function_for d f args shape write:
   def new = map (\c -> [c, unknown (variable 0)]) (holes shape)
   def inside = changed (each (\u -> if is_unknown u | (\_ -> at 1 (first (\p -> head p == head (note u)) new)) | (if empty u | u | kept)) shape) args
-  def c = write \_ -> within d inside [laid inside, f, now "guard"]
+  def c = write \_ -> (let given_up = known_in "loops" d shape: if given_up and at 2 given_up | call d inside | within d inside [laid inside, f, now "guard"])
   def ps = map (\p -> head (note (at 1 p))) new
   [symbol "%define", f, if empty ps | [symbol "%λ", [], c] | functions ps c]
 def shared_function d args shape:

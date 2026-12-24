@@ -138,6 +138,7 @@ t('(1 5)', 'def e = extend false\nput e (symbol "n") 1\ndef a = phagy (\\x -> le
 const fed = 'def feed events a = if empty events | [] | a (head events) \\out b -> cons out (feed (tail events) b)\n'
 t('((1 0) (2 1) (3 2))', fed + 'def other n:\n  def unused = 0\n  \\m next -> next [m, n] (other (n + 1))\ndef a = phagy (\\events -> feed events (other 0))\na [1, 2, 3]', partly)   // n is captured, though not in the first line
 t('((#t (#t)) (#f (#f)))', 'def grow b xs x = if x == xs | [b, map (\\y -> b) [1]] | grow (not b) (cons 1 xs) x\ndef a = phagy (\\x -> grow true [] x)\n[a [1, 1, 1, 1], a [1, 1, 1, 1, 1]]', partly)   // an unknown can start as false
+t('(0 0 1 2 2)', fed + 'def bump n m next = if m == 1 | next n (bump n) | next n (bump (n + 1))\ndef a = phagy (\\events -> feed events (bump 0))\na [1, 2, 3, 1, 1]', partly)   // n is a loop's, until it grows
 // attempt, and an if on something unknown that gives a function: both ways get what comes after
 is('an if that gives a function', left('phagy (\\x -> (if x == 1 | \\z -> z + 1 | \\z -> z * 2) 4)'), '(%λ (%1) (%if ((== %1) 1) 5 8))')
 is('a caught fault', left('phagy (\\x -> (attempt (\\_ -> let y = head x: \\z -> [y, z]) (\\why -> \\z -> z)) 5)'), '(%λ (%1) ((%λ (%3) (%if (head %3) (%list (head (tail %3)) 5) 5)) ((attempt (%λ (_) (%list #t (head %1)))) (%λ (%2) (%list #f %2)))))')
