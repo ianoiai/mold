@@ -1,0 +1,4 @@
+// use this file to write relations between terms that have calls; see calls.hypha
+use "菌連.hypha"
+use "calls.hypha"
+infix ≡ ~like ==
