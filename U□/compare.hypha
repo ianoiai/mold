@@ -11,13 +11,13 @@ use "code.hypha"
 def same_code t m yes no a b
   | equal t a b = yes
   | is_known a and is_known b = no
-  | otherwise = unquote m (call (reference "same_code") [[type, t], [type, m], [m, yes], [m, no], [t, a], [t, b]])
-def is_known v = not (is_unknown v) and all_known (at 1 v)
+  | otherwise = unquote m (call (reference "same_code") [argument type t, argument type m, argument m yes, argument m no, argument t a, argument t b])
+def is_known v = not (is_unknown v) and all_known v.contents
 def same_rule s a b:                                        // checked like any use of some and none, whatever those are here
   def t = must_be s "□" (type_of s a)
   def c = expect s t b
   def p = ["≡", t, t, value s a, value s c]
-  def of_path x = application s (head (term s [symbol x])) (typed (quote type p 0) ["U", level_of t])
+  def of_path x = application s (term s [symbol x]).result (typed (quote type p 0) ["U", level_of t])
   def yes = application s (of_path "some") (typed (data ["path", code a, code c]) p)
   def m = type_of s yes
   def no = expect s m (of_path "none")

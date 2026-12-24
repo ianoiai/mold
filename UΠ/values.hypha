@@ -8,6 +8,7 @@ use "../hypha/prelude.hypha"
 record universe_type: form index                            // U index
 record arrow: form domain family                            // Π domain family
 record made_value: form atom operands info
+record constructor_info: count built                       // of a constructor: how many parameters it has, and its type
 record stuck_value: form unstuck its_type
 record argument: sort worth                                 // worth : sort
 // A pattern is "x" or a shape, where view makes ["made", ...] of a value. The siblings are only for `covers`, so a
