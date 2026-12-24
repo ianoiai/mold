@@ -34,30 +34,24 @@ do compiled primitives, and a mailbox can grow until memory runs out, which noth
 
 ## Without the actors
 
-An actor can also say what comes next itself, as Agha's behaviours do (1986): `then (receiving p) k` waits, and goes on with `k m`.
-`receive p` is that with whatever comes after it as `k`, and so it is for the others:
+Actors can be evaluated beforehand, by [`phagy`](../phagy), and these
 
-| | |
-|---|---|
-| `receive p`, `send to m`, `spawn f` | `receiving p`, `sending to m`, `starting go` |
-| `link to`, `kill to why`, `trap 0` | `linking to`, `killing to why`, `trapping` |
-| `yield 0`, `self 0` | `yielding`, `asking` |
-| `begin f` | `start go` |
-
-`go 0` and `k m` give a `then ...`, or `ends why`. Written like that, actors can be evaluated beforehand, by
-[`phagy`](../phagy), and these
-
-    def adder total = then (receiving any_mail) \m -> then (sending "screen" (total + m)) \_ -> adder (total + m)
+    def adder total:
+      def m = receive any_mail
+      send "screen" (total + m)
+      adder (total + m)
     def serve b events = if empty events | [] | step_of (uncounted_turn b [[first_one, events.head]] 20) events.tail
     def step_of r events = cons (second r) (serve r.head events)
-    phagy (\events -> serve (start (\_ -> adder 0)) events)
+    phagy (\events -> serve (begin \_ -> adder 0) events)
 
 leave two loops, with no block, mailbox or actor in them: one for while the adder lives, whose only argument besides the events is
-`total`, and one for when a brick has killed it. It took about a seventeenth of the time for each message, both compiled. Two actors
-that send to each other become one loop, and a supervisor and those it starts become a loop for each way things can be. For
-that, there must be a limit to those ways: an actor that is started again gets a new name, so a supervisor that never gives up
-has no end of them, and `phagy` doesn't end either. Nor does it for `receive p` itself, as nothing can be known about what
-`shift` gives.
+`total`, and one for when a brick has killed it. A message takes 0.3 µs instead of 5.4, both compiled. Two actors
+that send to each other become one loop, and a supervisor and those it starts become a loop for each way things can be: actors as
+behaviours (Agha 1986). For that, there must be a limit to those ways. There is none, and `phagy` doesn't end, if
+
+- a supervisor never gives up, as an actor that is started again gets a new name,
+- a mailbox only grows, because of messages that nobody wants or turns that are too few,
+- it is `counted`, as nothing is known about the count.
 
 `uncounted_turn` is `turn` for when nothing in the block is `counted`.
 
@@ -81,8 +75,7 @@ but not for ever: it is a supervisor (Armstrong 2003).
 
 **A block of actors** is a value. The records say what is in it and in an actor.
 
-**What an actor can do.** `then f k` is for all of it: `f k me b` is the block after that, where the rest of the actor is `k`. `ask f`
-is `then f` with the rest of the actor as it is running. `to_the_end f` is an actor that asks, as one that says what comes next. `try` is
+**What an actor can do.** `ask f` is for all of it: `f k me b` is the block after that, where the rest of the actor is `k`. `try` is
 `attempt`, for a `go` that does any of these. In `waiting me p k xs before b`, `xs` is what is still to look at, and `before` what `p`
 didn't want, the last one first. A `p` that fails, or takes too long, doesn't fit, like a guard in Erlang that fails.
 
