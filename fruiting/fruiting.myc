@@ -4,7 +4,7 @@
 //   (variable)            an ordinary name
 //   an operative          a keyword: takes (terms scope), returns (expression . unused terms)
 //   (%declaration . f)    f takes (terms scope), declares, and returns a function finishing the job,
-//                         whose result is an expression, or #f for none
+//                         whose result is a list of expressions, each a line of its own
 // Some names are hooks: %apply, a function of (function argument scope), and %literal, of (value scope),
 // make the expressions for calls and for numbers and strings; %line, of (expression scope), changes a line
 // that is just an expression; %unbound is a keyword for names that aren't.
@@ -99,15 +99,16 @@ define declared?:                         // keywords are operators only if a fa
   λ (x facts): if (null? facts) #f (or (same x (second (car facts))) (declared? x (cdr facts)))
 // ---- blocks and files ----
 define stage:                             // declare everything first, then rewrite in order
-  λ (gs s): filter (λ (x) x) (map (λ (finish) (record (finish) s)) (map (λ (g) (announce g s)) gs))
+  λ (gs s): apply join-lists (map (λ (finish) (map (λ (x) (record x s)) (finish))) (map (λ (g) (announce g s)) gs))
+define join-lists (λ xss (if (null? xss) () (append (car xss) (apply join-lists (cdr xss)))))
 define record:                            // a file keeps its expressions so far, the last one first
   λ (x s):
-    if (and x (eq? s (get 'exports s))) (set 'code (cons x (get 'code s)) s) #f
+    if (eq? s (get 'exports s)) (set 'code (cons x (get 'code s)) s) #f
     x
 define announce:
   λ ((_ line . ts) s):
     set 'line line s
-    let ((finish (if (declaration? (car ts) s) ((cdr (meaning (car ts) s)) (cdr ts) s) (λ () (line-of (expression ts s) s))))):
+    let ((finish (if (declaration? (car ts) s) ((cdr (meaning (car ts) s)) (cdr ts) s) (λ () (list (line-of (expression ts s) s)))))):
       λ () (set 'line line s) (finish)
 define line-of (λ (x s) (if (bound? '%line s) ((eval '%line s) x s) x))
 define scoped:                            // lines in a scope of their own
