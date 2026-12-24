@@ -1,4 +1,4 @@
-// 6b91da1aae9c6035b1be2549cbcb952370571dcd digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// c78002a55dc3e38898391c5d55d0caf70b6ff2ed digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v49, v50, v51) => {return list(v49, v50, v51)}, v1f = made(v1, 3)   // abstraction
 const v2 = (v52) => {return direct((v53 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v52)}, v2f = made(v2, 1)   // lambda_
 const v3 = (v54) => {return direct((v53 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v55 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v54))}, v3f = made(v3, 1)   // binders
@@ -61,7 +61,7 @@ const v70 = direct(value(symbol("is_unknown")), 1)
 const v92 = direct(value(symbol("is_pair")), 1)
 const v96 = direct(value(symbol("is_form")), 1)
 const v97 = direct(value(symbol("walk")), 2)
-const v98 = direct(value(symbol("ask")), 3)
+const v98 = direct(value(symbol("how")), 3)
 const v99 = direct(primitive(symbol("car")))
 const v102 = direct(primitive(symbol("cons")))
 const v103 = (v209, v210) => {if (v211(v210) !== false) {return null} else {return v102(direct(v209)(v99(v210)), v103(v209, v105(v210)))}}, v103f = made(v103, 1)   // map

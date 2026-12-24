@@ -15,10 +15,12 @@ use "../UΠ/rules.hypha"
 // in code around it as [$, [%constant v]].
 record box_type: form coded_type
 record box_value: form contents
-former "□" [["arguments", \t -> [argument type t.coded_type]]
-    , ["read", \t v k -> if tag v == "code" | [reference "box", renamed (\v j -> v.unstuck j) v.contents k []] | read_data t v k]
-    , ["same", \t a b k -> quote t a k == quote t b k]
-    , ["text", \d -> "□ " ++ inside 0 d.coded_type], ["wrong", "code"]]
+former "□":
+  arguments t = [argument type t.coded_type]
+  read t v k = if tag v == "code" | [reference "box", renamed (\v j -> v.unstuck j) v.contents k []] | read_data t v k
+  same t a b k = quote t a k == quote t b k
+  text d = "□ " ++ inside 0 d.coded_type
+  wrong = "code"
 def content s t = (must_be s "□" t).coded_type
 def is_unknown v = tag v == "stuck"
 
@@ -60,7 +62,8 @@ def splice_rule = rule c:
 def code_type = rule A:
   A ⇒ U n
   data ["□", A] ⇒ ["U", n]
-former "□" [["formed", \s as -> code_type s (head as)]]
+former "□":
+  formed s as = code_type s (head as)
 def boxed s c:                                              // equal things can have different code, so ⟨ i ⟩ must know of it
   coded s (renamed (\_ _ -> []) (without_splices (closed s c [] [])) 0 [])
   [reference "box", c]
@@ -75,7 +78,8 @@ def closed s c xs all                                       // c, if it can be c
 // ---- patterns ----
 // A pattern is elaborated like any code, except that a name that isn't defined is a hole. A hole gets its type
 // where it is checked: under variables ys, for a t, x is code of a function from ys to t, and the hole $ x ys.
-former "□" [["pattern", \s t p -> code_pattern s t (words p)]]
+former "□":
+  pattern s t p = code_pattern s t (words p)
 def code_pattern s t ps:
   length ps == 2 and name (head ps) == "box" or complain s ("a pattern for " ++ type_text t ++ " is a name or (box p)")
   def outside = locals s

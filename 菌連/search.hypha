@@ -1,10 +1,10 @@
-use "../hypha/prelude.hypha"
+use "../⊢/⊢.hypha"
 
 // Unification and fair search. A goal takes a state to a stream of them: [], a state and more, or a function that goes on
 // when called. A state is a scope, where each unknown that has a value is a name for it.
 //
-// A term is an unknown, data, or [F, ...] for a form F, which is a symbol. There are none here: files on top of this one
-// add forms, and say what they mean in a table of functions, which everything below asks for.
+// A term is an unknown, data, or [F, ...] for a former F, which is a symbol. There are none here: files on top of this one
+// add them, and say what they mean; see ../⊢/formers.hypha. The questions here are:
 //   walk s t         t, as far as it takes to see what it is; usually it is that
 //   solve a b s      a ≐ b, if a is of a form that could still be anything. This goes before `meet`
 //   meet a b s       a ≐ b, for any b that is known
@@ -14,16 +14,9 @@ use "../hypha/prelude.hypha"
 //   known x s        what to do once x is known in s
 //   cycle x t s      x ≐ t, if x may be in t
 //   conditions in s  what has to hold for an answer, for printing
-def forms = extend false
-def form f table:                                           // [name, function] each
-  def g = if bound (symbol f) forms | eval (symbol f) forms | extend false
-  map (\e -> put g (symbol (head e)) (head (tail e))) table
-  put forms (symbol f) g
-def ask f what usual = let g = eval f forms: if bound (symbol what) g | eval (symbol what) g | usual
-form "unknown" []
 def unknowns = symbol "unknown"
 def is_pair v = kind v == "list" and not (empty v)
-def is_form v = is_pair v and kind (head v) == "symbol" and bound (head v) forms
+def is_form v = is_pair v and kind (head v) == "symbol" and is_former (head v)
 
 def all_unknown = extend false                              // a table, since looking at names takes long
 def unknown_ _:
@@ -33,31 +26,31 @@ def unknown_ _:
 def is_unknown v = kind v == "symbol" and bound v all_unknown
 def walk s v
   | is_unknown v = (if bound v s | walk s (eval v s) | v)
-  | is_form v = ask (head v) "walk" (\_ v -> v) s v
+  | is_form v = how (head v) "walk" (\_ v -> v) s v
   | otherwise = v
 def bind x v s:
   def e = extend s
   put e x v
-  ask unknowns "known" (\_ e -> [e]) x e
+  how unknowns "known" (\_ e -> [e]) x e
 
 def ≐ a b s = meet (walk s a) (walk s b) s
 def meet a b s
   | a == b = [s]
   | is_unknown a = become a b (occurs s a b) s
   | is_unknown b = meet b a s
-  | is_form a and ask (head a) "solve" false = ask (head a) "solve" false a b s
-  | is_form b and ask (head b) "solve" false = meet b a s
-  | is_form a = ask (head a) "meet" (\_ _ -> no) a b s
+  | is_form a and how (head a) "solve" false = how (head a) "solve" false a b s
+  | is_form b and how (head b) "solve" false = meet b a s
+  | is_form a = how (head a) "meet" (\_ _ -> no) a b s
   | is_form b = meet b a s
   | is_pair a and is_pair b = then (≐ (head a) (head b) s) (≐ (tail a) (tail b))
   | otherwise = []
 def become x b found
   | found == true = no
   | found == false = bind x b
-  | otherwise = ask unknowns "cycle" (\_ _ -> no) x b
+  | otherwise = how unknowns "cycle" (\_ _ -> no) x b
 def occurs s x t = occurs_in s x (walk s t)
 def occurs_in s x w
-  | is_form w = ask (head w) "occurs" (\s x w -> occurs s x (tail w)) s x w
+  | is_form w = how (head w) "occurs" (\s x w -> occurs s x (tail w)) s x w
   | is_pair w = worse (occurs s x (head w)) (occurs s x (tail w))
   | otherwise = w == x
 def worse a b = if b == true | b | a or b
@@ -87,11 +80,11 @@ def answer q s:
   def labels = extend false
   put labels (symbol "count") 0
   def a = filled labels s q
-  def conditions = ask unknowns "conditions" (\_ _ -> []) labels s
+  def conditions = how unknowns "conditions" (\_ _ -> []) labels s
   if empty conditions | a | append [a, "if"] conditions
 def filled labels s t = filled_in labels s (walk s t)
 def filled_in labels s w
-  | is_form w = ask (head w) "filled" (\in w -> map in (tail w)) (filled labels s) w
+  | is_form w = how (head w) "filled" (\in w -> map in (tail w)) (filled labels s) w
   | is_pair w = cons (filled labels s (head w)) (filled labels s (tail w))
   | kind w == "symbol" and not (stem (name w) == name w or stem (name w) == "") = label labels w
   | otherwise = w

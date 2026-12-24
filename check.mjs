@@ -62,7 +62,10 @@ const c = (want, src) => t(want, src, 'use "UΠ/UΠ.hypha"\n')
 c('"3 : ℕ"', 'def plus:\n  ℕ → ℕ → ℕ\n  | 0 n = n\n  | (suc m) n = suc (plus m n)\nplus 1 2')
 c('_t.hypha:2: fruit: unbound refl', 'refl 0'); c('_t.hypha:2: fruit: unbound ≡', 'ℕ ≡ ℕ')
 writeFileSync('_u.hypha', `use "UΠ/rules.hypha"
-former "⊤" [["element", \\_ _ _ -> ["unit"]], ["read", \\_ _ _ -> data ["unit"]], ["same", \\_ _ _ _ -> true]]
+former "⊤":
+  element _ _ _ = ["unit"]
+  read _ _ _ = data ["unit"]
+  same _ _ _ _ = true
 def keywords = [["⊤", constant (typed (data ["⊤"]) ["U", 0])], ["⋆", constant (typed (data ["unit"]) ["⊤"])]]
 `)
 const unit = (want, src) => t(want, src, 'use "UΠ/UΠ.hypha"\nkeywords "_u.hypha"\n')
@@ -292,7 +295,7 @@ r('(5)', 'def f s = fresh x:\n  x ≐ 5\n  s ≐ x\nsolve 9 \\q -> f q')        
 r('((1 2) (1 3))', 'solve 9 \\q -> fresh x y:\n  q ≐ [x, y]\n  x ≐ 1\n  either\n  | y ≐ 2\n  | y ≐ 3')
 // names, as forms on top: x ↦ b is the same for any name
 is('α菌連 demo', node('gen/hypha.vau', '菌連/α-demo.hypha').split('\n').join('|'), '(1)|()|(((a0 _1) "if" ("#" a0 _1)))|(("→" ("→" _0 _0) ("→" _0 _0)))')
-t('(#f)', 'solve 1 \\q -> q ≐ bound (symbol "%λ") forms', 'use "菌連/菌連.hypha"\n')                       // which the core knows nothing of
+t('(#f)', 'solve 1 \\q -> q ≐ is_former "%λ"', 'use "菌連/菌連.hypha"\n')                       // which the core knows nothing of
 const α = (want, src) => t(want, src, 'use "菌連/α菌連.hypha"\n')
 α('(_0)', 'solve 9 \\q -> new a b: (a ↦ b ↦ [a, b]) ≐ (b ↦ a ↦ [b, a])'); α('()', 'solve 9 \\q -> new a b: (a ↦ b ↦ a) ≐ (a ↦ b ↦ b)')
 α('()', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ [1, a]'); α('((%λ (a0) (1 a0)))', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ (a ↦ [1, a])')

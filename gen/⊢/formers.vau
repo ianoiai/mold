@@ -1,0 +1,10 @@
+"2e8add6d5ea897db59a9dd499d9fc11a3f9a8a6e"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 12 def formers) (#%group 13 def how x what usual) (#%group 14 def looked_up what table usual) (#%group 15 def is_former x) (#%group 16 def named x) (#%group 17 def says xs what answer) (#%group 18 def say what answer x))
+(%use "../hypha/prelude.hypha")
+(%define formers (extend false))
+(%define how (%λ (x) (%λ (what) (%λ (usual) (%if (is_former x) (((looked_up (symbol what)) ((eval (named x)) formers)) usual) usual)))))
+(%define looked_up (%λ (what) (%λ (table) (%λ (usual) (%if ((bound what) table) ((eval what) table) usual)))))
+(%define is_former (%λ (x) ((bound (named x)) formers)))
+(%define named (%λ (x) (%if ((== (kind x)) "string") (symbol x) x)))
+(%define says (%λ (xs) (%λ (what) (%λ (answer) ((map ((say what) answer)) xs)))))
+(%define say (%λ (what) (%λ (answer) (%λ (x) ((%λ () (%define table (%if (is_former x) ((eval (named x)) formers) (extend false))) (((put table) (symbol what)) answer) (((put formers) (named x)) table)))))))

@@ -1,0 +1,21 @@
+use "../hypha/prelude.hypha"
+
+// What a form means is a table: what it says to each question it has something to say about. Whoever asks says what is
+// usual, for forms that don't. Any file can add forms, answers for those there are, and questions.
+//   former "Π":                   what is there is kept; it can also be for several, former "%λ" "%under": ...
+//     read t v k = ...
+//     wrong = "a function"
+//   how x what usual              what x says to `what`, or else `usual`
+//   is_former x                   does x say anything?
+// UΠ's types are such forms, and so are 菌連's terms. This is dispatch on two things, as in the tables of Abelson and Sussman
+// (1985): it is open in both, so neither a new form nor a new question changes the files that are there.
+def formers = extend false
+def how x what usual = if is_former x | looked_up (symbol what) (eval (named x) formers) usual | usual
+def looked_up what table usual = if bound what table | eval what table | usual
+def is_former x = bound (named x) formers
+def named x = if kind x == "string" | symbol x | x          // a form is named by a string or a symbol
+def says xs what answer = map (say what answer) xs
+def say what answer x:
+  def table = if is_former x | eval (named x) formers | extend false
+  put table (symbol what) answer
+  put formers (named x) table

@@ -8,9 +8,15 @@ use "../UΠ/rules.hypha"
 //
 // ["irr"] is the only value there is, so an a is never evaluated: irr is an operative. But it stays in the code, as
 // a definition that needs itself there would prove anything.
-former "÷" [["arguments", \t -> [[type, at 1 t]]]
-    , ["element", \_ _ _ -> ["irr"]], ["read", \_ _ _ -> data ["irr"]], ["same", \_ _ _ _ -> true], ["irrelevant", true]
-    , ["cast", \_ _ x -> x], ["text", \d -> "÷ " ++ inside 0 (at 1 d)], ["wrong", "irrelevant"]]
+former "÷":
+  arguments t = [[type, at 1 t]]
+  element _ _ _ = ["irr"]
+  read _ _ _ = data ["irr"]
+  same _ _ _ _ = true
+  irrelevant = true
+  cast _ _ x = x
+  text d = "÷ " ++ inside 0 (at 1 d)
+  wrong = "irrelevant"
 def irr = ϝ _ _ -> ["irr"]
 def since = ϝ b _ _ e -> let t = eval b e: unquote t (\k -> quote t (someone t) k)
 
@@ -30,5 +36,6 @@ def since_rule s p f:
   mentions x (quote type b 0) and complain s ("since can't say which one " ++ type_text b ++ " is about")
   typed (applied (reference "since") [quote type b 0, code p, code g]) b
 
-former "÷" [["formed", \s as -> irrelevant_type s (head as)]]
+former "÷":
+  formed s as = irrelevant_type s (head as)
 def keywords = [["÷", reading 1 irrelevant_type], ["irr", reading 1 irr_rule], ["since", reading 2 since_rule]]

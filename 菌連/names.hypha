@@ -28,7 +28,7 @@ def later a t
   | otherwise = t
 def push s a w
   | is_open w = later a w
-  | is_form w = walk s (ask (head w) "push" (\a w -> cons (head w) (map (later a) (tail w))) a w)
+  | is_form w = walk s (how (head w) "push" (\a w -> cons (head w) (map (later a) (tail w))) a w)
   | is_pair w = cons (later a (head w)) (later a (tail w))
   | otherwise = walk s (later a w)
 def walk_later s w = push s w.action (walk s w.inner)
@@ -40,7 +40,7 @@ def base w = if is_delayed w | base w.inner | w
 def # x t s = apart_from x (walk s t) s
 def apart_from x w s
   | is_unknown w = (if stem (name x) == "!" or promised x w s | [s] | wait [w] (# x w) ["#", x, w] s)
-  | is_form w = ask (head w) "apart" (\x w -> each (# x) (tail w)) x w s
+  | is_form w = how (head w) "apart" (\x w -> each (# x) (tail w)) x w s
   | is_pair w = then (# x (head w) s) (# x (tail w))
   | otherwise = (if w == x | [] | [s])
 def promised x w s = any (\p -> p.shown == ["#", x, w]) (waiting s)
@@ -72,14 +72,17 @@ def occurs_under s x w = occurs s x (open_at w (private 0))
 def meet_tie a b
   | is_plain a and is_plain b and bound_by a == bound_by b = ≐ a.under_it b.under_it
   | is_tie b = under_new a b (open_at b)
-  | otherwise = ask (symbol "%λ") "extend" (\_ _ -> no) a b
+  | otherwise = how (symbol "%λ") "extend" (\_ _ -> no) a b
 def under_new a b b_of = let y = name_ (name (bound_by a)): both (both (# y a) (# y b)) (≐ (open_at a y) (b_of y))    // what is unknown can't have y
-def ties = [["apart", apart_under], ["meet", meet_tie], ["occurs", occurs_under]
-    , ["filled", \in w -> let y = name_ (name (bound_by w)): in y ↦ in (open_at w y)]]
-form "%λ" ties
-form "%λ" [["push", push_under]]
-form "%under" ties
-form "%under" [["push", under]]
+former "%λ" "%under":
+  apart = apart_under
+  meet = meet_tie
+  occurs = occurs_under
+  filled in w = let y = name_ (name (bound_by w)): in y ↦ in (open_at w y)
+former "%λ":
+  push = push_under
+former "%under":
+  push = under
 
 // ---- unification of what isn't known ----
 // An action on an unknown can be undone if it is a swap, or puts a name that isn't in the unknown for another. The latter
@@ -87,7 +90,7 @@ form "%under" [["push", under]]
 def meet_later a b s
   | can_undo s a = undo a b s
   | is_delayed b and can_undo s b = undo b a s
-  | is_form b and not (is_delayed b) and ask (head b) "solve" false = ask (head b) "solve" false b a s
+  | is_form b and not (is_delayed b) and how (head b) "solve" false = how (head b) "solve" false b a s
   | otherwise = wait (append (waits_for s a) (waits_for s b)) (≐ a b) ["≐", a, b] s
 def can_undo s w = is_unknown w or (can_undo s w.inner and as_swap s w.action w.inner)
 def as_swap s a t:
@@ -112,6 +115,11 @@ def names_in w                                              // that the actions 
   | otherwise = cons w.action.from (names_in w.inner)
 def moved y w = if is_unknown w | y | later w.action (moved y w.inner)
 def occurs_later s x w = (occurs s x w.inner or (not w.action.swaps and occurs s x w.action.into)) and "maybe"
-form "%later" [["walk", walk_later], ["solve", meet_later], ["apart", apart_later], ["occurs", occurs_later]
-    , ["filled", \in w -> [in w.inner, in w.action.from, (if w.action.swaps | "↔" | "↦"), in w.action.into]]]
-form "unknown" [["cycle", cycle]]
+former "%later":
+  walk = walk_later
+  solve = meet_later
+  apart = apart_later
+  occurs = occurs_later
+  filled in w = [in w.inner, in w.action.from, (if w.action.swaps | "↔" | "↦"), in w.action.into]
+former "unknown":
+  cycle = cycle

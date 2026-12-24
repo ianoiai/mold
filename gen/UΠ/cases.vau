@@ -1,4 +1,4 @@
-"ba6dc2748c35589acc80eebc9cb1ad2b973d05bc"
+"16c01ac404abfd60a8d5250fc577d26ac08f2ba3"
 ((#%group 1 use "values.hypha") (#%group 4 record alternative (block (#%group 4 maker arity))) (#%group 5 record argument_tree (block (#%group 5 whole subtrees))) (#%group 6 record spine (block (#%group 6 called given))) (#%group 10 def covers rows) (#%group 14 def covers_by rows ps) (#%group 17 def those_of c r) (#%group 21 def range n) (#%group 27 def table n f) (#%group 28 def call_sizes f trees c) (#%group 29 def calls f c) (#%group 32 def unwind c args) (#%group 33 def sizes trees args) (#%group 34 def compare a p) (#%group 35 def part_of a p) (#%group 37 def terminates n tables) (#%group 38 def after n a b) (#%group 39 def through x y) (#%group 40 def combinations n ts) (#%group 43 def add ts new))
 (%use "values.hypha")
 (%define alternative (%λ (maker) (%λ (arity) (%list maker arity))))
