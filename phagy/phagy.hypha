@@ -265,10 +265,16 @@ def defining xs e:
   def plainly = if name and is_pair x and is_form "%λ" x | eval x (plain_for e) | false
   def value
     | 0 < arity x = definition x (eval x e) name plainly
+    | name and is_instruction x = instruction (at 1 x) name
     | name = at_top (left_by false \_ -> eval x e) name
     | otherwise = eval x e
   put e (head xs) value
   if name | put (plain_for e) (head xs) (plainly or (if has_function value | unknown name | value)) | false
+def is_instruction x = is_pair x and is_form "%constant" x and kind (at 1 x) == "function" and is_pair (note (at 1 x))
+def instruction f name                  // of wasm/machine.hypha: known, but what it does isn't
+  | empty (at 1 (note f)) = unknown name
+  | otherwise = known (with_all (length (at 1 (note f))) (\args -> residual (calls name (map lift args))) []) name
+def with_all n f args = \a -> if n == 1 | f (append args [a]) | with_all (n - 1) f (append args [a])
 def at_top v name = if v == stuck | unknown name | (if is_open v | known v name | v)
 
 // primitives are written %name, until it is clear what name means where the code goes
@@ -328,8 +334,9 @@ def file_env program scope path:        // `files` has [program, scope, environm
   def seen = first (\r -> at 0 r == program and at 1 r == scope) (now "files")
   def e = if seen | at 2 seen | about_file (extend root) program scope path
   set "files" (cons [program, scope, e, expressions scope] (now "files"))
-  map (\x -> if is_pair x and (is_form "%define" x or is_form "%use" x) | eval x e | false) (since (if seen | at 3 seen | []) (expressions scope) [])
+  map (define_in e) (since (if seen | at 3 seen | []) (expressions scope) [])
   e
+def define_in e x = if not (is_pair x) | [] | (if is_form "%begin" x | map (define_in e) (tail x) | (if is_form "%define" x or is_form "%use" x | [eval x e] | []))
 def since done xs new = if empty xs or xs == done | new | since done (tail xs) (cons (head xs) new)
 def from e names                        // the file they lead to, from the one e belongs to
   | empty names = self e
