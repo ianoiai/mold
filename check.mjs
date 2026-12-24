@@ -130,6 +130,10 @@ t('(12 28)', 'def up f n x = if x < n | f n | up f (n + 1) x\ndef a = phagy (\\x
 t('(1 0)', 'def f k n = if n == 0 | k n | f (\\x -> k (x + 1)) (n - 1)\ndef a = phagy (\\n -> f (\\x -> x) n)\n[a 1, a 5 - 5]', partly)
 t('(13024 27000)', 'def f n x = if n == 0 | x | (if x < 1000 | f (n - 1) (x * 2) | f (n - 1) (x + 1000))\ndef a = phagy (\\x -> f 22 x)\n[a 1, a 5000]', partly)   // 2^22 ways
 t('(3 (2 2))', 'def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)\ndef pick x xs = if head xs == x | 1 | 2\ndef a = phagy (\\x -> at 1 [1, x])\ndef b = phagy (\\x -> [pick 1 [x], pick 3 [x]])\n[a 3, b 2]', partly)   // what only passes on x runs as it is
+// a function is known by what it captured, so one that is made again is the same, and in one that counts, only the number is unknown
+const machine = 'def feed events a b = if empty events | [] | a (head events) \\m a -> b m \\out b -> cons out (feed (tail events) a b)\ndef double m next = next (m + m) double\ndef flip m next = next m flop\ndef flop m next = next 0 flip\ndef count n m next = next [n, m] (count (n + 1))\n'
+is('behaviours leave a loop', left(machine + '[phagy (\\events -> feed events double flip), phagy (\\events -> feed events double (count 0))]').match(/feed|double|flip|flop|count|define/g).join(), 'define,define')
+t('((2 0 6 0) ((0 2) (1 4) (2 6)))', machine + 'def a = phagy (\\events -> feed events double flip)\ndef b = phagy (\\events -> feed events double (count 0))\n[a [1, 2, 3, 4], b [1, 2, 3]]', partly)
 is('an unknown that is there twice is one parameter', left('def f n k a b = if n == 0 | k + a + b | f (n - 1) k a b\nphagy (\\n x -> f n 1 x x)').match(/%define %f0 ((\(%λ \(%\d+\) )+)/)?.[1].match(/λ/g).length, 2)
 { // a long program is compiled to the end, in code that grows with it
   const demo = readFileSync('phagy/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"phagy.', '"phagy/phagy.')
