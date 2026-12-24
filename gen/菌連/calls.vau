@@ -1,4 +1,4 @@
-"ed911c568fb3a4e3c6d0664873e9b7d48c535d28"
+"8684bcbf891b3e06621caa85b7b456d484595b1e"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 3 use "waiting.hypha") (#%group 4 use "names.hypha") (#%group 8 record called (block (#%group 8 call callee handed))) (#%group 9 def · f a) (#%group 10 def walk_call s w) (#%group 15 def applied_to v f) (#%group 16 def is_call w) (#%group 17 def function_of f) (#%group 18 def as_function w) (#%group 19 def meet_call a b) (#%group 37 def guessed s) (#%group 38 def guess_one es s) (#%group 39 def sides s shown) (#%group 42 def one_side e) (#%group 43 def guess_for e s) (#%group 51 def any_of gs s) (#%group 54 def outline s t f) (#%group 60 def solve_calls n f))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")

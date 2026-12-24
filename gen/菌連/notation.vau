@@ -1,4 +1,4 @@
-"7592a53a45121ed37aefff7d66ded6acdba2ff1b"
+"5cc2949fb7176e10dc1bca4d660c275ff6bfd248"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 7 def waiting g) (#%group 8 def all_of s gs) (#%group 9 def last xs) (#%group 10 def but_last xs) (#%group 11 def fresh_rule s ts) (#%group 12 def making what s ts) (#%group 19 def either_rule s ts) (#%group 20 def alternatives s bs) (#%group 21 def keywords))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")

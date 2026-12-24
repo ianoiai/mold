@@ -1,4 +1,4 @@
-// 58b68c51bd44ce991d259b9b65432778079f846f digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// 3645a935f70fa4be7e62c82754ef4c912c8babdc digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v2, v3) => {return v4(made((v5) => {return list(v6("name_"), v7(v5))}, 1), v2, v3)}, v1f = made(v1, 2)   // new_rule
 const v4 = direct(value(symbol("making")), 3)
 const v6 = direct(value(symbol("reference")), 1)

@@ -1,4 +1,4 @@
-// f50cc3d011a30e2bfd902e781e1b313b6bc6ac6f digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// 5170b10af039914d9523993b4cac89357ff616d8 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v49, v50, v51) => {return list(v49, v50, v51)}, v1f = made(v1, 3)   // abstraction
 const v2 = (v52) => {return direct((v53 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v52)}, v2f = made(v2, 1)   // lambda_
 const v3 = (v54) => {return direct((v53 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v55 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v54))}, v3f = made(v3, 1)   // binders

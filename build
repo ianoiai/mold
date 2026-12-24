@@ -6,10 +6,10 @@ digamma() { node digamma/digamma.mjs "$@"; }
 for f in mycelium/mycelium mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha; do      # mycelium twice: it rewrites itself
 	digamma mycelium/rewrite.vau $f.myc > new && mv new gen/${f#*/}.vau
 done
-for f in ${*:-hypha/ops hypha/let hypha/prelude hypha/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant phagy/phagy phagy/phageskein phagy/js 菌連/notation 菌連/naming 菌連/find}; do
+for f in ${*:-hypha/ops hypha/let hypha/prelude ⊢/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant phagy/phagy phagy/phageskein phagy/js 菌連/notation 菌連/naming 菌連/find}; do
 	mkdir -p gen/${f%/*} && digamma gen/hypha.vau --translate $f.hypha > new && mv new gen/$f.vau
 done
-compiled="hypha/ops hypha/let hypha/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant 菌連/notation 菌連/naming"
+compiled="hypha/ops hypha/let ⊢/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant 菌連/notation 菌連/naming"
 for f in ${*:-mycelium fruiting language $compiled}; do
 	case " mycelium fruiting language $compiled " in *" $f "*) ;; *) continue ;; esac
 	from=$f.hypha; [ -f $from ] || from=gen/$f.vau

@@ -1,4 +1,3 @@
-keywords "../hypha/rule.hypha"
 use "../UΠ/rules.hypha"
 
 // XTT (Sterling, Angiuli and Gratzer 2019), as a type former for UΠ: paths, and quotients by them.

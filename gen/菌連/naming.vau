@@ -1,4 +1,4 @@
-"ed9737b1e3d32fbb91890aca19b949b61e5c6676"
+"e6c674d14dd162be938aa9b3bd15f018deb99e23"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "names.hypha") (#%group 3 use "notation.hypha") (#%group 6 def new_rule s ts) (#%group 7 def keywords))
 (%use "../hypha/prelude.hypha")
 (%use "names.hypha")
