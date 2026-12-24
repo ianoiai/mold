@@ -7,8 +7,7 @@ use "../UΠ/rules.hypha"
 //
 // `proves` is a relation between code and types as UΠ writes them, so it is the usual rules for normal terms, except that
 // arguments are unknown until the type of the result says what they are, or else until something of their type is found.
-// Nothing needs to trust the search: `checked` gives what it found its types again. For functions and calls that is by
-// UΠ's own rules, and for types by what their formers say of them.
+// Nothing needs to trust it: `checked` only accepts what the rules in UΠ, and those of other formers, give a type again.
 record given: its_name its_code                             // a name to use, and its type
 
 def proves d s ctx t type = if d == 0 | no | \now -> let a = computed s ctx now type: one_of (introduces d s ctx t a) (uses d s ctx t a) now
@@ -55,7 +54,8 @@ def with_given s x t:
   s
 
 // ---- checking what was found ----
-// c : t, by the rules in UΠ, or false. This gives code its types again.
+// c : t, or false. Every type is given by a rule or, for a name, by its definition; what is here only finds which rule. Rules
+// complain about what is wrong, and a search must go on, so it is also found out here first.
 def checked s t c
   | is_tie c and tag t == "Π" = checked_function s t c (assume s (bound_by c) t.domain)
   | otherwise = let e = inferred s c: (if e and equal type t (type_of s e) | e | false)
@@ -66,22 +66,33 @@ def renamed x y c = if c == x | y | (if is_pair c | cons (renamed x y (head c)) 
 def inferred s c
   | is_name c and not (is_mark c) = known s c and bound c typings and typed c (eval c typings)
   | not (is_pair c) = false
-  | head c == symbol "%list" = (at 1 c == "U" or is_former (at 1 c)) and checked_type s (at 1 c) [] (tail (tail c))
+  | head c == symbol "%list" = inferred_type s (at 1 c) (tail (tail c))
   | otherwise = inferred_call s (inferred s (head c)) (at 1 c)
 def inferred_call s f arg:
   if not f or not (tag (type_of s f) == "Π")
   | false
   | let a = checked s (type_of s f).domain arg: (if a | application s f a | false)
-// The arguments of a type: its former says what types they have, where a later one's can depend on those before. So it is
-// asked again for each, with nothing yet in place of the rest.
-def checked_type s f done left
-  | f == "U" = typed (data (cons f left)) ["U", head left + 1]
-  | empty left = let c = data (cons f done): typed c ["U", level_of (evaluate s c)]
-  | otherwise = checked_argument s f done left (arguments (evaluate s (data (cons f (append done (map (\_ -> as_constant []) left))))))
-def checked_argument s f done left args:
-  if not (length args == length done + length left)
-  | false
-  | let c = checked s (at (length done) args).sort (head left): (if c | checked_type s f (append done [code c]) (tail left) | false)
+def inferred_type s f args
+  | f == "U" = (universe s args).result
+  | f == "Π" = inferred_product s (inferred s (head args)) (at 1 args)
+  | otherwise = is_former f and how f "formed" false and with_arguments s f [] args
+def inferred_product s a c
+  | not (is_type a and is_tie c) = false
+  | otherwise = product_over s a c (assume s (bound_by c) (value s a))
+def product_over s a c v:
+  def b = inferred v.scope (renamed (bound_by c) v.own c.under_it)
+  is_type b and product s v.scope [binder v.own (code a) (level s a)] b
+def is_type e = e and tag (at 1 e) == "U"
+// Other types are made by their former's rule, from arguments that have types already. A λ needs to be told its type, and
+// the former says what types arguments have, where a later one's can depend on those before. So it is asked again for
+// each, with nothing yet in place of the rest.
+def with_arguments s f done left
+  | empty left = how f "formed" false s done
+  | otherwise = next_argument s f done left (arguments (evaluate s (data (cons f (append (map code done) (map (\_ -> as_constant []) left))))))
+def next_argument s f done left args:
+  def e = length args == length done + length left and argument_of s (at (length done) args).sort (head left)
+  if e | with_arguments s f (append done [e]) (tail left) | false
+def argument_of s t c = if tag t == "U" | (let e = inferred s c: is_type e and e) | checked s t c
 
 // ---- the keyword ----
 def deepest = 6                                             // calls inside each other

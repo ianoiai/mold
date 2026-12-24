@@ -295,6 +295,11 @@ const finds = (want, src, before = '') => t(want, src, 'use "U□/same.hypha"\nk
 finds('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x3 x5 (x4 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1 → x2) → (x0 → x1) → x0 → x2"', 'def s : Π (A B C : U 0) → (A → B → C) → (A → B) → A → C = find\ns')
 finds('_t.hypha:3: found nothing for (x0 : U 0) → (x1 : U 0) → ((x0 → x1) → x0) → x0', 'def peirce : Π (A B : U 0) → ((A → B) → A) → A = find')
 finds('_t.hypha:3: found nothing for (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1', 'def same : Π (m n : ℕ) → m ≡ n = find')
+// types as arguments, each by the rule of its former
+const wrap = 'data Wrap (A : U 0):\n  U 0\n  | wrap : A → Wrap A\n'
+finds('"wrap (□ ℕ) (box 0) : Wrap (□ ℕ)"', 'def t : Π (c : □ ℕ) → Wrap (□ ℕ) = find wrap\ndef c : □ ℕ = box 0\ndef u : Wrap (□ ℕ) = find wrap c\nu', wrap)
+finds('"λ x0 → wrap ((x1 : ℕ) → x1 ≡ x1) (λ x1 → refl) : ((x0 : ℕ) → x0 ≡ x0) → Wrap ((x1 : ℕ) → x1 ≡ x1)"', 'def t : Π (p : Π (n : ℕ) → n ≡ n) → Wrap (Π (n : ℕ) → n ≡ n) = find wrap\nt', wrap)
+t('"λ x0 → wrap (÷ ℕ) irr : ÷ ℕ → Wrap (÷ ℕ)"', 'use "U÷/U÷.hypha"\nkeywords "菌連/find.hypha"\n' + wrap + 'def t : ÷ ℕ → Wrap (÷ ℕ) = find wrap\nt', '')
 finds("_t.hypha:3: n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box ((λ (x : ℕ) → x) (find))')
 finds('_t.hypha:4: f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = find f').trimEnd())
 // UΓ: code with variables
