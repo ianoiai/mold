@@ -223,6 +223,8 @@ l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)');
 l("box can't use i", 'def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)')                                     // or 0 ≡ 1: they are different code
 l("box can't use i", '⟨ i ⟩ box ($ (box (refl 0 @ i)))')
 l('only a name can stand for code in a pattern, not $', d('□ ℕ → □ ℕ → □ ℕ', 'c (box (suc ($ c))) = c', 'c b = b'))
+l("can't tell the type of a variable in this pattern", d('□ (U 0) → ℕ', '(box (a ≡ b)) = $ a', 'c = 0')); l('"3 : ℕ"', d('□ (U 0) → ℕ', '(box (0 ≡ a)) = $ a', 'c = 0') + 'f (box (0 ≡ 3))')
+l("can't tell the type of a variable in this pattern", d('□ (U 0) → ℕ', '(box (_ ≡ _)) = 1', 'c = 0'))
 // code inside code
 l('"box (box 0) : □ (□ ℕ)"|"box 0 : □ ℕ"', 'box (box 0)\n$ (box (box 0))'); l('"λ x0 → box (box (suc ($ x0))) : □ ℕ → □ (□ ℕ)"', 'λ (c : □ ℕ) → box (box (suc ($ c)))')
 l("n is not code, so box can't use it", 'λ (n : ℕ) → box (box n)'); l("x is not code, so box can't use it", 'box (λ (x : ℕ) → box x)')

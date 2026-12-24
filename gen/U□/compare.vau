@@ -1,4 +1,4 @@
-"4626632eabc5a7b60315c7c0904389bfbf7cf16e"
+"eeeefccaf2c1750a84c860b20b8beee3152a1641"
 ((#%group 1 use "../UΠ/rules.hypha") (#%group 2 use "code.hypha") (#%group 11 def same_code t m yes no a b) (#%group 15 def is_known v) (#%group 16 def same_rule s a b) (#%group 26 def keywords))
 (%use "../UΠ/rules.hypha")
 (%use "code.hypha")
