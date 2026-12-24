@@ -416,10 +416,15 @@ def wasm_of definitions:
   def f = new_frame 2 "2001"
   finished_function begin (function_type 0) f (ending (started (filter (\d -> head (global (at 1 d)) == "value") definitions)) f)
   function_is halt 5 [] "2000"
+  (if global (symbol "caught") | function_index (symbol "caught") | 0)
   write_functions 0
   def r = string_data (reverse (now "strings") []) 0
-  function_is start (system_type "600000") [] [at 0 r, "d006", "d2", mentioned halt, "d004", "fb0004", "10", u begin, "1a"]
-  module_of start (at 1 r)
+  def run g args = ["d006", args, "d2", mentioned halt, "d004", "fb0004", "10", u g, "1a"]
+  def caught = symbol "caught"
+  function_is start (system_type "600000") [any_type] [at 0 r, if global caught | [until_thrown (run begin []), "0340", until_thrown (run (function_index caught) "2000"), "0c000b"] | run begin []]
+  module_of start (at 1 r) (system_type ["6001", any_type, "00"])
+// What is thrown in code goes to the function `caught`, and what is thrown there too.
+def until_thrown code = ["02", any_type, "1f4001000000", code, "0b0f0b", "2100"]
 def write_functions _                   // those that are called from what is written so far
   | empty (now "todo") = []
   | otherwise:
@@ -448,13 +453,14 @@ def sorted_bodies _:
   def e = extend false
   map (\b -> put e (symbol (show (at 0 b))) b) (now "bodies")
   map (\i -> eval (symbol (show i)) e) (numbers (length (now "imports")) (now "functions"))
-def module_of start data:
+def module_of start data thrown:
   def bodies = sorted_bodies 0
   def types = reverse (now "types") []
   def variables = reverse (now "variables") []
   def written = [section 2 (vector (map (\r -> [text_bytes "wasi_snapshot_preview1", text_bytes (name (at 0 r)), "00", type_number (at 2 r)]) (reverse (now "imports") [])))
     , section 3 (vector (map (\b -> type_number (at 1 b)) bodies))
     , section 5 "010001"
+    , section 13 ["0100", type_number thrown]
     , section 6 (vector variables)
     , section 7 (vector [[text_bytes "memory", "0200"], [text_bytes "_start", "00", u start]])
     , section 9 ["01", "0300", vector (map u (now "mentioned"))]

@@ -6,7 +6,8 @@ struct problem: why
 def attempt go:                         // go's value, or a problem
   set_inside handler [returning, global_outer.inside]
   go void
-def error why:
+def error = wasm ["any"] "any" "0800"    // throws
+def caught why:
   set_inside global_outer handler.inside.tail.head
   resume handler.inside.head (problem why)
 
