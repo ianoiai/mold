@@ -134,6 +134,7 @@ t('(3 (2 2))', 'def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)\ndef pi
 const machine = 'def feed events a b = if empty events | [] | a (head events) \\m a -> b m \\out b -> cons out (feed (tail events) a b)\ndef double m next = next (m + m) double\ndef flip m next = next m flop\ndef flop m next = next 0 flip\ndef count n m next = next [n, m] (count (n + 1))\n'
 is('behaviours leave a loop', left(machine + '[phagy (\\events -> feed events double flip), phagy (\\events -> feed events double (count 0))]').match(/feed|double|flip|flop|count|define/g).join(), 'define,define')
 t('((2 0 6 0) ((0 2) (1 4) (2 6)))', machine + 'def a = phagy (\\events -> feed events double flip)\ndef b = phagy (\\events -> feed events double (count 0))\n[a [1, 2, 3, 4], b [1, 2, 3]]', partly)
+t('(1 5)', 'def e = extend false\nput e (symbol "n") 1\ndef a = phagy (\\x -> let n = eval (symbol "n") e: let _ = put e (symbol "n") x: [n, eval (symbol "n") e])\na 5', partly)   // a file's environment can change
 is('an unknown that is there twice is one parameter', left('def f n k a b = if n == 0 | k + a + b | f (n - 1) k a b\nphagy (\\n x -> f n 1 x x)').match(/%define %f0 ((\(%λ \(%\d+\) )+)/)?.[1].match(/λ/g).length, 2)
 { // a long program is compiled to the end, in code that grows with it
   const demo = readFileSync('phagy/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"phagy.', '"phagy/phagy.')

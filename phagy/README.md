@@ -47,7 +47,8 @@ nothing twice that was done once. But:
   the program itself instead.
 - What is known about a value is lost after an `if` on something unknown. An interpreter in continuation-passing
   style, like the demo's, keeps it.
-- An environment or an operative can't be left over, and functions for keywords, such as `fresh`, always are.
+- An operative can't be left over, nor an environment, unless it is a definition of a file: that one is left as its name, and
+  as it can change, nothing in it is known. Functions for keywords, such as `fresh`, always are left over.
 - Instructions of `wasm/machine.hypha` are calls that are left, even if all their arguments are known.
 - It is for hypha, not for the languages of `UΠ/` and the theories on it, whose definitions are of another kind.
 
