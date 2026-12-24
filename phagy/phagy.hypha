@@ -29,16 +29,19 @@ def related p a b = a == b or (if is_pair a and is_pair b | related p (head a) (
 //   scope    where to complain, or false if a value is wanted, and not code: then what needs code is `stuck`
 //   count    of variables made
 //   guard    how many ifs and λs that may never run are around
-//   active   for each definition, its calls being evaluated: [arguments, name or false, guard, bound], innermost first
+//   active   for each definition, its calls being evaluated: [arguments, name or false, guard], innermost first
 //   loops    calls to treat otherwise: [code, outline of arguments, false for a loop, or which functions to give up]
 //   shared   functions written for loops, that can be used anywhere: [[code, outline], name]
 //   written  their definitions
+//   met      large calls that were evaluated once: [code, outline]
+//   floor    the guard where the function being written starts: nothing further out can start over from in it
 //   files    environments with the definitions of a file: see "files"
 def state = extend false
 def now x = eval (symbol x) state
 def set x v = put state (symbol x) v
-def fields = ["scope", "count", "guard", "active", "loops", "shared", "written"]
-def fresh_run scope = zip set fields [scope, 0, 0, extend false, [], [], []]
+def fields = ["scope", "count", "guard", "active", "loops", "shared", "written", "met", "floor"]
+set "plainly" false
+def fresh_run scope = zip set fields [scope, 0, 0, extend false, [], [], [], [], 0]
 fresh_run false
 set "files" []
 set "function" (\v -> let x = variable 0: functions [x] (apart (v (unknown x))))      // how `lift` writes one
@@ -47,7 +50,7 @@ def keeping xs go:                      // go 0, and then these fields are as be
   def v = go 0
   zip set xs before
   v
-def attempt scope go = keeping fields \_ -> let _ = fresh_run scope: finished (tried go)
+def left_by scope go = keeping fields \_ -> let _ = fresh_run scope: finished (tried go)
 def finished c = if empty (now "written") | c | [append [symbol "%λ", []] (append (reverse (now "written") []) [c])]
 def tried go:                           // go 0, or what stops it, starting over as long as that is up to this place
   def before = map now ["guard", "active", "count"]
@@ -65,6 +68,7 @@ def calls f cs = if empty cs | f | calls [f, head cs] (tail cs)
 def applied f cs = if empty cs | [f] | calls f cs
 def variable _ = let _ = set "count" (now "count" + 1): symbol ("%" ++ show (now "count"))
 def residual c                          // code whose value is needed here: it gets a name in the code around it
+  | now "plainly" = error "unknown"
   | not (now "scope") = shift \_ -> stuck
   | is_pair c = shift \k -> let x = variable 0: named x c (k (unknown x))
   | otherwise = unknown c
@@ -110,7 +114,11 @@ def harmless c:                         // a call of a primitive that can't fail
 // ---- calls ----
 // A definition is [code, function, name or false, id]: its λs, their value, code for it if it is at the top of a
 // file. A call is evaluated, unless it comes back while it is. Then evaluation starts over, and a function of what
-// is unknown in its arguments is written for it.
+// is unknown in its arguments is written for it. So it is for a large call that is met again elsewhere: many ways can
+// lead to one, and it is written at most twice. These are the program points of Bulyonkov (1984), but for the first copy.
+//
+// Nothing can go wrong before an unknown `if` or a λ: a call that comes back without one would never end anyway. So the
+// rest is only asked about after one.
 //
 // It might also come back with other arguments, without end. It can't if they stay small, counting what functions
 // have captured, and are never alike. So it is suspect if they are much larger than the first time, or like those of
@@ -119,49 +127,81 @@ def harmless c:                         // a call of a primitive that can't fail
 // at every way out: evaluation starts over from the other call, with the function unknown. In any other case,
 // functions are given up here, or if there are none, what differs and isn't smaller.
 def arity x = if is_pair x and is_form "%λ" x and length (at 1 x) == 1 | 1 + arity (at 2 x) | 0
-def definition x f name = let g = awaiting [x, f, name, symbol (show (fresh 0))] (arity x) []: if name | known g name | g
+def definition x f name plainly:
+  def d = [x, f, name, symbol (show (fresh 0)), plainly]
+  def g = awaiting d (arity x) []
+  if name | noted g [name, false, d, []] | g
 def awaiting d n args:
   noted (\a -> let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all) [false, false, d, args]
-def call d args:
+def call d args = let r = done_plainly d args: if r | head r | call_apart d args
+def call_apart d args:                  // a call that has to be evaluated with what is unknown in mind
   def outer = calls_of d
-  def like = filter (\e -> all_grown (head e) args) outer
-  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) args) like
-  def most = if empty outer | 3 * size args | at 3 (head outer)
   def crossed = not (empty outer) and not (at 2 (head outer) == now "guard")
-  def other = if not crossed | false | (if not (empty like) | head like | most < size args and head outer)
+  def like = if crossed | filter (\e -> all_grown (head e) args) outer | []
+  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) args and outline (head e) == outline args) (if crossed | like | first_of outer)
+  def other = if not crossed | false | (if not (empty like) | head like | 3 * size (head (last outer)) < size args and head outer)
   def changed = if not other | [] | zip (\a b -> some is_open b and not (a == b)) (head other) args
-  def loop = first (\l -> at 0 l == at 0 d and at 1 l == outline args) (now "loops")
+  def loop = known_in "loops" d args or (if same and not (inside same) or known_in "met" d args | [0, 0, false] | false)
   def start_over e which = let _ = set "loops" (cons [at 0 d, outline args, which] (now "loops")): shift \_ -> again (at 2 e)
   def answer
-    | same and at 1 same = residual (applied (at 1 same) (holes args))
-    | same = start_over same false
+    | same and inside same and at 1 same = residual (applied (at 1 same) (holes args))
+    | same and inside same = start_over same false
     | loop and at 2 loop = call d (zip without_functions (at 2 loop) args)
-    | any (== true) changed = (if empty like | call d (zip without_functions changed args) | start_over other changed)
+    | any (== true) changed = (if empty like or not (inside other) | call d (zip without_functions changed args) | start_over other changed)
     | other and not (related settled (head other) args) = call d (zip common_argument (head other) args)
-    | not loop = within d args [args, false, now "guard", most]
+    | not loop = noticed d args (now "count") (within d args [args, false, now "guard"])
     | at 2 d and every is_unknown args = residual (calls (at 2 d) (holes args))
-    | at 2 d and not (some is_open args) = residual (applied (shared_function d args most) (holes args))
-    | otherwise = let f = variable 0: residual [[symbol "%λ", [], function_for d f args most written_apart, applied f (holes args)]]
+    | at 2 d and not (some is_open args) = residual (applied (shared_function d args) (holes args))
+    | otherwise = let f = variable 0: residual [[symbol "%λ", [], function_for d f args written_apart, applied f (holes args)]]
   answer
+
+// Most calls only pass on what is unknown in their arguments, if there is any. ϝ evaluates those as they are, with
+// definitions that are kept for that, in `plain`. What needs to know something unknown fails there, as does what uses
+// a name that isn't in `plain`, and the definition is evaluated here from then on.
+def not_plain = extend false            // definitions that failed
+def done_plainly d args                 // [what the call gives], or false
+  | not (at 4 d) or bound (at 3 d) not_plain or any has_function args = false
+  | otherwise = checked d (plainly \_ -> apply (at 4 d) args)
+def plainly go:
+  set "plainly" true
+  def r = attempt (\_ -> [go 0]) (\_ -> [])
+  set "plainly" false
+  r
+def checked d r
+  | not (empty r) and not (has_function (head r)) = r
+  | otherwise = let _ = put not_plain (at 3 d) true: false
+def has_function v
+  | is_pair v = has_function (head v) or has_function (tail v)
+  | kind v == "function" = not (is_unknown v)
+  | otherwise = is_env v or kind v == "operative"
+def inside e = not (at 2 e < now "floor")
+def first_of xs = if empty xs | xs | [head xs]
+def last xs = if empty (tail xs) | head xs | last (tail xs)
+def known_in x d args:                  // what is said there about this call
+  def of_d = filter (\l -> at 0 l == at 0 d) (now x)
+  if empty of_d | false | let o = outline args: first (\l -> at 1 l == o) of_d
+def noticed d args before v:            // v, for a call that made more than a hundred variables if the count was `before`
+  (if is_unknown v and at 2 d and 0 < now "guard" and before + 100 < now "count" and not (some is_open args) | set "met" (cons [at 0 d, outline args] (now "met")) | false)
+  v
 def calls_of d = if bound (at 3 d) (now "active") | eval (at 3 d) (now "active") | []
 def within d args entry:                // evaluate a call, knowing that it is being evaluated
   def inside = extend (now "active")
   put inside (at 3 d) (cons entry (calls_of d))
   keeping ["active"] \_ -> let _ = set "active" inside: apply (at 1 d) args
 def apply f args = if empty args | f | apply (f (head args)) (tail args)
-def function_for d f args most write:   // f's definition
-  def inside = each (\v -> if is_unknown v | unknown (variable 0) | v) args
-  def c = write \_ -> within d inside [inside, f, now "guard", most]
+def function_for d f args write:        // f's definition
+  def inside = renamed args (map (\c -> [c, unknown (variable 0)]) (holes args))
+  def c = write \_ -> within d inside [inside, f, now "guard"]
   [symbol "%define", f, if empty (holes args) | [symbol "%λ", [], c] | functions (holes inside) c]
-def shared_function d args most:
+def shared_function d args:
   def e = first (\e -> at 0 e == [at 0 d, outline args]) (now "shared")
-  if e | at 1 e | written_once d args most (symbol ("%f" ++ show (length (now "shared"))))
-def written_once d args most f:
+  if e | at 1 e | written_once d args (symbol ("%f" ++ show (length (now "shared"))))
+def written_once d args f:
   set "shared" (cons [[at 0 d, outline args], f] (now "shared"))
-  def c = function_for d f args most alone
+  def c = function_for d f args alone
   set "written" (cons c (now "written"))
   f
-def alone go = keeping ["guard", "active"] \_ -> let _ = zip set ["guard", "active"] [0, extend false]: tried \_ -> lift (go 0)
+def alone go = keeping ["guard", "floor"] \_ -> let _ = zip set ["guard", "floor"] [now "guard" + 1, now "guard" + 1]: tried \_ -> lift (go 0)
 
 def all_grown as bs = related no_smaller as bs or every (== true) (zip (\a b -> is_unknown b or built_on a b) as bs)
 def built_on a b = is_pair a and is_pair b and ends_in a (tail b)
@@ -175,9 +215,15 @@ def common old v
   | v == old or not (is_pair v and is_pair old) and settled old v = v
   | is_pair v and is_pair old = cons (common (head old) (head v)) (common (tail old) (tail v))
   | otherwise = vague v
+// Unknown values in arguments, each once, and the arguments with their number in place of them, in `hole`: two that are
+// the same stay the same, so a function gets one of them.
 def hole = extend false
-def outline args = each (\v -> if is_unknown v | hole | (if is_open v | "function" | v)) args
-def holes args = map (\v -> head (note v)) (filter is_unknown (leaves args []))
+def renamed args new = each (\v -> if is_unknown v | at 1 (first (\p -> head p == head (note v)) new) | v) args
+def outline args = each (\v -> if is_open v | "function" | v) (renamed args (nth_holes (holes args) 0))
+def nth_holes cs n = if empty cs | [] | cons [head cs, nth_hole n] (nth_holes (tail cs) (n + 1))
+def nth_hole n = [hole, n]
+def holes args = once (map (\v -> head (note v)) (filter is_unknown (leaves args [])))
+def once xs = if empty xs | [] | cons (head xs) (once (filter (\x -> not (x == head xs)) (tail xs)))
 
 // ---- how large a value is ----
 // A function is as large as what it has captured: the values of the names in its code that aren't its own, or its
@@ -216,10 +262,33 @@ def choice xs e:
 def defining xs e:
   def x = at 1 xs
   def name = if e == self e | code_at_top e (head xs) | false
-  put e (head xs) (if 0 < arity x | definition x (eval x e) name | (if name | at_top (attempt false \_ -> eval x e) name | eval x e))
+  def plainly = if name and is_pair x and is_form "%λ" x | eval x (plain_for e) | false
+  def value
+    | 0 < arity x = definition x (eval x e) name plainly
+    | name and is_instruction x = instruction (at 1 x) name
+    | name = at_top (left_by false \_ -> eval x e) name
+    | otherwise = eval x e
+  put e (head xs) value
+  if name | put (plain_for e) (head xs) (plainly or (if has_function value | unknown name | value)) | false
+def is_instruction x = is_pair x and is_form "%constant" x and kind (at 1 x) == "function" and is_pair (note (at 1 x))
+def instruction f name                  // of wasm/machine.hypha: known, but what it does isn't
+  | empty (at 1 (note f)) = unknown name
+  | otherwise = known (with_all (length (at 1 (note f))) (\args -> residual (calls name (map lift args))) []) name
+def with_all n f args = \a -> if n == 1 | f (append args [a]) | with_all (n - 1) f (append args [a])
 def at_top v name = if v == stuck | unknown name | (if is_open v | known v name | v)
 
 // primitives are written %name, until it is clear what name means where the code goes
+def plain = extend false                // see `done_plainly`
+map (\x -> put plain (symbol x) (eval (symbol x) here)) ["%λ", "%list", "%begin", "%constant", "%define", "true", "false", "otherwise"
+  , "+", "-", "*", "<", "++", "head", "tail", "symbol", "stem", "symbolic", "name", "cons"]
+def sure v = if is_unknown v | error "unknown" | v
+def sure_of x f = put plain (symbol x) (\v -> f (sure v))
+sure_of "empty" empty
+sure_of "not" (\v -> not v)
+sure_of "kind" kind
+sure_of "show" (\v -> if some is_unknown v | error "unknown" | show v)
+put plain (symbol "==") (\a b -> let r = alike a b: if r == "maybe" | error "unknown" | r)
+put plain (symbol "%if") (operative (\xs e -> if sure (eval (head xs) e) | eval (at 1 xs) e | eval (if empty (tail (tail xs)) | [symbol "%begin"] | at 2 xs) e))
 def primitives = extend false           // [number of arguments, can't it fail?, name]
 def host x = symbol ("%" ++ x)
 def primitive x n total ready f:
@@ -255,22 +324,24 @@ map later ["same", "put", "import", "operative", "noted", "note", "closure", "re
 // program's scope, its own, and the path between them, which is what each `use` calls the next, or false for `root`.
 def about = symbol "%about"
 def self e = head (eval about e)
-put root about [root, false, false, false]
+put root about [root, false, false, false, plain]
+def plain_for e = at 4 (eval about e)
 def code_at_top e x = let path = at 3 (eval about e): if path == false | host (name x) | cons (symbol "%of") (append path [x])
 def about_file outside program scope path:                      // outside, so that `use` doesn't take it along
-  put outside about [extend outside, program, scope, path]
+  put outside about [extend outside, program, scope, path, extend plain]
   self outside
 def file_env program scope path:        // `files` has [program, scope, environment, the expressions evaluated there]
   def seen = first (\r -> at 0 r == program and at 1 r == scope) (now "files")
   def e = if seen | at 2 seen | about_file (extend root) program scope path
   set "files" (cons [program, scope, e, expressions scope] (now "files"))
-  map (\x -> if is_pair x and (is_form "%define" x or is_form "%use" x) | eval x e | false) (since (if seen | at 3 seen | []) (expressions scope) [])
+  map (define_in e) (since (if seen | at 3 seen | []) (expressions scope) [])
   e
+def define_in e x = if not (is_pair x) | [] | (if is_form "%begin" x | map (define_in e) (tail x) | (if is_form "%define" x or is_form "%use" x | [eval x e] | []))
 def since done xs new = if empty xs or xs == done | new | since done (tail xs) (cons (head xs) new)
 def from e names                        // the file they lead to, from the one e belongs to
   | empty names = self e
   | otherwise = let r = eval about e: from (file_env (at 1 r) (used (at 2 r) (head names)) (append (at 3 r) [head names])) (tail names)
-map (\r -> meaning (head r) (operative (at 1 r))) [["%if", choice], ["%define", defining], ["%use", \xs e -> import (from e xs) e]
+map (\r -> meaning (head r) (operative (at 1 r))) [["%if", choice], ["%define", defining], ["%use", \xs e -> let f = from e xs: let _ = import (plain_for f) (plain_for e): import f e]
   , ["%of", \xs e -> let ys = reverse xs []: eval (head ys) (from e (reverse (tail ys) []))]
   , ["%from", \xs _ -> unknown (cons (symbol "%from") xs)], ["%runtime", \xs _ -> eval (head xs) root]]
 
@@ -285,7 +356,7 @@ def phagy s ts:
   def r = term s ts
   def e = extend (file_env (top s) (top s) [])
   map (\x -> if kind x == "symbol" and is_hidden s x | put e x (unknown x) | false) (leaves (head r) [])
-  [tidy s (attempt s \_ -> lift (eval (head r) e)), at 1 r]
+  [tidy s (left_by s \_ -> lift (eval (head r) e)), at 1 r]
 def is_hidden s x = not (agree s (top s) x)
 def tidy s c                            // the shortest names that mean the right thing in s
   | kind c == "symbol" and bound c primitives = (let x = at 2 (eval c primitives): if agree s (module s "../hypha/prelude.hypha") x | x | [symbol "%runtime", x])

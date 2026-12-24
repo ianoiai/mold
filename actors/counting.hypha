@@ -1,0 +1,7 @@
+use "actors.hypha"
+
+// `counted`: the functions written after it count their calls, so that an actor that never stops lets others go on
+def counted s ts:
+  put (eval (symbol "%file") s) (symbol "first") [symbol "%step", 0]
+  [[symbol "%define", symbol "%step", reference "step"], ts]
+def keywords = [["counted", counted]]

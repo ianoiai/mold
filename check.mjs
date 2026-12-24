@@ -15,11 +15,14 @@ writeFileSync('_program.mjs', compiled('--js'))
 for (const a of [['digamma/demo.vau'], ['gen/hypha.vau', '--translate', 'hypha/ops.hypha']])
   is(`the same in JavaScript: ${a}`, spawnSync('node', ['digamma/digamma.mjs', ...a], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' } }).stdout.equals(spawnSync('node', ['digamma/digamma.mjs', ...a]).stdout), true)
 // a program without the interpreter
-writeFileSync('_t.hypha', 'use "digamma/text.hypha"\ndef twice f x = f (f x)\ndef main _:\n  print (show_number (reset \\_ -> 1 + shift \\k -> twice k 40))\n  print (attempt (\\_ -> show_number (head 3)) \\why -> join [why.what, "\\n", attempt (\\_ -> error "mine") \\w -> w])\n')
+writeFileSync('_t.hypha', 'use "digamma/text.hypha"\ndef twice f x = f (f x)\ndef main _:\n  print (show_number (reset \\_ -> 1 + shift \\k -> twice k 40))\n  def even n = if n == 0 | "even" | odd (n - 1)\n  def odd n = if n == 0 | "odd" | even (n - 1)\n  print (odd 100001)\n  print (attempt (\\_ -> show_number (head 3)) \\why -> join [why.what, "\\n", attempt (\\_ -> error "mine") \\w -> w])\n')
 for (const kind of ['wasm', 'js']) {
   writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--' + kind, '_t.hypha']).stdout)
-  is(`a program as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '42\npair\nmine\n')
+  is(`a program as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '42\neven\npair\nmine\n')
 }
+writeFileSync('_t.hypha', 'use "digamma/text.hypha"\nkeywords "phagy/phagy.hypha"\ndef sum = phagy (\\t -> byte_at t 0 + byte_at t 1)\ndef main _ = print (show_number (sum "ab"))\n')
+writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--wasm', '_t.hypha']).stdout)
+is('phagy on instructions', spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '195\n')
 rmSync('_program.mjs')
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 t('("not a pair: 3")\n(1 2)\n7', 'attempt (\\_ -> head 3) (\\why -> [why])\nattempt (\\_ -> error [1, 2]) (\\why -> why)\nattempt (\\_ -> 7) (\\why -> why)')
@@ -125,6 +128,9 @@ p('(%λ (%1) ((%λ (%7) ((tree %1) %7)) (%λ (%2) ((%λ (%5) ((tree %2) %5)) (%�
 p('(%λ (%1) ((%λ (%2) ((%λ (%3) (%if (empty %2) (%list %3 3) ((%λ (%5) ((%λ (%7) ((rev %5) %7)) (%list (head %2) %3 3))) (tail %2)))) (head %1))) (tail %1)))', 'def rev xs ys = if empty xs | ys | rev (tail xs) (cons (head xs) ys)\nphagy (\\xs -> rev (tail xs) (cons (head xs) [3]))')
 t('(12 28)', 'def up f n x = if x < n | f n | up f (n + 1) x\ndef a = phagy (\\x -> up (\\y -> y * 4) 0 x)\n[a 2, a 6]', partly)                       // and one that stays the same is known
 t('(1 0)', 'def f k n = if n == 0 | k n | f (\\x -> k (x + 1)) (n - 1)\ndef a = phagy (\\n -> f (\\x -> x) n)\n[a 1, a 5 - 5]', partly)
+t('(13024 27000)', 'def f n x = if n == 0 | x | (if x < 1000 | f (n - 1) (x * 2) | f (n - 1) (x + 1000))\ndef a = phagy (\\x -> f 22 x)\n[a 1, a 5000]', partly)   // 2^22 ways
+t('(3 (2 2))', 'def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)\ndef pick x xs = if head xs == x | 1 | 2\ndef a = phagy (\\x -> at 1 [1, x])\ndef b = phagy (\\x -> [pick 1 [x], pick 3 [x]])\n[a 3, b 2]', partly)   // what only passes on x runs as it is
+is('an unknown that is there twice is one parameter', left('def f n k a b = if n == 0 | k + a + b | f (n - 1) k a b\nphagy (\\n x -> f n 1 x x)').match(/%define %f0 ((\(%λ \(%\d+\) )+)/)?.[1].match(/λ/g).length, 2)
 { // a long program is compiled to the end, in code that grows with it
   const demo = readFileSync('phagy/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"phagy.', '"phagy/phagy.')
   const size = n => { writeFileSync('_t.hypha', demo + `def long = [["set", "r", "n"], ${Array(n).fill('["set", "n", ["+", "n", 3]], ["while", ["<", 0, "n"], body]').join(', ')}]\nphagy (interpret long)\n`); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
@@ -133,6 +139,30 @@ t('(1 0)', 'def f k n = if n == 0 | k n | f (\\x -> k (x + 1)) (n - 1)\ndef a = 
 p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1)))) (%list 1 2))', 'def tail x = x\nphagy (\\xs -> map (+ 1) xs) [1, 2]')   // names mean what they did
 t('_t.hypha:5: fact means something else here', 'def fact n = if n == 0 | 1 | n * fact (n - 1)\ndef h n = fact n\ndef g fact = phagy (h fact)', partly)
 t('_t.hypha:3: phagy: an operative would have to be code', 'phagy (ϝ x e -> x)', partly)
+// regexes, as automata on bytes
+writeFileSync('_t.hypha', `use "digamma/text.hypha"
+use "regex/regex.hypha"
+use "regex/bytes.hypha"
+keywords "phagy/phagy.hypha"
+def word = either [["in", 97, 123], ["in", 48, 58], character 95]
+def email = seq [group 1 (some_of word), character 64, group 2 (seq [some_of word, some_of (seq [character 46, some_of word])])]
+def find_email = phagy (\\t i -> matcher bytes all_forms false (find (group 0 email)) (no_groups 3) i t)
+def has_email = phagy (\\t i -> matcher bytes all_forms true (find email) (no_groups 3) i t)
+def ab = either [character 97, character 98]
+def lazily = phagy (\\t i -> matcher bytes all_forms false (seq [group 0 (many ab), group 1 ["*?", ab], group 2 (maybe (character 98)), character 99]) (no_groups 3) i t)
+def told xs = if empty xs | "" | join [(if xs.head == false | "-" | show_number xs.head), " ", told xs.tail]
+def tell m = print (if m == false | "no" | told m)
+def main _:
+  tell (find_email "to: me@host.org, a@b" 0)
+  tell (find_email "to: me@host.org, a@b" 6)
+  print (if has_email "a@b" 0 == false | "no" | "yes")
+  tell (lazily "abbc" 0)
+`)
+for (const kind of ['wasm', 'js']) {
+  writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--' + kind, '_t.hypha']).stdout)
+  is(`regexes as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '4 15 4 6 7 15 \nno\nno\n0 3 3 3 3 3 \n')
+}
+rmSync('_program.mjs')
 // phageskein: digamma's own functions, here the parser's
 const skein = src => { writeFileSync('gen/_t.vau', `(load "mycelium.vau")\n(load "fruiting.vau")\n(load "language.vau")\n(define skein (cdr (load-hypha "phagy/phageskein.hypha")))\n${src}\n`); const r = node('gen/_t.vau').trimEnd(); rmSync('gen/_t.vau'); return r }
 is('compiled', skein(`(print (show (list (pair? (closure groups)) (pair? (closure filter)))))
@@ -408,5 +438,24 @@ o('an operand can only use variables of types in U 0, not A : U 0', 'λ (A : U 0
 o("the type of an operand can't depend on a variable in it: x ≡ x", 'def any : Π (A : U 0) → A ⇝ A = λ (A : U 0) → ϝ Γ (c : A) r → $ c r\nλ (x : ℕ) → any (x ≡ x) (refl x)')
 o('expected ϝ Γ (c : A) r →', 'ϝ (c : ℕ) r → 0'); o("r is not code, so box can't use it", 'ϝ Γ (c : ℕ) r → box ($ c r)')
 o('f might not terminate', 'data Empty:\n  U 0\n' + d('ℕ → Empty', 'n = (ϝ Γ (c : Empty) r → $ c r) (f n)')); o("a constructor can't take functions from its own data type", 'data Bad:\n  U 1\n  | bad : (Bad ⇝ ℕ) → Bad')
+// actors: what they send to "o", in the first turns
+const acts = (want, body, more = '') => t(want, `def any_mail _ = true\ndef all n = if n == 0 | 0 | (let m = receive any_mail: let _ = send "o" m: all (n - 1))\n${more}\nmap (\\m -> m.tail.head) (turn (begin \\_ -> ${body}) [] 100).tail.head`,
+  'use "actors/actors.hypha"\nkeywords "actors/counting.hypha"\ngrammar "hypha/ops.hypha" infixl infixr infix\nkeywords "hypha/let.hypha"\n')
+acts('(1 2 3)', 'let a = spawn (\\_ -> all 3): let _ = send a 1: let _ = send a 2: send a 3')
+acts('(2 1 3)', 'let a = spawn (\\_ -> let two = receive (\\m -> m == 2): let _ = send "o" two: all 2): map (send a) [1, 2, 3]')          // the others keep their order
+acts('(5)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> 3 < m))): map (send a) ["a", 5]')                                  // a question that fails is a no
+acts('(("died" (#f #t) "not a pair: 1"))', 'let _ = trap 0: let _ = spawn (\\_ -> head 1): all 1')
+acts('(("died" (#f #t) "done"))', 'let _ = trap 0: let _ = spawn (\\_ -> 0): all 1')
+acts('(1)', 'let _ = spawn (\\_ -> 0): let _ = yield 0: let _ = yield 0: send "o" 1')                                            // linked to one that was done
+acts('()', 'let _ = spawn (\\_ -> error "x"): let _ = yield 0: let _ = yield 0: send "o" 1')                                      // and to one that failed
+acts('(("died" (#t #t #f) "nobody"))', 'let _ = trap 0: let _ = link [true, true, false]: all 1')
+acts('((1 "x") 2)', 'let me = self 0: let _ = map (send me) [1, 2]: let _ = send "o" (try (\\_ -> let m = receive any_mail: error [m, "x"]) (\\why -> why)): all 1')
+acts('("others go on")', 'let _ = spawn (\\_ -> endless 0): send "o" "others go on"', 'counted\ndef endless n = endless (n + 1)')
+acts('(no)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> endless 0))): let _ = send a 1: send "o" (symbol "no")', 'counted\ndef endless n = endless (n + 1)')
+is('actors/demo.hypha', node('gen/hypha.vau', 'actors/demo.hypha'), `(("screen" 1) ("screen" 3))
+(("screen" "expected number, got \\"a brick\\""))
+(("screen" 5))
+(("screen" "expected number, got \\"a brick\\""))
+(("screen" 7))`)
 rmSync('_t.hypha')
 console.log(ok, 'ok')

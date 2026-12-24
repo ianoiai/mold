@@ -1,0 +1,42 @@
+use "actors.hypha"
+keywords "counting.hypha"
+grammar "../hypha/ops.hypha" infixl infixr infix
+keywords "../hypha/let.hypha"
+counted
+
+def any_mail _ = true
+// adds up what it gets, and dies of what isn't a number
+def adder total:
+  def m = receive any_mail
+  send "screen" (total + m)
+  adder (total + m)
+def endless n = endless (n + 1)          // never stops, and stops nobody
+// Those who live together are linked to who let them in, so if one dies, all do.
+def flat _:
+  spawn (\_ -> endless 0)
+  forward (spawn (\_ -> adder 0))
+def forward to:
+  send to (receive any_mail)
+  forward to
+// Lets others in after that, but not for ever (a supervisor: Armstrong 2003)
+def caretaker times _:
+  trap 0
+  care times (spawn flat)
+def care times who:
+  def m = receive any_mail
+  if kind m == "list" and m.head == "died"
+  | send "screen" m.tail.tail.head
+    (if times == 0 | error "it keeps happening" | care (times - 1) (spawn flat))
+  | send who m
+    care times who
+
+def said b = b.tail.head
+def house = turn (begin (caretaker 1)) [] 20
+def monday = turn house.head [[first_one, 1], [first_one, 2]] 20
+said monday                             // screen: 1, 3
+def tuesday = turn monday.head [[first_one, "a brick"]] 20
+said tuesday                            // it died of that
+def wednesday = turn tuesday.head [[first_one, 5]] 20
+said wednesday                          // 5: it was started again
+said (turn wednesday.head [[first_one, "a brick"]] 20)             // the second time, the caretaker gives up
+said (turn monday.head [[first_one, 4]] 20)             // a block is a value: this goes on from monday, so 7

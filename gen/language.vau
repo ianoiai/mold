@@ -1,6 +1,6 @@
 (define body (λ (ts s) (cond ((null? ts) (oops "missing body" s)) ((is (quote block) (car ts)) (scoped (cdr (car ts)) s)) ((is (quote alts) (car ts)) (guards (cdr (car ts)) s)) (else (expression (cdr ts) s)))))
 (define guards (λ (alts s) (let ((((_ (_ line . ts)) . more) alts)) (set (quote line) line s) (let (((test . r) (split (quote =) ts))) (append (list (quote %if) (expression test s) (body r s)) (if (null? more) () (list (guards more s))))))))
-(define function (λ (ps r s) (let ((inside (extend s))) (map (λ (p) (variable p inside)) ps) (curried ps (body r inside)))))
+(define function (λ (ps r s) (let ((inside (extend s))) (map (λ (p) (variable p inside)) ps) (let ((x (body r inside))) (curried ps (if (or (null? ps) (not (bound? (quote first) (eval (quote %file) s)))) x (list (list (quote %λ) (quote (_)) x) (get (quote first) s))))))))
 (define curried (λ (ps x) (if (null? ps) x (list (quote %λ) (list (car ps)) (curried (cdr ps) x)))))
 (define hypha (extend #f))
 (define keyword (λ (name f) (declare name f hypha)))
