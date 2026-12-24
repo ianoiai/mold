@@ -17,13 +17,7 @@ infix ⇐
 // rules for them as its own keywords.
 
 // ---- records ----
-// Types and values, as values.hypha makes them. `form` is what `tag` gives.
-record universe_type: form index                            // U index
-record arrow: form domain family                            // Π domain family
-record made_value: form atom operands info                  // the constant atom, given operands
-record stuck_value: form unstuck its_type
-record argument: sort worth                                 // worth : sort
-// What functions here give each other.
+// What functions here give each other. Those for types and values are in values.hypha.
 record parsed: result unused                                // an expression, and the terms after it
 record assumed: scope own                                   // a scope with a new variable, and its symbol
 record binder: local domain rank                            // of a λ or Π: its symbol, its type's code, and the universe that is in
@@ -33,9 +27,8 @@ record unrolled: end inputs                                 // for A → B → C
 record case: body shapes clause trees                       // body is code, or a function giving it
 record read_pattern: scope shape variables tree respect     // see "cases"
 record read_patterns: scope shapes variables trees respect left
-record constructor_shape: maker parameters inner siblings view   // as `match` and `covers` take it apart
 record facts: maker parameters signature owner              // a constructor, how many parameters it has, its type, its data type
-record declared: sibling its_code                           // a constructor and how many arguments it has, and its definition
+record declared: sibling its_code                           // its alternative, and its definition
 
 // ---- expressions with types ----
 def typed code t = [symbol "%typed", t, code]
@@ -197,7 +190,7 @@ def one_case s a alt:
   def side t = code (expect here t (expression here (tail parts.equals)))
   if empty p.respect
   | let c = side (evaluate here p.left): case c p.shapes (data [data (map pattern_code p.shapes), lambdas p.variables c]) p.trees
-  | case (\f -> side (p.respect (give f (map (\q -> evaluate here (head q)) (take (length p.trees - 1) p.trees))))) p.shapes [] p.trees
+  | case (\f -> side (p.respect (give f (map (\q -> evaluate here q.whole) (take (length p.trees - 1) p.trees))))) p.shapes [] p.trees
 def pattern_code p = if p == "x" | p | (if p.maker == "other" | at 1 p | data [[symbol "%constant", p.maker], p.parameters, data (map pattern_code p.inner), p.view])
 
 // Patterns for the arguments of something of type a, which is code, as later patterns can decide what its
@@ -212,16 +205,16 @@ def after s a ps trees shapes xs p:
   def next = (evaluate here a).family
   def rest = \b -> patterns here b (tail ps) (append trees [p.tree]) (append shapes [p.shape]) (append xs p.variables)
   if empty p.respect
-  | rest (quote type (next (evaluate here (head p.tree))) 0)
+  | rest (quote type (next (evaluate here p.tree.whole)) 0)
   | if empty (tail ps)
     | read_patterns here (append shapes [p.shape]) xs (append trees [p.tree]) (p.respect next) a
     | complain s "a case for a constructor to respect must have it as the last pattern"
 
 // Gives a read_pattern, where `respect` is what it is to respect it. A language on top of this one can have more
-// patterns, whose shape is ["other", code for a function like `match`, [], [["anything else", 0]]].
+// patterns, whose shape is ["other", code for a function like `match`, [], false, [["anything else", 0]]].
 def pattern s t p
   | kind (head (words p)) == "symbol" and known s (facts_of (head (words p))) = constructed s t (evaluate s (facts_of (head (words p)))) (tail (words p))
-  | kind p == "symbol" = let v = assume s p t: read_pattern v.scope "x" [[v.own]] [v.own, []] []
+  | kind p == "symbol" = let v = assume s p t: read_pattern v.scope "x" [[v.own]] (argument_tree v.own []) []
   | otherwise = how (tag t) "pattern" no_pattern s t p
 def no_pattern s t _ = complain s ("not a pattern for " ++ type_text t)
 def constructed s t c ps:                                   // c: its facts
@@ -233,9 +226,9 @@ def constructed s t c ps:                                   // c: its facts
   def made = evaluate here p.left
   tag made == "Π" and complain s "this constructor needs more patterns"
   solve here t.operands (what_makes s made).operands
-  def code_of_it = applied (call c.maker params 0) (map head p.trees)
-  def shape_of_it = constructor_shape c.maker c.parameters p.shapes (evaluate s (siblings_of c.owner)) (view_of c.owner)
-  read_pattern here shape_of_it p.variables [code_of_it, p.trees] (how (tag made) "respects" (\_ -> []) made)
+  def code_of_it = applied (call c.maker params 0) (map whole p.trees)
+  def shape_of_it = constructor_shape c.maker c.parameters p.shapes (view_of c.owner) (evaluate s (siblings_of c.owner))
+  read_pattern here shape_of_it p.variables (argument_tree code_of_it p.trees) (how (tag made) "respects" (\_ -> []) made)
 def instance t vs = if empty vs | t | instance (t.family (head vs)) (tail vs)
 def applied f xs = if empty xs | f | applied [f, head xs] (tail xs)
 def solve s as bs:                                          // make as equal to bs by deciding what variables are
@@ -293,7 +286,7 @@ def constructor s inside ps d n alt:
   def c = unique (head ts)
   introduce s (head ts) c t (rigid t c [length ps, t])
   assign s (facts_of (head ts)) (facts c (length ps) t d)
-  declared [c, length args] (rigid_code c a [length ps, a])
+  declared (alternative c (length args)) (rigid_code c a [length ps, a])
 def positive d t
   | tag t == "Π" = not (mentions d (quote type t.domain 0)) and positive d (t.family (someone t.domain))
   | otherwise = not (any (mentions d) (if tag t == "made" and t.atom == d | codes t.operands 0 | [quote type t 0]))

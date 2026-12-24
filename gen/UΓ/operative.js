@@ -1,4 +1,4 @@
-// 49a1dfae11fdf53ee824a8dd7ea0b73cd9ba3253 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// 8acf0f4d1c83ac2de96def9ca9f442200f768648 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v22, v23, v24) => {if (v25(made((v26) => {return v27(v26, v28(3, v24))}, 1), v29(3, v24)) !== false) {return v30("ϝ ", v30(v31(v28(0, v24)), v30(" (", v30(v31(v28(1, v24)), v30(" : ", v30(v23, v30(") ", v30(v31(v28(2, v24)), v30(" ⇝ ", v31(v28(3, v24)))))))))))} else {return (true !== false ? v30(v22, v30(" ⇝ ", v31(v28(3, v24)))) : undefined)}}, v1f = made(v1, 3)   // operative_text
 const v2 = (v32, v33) => {if (v34(v33, 0) !== false) {return list(v32)} else {const v35 = v28(2, v36(v32)); return v37(v38(v28(1, v35)), v2(v28(2, v35), v39(v33, 1)))}}, v2f = made(v2, 2)   // bound_in
 const v3 = (v40) => {return list(v41("$"), v40)}, v3f = made(v3, 1)   // environment_type
