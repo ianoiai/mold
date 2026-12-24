@@ -1,0 +1,6 @@
+use "../hypha/prelude.hypha"
+
+record card: suit rank
+
+def hand = [(card "♠" "A"), (card "♥" "7"), (card "♣" "K")]
+map rank hand

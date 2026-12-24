@@ -1,0 +1,104 @@
+use "../hypha/prelude.hypha"
+keywords "../hypha/let.hypha"
+use "../⊢/formers.hypha"
+keywords "../⊢/notation.hypha"
+
+record piece: gap word line column fresh
+record host: pieces_of tree_of names_of escape text_of ends_in is_text
+
+def second xs = xs.tail.head
+def third xs = xs.tail.tail.head
+def joined xs = if empty xs | "" | xs.head ++ joined xs.tail
+def split p xs before = if empty xs or p xs.head | [back before [], xs] | split p xs.tail (cons xs.head before)
+def back xs ys = if empty xs | ys | back xs.tail (cons xs.head ys)
+def last xs = if empty xs.tail | xs.head | last xs.tail
+
+def box kind inside = "<span class=\"" ++ kind ++ "\">" ++ inside ++ "</span>"
+def boxes kind xs = joined (map (box kind) xs)
+
+former "card":
+  part inside = box "part card" inside
+former "rule":
+  layout start lines = box "rule" (start ++ box "over" (boxes "premise" (but_last lines)) ++ box "under" (last lines))
+former "former":
+  layout start lines = box "table" (start ++ boxes "row" lines)
+former "record" "struct":
+  layout start lines = box "card" (start ++ boxes "row" lines)
+former "infixl" "infixr" "infix" "use" "keywords" "grammar" "syntax":
+  layout start lines = box "slip" (start ++ joined lines)
+former "|":
+  layout start lines = start ++ box "cases" (boxes "row" lines)
+def but_last xs = if empty xs.tail | [] | cons xs.head (but_last xs.tail)
+
+def is_at t = kind t == "list" and not (empty t) and t.head == symbol "%at"
+def is what t = kind t == "list" and not (empty t) and t.head == symbol what
+def group_line g = second g
+def terms g = g.tail.tail
+def starts_line l p = p.fresh and p.line == l
+
+// The groups that have lines of their own inside a group
+def inside_of g
+  | empty (terms g) = []
+  | is "block" (last (terms g)) = own_lines g (last (terms g)).tail
+  | is "alts" (last (terms g)) = own_lines g (map (\b -> second b) (last (terms g)).tail)
+  | otherwise = []
+def own_lines g gs = if empty gs or group_line gs.head == group_line g | [] | gs
+
+def layout_of g
+  | is "alts" (last (terms g)) = "|"
+  | otherwise = first_layout (terms g)
+def first_layout ts
+  | arranged ts.head = last ts.head
+  | otherwise = after_equals ts
+def after_equals ts
+  | empty ts or empty ts.tail = ""
+  | is_at ts.head and last ts.head == "=" and arranged (second ts) = last (second ts)
+  | otherwise = after_equals ts.tail
+def arranged t = is_at t and is_former (last t) and not (how (last t) "layout" false == false)
+
+def draw h names g ps:
+  def gs = inside_of g
+  if empty (terms g)
+  | words h names ps
+  | def parts = (if empty gs | [ps, []] | split (starts_line (group_line gs.head)) ps [])
+    def lines = (if empty gs | [] | each_line h names gs (second parts))
+    how (layout_of g) "layout" plain (words h names parts.head) lines
+def plain start lines = start ++ joined lines
+def each_line h names gs ps
+  | empty gs.tail = [draw h names gs.head ps]
+  | otherwise:
+      def parts = split (starts_line (group_line gs.tail.head)) ps []
+      cons (draw h names gs.head parts.head) (each_line h names gs.tail (second parts))
+
+def words h names ps
+  | empty ps = ""
+  | ps.head.word == "(" and not (part_of ps.tail == false) = with_part h names ps (closing ps.tail [ps.head] 1)
+  | otherwise = one h names ps.head ++ words h names ps.tail
+def part_of ps = if empty ps or ps.head.word == "" or not (is_former ps.head.word) | false | how ps.head.word "part" false
+def with_part h names ps cut = gap_of h ps.head ++ (part_of ps.tail) (joined (map (one h names) (cons (bare ps.head) cut.head.tail))) ++ words h names (second cut)
+def closing ps before n
+  | empty ps = [back before [], []]
+  | ps.head.word == ")" and n == 1 = [back before [ps.head], ps.tail]
+  | otherwise = closing ps.tail (cons ps.head before) (if ps.head.word == "(" | n + 1 | (if ps.head.word == ")" | n - 1 | n))
+def bare p = piece "" p.word p.line p.column p.fresh
+
+def one h names p = gap_of h p ++ drawn h names p
+def gap_of h p = if p.fresh and not (p.gap == "") | box "gap" (joined (h.escape p.gap)) | joined (h.escape p.gap)
+def drawn h names p
+  | p.word == "" = ""
+  | bound (symbol p.word) names = (let at = eval (symbol p.word) names: "<a href=\"#" ++ at.head ++ ":" ++ show (second at) ++ "\">" ++ joined (h.escape p.word) ++ "</a>")
+  | is_number p.word = box "number" p.word
+  | h.is_text p.word = quoted (joined (h.escape (h.is_text p.word)))
+  | symbolic p.word = box "sign" (joined (h.escape p.word))
+  | otherwise = joined (h.escape p.word)
+def quoted t = box "string" (box "quote" "\"" ++ t ++ box "quote" "\"")
+def is_number w = not (w < "0") and w < ":"
+
+def groups h names gs ps
+  | empty gs = words h names ps
+  | otherwise:
+      def rest = split (\p -> not (empty gs.tail) and starts_line (group_line gs.tail.head) p) ps []
+      gap_of h rest.head.head ++ "<span class=\"group\" id=\"" ++ show (group_line gs.head) ++ "\">" ++ draw h names gs.head (cons (bare rest.head.head) rest.head.tail) ++ "</span>" ++ groups h names gs.tail (second rest)
+def page h f
+  | (h.ends_in f ".hypha") == false and (h.ends_in f ".myc") == false = joined (h.escape (h.text_of f))
+  | otherwise = groups h (h.names_of f) (h.tree_of f) (h.pieces_of f)
