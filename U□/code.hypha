@@ -97,6 +97,7 @@ def holes c = if from_splice c | [spine c] | (if is_atom c | [] | concat (map ho
 def unknown_hole = as_constant "hole"
 def hole here _ ts = [typed unknown_hole ["hole", \s t -> filled_hole here (head ts) s t], tail ts]
 def filled_hole here x s t:
+  mentions "hole" (quote type t 0) and complain s "can't tell the type of a variable in this pattern"     // t is another's
   def ys = map (\y -> [at 0 y, quote type (at 1 y) 0]) (drop (length (locals here)) (locals s))
   def u = unique x
   def a = ["□", evaluate s (products ys (quote type t 0))]
