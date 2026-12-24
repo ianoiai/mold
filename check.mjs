@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', '⊢/rule', '⊢/formers', '⊢/notation', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', '菌連/waiting', '菌連/names', '菌連/naming', '菌連/calls', '菌連/find'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', '⊢/rule', '⊢/formers', '⊢/notation', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', '菌連/waiting', '菌連/names', '菌連/naming', '菌連/calls', '菌連/rules', '菌連/find'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
   is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
@@ -309,6 +309,17 @@ calls('((%λ (y0) (suc1 y0)) (%λ (y0) (suc1 m2)))', 'solve_calls 9 \\q -> new s
 calls('(_0)', 'solve_calls 9 \\q -> new f x: (x ↦ f · x) ≐ f'); calls('()', 'solve_calls 9 \\q -> new f g: (g ↦ f · g) ≐ g')
 calls('((%λ (y0) ((g1 y0) y0)))', 'solve_calls 9 \\q -> new x n m g: with x q (n ↦ x · n) ≐ (m ↦ g · m · m)')
 calls('()', 'solve_calls 9 \\q -> new x n: with x q (n ↦ x) ≐ (n ↦ n)')
+// typing rules as relations: they check, infer and find, for terms as they are written
+is('菌連 rules', node('gen/hypha.vau', '菌連/rules-demo.hypha').split('\n').join('|'), '(#t)|(((((cons ℕ) zero) zero) (nil ℕ)))|(((Vec ℕ) (suc zero)))|((%λ (x0) (%λ (x1) ((((cons x0) zero) x1) (nil x0)))))|()|()|(("U" 1))')
+const rules = (want, src) => t(want, src, 'use "菌連/vectors.hypha"\n')
+rules('()', 'checks names (cons_ ℕ zero zero (nil ℕ)) (vec ℕ zero)'); rules('()', 'infers names (fn \\x -> x · x)'); rules('()', 'infers names (symbol "free")')
+rules('()', 'checks names (fn \\x -> (fn \\_ -> zero) · (x · zero)) (to ℕ ℕ)')                      // thrown away, under a binder
+rules('((%λ (x0) x0))', 'checks names (fn \\x -> (fn \\_ -> x) · (suc x)) (to ℕ ℕ)')
+rules('()', 'checks names (pi U0 \\a -> a) U0'); rules('(("U" 1))', 'infers names (pi U0 \\a -> to a a)'); rules('()', 'infers names (pi zero \\_ -> ℕ)')
+rules('()', 'checks names (fn \\x -> x) (to zero zero)'); rules('()', 'are_types [[symbol "x", zero]]')       // what isn't a type has no terms
+rules('((%λ (x0) (%λ (x1) x1)))', 'checks names ((fn \\_ -> fn \\A -> fn \\x -> x) · zero) (pi U0 \\A -> to A A)')   // the types of A and x are known late
+rules('(((((cons ℕ) (suc zero)) zero) ((((cons ℕ) zero) zero) (nil ℕ))))', 'finds 7 names (vec ℕ (suc (suc zero)))')
+rules('()', 'finds 3 names (pi U0 \\A -> A)')
 // find: search for UΠ, which checks what is found
 is('菌連 proofs', node('gen/hypha.vau', '菌連/proofs.hypha').split('\n').join('|'), '"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"|"cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"')
 const finds = (want, src, before = '') => t(want, src, 'use "U□/same.hypha"\nkeywords "菌連/find.hypha"\n' + before)
