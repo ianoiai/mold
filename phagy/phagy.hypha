@@ -3,7 +3,7 @@ use "../hypha/prelude.hypha"
 def unknown c = noted (\a -> residual [c, lift a]) [c, true]
 def known f c = noted f [c, false]
 def is_unknown v = let n = note v: n and at 1 n
-def is_open v = kind v == "function" and (let n = note v: not (n and head n))
+def is_open v = kind v == "function" and (let n = note v: not (n and (head n or at 1 n)))
 
 def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
 def length xs = if empty xs | 0 | 1 + length (tail xs)
@@ -61,7 +61,7 @@ def written_apart go:
   if is_stopped c | shift (\_ -> c) | c
 def inside_that go = keeping ["guard", "handler", "active"] \_ -> let _ = zip set ["guard", "handler"] [now "guard" + 1, false]: tried go
 def lift v
-  | note v and head (note v) = head (note v)
+  | is_unknown v or note v and head (note v) = head (note v)
   | is_list v = cons (symbol "%list") (map lift v)
   | kind v == "list" = calls (symbol "%cons") [lift (head v), lift (tail v)]
   | kind v == "function" = now "function" v
