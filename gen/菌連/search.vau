@@ -1,4 +1,4 @@
-"e2ec415a24c42cdcf879caf7c71e450c117b64f7"
+"706730009-19465933"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 5 def variable_ _) (#%group 6 def is_variable v) (#%group 7 def is_pair v) (#%group 8 def at1 xs) (#%group 9 def walk s v) (#%group 12 def found xs) (#%group 13 def occurs s x v) (#%group 14 def unify a b s) (#%group 15 def unified a b s) (#%group 21 def ≐ a b) (#%group 24 def or_else a b) (#%group 28 def then a g) (#%group 32 def both f g s) (#%group 33 def one_of f g s) (#%group 34 def yes s) (#%group 35 def no s) (#%group 36 def take n a) (#%group 40 def filled s v) (#%group 41 def known s w) (#%group 45 def solve n f))
 (%use "../hypha/prelude.hypha")
 (%define variable_ (%λ (_) (extend false)))

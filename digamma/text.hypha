@@ -1,0 +1,101 @@
+use "../wasm/machine.hypha"
+
+// Strings, which are UTF-8, whole numbers, and the system, as WASI has it (preview 1, 2019).
+def letter b:
+  def t = new_text 1
+  set_byte t 0 b
+  t
+def total ts n = if empty ts | n | total ts.tail (n + size ts.head)
+def join ts = filled (new_text (total ts 0)) 0 ts
+def filled t i ts:
+  if empty ts
+  | t
+  | copy_text t i ts.head 0 (size ts.head)
+    filled t (i + size ts.head) ts.tail
+def slice t i j:
+  def end = if size t < j | size t | j
+  def s = new_text (if end < i | 0 | end - i)
+  copy_text s 0 t i (size s)
+  s
+def character t i = let b = (if i < size t | byte_at t i | 0): slice t i (i + (if b < 192 | 1 | (if b < 224 | 2 | (if b < 240 | 3 | 4))))
+def same_text a b = a == b or size a == size b and first_difference a b 0 == size a
+def first_difference a b i = if i < size a and i < size b | (if byte_at a i == byte_at b i | first_difference a b (i + 1) | i) | i
+def less_text a b = let i = first_difference a b 0: i < size b and (i == size a or byte_at a i < byte_at b i)
+def hash t m i h = if i == size t | bits_and (h * 663608941) 1073741823 | hash t m (i + 1) (h * m + byte_at t i)
+def digest t = join [show_number (hash t 31 0 7), "-", show_number (hash t 1000003 0 7)]
+
+// ---- numbers: ints, or floats if they are large ----
+def number x = if float_less x 1073741824 and float_less (0 - 1073741824) x | int_of x | x
+def add a b = number (float_add a b)
+def subtract a b = number (float_sub a b)
+def multiply a b = number (float_mul a b)
+def less a b = if is_text a | less_text a b | float_less a b
+def is_number x = is_int x or is_float x
+def show_number x = if float_less x 0 | join ["-", show_number (float_sub 0 x)] | digits x ""
+def digits x rest:
+  def q = round_down (float_div x 10)
+  def t = join [letter (48 + int_of (float_sub x (float_mul q 10))), rest]
+  if float_same q 0 | t | digits q t
+def number_in t                         // or false
+  | size t == 0 or byte_at t (size t - 1) == 45 = false
+  | byte_at t 0 == 45 = let n = digits_in t 1 0: n and subtract 0 n
+  | otherwise = digits_in t 0 0
+def digits_in t i n
+  | i == size t = n
+  | byte_at t i < 48 or 57 < byte_at t i = false
+  | otherwise = digits_in t (i + 1) (add (multiply n 10) (byte_at t i - 48))
+
+// ---- the system ----
+// It only sees memory: 0 for what is asked for, 64 for what comes back, and 1024 on for bytes.
+wasm int int int int -> int:
+  fd_write ["import", "fd_write"]
+  fd_read ["import", "fd_read"]
+wasm int -> int: fd_close ["import", "fd_close"]
+wasm int int int int int long long int int -> int: path_open ["import", "path_open"]
+wasm int int -> int:
+  args_sizes_get ["import", "args_sizes_get"]
+  args_get ["import", "args_get"]
+wasm int -> none: proc_exit ["import", "proc_exit"]
+
+def given t i j at = if i == j | j | (let _ = to_memory at (byte_at t i): given t (i + 1) j (at + 1))
+def taken t i n at = if i == n | t | (let _ = set_byte t i (from_memory at): taken t (i + 1) n (at + 1))
+def buffer n = let _ = set_word 0 1024: set_word 4 n
+def write to t i = if i == size t | void | write_part to t i (if i + 32768 < size t | i + 32768 | size t)
+def write_part to t i j:
+  given t i j 1024
+  buffer (j - i)
+  if fd_write to 0 1 64 == 0 | write to t (i + word_at 64) | void
+def print t = write 1 (join [t, "\n"]) 0
+def error why:
+  write 2 (join [why, "\n"]) 0
+  proc_exit 1
+def read_all from parts:
+  buffer 32768
+  fd_read from 0 1 64
+  if word_at 64 == 0 | join (backwards parts []) | read_all from (cons (taken (new_text (word_at 64)) 0 (word_at 64) 1024) parts)
+def backwards xs ys = if empty xs | ys | backwards xs.tail (cons xs.head ys)
+// The text of a file, or false. The first directory that is open is the one this runs in, and the second is /.
+def file_text path:
+  def absolute = starts path "/"
+  given path (if absolute | 1 | 0) (size path) 1024
+  if path_open (if absolute | 4 | 3) 1 1024 (if absolute | size path - 1 | size path) 0 2 0 0 64 == 0
+  | def from = word_at 64
+    def t = read_all from []
+    fd_close from
+    t
+  | false
+def arguments _:
+  args_sizes_get 0 4
+  def n = word_at 0
+  args_get 1024 (1024 + 4 * n)
+  arguments_from 1 n
+def arguments_from i n = if i == n | [] | (let at = word_at (1024 + 4 * i): cons (taken (new_text (length_at at 0)) 0 (length_at at 0) at) (arguments_from (i + 1) n))
+def length_at at n = if from_memory (at + n) == 0 | n | length_at at (n + 1)
+
+// ---- paths ----
+def starts t p = same_text (slice t 0 (size p)) p
+def after_last b t i = if i == 0 | 0 | (if byte_at t (i - 1) == b | i | after_last b t (i - 1))
+def directory path = slice path 0 (after_last 47 path (size path))
+def above d = directory (slice d 0 (size d - 1))
+def beside from path = if starts path "/" | path | climbed (directory from) path
+def climbed d path = if starts path "../" and 0 < size d | climbed (above d) (slice path 3 (size path)) | join [d, path]
