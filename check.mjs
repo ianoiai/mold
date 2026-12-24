@@ -303,6 +303,13 @@ o('a name in this pattern would be for code of only some variables', d('□ (ℕ
 o('"λ x0 → λ x1 → λ x2 → x1 : ϝ x0 (x1 : ℕ) x2 ⇝ □ ($ x0 → ℕ)"|"λ x0 → box (λ x1 → suc x1) : ℕ → □ (ℕ → ℕ)"', 'def quoted : ϝ Γ (c : ℕ) r ⇝ Γ ⊢ ℕ = ϝ Γ (c : ℕ) r → c\nquoted\nλ (x : ℕ) → quoted (suc x)')
 o('"λ x0 → λ x1 → refl : (ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0) → (x1 : ℕ) → suc x1 ≡ 0"|"ℕ ⇝ U 1 : U 2"', 'λ (f : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0) (x : ℕ) → f (suc x)\nϝ Γ (c : ℕ) r ⇝ U 1')
 o('expected ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0, got ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ $ x1 x2', 'def bad : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0 = ϝ Γ (c : ℕ) r → refl ($ c r)'); o('not a type: this has type ℕ', 'ϝ Γ (c : ℕ) r ⇝ 3')
+// a solver, as an operative that gives a proof
+is('UΓ solver', node('gen/hypha.vau', 'UΓ/solver.hypha').split('\n').join('|'), '"λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → plus (plus x0 (plus x1 0)) (plus x0 0) ≡ plus x0 (plus x1 x0)"|"λ x0 → λ x1 → unsolved : ℕ → ℕ → Unsolved"')
+const v = (want, src) => { writeFileSync('_t.hypha', 'use "UΓ/solver.hypha"\n' + src + '\n'); is(src, want.test(node('gen/hypha.vau', '_t.hypha')), true) }
+v(/^"λ x0 → λ x1 → λ x2 → refl : .* ≡ plus x0 \(plus x1 x2\)"$/m, 'λ (x y z : ℕ) → prove (plus (plus x y) z ≟ plus x (plus y z))')
+v(/expected .* ≡ plus x0 0, got/, 'def p : Π (x : ℕ) → x ≡ plus x 0 = λ (x : ℕ) → refl x')                       // without it
+v(/expected .* ≡ suc x0, got .*Unsolved/, 'def p : Π (x : ℕ) → plus x 0 ≡ suc x = λ (x : ℕ) → prove (plus x 0 ≟ suc x)')
+v(/^"λ x0 → refl : .* ≡ suc x0"$/m, 'λ (x : ℕ) → prove (plus (suc x) 0 ≟ suc x)')                                 // anything else is an unknown
 // what must not be: telling equal things apart, by the operand or by the types of its variables
 o("box can't use i", 'λ (n : ℕ) (p : n ≡ 0) → ⟨ i ⟩ look (p @ i)')
 o("box can't use i", 'data T (f : ℕ → ℕ):\n  U 0\n  | t : T f\ndef right:\n  Π (n : ℕ) → plus n 0 ≡ n\n  | 0 = refl 0\n  | (suc n) = ⟨ i ⟩ suc (right n @ i)\ndef p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i\n⟨ i ⟩ λ (x : T (p @ i)) (h : T (p @ i) → ℕ) → look (h x)')
