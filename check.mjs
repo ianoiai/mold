@@ -299,13 +299,17 @@ o('"seen (box ℕ) (box (λ x0 → plus x0 x0)) : Seen"', same.split('data Next'
 // calls in patterns
 o('"box 3 : □ ℕ"|"box 9 : □ ℕ"', d('□ ℕ → □ ℕ', '(box (value a)) = a', 'c = box 9') + 'f (box (value 3))\nf (box 3)'); o('"box 6 : □ ℕ"', d('□ (ℕ → ℕ) → □ ℕ', '(box (λ (x : ℕ) → value a)) = box ($ a 5)', 'c = box 9') + 'f (box (λ (y : ℕ) → value (suc y)))')
 o('a name in this pattern would be for code of only some variables', d('□ (ℕ → ℕ → ℕ) → ℕ', '(box (λ (x y : ℕ) → value a)) = 1', 'c = 0'))
+// what an operative gives can depend on all it gets
+o('"λ x0 → λ x1 → λ x2 → x1 : ϝ x0 (x1 : ℕ) x2 ⇝ □ ($ x0 → ℕ)"|"λ x0 → box (λ x1 → suc x1) : ℕ → □ (ℕ → ℕ)"', 'def quoted : ϝ Γ (c : ℕ) r ⇝ Γ ⊢ ℕ = ϝ Γ (c : ℕ) r → c\nquoted\nλ (x : ℕ) → quoted (suc x)')
+o('"λ x0 → λ x1 → refl : (ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0) → (x1 : ℕ) → suc x1 ≡ 0"|"ℕ ⇝ U 1 : U 2"', 'λ (f : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0) (x : ℕ) → f (suc x)\nϝ Γ (c : ℕ) r ⇝ U 1')
+o('expected ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0, got ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ $ x1 x2', 'def bad : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0 = ϝ Γ (c : ℕ) r → refl ($ c r)'); o('not a type: this has type ℕ', 'ϝ Γ (c : ℕ) r ⇝ 3')
 // what must not be: telling equal things apart, by the operand or by the types of its variables
 o("box can't use i", 'λ (n : ℕ) (p : n ≡ 0) → ⟨ i ⟩ look (p @ i)')
 o("box can't use i", 'data T (f : ℕ → ℕ):\n  U 0\n  | t : T f\ndef right:\n  Π (n : ℕ) → plus n 0 ≡ n\n  | 0 = refl 0\n  | (suc n) = ⟨ i ⟩ suc (right n @ i)\ndef p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i\n⟨ i ⟩ λ (x : T (p @ i)) (h : T (p @ i) → ℕ) → look (h x)')
 o('expected ℕ → ℕ, got ℕ ⇝ ℕ', '(λ (f : ℕ → ℕ) → f 1) value'); o('expected ℕ, got U 0', 'value ℕ')                              // a function can't look
 o('an operand can only use variables of types in U 0, not A : U 0', 'λ (A : U 0) (x : A) (f : A → ℕ) → value (f x)')
 o("the type of an operand can't depend on a variable in it: x ≡ x", 'def any : Π (A : U 0) → A ⇝ A = λ (A : U 0) → ϝ Γ (c : A) r → $ c r\nλ (x : ℕ) → any (x ≡ x) (refl x)')
-o("what an operative gives can't have a type that depends on the operand: □ ($ Γ → ℕ)", 'ϝ Γ (c : ℕ) r → c'); o('expected ϝ Γ (c : A) r →', 'ϝ (c : ℕ) r → 0'); o("r is not code, so box can't use it", 'ϝ Γ (c : ℕ) r → box ($ c r)')
+o('expected ϝ Γ (c : A) r →', 'ϝ (c : ℕ) r → 0'); o("r is not code, so box can't use it", 'ϝ Γ (c : ℕ) r → box ($ c r)')
 o('f might not terminate', 'data Empty:\n  U 0\n' + d('ℕ → Empty', 'n = (ϝ Γ (c : Empty) r → $ c r) (f n)')); o("a constructor can't take functions from its own data type", 'data Bad:\n  U 1\n  | bad : (Bad ⇝ ℕ) → Bad')
 rmSync('_t.hypha')
 console.log(ok, 'ok')
