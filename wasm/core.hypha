@@ -108,6 +108,8 @@ def core c0 e own:
     | not o = (let r = spine c [] e own: called (at 0 r) (at 1 r) e own)
     | is "quote" or named "%constant" = constant (at 1 c)
     | is "if" = (let t = go (at 1 c): if t == ["constant", true] | go (at 2 c) | ["if", t, go (at 2 c), if length c == 4 | go (at 3 c) | void_constant])
+    | is "reset" = call "reset" [function_code (cons [] (tail c)) e own]
+    | is "shift" = call "shift" [function_code (cons [at 1 c] (tail (tail c))) e own]
     | is "or" = (let t = new_name 0: ["let", t, go (at 1 c), ["if", t, t, go (at 2 c)]])
     | named "%typed" = go (at 2 c)
     | named "%begin" = body (tail c) e own
