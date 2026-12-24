@@ -1,4 +1,4 @@
-"43b3b85387e6b395d1a635a2ea771729188cd25f"
+"3d4dd38e186780676e678896ddbedb0273739ff1"
 ((#%group 1 keywords "../hypha/rule.hypha") (#%group 2 use "../UΠ/rules.hypha") (#%group 14 def irr) (#%group 15 def since) (#%group 17 def irrelevant_type) (#%group 20 def irr_rule) (#%group 23 def since_rule s p f) (#%group 33 def keywords))
 (%use "../UΠ/rules.hypha")
 ((former "÷") (%list (%list "arguments" (%λ (t) (%list (%list type ((at 1) t))))) (%list "element" (%λ (_) (%λ (_) (%λ (_) (%list "irr"))))) (%list "read" (%λ (_) (%λ (_) (%λ (_) (data (%list "irr")))))) (%list "same" (%λ (_) (%λ (_) (%λ (_) (%λ (_) true))))) (%list "irrelevant" true) (%list "cast" (%λ (_) (%λ (_) (%λ (x) x)))) (%list "text" (%λ (d) ((++ "÷ ") ((inside 0) ((at 1) d))))) (%list "wrong" "irrelevant")))

@@ -80,6 +80,8 @@ def introduce s x u t v:                                    // x : t, called u i
   declare s x (constant (typed u t))
   assign s (symbol_of x) u
   assign s u v
+  put typings u t
+def typings = extend false                                  // the type of every name in code, for who wants to check code again
 def symbol_of x = symbol (name x ++ "%is")
 def assume s x t:                                           // a scope with a variable x : t
   def inside = enter s

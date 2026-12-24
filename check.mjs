@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', '菌連/calls'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', '菌連/calls', '菌連/find'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
   is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
@@ -289,6 +289,14 @@ calls('(_0)', 'solve_calls 9 \\q -> new f x: (x ↦ [f, x]) ≡ f'); calls('()',
 const put_in = 'def put_in x v b = later (act x v false) b\n'                                          // nothing put under a binder is captured by it
 calls('((%λ (y0) ((g1 y0) y0)))', put_in + 'solve_calls 9 \\q -> new x n m g: put_in x q (n ↦ [x, n]) ≡ (m ↦ [[g, m], m])')
 calls('()', put_in + 'solve_calls 9 \\q -> new x n: put_in x q (n ↦ x) ≡ (n ↦ n)')
+// find: search for UΠ, which checks what is found
+is('菌連 proofs', node('gen/hypha.vau', '菌連/proofs.hypha').split('\n').join('|'), '"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"|"cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"')
+const finds = (want, src, before = '') => t(want, src, 'use "U□/same.hypha"\nkeywords "菌連/find.hypha"\n' + before)
+finds('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x3 x5 (x4 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1 → x2) → (x0 → x1) → x0 → x2"', 'def s : Π (A B C : U 0) → (A → B → C) → (A → B) → A → C = find\ns')
+finds('_t.hypha:3: found nothing for (x0 : U 0) → (x1 : U 0) → ((x0 → x1) → x0) → x0', 'def peirce : Π (A B : U 0) → ((A → B) → A) → A = find')
+finds('_t.hypha:3: found nothing for (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1', 'def same : Π (m n : ℕ) → m ≡ n = find')
+finds("_t.hypha:3: n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box ((λ (x : ℕ) → x) (find))')
+finds('_t.hypha:4: f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = find f').trimEnd())
 // UΓ: code with variables
 is('UΓ demo', node('gen/hypha.vau', 'UΓ/demo.hypha').split('\n').join('|'), ['box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)', 'λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ', 'λ x0 → plus x0 x0 : ℕ → ℕ', '7 : ℕ', '2 : ℕ', 'λ x0 → 1 : ℕ → ℕ', '8 : ℕ'].map(x => `"${x}"`).join('|'))
 const g = (want, src) => { writeFileSync('_t.hypha', 'use "UΓ/UΓ.hypha"\nuse "U≡/U≡.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
