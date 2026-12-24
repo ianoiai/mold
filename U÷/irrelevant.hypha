@@ -19,9 +19,6 @@ former "÷":
 def irr = ϝ _ _ -> ["irr"]
 def since = ϝ b _ _ e -> let t = eval b e: unquote t (\k -> quote t (someone t) k)
 
-def irrelevant_type = rule A:
-  A ⇒ U n
-  data ["÷", A] ⇒ ["U", n]
 def irr_rule = rule a:
   a ⇒ A
   [reference "irr", a] ⇒ ["÷", A]
@@ -35,6 +32,4 @@ def since_rule s p f:
   mentions x (quote type b 0) and complain s ("since can't say which one " ++ type_text b ++ " is about")
   typed (applied (reference "since") [quote type b 0, code p, code g]) b
 
-former "÷":
-  formed s as = irrelevant_type s (head as)
-def keywords = [["÷", reading 1 irrelevant_type], ["irr", reading 1 irr_rule], ["since", reading 2 since_rule]]
+def keywords = [["÷", forming "÷" 1], ["irr", reading 1 irr_rule], ["since", reading 2 since_rule]]

@@ -25,7 +25,7 @@ def concat xss = if empty xss | [] | append (head xss) (concat (tail xss))
 def largest xs = if empty xs | 0 | larger (head xs) (largest (tail xs))
 def larger a b = if a < b | b | a
 
-def type = ["U", 0]                                         // for reading back a type, in any universe
+def type = ["U", "any"]                                     // the type of a type, in any universe
 def builtin x = reference x                                 // code for something in this file
 
 // ---- type formers ----
@@ -39,7 +39,6 @@ def builtin x = reference x                                 // code for somethin
 //   wrong               what something should have been, if it has no such type
 //   pattern s t p       what the pattern p for a t is, if it isn't a name or a constructor: see "cases" in rules.hypha
 //   apply s f a         what f a is, for f of such a type, if it isn't a function
-//   formed s args        the type with these arguments, typed expressions, by its own rule
 //   makes, respects     for constructors of such a type: see "data types" in rules.hypha
 former "Π":
   arguments t = [argument type t.domain, argument ["Π", t.domain, \_ -> type] t.family]

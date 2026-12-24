@@ -59,11 +59,6 @@ def box_rule = rule a:
 def splice_rule = rule c:
   c ⇒ C
   [reference "$", c] ⇒ content s C
-def code_type = rule A:
-  A ⇒ U n
-  data ["□", A] ⇒ ["U", n]
-former "□":
-  formed s as = code_type s (head as)
 def boxed s c:                                              // equal things can have different code, so ⟨ i ⟩ must know of it
   coded s (renamed (\_ _ -> []) (without_splices (closed s c [] [])) 0 [])
   [reference "box", c]
@@ -139,4 +134,4 @@ former "%stuck":
   filled in w = give_code (at 1 w 0) (map in (drop 2 w))
 
 def keywords:
-  [["□", reading 1 code_type], ["box", reading 1 box_rule], ["$", reading 1 splice_rule]]
+  [["□", forming "□" 1], ["box", reading 1 box_rule], ["$", reading 1 splice_rule]]
