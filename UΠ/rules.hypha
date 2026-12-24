@@ -2,8 +2,6 @@ use "values.hypha"
 use "print.hypha"
 use "cases.hypha"
 keywords "../hypha/rule.hypha"
-infix ⇒
-infix ⇐
 
 // Martin-Löf type theory as keywords, after Turnstile: a rule rewrites its terms to erased code, and gives that
 // code a type. Types are compared by running code while rewriting, with variables standing for themselves.
@@ -54,16 +52,9 @@ def level_in t v                                            // of an argument v 
   | otherwise = 0
 def shown s e = if is_typed e | text (quote (at 1 e) (value s e) 0) ++ " : " ++ type_text (at 1 e) | e
 
-// What premises and conclusions mean; see hypha/rule.hypha. A name for a typed expression means its code
-// before ⇒, and its value in a type. So these are operatives: they look at their operands, and evaluate them
-// where those names mean something else.
-def ⇒ = ϝ c t e -> typed (seen code c e) (seen (value (eval (symbol "s") e)) t e)
-def ⇐ = ϝ x t e -> expect (eval (symbol "s") e) (seen (value (eval (symbol "s") e)) t e) (eval x e)
-def seen how c e = let inside = extend e: let _ = look how c e inside: eval c inside
-def look how c e inside
-  | kind c == "symbol" and bound c e and is_typed (eval c e) = put inside c (how (eval c e))
-  | kind c == "list" = map (\d -> look how d e inside) c
-  | otherwise = false
+// What the premises and conclusions of a rule are written as; see hypha/rule.hypha.
+def as_code e = if is_typed e | code e | e
+def as_value s e = if is_typed e | value s e | e
 def infer s x what f = if what == "" | f (type_of s x) | give f (tail (must_be s what (type_of s x)))
 
 // Every variable gets a symbol of its own, x%7 for x, so code can move between scopes.
