@@ -268,13 +268,19 @@ every('"U 1 : U 2"|"ℕ → ℕ : U 0"|"0 ≡ 0 : U 0"|"ℕ : U 0"', 'run (U 1)\
 every('"1 : ℕ"', 'def f:\n  □ ℕ → ℕ\n  | (box (suc n)) = 1\n  | c = 0\nf (box 3)')
 only('U⇓/U⇓.hypha', '"1099511627776 : ℕ"', 'repr plus (λ (m n) (m + n))\ndef power:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = power n (plus m m)\nrun (power 40 1)'); only('U⇓/U⇓.hypha', '_t.hypha:6: fruit: unbound □', '□ ℕ')
 // 菌連: relations, run in any direction, and a search that is fair
-is('菌連 demo', node('gen/hypha.vau', '菌連/demo.hypha').split('\n').join('|'), '((1 2 3))|((() (1 2)) ((1) (2)) ((1 2) ()))|(("show_list" ("show_list" "show_nat")))|(("λ" 0 ("λ" 1 ("λ" 2 (1 (0 2))))))|(("λ" 0 ("λ" 1 ("λ" 2 ((0 2) (1 2))))))|()')
+is('菌連 demo', node('gen/hypha.vau', '菌連/demo.hypha').split('\n').join('|'), '((1 2 3))|((() (1 2)) ((1) (2)) ((1 2) ()))|(("show_list" ("show_list" "show_nat")))|(("λ" 0 ("λ" 1 ("λ" 2 (1 (0 2))))))|(("λ" 0 ("λ" 1 ("λ" 2 ((0 2) (1 2))))))|()|(1)|()|(((a0 _1) "if" ("#" a0 _1)))|(("→" ("→" _0 _0) ("→" _0 _0)))')
 const r = (want, src) => t(want, src, 'use "菌連/菌連.hypha"\n')
-r('((1 2))', 'solve 9 \\q -> fresh a b:\n  q ≐ [a, b]\n  [a, 2] ≐ [1, b]'); r('()', 'solve 9 \\q -> [q, q] ≐ [1, 2]'); r('("_")', 'solve 9 \\q -> yes')
+r('((1 2))', 'solve 9 \\q -> fresh a b:\n  q ≐ [a, b]\n  [a, 2] ≐ [1, b]'); r('()', 'solve 9 \\q -> [q, q] ≐ [1, 2]'); r('(_0)', 'solve 9 \\q -> yes')
 r('()', 'solve 9 \\q -> q ≐ ["f", q]')                                                   // or it would contain itself
 r('(1 2)', 'def forever q = fresh x: forever q\nsolve 2 \\q -> either\n  | forever q\n  | q ≐ 1\n  | q ≐ 2')
 r('(5)', 'def f s = fresh x:\n  x ≐ 5\n  s ≐ x\nsolve 9 \\q -> f q')                              // the names fresh uses are its own
 r('((1 2) (1 3))', 'solve 9 \\q -> fresh x y:\n  q ≐ [x, y]\n  x ≐ 1\n  either\n  | y ≐ 2\n  | y ≐ 3')
+// names: x ↦ b is the same for any name, and # and swaps are what that takes
+r('(_0)', 'solve 9 \\q -> new a b: (a ↦ b ↦ [a, b]) ≐ (b ↦ a ↦ [b, a])'); r('()', 'solve 9 \\q -> new a b: (a ↦ b ↦ a) ≐ (a ↦ b ↦ b)')
+r('()', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ [1, a]'); r('((%λ (a0) (1 a0)))', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ (a ↦ [1, a])')
+r('()', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (b ↦ a)'); r('(b0)', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (a ↦ b)')
+r('(((a0 _1) "if" ("#" a0 _1)))', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    q ≐ [a, t]')
+r('()', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    [t, q] ≐ [q, a]')
 // UΓ: code with variables
 is('UΓ demo', node('gen/hypha.vau', 'UΓ/demo.hypha').split('\n').join('|'), ['box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)', 'λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ', 'λ x0 → plus x0 x0 : ℕ → ℕ', '7 : ℕ', '2 : ℕ', 'λ x0 → 1 : ℕ → ℕ', '8 : ℕ'].map(x => `"${x}"`).join('|'))
 const g = (want, src) => { writeFileSync('_t.hypha', 'use "UΓ/UΓ.hypha"\nuse "U≡/U≡.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
