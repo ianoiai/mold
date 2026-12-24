@@ -90,7 +90,7 @@ def code_pattern s t ps:
   any (\h -> any (\y -> not (kind y == "symbol")) (tail h)) (holes c) and complain s "a name in this pattern would be for code of only some variables"
   assign here (symbol "%locals") (append outside xs)
   def trees = map (\x -> [head x, []]) xs
-  def shape = if is_splice c | "x" | ["other", [reference "match_code", as_constant c], [], [["anything else", 0]]]
+  def shape = if is_splice c | "x" | ["other", [reference "match_code", as_constant c], [], false, [["anything else", 0]]]
   def tree = if is_splice c | head trees | [[reference "box", c], trees]
   [here, shape, map (take 1) xs, tree, []]
 def holes c = if from_splice c | [spine c] | (if is_atom c | [] | concat (map holes c))

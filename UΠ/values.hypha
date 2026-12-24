@@ -4,6 +4,17 @@ use "../hypha/prelude.hypha"
 // ["Π", A, function]. A term is a function, data, or whatever a former makes of it.
 //   ["made", x, args, info]   data: the type or constructor x, with [type, value] pairs
 //   ["stuck", u, t]           u, of type t, waits for a variable
+// These records are for reading them; `form` is what `tag` gives.
+record universe_type: form index                            // U index
+record arrow: form domain family                            // Π domain family
+record made_value: form atom operands info
+record stuck_value: form unstuck its_type
+record argument: sort worth                                 // worth : sort
+// A pattern is "x" or a shape, where view makes ["made", ...] of a value. The siblings are only for `covers`, so a
+// clause's patterns leave them out.
+record constructor_shape: maker parameters inner view siblings
+record clause_of: expected outcome                          // patterns, and the right side as a function of their variables
+record entry: question answer                               // of a former's table
 
 def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
 def tag v = if kind v == "list" and not (empty v) | head v | kind v
@@ -31,18 +42,18 @@ def builtin x = reference x                                 // code for somethin
 //   apply s f a         what f a is, for f of such a type, if it isn't a function
 //   makes, respects     for constructors of such a type: see "data types" in rules.hypha
 def formers = extend false
-def former x table:                                         // [name, function] each
+def former x table:                                         // an entry each
   def f = if bound (symbol x) formers | eval (symbol x) formers | extend false
-  map (\e -> put f (symbol (at 0 e)) (at 1 e)) table
+  map (\e -> put f (symbol e.question) e.answer) table
   put formers (symbol x) f
 def how x what usual = if is_former x | looked_up (symbol what) (eval (symbol x) formers) usual | usual     // x is a tag
 def looked_up what table usual = if bound what table | eval what table | usual
 def is_former x = bound (symbol x) formers
 
-former "Π" [["arguments", \t -> [[type, at 1 t], [["Π", at 1 t, \_ -> type], at 2 t]]]
-    , ["element", \t args end -> \a -> element (at 2 t a) (append args [[at 1 t, a]]) end]
-    , ["read", \t v k -> under (at 1 t) k (\x -> quote (at 2 t x) (v x))]
-    , ["same", \t a b k -> let x = variable_of (at 1 t) (symbol ("x" ++ show k)): same (at 2 t x) (a x) (b x) (k + 1)]
+former "Π" [["arguments", \t -> [argument type t.domain, argument ["Π", t.domain, \_ -> type] t.family]]
+    , ["element", \t args end -> \a -> element (t.family a) (append args [argument t.domain a]) end]
+    , ["read", \t v k -> under t.domain k (\x -> quote (t.family x) (v x))]
+    , ["same", \t a b k -> let x = variable_of t.domain (symbol ("x" ++ show k)): same (t.family x) (a x) (b x) (k + 1)]
     , ["wrong", "a function"]]
 
 // ---- normalization by evaluation, after Altenkirch and Kaposi 2016 ----
@@ -53,14 +64,14 @@ def element t args end = how (tag t) "element" (\t args end -> end t args) t arg
 def unquote t u = element t [] \t args -> ["stuck", \k -> call (u k) args k, t]
 def quote t v k = how (tag t) "read" read_data t v k
 def read_data t v k
-  | tag v == "stuck" = at 1 v k
-  | tag v == "made" = call (at 1 v) (at 2 v) k
+  | tag v == "stuck" = v.unstuck k
+  | tag v == "made" = call v.atom v.operands k
   | is_former (tag v) = data (cons (head v) (codes (arguments v) k))
   | otherwise = data v
-def arguments v = if tag v == "made" | at 2 v | how (tag v) "arguments" (\_ -> []) v
-def codes args k = map (\a -> quote (at 0 a) (at 1 a) k) args
+def arguments v = if tag v == "made" | v.operands | how (tag v) "arguments" (\_ -> []) v
+def codes args k = map (\a -> quote a.sort a.worth k) args
 def data v = cons (symbol "%list") v                        // code for a list
-def call f args k = if empty args | f | call [f, quote (at 0 (head args)) (at 1 (head args)) k] (tail args) k
+def call f args k = if empty args | f | call [f, quote (head args).sort (head args).worth k] (tail args) k
 def under t k f = let x = symbol ("x" ++ show k): lambda x (f (variable_of t x) (k + 1))
 def lambda x b = [symbol "%λ", [x], b]
 def abstracted xs c = if empty xs | c | lambda (head xs) (abstracted (tail xs) c)
@@ -74,30 +85,29 @@ def equal t a b = same t a b (fresh 0 * 1000)
 def same t a b k = a == b or how (tag t) "same" same_data t a b k
 def same_data t a b k
   | not (tag a == tag b) = false
-  | tag a == "stuck" = at 1 a k == at 1 b k
-  | tag a == "made" = at 1 a == at 1 b and same_each (at 2 a) (at 2 b) k
+  | tag a == "stuck" = a.unstuck k == b.unstuck k
+  | tag a == "made" = a.atom == b.atom and same_each a.operands b.operands k
   | otherwise = is_former (tag a) and same_each (arguments a) (arguments b) k
 def same_each as bs k                                       // of one head, so while they are equal, so are their types
   | empty as or empty bs = empty as and empty bs
-  | otherwise = same (at 0 (head as)) (at 1 (head as)) (at 1 (head bs)) k and same_each (tail as) (tail bs) k
+  | otherwise = same (head as).sort (head as).worth (head bs).worth k and same_each (tail as) (tail bs) k
 
 // ---- what computes ----
 // The type or constructor x : t, waiting for its arguments. info is [universe] for a type, and [number of
 // parameters, t] for a constructor.
 def rigid t x info = element t [] \_ args -> ["made", x, args, info]
 
-// A function f by cases: [patterns, right side as a function of their variables] each. The first that
-// matches counts, unless a variable is in the way. t is the type of what is left. A pattern is "x" or
-// [constructor, number of parameters, patterns, view], where view makes ["made", ...] of a value.
+// A function f by cases, a clause_of each. The first that matches counts, unless a variable is in the way. t is the
+// type of what is left.
 def clauses f size cs args t:
   if size == 0
-  | choose (call f args) cs (map (at 1) args) t
-  | \a -> clauses f (size - 1) cs (append args [[at 1 t, a]]) (at 2 t a)
+  | choose (call f args) cs (map worth args) t
+  | \a -> clauses f (size - 1) cs (append args [argument t.domain a]) (t.family a)
 def choose u cs vs t:                                       // u is code for when we can't choose yet
-  let m = match_all (at 0 (head cs)) vs:
+  let m = match_all (head cs).expected vs:
     if m == "no"
     | choose u (tail cs) vs t
-    | (if m == "stuck" | unquote t u | give (at 1 (head cs)) m)
+    | (if m == "stuck" | unquote t u | give (head cs).outcome m)
 def give f xs = if empty xs | f | give (f (head xs)) (tail xs)
 def match_all ps vs = if empty ps | [] | both (match (head ps) (head vs)) (match_all (tail ps) (tail vs))
 def both m n = if kind m == "string" | m | (if kind n == "string" | n | append m n)
@@ -105,4 +115,4 @@ def match p v                                               // the variables' va
   | p == "x" = [v]
   | kind p == "function" = p v                              // a pattern of some other kind
   | tag v == "stuck" = "stuck"
-  | otherwise = let w = at 3 p v: (if at 0 p == at 1 w | match_all (at 2 p) (map (at 1) (drop (at 1 p) (at 2 w))) | "no")
+  | otherwise = let w = p.view v: (if p.maker == w.atom | match_all p.inner (map worth (drop p.parameters w.operands)) | "no")
