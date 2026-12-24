@@ -54,6 +54,27 @@ keyword 'macro:                           // a function of delayed arguments, un
         let ((inside (extend s))):
           map (λ (p) (put inside p (ϝ (t _) _ (cons (list p) t)))) ps
           list (list '%define f (list '%λ ps (body r inside)))
+keyword 'record:                          // record p: a b ... is [a, b, ...], made by p a b ..., and functions a, b ... to read it
+  λ ((n . t) s):
+    let ((fields (if (and (one? t) (is 'block (car t))) (apply join-lists (map (λ ((_ _ . ts)) ts) (cdr (car t)))) ()))):
+      if (and (pair? fields) (all symbol? fields)) (variable n s) (oops "expected record name: field ..." s)
+      place fields 0 s
+      λ () (cons (list '%define n (curried fields (cons '%list fields))) (readers fields '%record))
+define place:                             // records can share a field where it means the same: the same place in the list
+  λ (fields i s):
+    if (null? fields) ():
+      let ((m (meaning (car fields) s))):
+        cond
+        | (not (and (is 'variable m) (pair? (cdr m)))): put s (car fields) (list 'variable i)
+        | (eq? (second m) i): ()
+        | else: oops (string-append (symbol->string (car fields)) " is already a field, in another place") s
+        place (cdr fields) (+ i 1) s
+define readers:
+  λ (fields rest):
+    if (null? fields) ():
+      cons (list '%define (car fields) (list '%λ '(%record) (list '(%runtime head) rest))):
+        readers (cdr fields) (list '(%runtime tail) rest)
+define all (λ (p xs) (or (null? xs) (and (p (car xs)) (all p (cdr xs)))))
 define delayed:
   λ (ps t here):
     if (null? ps) (cons () t):

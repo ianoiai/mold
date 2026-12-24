@@ -60,6 +60,20 @@ rewritten once; `λ`, `let`, `cond` and `and` are made this way.
 tighter than a call, so `g x.f y` is `g (f x) y`. This is the notation's, so it also works in the theories, and in
 patterns: `n.suc` is `(suc n)`. With spaces, `.` is an operator like any other, and nothing defines it yet.
 
+`record` names the places in a list, in hypha:
+
+    record binder:
+      symbol_of        // comments fit here
+      type_code level
+
+    def b = binder x a 0      // [x, a, 0]
+    b.level                   // 0
+
+A field is a function, as in Hoare's records (1965), so `map level bs` works too, and lists made elsewhere can be read
+with it. Nothing checks that a value is of some record. Two records can share a field if it is in the same place in
+both; otherwise that is an error, also between a file and those it uses. A variable or definition with a field's name
+hides it, and a field hides what had its name before, such as hypha's `variable`, also in files that use this one.
+
 ## Extending hypha
 
 `macro f a b = ...` delays its arguments. `keywords "file"` goes further: it runs a hypha file while

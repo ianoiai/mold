@@ -35,6 +35,12 @@ const fields = 'def type = head\ndef rest = tail\ndef twice x = [x, x]\ndef p = 
 t('1', fields + 'p.type'); t('((1 2) (1 2))', fields + 'twice p'); t('(1 1)', fields + 'twice p.type'); t('5', fields + 'p.type + p.rest.type * 2')
 t('2', fields + '(twice p).rest.type.rest.type'); t('7', fields + '[6, 7].rest.type'); t('(1)', fields + 'map (\\x -> x.type) [p]'); t('(1 1)', fields + 'type (twice p.type) == p.type and p.type.twice')
 for (const x of ['p . type', 'p .type', 'p. type', 'p.0']) t(e(6, 'unbound .'), fields + x)
+// record: lists, with functions for the places in them
+const point = 'record point: x y\nrecord named:\n  x           // where\n  tag\ndef p = point 1 2\ndef q = named p "q"\n'
+t('(1 2)', point + 'p'); t('3', point + 'p.x + p.y'); t('2', point + 'q.x.y'); t('(1 (1 2))', point + 'map x [p, q]')
+t(e(8, 'y is already a field, in another place'), point + 'record bad: y'); t(e(2, 'expected record name: field ...'), 'record p'); t(e(2, 'expected record name: field ...'), 'record p: 3')
+t('5', 'def head = 1\nrecord pair: one two\n(pair head 4).two + (pair head 4).one'); t('2', 'def f a:\n  record pair: one two\n  (pair a 2).two\nf 1')
+writeFileSync('_u.hypha', 'use "hypha/prelude.hypha"\nrecord point: x y\n'); t('2', 'use "_u.hypha"\n(point 1 2).y'); t(e(3, 'y is already a field, in another place'), 'use "_u.hypha"\nrecord bad: y'); rmSync('_u.hypha')
 is('operator-lines', node('gen/hypha.vau', 'hypha/inuse.hypha'), '15\n2')
 is('any directory', spawnSync('node', [process.cwd() + '/digamma/digamma.mjs', process.cwd() + '/gen/hypha.vau', process.cwd() + '/hypha/inuse.hypha'], { cwd: '/', encoding: 'utf8' }).stdout.trim(), '15\n2')
 const vau = node('gen/hypha.vau', '--rewrite', 'hypha/ops.hypha'); is('rewritten ops reads back', /%define rule/.test(vau), true)
@@ -79,6 +85,7 @@ p('(%λ (%1) (%λ (%2) ((+ %2) 1)))', 'def look k env = if head (head env) == k 
 p('(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\nphagy (\\x -> or2 (x == 1) (x + 1))')
 p('((%λ (%1) (%if %1 (head (%list)) 2)) false)', 'phagy (\\x -> if x | head [] | 2) false', '2'); p('(%λ (%1) ((%λ (_) 1) (head %1)))', 'phagy (\\x -> (\\y -> 1) (head x))')   // it can still fail
 p('((%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1))) 2)', 'phagy (\\x -> (\\y -> y * y) (x + 1)) 2', '9')                           // once
+p('(%λ (%1) ((+ %1) 2))', 'record point: x y\nphagy (\\a -> (point a 2).x + (point a 2).y)')                               // records cost nothing afterwards
 const left = src => { writeFileSync('_t.hypha', partly + src + '\n'); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
 is('it stops when arguments grow', left('def up n x = if x == n | n | up (n + 1) x\nphagy (\\x -> up 0 x)').match(/up \d+/g)?.join(), 'up 1')
 t('15', 'def walk t k = if kind t == "number" | k t | walk (head t) (\\l -> walk (head (tail t)) (\\r -> k (l + r)))\ndef a = phagy (\\t -> walk t (\\x -> x))\na [[1, 2], [3, [4, 5]]]', partly)   // or continuations do
