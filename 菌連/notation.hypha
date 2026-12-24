@@ -8,11 +8,12 @@ def waiting g = [symbol "%λ", [symbol "%s"], [symbol "%λ", [symbol "_"], [g, s
 def all_of s gs = if empty gs | reference "yes" | [[reference "both", group s (head gs)], all_of s (tail gs)]
 def last xs = if empty (tail xs) | head xs | last (tail xs)
 def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
-def fresh_rule s ts:
+def fresh_rule s ts = making (\_ -> [reference "unknown_", 0]) s ts
+def making what s ts:
   def inside = enter s
   def xs = but_last ts
   map (variable inside) xs
-  def bound_in x g = [[symbol "%λ", [x], g], [reference "variable_", 0]]
+  def bound_in x g = [[symbol "%λ", [x], g], what x]
   def around xs g = if empty xs | g | bound_in (head xs) (around (tail xs) g)
   [waiting (around xs (all_of inside (tail (last ts)))), []]
 def either_rule s ts = [waiting (alternatives s (tail (head ts))), tail ts]

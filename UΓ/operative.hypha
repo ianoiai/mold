@@ -13,10 +13,15 @@ use "../U□/code.hypha"
 // Γ is code for a U 0, and A is outside it, so an operand can't use a variable whose type is in a larger universe, nor
 // have a type that depends on a variable in it. And the size of what it computes isn't known to the termination check.
 record operative_value: form operand_type call_type
-former "⇝" [["arguments", \t -> [argument type t.operand_type, argument type t.call_type]]
-    , ["element", \t args end -> element t.call_type args end], ["read", \t v k -> quote t.call_type v k]
-    , ["same", \t a b k -> same t.call_type a b k], ["apply", \s f a -> operate s f a]
-    , ["text", \d -> operative_text (inside 1 d.operand_type) (text d.operand_type) (bound_in d.call_type 3)], ["grade", 2], ["wrong", "an operative"]]
+former "⇝":
+  arguments t = [argument type t.operand_type, argument type t.call_type]
+  element t args end = element t.call_type args end
+  read t v k = quote t.call_type v k
+  same t a b k = same t.call_type a b k
+  apply s f a = operate s f a
+  text d = operative_text (inside 1 d.operand_type) (text d.operand_type) (bound_in d.call_type 3)
+  grade = 2
+  wrong = "an operative"
 record printed: ctx operand env yields                      // the names of Γ, c and r, and what is under them
 def operative_text short a xs                               // xs: what is printed
   | any (\x -> mentions x xs.yields) (take 3 xs) = "ϝ " ++ text xs.ctx ++ " (" ++ text xs.operand ++ " : " ++ a ++ ") " ++ text xs.env ++ " ⇝ " ++ text xs.yields

@@ -1,4 +1,4 @@
-use "../hypha/prelude.hypha"
+use "../⊢/⊢.hypha"
 
 // Values, and reading them back as normal code. A type is ["U", n], data, or ["F", ...] for a former F, such as
 // ["Π", A, function]. A term is a function, data, or whatever a former makes of it.
@@ -15,7 +15,6 @@ record argument: sort worth                                 // worth : sort
 // clause's patterns leave them out.
 record constructor_shape: maker parameters inner view siblings
 record clause_of: expected outcome                          // patterns, and the right side as a function of their variables
-record entry: question answer                               // of a former's table
 
 def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
 def tag v = if kind v == "list" and not (empty v) | head v | kind v
@@ -26,12 +25,11 @@ def concat xss = if empty xss | [] | append (head xss) (concat (tail xss))
 def largest xs = if empty xs | 0 | larger (head xs) (largest (tail xs))
 def larger a b = if a < b | b | a
 
-def type = ["U", 0]                                         // for reading back a type, in any universe
+def type = ["U", "any"]                                     // the type of a type, in any universe
 def builtin x = reference x                                 // code for something in this file
 
 // ---- type formers ----
-// What a former means is a table of functions, which everything below asks for: what isn't there is as for data.
-// Files on top of this one add formers, and more questions about those there are.
+// What a type means is what its former says; see ../⊢/formers.hypha. What it doesn't say is as for data. The questions here are:
 //   arguments t         [type, value] pairs for the arguments of the type t
 //   element t args end  a value of type t that has args and waits for more, or else is `end` of its type and args
 //   read t v k          normal code for v : t
@@ -42,20 +40,12 @@ def builtin x = reference x                                 // code for somethin
 //   pattern s t p       what the pattern p for a t is, if it isn't a name or a constructor: see "cases" in rules.hypha
 //   apply s f a         what f a is, for f of such a type, if it isn't a function
 //   makes, respects     for constructors of such a type: see "data types" in rules.hypha
-def formers = extend false
-def former x table:                                         // an entry each
-  def f = if bound (symbol x) formers | eval (symbol x) formers | extend false
-  map (\e -> put f (symbol e.question) e.answer) table
-  put formers (symbol x) f
-def how x what usual = if is_former x | looked_up (symbol what) (eval (symbol x) formers) usual | usual     // x is a tag
-def looked_up what table usual = if bound what table | eval what table | usual
-def is_former x = bound (symbol x) formers
-
-former "Π" [["arguments", \t -> [argument type t.domain, argument ["Π", t.domain, \_ -> type] t.family]]
-    , ["element", \t args end -> \a -> element (t.family a) (append args [argument t.domain a]) end]
-    , ["read", \t v k -> under t.domain k (\x -> quote (t.family x) (v x))]
-    , ["same", \t a b k -> let x = variable_of t.domain (symbol ("x" ++ show k)): same (t.family x) (a x) (b x) (k + 1)]
-    , ["wrong", "a function"]]
+former "Π":
+  arguments t = [argument type t.domain, argument ["Π", t.domain, \_ -> type] t.family]
+  element t args end = \a -> element (t.family a) (append args [argument t.domain a]) end
+  read t v k = under t.domain k (\x -> quote (t.family x) (v x))
+  same t a b k = let x = variable_of t.domain (symbol ("x" ++ show k)): same (t.family x) (a x) (b x) (k + 1)
+  wrong = "a function"
 
 // ---- normalization by evaluation, after Altenkirch and Kaposi 2016 ----
 // Normal code depends on a world: how many binders k are around it. They are named x0, x1 ..., so a

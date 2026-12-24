@@ -1,24 +1,59 @@
-use "../hypha/prelude.hypha"
+use "../⊢/⊢.hypha"
 
-// A goal takes a substitution, [variable, value] pairs, to a stream of them: [], a substitution and more, or a function
-// that goes on when called. A variable is an empty environment, which is equal to nothing but itself.
-def variable_ _ = extend false
-def is_variable v = kind v == "environment"
+// Unification and fair search. A goal takes a state to a stream of them: [], a state and more, or a function that goes on
+// when called. A state is a scope, where each unknown that has a value is a name for it.
+//
+// A term is an unknown, data, or [F, ...] for a former F, which is a symbol. There are none here: files on top of this one
+// add them, and say what they mean; see ../⊢/formers.hypha. The questions here are:
+//   walk s t         t, as far as it takes to see what it is; usually it is that
+//   solve a b s      a ≐ b, if a is of a form that could still be anything. This goes before `meet`
+//   meet a b s       a ≐ b, for any b that is known
+//   occurs s x t     is x in t? This can be "maybe", if x could still disappear. Usually it is in the parts
+//   filled in t      t for printing, given in for its parts
+// and about unknowns, as "unknown", for files that keep more in a state:
+//   known x s        what to do once x is known in s
+//   cycle x t s      x ≐ t, if x may be in t
+//   conditions in s  what has to hold for an answer, for printing
+def unknowns = symbol "unknown"
 def is_pair v = kind v == "list" and not (empty v)
-def at1 xs = head (tail xs)
-def walk s v:
-  let e = is_variable v and found (filter (\p -> head p == v) s):
-    if e | walk s (at1 e) | v
-def found xs = if empty xs | false | head xs
-def occurs s x v = let w = walk s v: w == x or is_pair w and (occurs s x (head w) or occurs s x (tail w))
-def unify a b s = unified (walk s a) (walk s b) s
-def unified a b s
+def is_form v = is_pair v and kind (head v) == "symbol" and is_former (head v)
+
+def all_unknown = extend false                              // a table, since looking at names takes long
+def unknown_ _:
+  def x = symbol ("?%" ++ show (fresh 0))
+  put all_unknown x true
+  x
+def is_unknown v = kind v == "symbol" and bound v all_unknown
+def walk s v
+  | is_unknown v = (if bound v s | walk s (eval v s) | v)
+  | is_form v = how (head v) "walk" (\_ v -> v) s v
+  | otherwise = v
+def bind x v s:
+  def e = extend s
+  put e x v
+  how unknowns "known" (\_ e -> [e]) x e
+
+def ≐ a b s = meet (walk s a) (walk s b) s
+def meet a b s
   | a == b = [s]
-  | is_variable a = (if occurs s a b | [] | [cons [a, b] s])
-  | is_variable b = unified b a s
-  | is_pair a and is_pair b = then (unify (head a) (head b) s) (unify (tail a) (tail b))
+  | is_unknown a = become a b (occurs s a b) s
+  | is_unknown b = meet b a s
+  | is_form a and how (head a) "solve" false = how (head a) "solve" false a b s
+  | is_form b and how (head b) "solve" false = meet b a s
+  | is_form a = how (head a) "meet" (\_ _ -> no) a b s
+  | is_form b = meet b a s
+  | is_pair a and is_pair b = then (≐ (head a) (head b) s) (≐ (tail a) (tail b))
   | otherwise = []
-def ≐ a b = unify a b
+def become x b found
+  | found == true = no
+  | found == false = bind x b
+  | otherwise = how unknowns "cycle" (\_ _ -> no) x b
+def occurs s x t = occurs_in s x (walk s t)
+def occurs_in s x w
+  | is_form w = how (head w) "occurs" (\s x w -> occurs s x (tail w)) s x w
+  | is_pair w = worse (occurs s x (head w)) (occurs s x (tail w))
+  | otherwise = w == x
+def worse a b = if b == true | b | a or b
 
 // ---- search: a stream that waits gives way to the other ----
 def or_else a b
@@ -37,9 +72,25 @@ def take n a
   | n == 0 or empty a = []
   | kind a == "function" = take n (a 0)
   | otherwise = cons (head a) (take (n - 1) (tail a))
-def filled s v = known s (walk s v)
-def known s w
-  | is_pair w = cons (filled s (head w)) (filled s (tail w))
-  | is_variable w = "_"
+
+// ---- answers ----
+// The first n for the unknown of f. One that holds only if something else does is [answer, "if", ...].
+def solve n f = let q = unknown_ 0: map (answer q) (take n (f q (extend false)))
+def answer q s:
+  def labels = extend false
+  put labels (symbol "count") 0
+  def a = filled labels s q
+  def conditions = how unknowns "conditions" (\_ _ -> []) labels s
+  if empty conditions | a | append [a, "if"] conditions
+// Without a count in labels, names stay as they are.
+def filled labels s t = filled_in labels s (walk s t)
+def filled_in labels s w
+  | is_form w = how (head w) "filled" (\in w -> map in (tail w)) (filled labels s) w
+  | is_pair w = cons (filled labels s (head w)) (filled labels s (tail w))
+  | kind w == "symbol" and bound (symbol "count") labels and not (stem (name w) == name w or stem (name w) == "") = label labels w
   | otherwise = w
-def solve n f = let q = variable_ 0: map (\s -> filled s q) (take n (f q []))
+def label labels x:                                         // x0 for x%12, and _0 for an unknown
+  if bound x labels
+  | false
+  | let n = eval (symbol "count") labels: let _ = put labels (symbol "count") (n + 1): put labels x (symbol ((if is_unknown x | "_" | stem (name x)) ++ show n))
+  eval x labels
