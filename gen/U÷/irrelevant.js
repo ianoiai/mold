@@ -1,28 +1,26 @@
-// d376bd7c15c5200838a5d8d5330d04e5224e0cb5 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
-const v1 = (v4, v5) => {return v6(v4, v5, "U", made((v7) => {return v8(((() => {const v9 = v10(v5); return v11(list("÷", v9))})()), list("U", v7))}, 1))}, v1f = made(v1, 2)   // irrelevant_type
-const v2 = (v12, v13) => {return v6(v12, v13, "", made((v14) => {return v8(((() => {const v15 = v10(v13); return list(v16("irr"), v15)})()), list("÷", v14))}, 1))}, v2f = made(v2, 2)   // irr_rule
-const v3 = (v17, v18, v19) => {const v20 = v25(1, v26(v17, "÷", v27(v17, v18))); const v21 = v26(v17, "Π", v27(v17, v19)); const v22 = v28(v17, list("Π", v20, v25(2, v21)), v19); const v23 = v29(v30("x")); const v24 = direct(v25(2, v21))(v31(v20, v23)); ((() => {const v32 = v33(v34(v24), "irrelevant", false); if (v32 !== false) {return v32} else {return v35(v17, v36("since is only for what is irrelevant itself, not ", v37(v24)))}})()); (v38(v23, v39((v40 ??= value(symbol("type"))), v24, 0)) !== false ? v35(v17, v36("since can't say which one ", v36(v37(v24), " is about"))) : false); return v8(v41(v16("since"), list(v39((v40 ??= value(symbol("type"))), v24, 0), v42(v18), v42(v22))), v24)}, v3f = made(v3, 3)   // since_rule
-const v6 = direct(value(symbol("infer")), 4)
-const v8 = direct(value(symbol("typed")), 2)
-const v10 = direct(value(symbol("as_code")), 1)
-const v11 = direct(value(symbol("data")), 1)
-const v16 = direct(value(symbol("reference")), 1)
-const v25 = direct(value(symbol("at")), 2)
-const v26 = direct(value(symbol("must_be")), 3)
-const v27 = direct(value(symbol("type_of")), 2)
-const v28 = direct(value(symbol("expect")), 3)
-const v29 = direct(value(symbol("unique")), 1)
-const v30 = direct(primitive(symbol("string->symbol")))
-const v31 = direct(value(symbol("variable_of")), 2)
-const v33 = direct(value(symbol("how")), 3)
-const v34 = direct(value(symbol("tag")), 1)
-const v35 = direct(value(symbol("complain")), 2)
-const v36 = direct(primitive(symbol("string-append")))
-const v37 = direct(value(symbol("type_text")), 1)
-const v38 = direct(value(symbol("mentions")), 2)
-const v39 = direct(value(symbol("quote")), 3)
-let v40
-const v41 = direct(value(symbol("applied")), 2)
-const v42 = direct(value(symbol("code")), 1)
-return {"since_rule": v3f, "irr_rule": v2f, "irrelevant_type": v1f}
+// 1d76ae4a51e531a5f726a634155aef05b9343dbf digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+const v1 = (v3, v4) => {return v5(v3, v4, "", made((v6) => {return v7(((() => {const v8 = v9(v4); return list(v10("irr"), v8)})()), list("÷", v6))}, 1))}, v1f = made(v1, 2)   // irr_rule
+const v2 = (v11, v12, v13) => {const v14 = v19(1, v20(v11, "÷", v21(v11, v12))); const v15 = v20(v11, "Π", v21(v11, v13)); const v16 = v22(v11, list("Π", v14, v19(2, v15)), v13); const v17 = v23(v24("x")); const v18 = direct(v19(2, v15))(v25(v14, v17)); ((() => {const v26 = v27(v28(v18), "irrelevant", false); if (v26 !== false) {return v26} else {return v29(v11, v30("since is only for what is irrelevant itself, not ", v31(v18)))}})()); (v32(v17, v33((v34 ??= value(symbol("type"))), v18, 0)) !== false ? v29(v11, v30("since can't say which one ", v30(v31(v18), " is about"))) : false); return v7(v35(v10("since"), list(v33((v34 ??= value(symbol("type"))), v18, 0), v36(v12), v36(v16))), v18)}, v2f = made(v2, 3)   // since_rule
+const v5 = direct(value(symbol("infer")), 4)
+const v7 = direct(value(symbol("typed")), 2)
+const v9 = direct(value(symbol("as_code")), 1)
+const v10 = direct(value(symbol("reference")), 1)
+const v19 = direct(value(symbol("at")), 2)
+const v20 = direct(value(symbol("must_be")), 3)
+const v21 = direct(value(symbol("type_of")), 2)
+const v22 = direct(value(symbol("expect")), 3)
+const v23 = direct(value(symbol("unique")), 1)
+const v24 = direct(primitive(symbol("string->symbol")))
+const v25 = direct(value(symbol("variable_of")), 2)
+const v27 = direct(value(symbol("how")), 3)
+const v28 = direct(value(symbol("tag")), 1)
+const v29 = direct(value(symbol("complain")), 2)
+const v30 = direct(primitive(symbol("string-append")))
+const v31 = direct(value(symbol("type_text")), 1)
+const v32 = direct(value(symbol("mentions")), 2)
+const v33 = direct(value(symbol("quote")), 3)
+let v34
+const v35 = direct(value(symbol("applied")), 2)
+const v36 = direct(value(symbol("code")), 1)
+return {"since_rule": v2f, "irr_rule": v1f}
 

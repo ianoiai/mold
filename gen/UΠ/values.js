@@ -1,4 +1,4 @@
-// 809293f9cc2435e59905e170ab5742ed06a054d0 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// 9641eecfdb5a207cb3b47dbcccc995957de66cef digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v62, v63) => {return list(v62, v63)}, v1f = made(v1, 2)   // universe_type
 const v2 = (v64) => {return direct((v65 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v64)}, v2f = made(v2, 1)   // form
 const v3 = (v66) => {return direct((v65 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v67 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v66))}, v3f = made(v3, 1)   // index

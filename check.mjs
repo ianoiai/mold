@@ -278,6 +278,10 @@ only('U÷/U÷.hypha', '_t.hypha:10: bad might not terminate', empty + bad('ℕ �
 only('U÷/U÷.hypha', '_t.hypha:10: expected ÷ Empty, got ÷ ℕ', empty + bad('÷ Empty', 'irr 0'))
 // all of them together, in another order
 const every = (want, src) => only('U⇓/U⇓.hypha', want, 'use "U÷/U÷.hypha"\nuse "U□/U□.hypha"\nuse "U≡/U≡.hypha"\n' + src)
+// a type is formed as its former says: U 1 has U 0 and ℕ → U 0 in it, but not ℕ, though a type can be in any universe
+for (const p of ['(U 0) ℕ', 'ℕ (U 0)', '(U 0) (ℕ → ℕ)']) every('_t.hypha:9: expected U 1, got U 0', `Path (⟨ i ⟩ U 1) ${p}`)
+every('"U 0 ≡ (ℕ → U 0) : U 2"', 'Path (⟨ i ⟩ U 1) (U 0) (ℕ → U 0)'); every('"ℕ → U 0 : U 1"|"÷ (U 1) : U 2"|"□ (U 0 → U 3) : U 4"', 'ℕ → U 0\n÷ (U 1)\n□ (U 0 → U 3)')
+for (const p of ['□ 3', '÷ 3', '3 → ℕ', 'ℕ → 3', 'Path (⟨ i ⟩ 3) 0 0']) every('_t.hypha:9: not a type: this has type ℕ', p)
 every('"λ x0 → refl : ÷ (2 ≡ 3) → 2 ≡ 3"', 'λ (p : ÷ (2 ≡ 3)) → since p (λ (q : 2 ≡ 3) → q)')
 every('_t.hypha:9: since can\'t say which one x ≡ x is about', 'λ (p : ÷ ℕ) → since p (λ (n : ℕ) → refl n)')
 every('"λ x0 → λ x1 → λ x2 → λ x3 → irr : (x0 : U 0) → (x1 : U 0) → (x0 ≡ x1) → ÷ x0 → ÷ x1"', 'λ (A B : U 0) (p : A ≡ B) (x : ÷ A) → coe (⟨ i ⟩ ÷ (p @ i)) 0 1 x')
