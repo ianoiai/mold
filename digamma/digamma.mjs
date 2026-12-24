@@ -1,4 +1,4 @@
-// node digamma/digamma.mjs file [argument ...]: runs gen/digamma.wasm, which hypha made of digamma.hypha, or another program
+// node digamma/digamma.mjs [file argument ...]: runs gen/digamma.wasm, which hypha made of digamma.hypha, or another program
 // it made: DIGAMMA=/path/to/program. Programs only need WASI, so other hosts can do without this file.
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
