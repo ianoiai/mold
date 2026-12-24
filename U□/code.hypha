@@ -57,6 +57,7 @@ def splice_rule = rule c:
 def code_type = rule A:
   A ⇒ U n
   data ["□", A] ⇒ ["U", n]
+former "□" [["formed", \s as -> code_type s (head as)]]
 def boxed s c:                                              // equal things can have different code, so ⟨ i ⟩ must know of it
   coded s (renamed (\_ _ -> []) (without_splices (closed s c [] [])) 0 [])
   [reference "box", c]

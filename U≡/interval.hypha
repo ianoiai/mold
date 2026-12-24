@@ -63,6 +63,7 @@ def between = rule A B a b:
   b ⇐ B
   data ["≡", A, B, a, b] ⇒ ["U", n]
 def path_type s l a b = between s (end_of s l (number s 0)) (end_of s l (number s 1)) a b
+former "≡" [["formed", \s as -> between s (at 0 as) (at 1 as) (at 2 as) (at 3 as)]]
 def equation s a b = let t = type_of s a: let A = typed (quote type t 0) ["U", level_of t]: between s A A a b
 
 // ---- coercion ----
