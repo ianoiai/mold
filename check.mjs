@@ -5,7 +5,7 @@ let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
-for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation'])
+for (const f of ['hypha/ops', 'hypha/let', 'hypha/prelude', 'hypha/rule', 'UΠ/values', 'UΠ/print', 'UΠ/cases', 'UΠ/rules', 'U≡/interval', 'U□/code', 'U□/compare', 'UΓ/operative', 'U⇓/run', 'U÷/irrelevant', 'phagy/phagy', 'phagy/phageskein', 'phagy/js', '菌連/search', '菌連/notation', '菌連/calls'])
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 for (const f of ['mycelium', 'fruiting', 'language', ...readFileSync('build', 'utf8').match(/^compiled="(.*)"/m)[1].split(' ')])
   is(`gen/${f}.js is up to date`, node('gen/hypha.vau', '--js', /\//.test(f) ? f + '.hypha' : `gen/${f}.vau`), readFileSync(`gen/${f}.js`, 'utf8').trim())
@@ -281,6 +281,14 @@ r('()', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ [1, a]'); r('((%λ (a0) (1 a0))
 r('()', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (b ↦ a)'); r('(b0)', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (a ↦ b)')
 r('(((a0 _1) "if" ("#" a0 _1)))', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    q ≐ [a, t]')
 r('()', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    [t, q] ≐ [q, a]')
+// calls: ≡ is up to β and η, and unknown functions of variables have one best answer, others many
+const calls = (want, src) => t(want, src, 'use "菌連/calling.hypha"\n')
+calls('((%λ (y0) (f1 (y0 y0))))', 'solve_calls 9 \\q -> new x f:\n  x # q\n  [q, x] ≡ [f, [x, x]]')
+calls('((%λ (y0) (suc1 y0)) (%λ (y0) (suc1 m2)))', 'solve_calls 9 \\q -> new suc m: [q, m] ≡ [suc, m]')
+calls('(_0)', 'solve_calls 9 \\q -> new f x: (x ↦ [f, x]) ≡ f'); calls('()', 'solve_calls 9 \\q -> new f g: (g ↦ [f, g]) ≡ g')
+const put_in = 'def put_in x v b = later (act x v false) b\n'                                          // nothing put under a binder is captured by it
+calls('((%λ (y0) ((g1 y0) y0)))', put_in + 'solve_calls 9 \\q -> new x n m g: put_in x q (n ↦ [x, n]) ≡ (m ↦ [[g, m], m])')
+calls('()', put_in + 'solve_calls 9 \\q -> new x n: put_in x q (n ↦ x) ≡ (n ↦ n)')
 // UΓ: code with variables
 is('UΓ demo', node('gen/hypha.vau', 'UΓ/demo.hypha').split('\n').join('|'), ['box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)', 'λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ', 'λ x0 → plus x0 x0 : ℕ → ℕ', '7 : ℕ', '2 : ℕ', 'λ x0 → 1 : ℕ → ℕ', '8 : ℕ'].map(x => `"${x}"`).join('|'))
 const g = (want, src) => { writeFileSync('_t.hypha', 'use "UΓ/UΓ.hypha"\nuse "U≡/U≡.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
