@@ -247,7 +247,7 @@ def alike a b
   | otherwise = a == b
 primitive "==" 2 true (\xs -> not (alike (head xs) (at 1 xs) == "maybe")) alike
 def later x = let _ = put primitives (host x) [0, false, symbol x]: meaning x (unknown (host x))
-map later ["same", "put", "import", "operative", "noted", "note", "closure", "reset", "shift", "fruit", "term", "expression", "group", "block", "enter"
+map later ["same", "put", "import", "operative", "noted", "note", "closure", "reset", "shift", "attempt", "error", "fruit", "term", "expression", "group", "block", "enter"
   , "variable", "declare", "assign", "evaluate", "known", "complain", "fresh", "top", "used", "expressions", "agree"]
 
 // ---- files ----

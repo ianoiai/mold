@@ -8,6 +8,6 @@ const wasi = new WASI({ version: 'preview1', args: process.argv.slice(1), preope
 const file = process.env.DIGAMMA ? pathToFileURL(process.env.DIGAMMA) : new URL('../gen/digamma.wasm', import.meta.url), bytes = readFileSync(file)
 if (bytes[0] === 0) process.exitCode = wasi.start((await WebAssembly.instantiate(bytes, wasi.getImportObject())).instance)
 else {                                                 // JavaScript
-  const memory = new WebAssembly.Memory({ initial: 1 }), { default: run } = await import(file)
+  const memory = new WebAssembly.Memory({ initial: 40 }), { default: run } = await import(file)
   process.exitCode = wasi.start({ exports: { memory, _start: () => run(wasi.wasiImport, memory) } })
 }

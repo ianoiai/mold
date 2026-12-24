@@ -37,5 +37,16 @@ t('(define f ((λ (y) (λ (x) (+ x y))) 5)) (list (car (car (closure f))) (eval 
 // long chains of returns don't grow the stack
 t('(define f (λ (n) (if (< n 1) #t (if (f (- n 1)) #t #f)))) (f 100000)', '#t')
 t('(define f (λ (n) (if (< n 1) 1 ((λ () (f (- n 1)) 2))))) (f 100000)', '2')
+// faults
+const caught = x => `(attempt (λ () ${x}) (λ (why) (list why)))`
+for (const [x, why] of [['(+ "a" 1)', '"expected number, got \\"a\\""'], ['(string-length 3)', '"expected string, got 3"'], ["(eval 'x 2)", '"expected environment, got 2"'],
+  ['(car ())', '"not a pair: ()"'], ['(1 2)', '"not a combiner: 1"'], ['nope', '"unbound: nope"'], ['(if)', '"expected pair, got ()"'], ['(+ . 3)', '"expected pair, got 3"'],
+  ['(read "(a")', '"unexpected end of input"'], ['(load "/")', '"no such file: /"'], ["(error '(my reason))", '(my reason)'],
+  ['(car (map car (list 1)))', '"not a pair: 1"'], [`(attempt (λ () (car 1)) (λ (why) (error 'again)))`, 'again']]) t(caught(x), `(${why})`)
+t(caught('(list 1 2)'), '(1 2)'); t(`(error '(a "b"))`, '(a "b")'); t('(char "abc" -1)', '""'); t('(substring "abc" -5 2)', '"ab"')
+t(`(+ 1 ${caught('(+ 10 (shift k (k (k 1))))')})`, '22')                                        // attempt is a reset
+t(`(define k ${caught('(car (shift k k))')}) (attempt (λ () (k 5)) (λ (why) 'outside))`, 'outside')     // a fault is for who resumes
+t(`(define loop (λ (n) (if (< n 1) 'done ((λ () ${caught('(car n)')} (loop (- n 1))))))) (loop 100000)`, 'done')
+t(`(define deep (λ (n) (if (< n 1) (car n) (+ 1 (attempt (λ () (deep (- n 1))) (λ (why) (error why))))))) ${caught('(deep 10000)')}`, '("not a pair: 0")')
 rmSync('_t.vau')
 console.log(n, 'ok')

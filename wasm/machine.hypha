@@ -30,7 +30,9 @@ wasm any -> test:
   is_text "fb1400" "a instanceof Uint8Array"
   is_function "fb1405" "a instanceof s_function"
 wasm test -> test: not "45" "!a"
-wasm -> any: void "2302" "undefined"
+wasm -> any:
+  void "2302" "undefined"
+  trap "00" "crash()"
 wasm int -> int: as_int "" "a"
 wasm float float -> float:
   float_add "a0" "a+b"
@@ -57,6 +59,7 @@ wasm int -> int: word_at "280200" "words.getInt32(a,true)"
 struct pair: head tail kept             // kept: what digamma makes of it as code
 def cons a d = pair a d []
 struct cell: inside
+struct wrong: what got                  // the fault of an instruction: a value that isn't what it is for
 
 // ---- functions ----
 // A function takes up to 3 arguments, or a list if its arity is 0. If it isn't clear which one is called, that is decided
@@ -79,6 +82,7 @@ def call_all f vs = exactly1 f vs.head              // for what isn't a function
 // Danvy and Filinski's shift and reset (1990), with a list of what is around each reset (Felleisen's metacontinuation).
 wasm -> continuation: returning ["returning"]
 wasm any any -> any: resume ["resume"]
+wasm any -> any: throw "0800" "fail(a)"
 def outer = cell []
 def enter k = set_inside outer (cons k outer.inside)
 def leave v:
@@ -88,6 +92,18 @@ def leave v:
 def reset go:
   enter returning
   leave (go void)
+// `attempt go bad` is a reset, and `bad why` if something is thrown in go. `throw` ends plain functions too: what runs the
+// program catches it, and calls `caught`. In what a program lets out of `attempt`, faults are for whoever resumes it.
+def attempt go bad:
+  set_inside outer (pair returning outer.inside bad)
+  leave (go void)
+def caught why = unwound outer.inside (described why)
+def unwound ks why
+  | empty ks = uncaught why
+  | empty ks.kept = unwound ks.tail why
+  | otherwise = let _ = set_inside outer ks.tail: resume ks.head (apply1 ks.kept why)
+def described why = why                 // a program can have its own of these
+def uncaught why = trap
 def shift f:
   def k = returning
   leave (f (\v -> resumed k v))
