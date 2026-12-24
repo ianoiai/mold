@@ -468,6 +468,30 @@ acts('(("died" (#t #t #f) "nobody"))', 'let _ = trap 0: let _ = link [true, true
 acts('((1 "x") 2)', 'let me = self 0: let _ = map (send me) [1, 2]: let _ = send "o" (try (\\_ -> let m = receive any_mail: error [m, "x"]) (\\why -> why)): all 1')
 acts('("others go on")', 'let _ = spawn (\\_ -> endless 0): send "o" "others go on"', 'counted\ndef endless n = endless (n + 1)')
 acts('(no)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> endless 0))): let _ = send a 1: send "o" (symbol "no")', 'counted\ndef endless n = endless (n + 1)')
+{ // of actors that say what comes next, phagy leaves no actors, only a loop for each way things can be
+  const those = `use "hypha/prelude.hypha"
+use "actors/actors.hypha"
+grammar "hypha/ops.hypha" infixl infixr infix
+keywords "hypha/let.hypha"
+keywords "phagy/phagy.hypha"
+def any_mail _ = true
+def adder total = then (receiving any_mail) \\m -> then (sending "o" (total + m)) \\_ -> adder (total + m)
+def pong _ = then (receiving any_mail) \\m -> then (sending first_one (m + m)) \\_ -> pong 0
+def relay you = then (receiving any_mail) \\m -> then (sending you m) \\_ -> then (receiving any_mail) \\r -> then (sending "o" r) \\_ -> relay you
+def two _ = then (starting pong) relay
+def care times who = then (receiving any_mail) \\m -> if kind m == "list" | after times | then (sending who m) \\_ -> care times who
+def after times = if times == 0 | then (sending "o" "gave up") (\\_ -> ends "tired") | then (starting (\\_ -> adder 0)) (care (times - 1))
+def boss _ = then trapping \\_ -> then (starting (\\_ -> adder 0)) (care 1)
+def serve b events = if empty events | [] | (let r = uncounted_turn b [[first_one, events.head]] 20: cons (map (\\m -> m.tail.head) (second r)) (serve r.head events.tail))
+def given = [1, 2, "x", 3, 4, "y", 5]
+`
+  for (const [who, want, loops] of [['(\\_ -> adder 0)', '((1) (3) () () () () ())', 2], ['two', '((2) (4) () () () () ())', 3], ['boss', '((1) (3) () (3) (7) ("gave up") ())', 0]]) {
+    t(want + '\n' + want, `def left = phagy (\\events -> serve (start ${who}) events)\nserve (start ${who}) given\nleft given`, those)
+    const code = node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').find(l => l.startsWith('(%define left '))
+    is(`nothing of the actors is left: ${who}`, /serve|turn|the|block|receiving|adder|care/.test(code), false)
+    if (loops) is(`loops: ${who}`, code.match(/define %f/g).length, loops)
+  }
+}
 is('actors/demo.hypha', node('gen/hypha.vau', 'actors/demo.hypha'), `(("screen" 1) ("screen" 3))
 (("screen" "expected number, got \\"a brick\\""))
 (("screen" 5))
