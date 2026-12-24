@@ -1,19 +1,12 @@
 use "../UΠ/rules.hypha"
 use "code.hypha"
 
-// Where U≡ and U□ meet:
-//   same a b     for code a and b: some of a path between them if they are written the same, or else none
-//
-// The other thing to know there is that box is no function of what is in it: equal things can have different code.
-// So box can't use an i from outside; see ⟨ i ⟩ in ../U≡/interval.hypha.
-
-// Code for a and b, of type t: yes if it is written the same, no if it isn't and all of it is known. m is their type.
 def same_code t m yes no a b
   | equal t a b = yes
   | is_known a and is_known b = no
   | otherwise = unquote m (call (reference "same_code") [argument type t, argument type m, argument m yes, argument m no, argument t a, argument t b])
 def is_known v = not (is_unknown v) and all_known v.contents
-def same_rule s a b:                                        // checked like any use of some and none, whatever those are here
+def same_rule s a b:
   def t = must_be s "□" (type_of s a)
   def c = expect s t b
   def p = ["≡", t, t, value s a, value s c]

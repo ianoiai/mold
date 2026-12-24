@@ -1,9 +1,7 @@
-// use this file to compare code; see compare.hypha
 use "../U≡/U≡.hypha"
 use "U□.hypha"
 keywords "compare.hypha"
 
-// what same gives
 data Maybe (A : U 0):
   U 0
   | none : Maybe A
