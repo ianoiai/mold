@@ -297,6 +297,10 @@ const finds = (want, src, before = '') => t(want, src, 'use "U□/same.hypha"\nk
 finds('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x3 x5 (x4 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1 → x2) → (x0 → x1) → x0 → x2"', 'def s : Π (A B C : U 0) → (A → B → C) → (A → B) → A → C = find\ns')
 finds('_t.hypha:3: found nothing for (x0 : U 0) → (x1 : U 0) → ((x0 → x1) → x0) → x0', 'def peirce : Π (A B : U 0) → ((A → B) → A) → A = find')
 finds('_t.hypha:3: found nothing for (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1', 'def same : Π (m n : ℕ) → m ≡ n = find')
+// types that can only be computed once something else is found: a goal's, and a variable's
+const later = 'data T:\n  ℕ → U 0\n  | t : Π (n : ℕ) → T n\ndata Is:\n  ℕ → U 0\n  | three : Is 3\ndata D:\n  ℕ → U 0\n  | five : D 5\ndata Both (A B : U 0):\n  U 0\n  | both : A → B → Both A B\ndata Done:\n  U 0\n  | done : Done\n'
+finds('"done : Done"', 'def skip:\n  Π (n : ℕ) → T n → ℕ → ℕ\n  | 0 v m = m\n  | (suc n) v m = m\ndef start:\n  Π (k : ℕ) → (Π (v : T k) → Both (D (skip k v 5)) (Is k)) → Done\n  λ (k : ℕ) (f : Π (v : T k) → Both (D (skip k v 5)) (Is k)) → done\ndef found : Done = find start both five three\nfound', later)
+finds('"done : Done"', 'def pick:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = m\ndef start:\n  Π (k : ℕ) → (D (pick k 5) → Both (D 5) (Is k)) → Done\n  λ (k : ℕ) (f : D (pick k 5) → Both (D 5) (Is k)) → done\ndef found : Done = find start both three\nfound', later)
 // types as arguments, each by the rule of its former
 const wrap = 'data Wrap (A : U 0):\n  U 0\n  | wrap : A → Wrap A\n'
 finds('"wrap (□ ℕ) (box 0) : Wrap (□ ℕ)"', 'def t : Π (c : □ ℕ) → Wrap (□ ℕ) = find wrap\ndef c : □ ℕ = box 0\ndef u : Wrap (□ ℕ) = find wrap c\nu', wrap)

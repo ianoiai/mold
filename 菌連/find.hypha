@@ -10,8 +10,12 @@ use "../UΠ/rules.hypha"
 // arguments are unknown until the type of the result says what they are, or else until something of their type is found.
 // Nothing needs to trust it: `checked` only accepts what the rules in UΠ, and those of other formers, give a type again.
 record given: its_name its_code                             // a name to use, and its type
+record context: names around                                // a scope, and what is `given`
 
-def proves d s ctx t type = if d == 0 | no | \now -> let a = computed s now type: one_of (introduces d s ctx t a) (uses d s ctx t a) now
+def proves d s ctx t type = if d == 0 | no | \now -> proves_in d (caught_up s ctx [] now) t type now
+def proves_in d c t type now:
+  def a = computed c.names now type
+  one_of (introduces d c.names c.around t a) (uses d c.names c.around t a) now
 def pi a x b = ["Π", a, x ↦ b]
 def is_pi now t = let w = walk now t: is_pair w and walk now (head w) == "Π"
 def introduces d s ctx t type now = if not (is_pi now type) | [] | introduced d s ctx t type now
@@ -20,7 +24,7 @@ def introduced d s ctx t type = fresh a b body:
     type ≐ pi a x b
     ≐ t (x ↦ body)
     apart_from_all x ctx
-    \now -> proves d (knowing s x (code_of now a)) (append ctx [given x a]) body b now
+    proves d s (append ctx [given x a]) body b
 def apart_from_all x ctx = each (\g -> # x g.its_code) ctx
 def uses d s ctx t type = any_of (map (\g -> applies d s ctx g.its_name g.its_code t type) (backwards ctx []))
 def backwards xs done = if empty xs | done | backwards (tail xs) (cons (head xs) done)
@@ -54,10 +58,17 @@ def computed s now t:
   def c = code_of now t
   def e = is_whole c and inferred s c
   if e | term_of (quote type (value s e) 0) | t
-def knowing s x c:                                          // s with x : c, if that is known, so that types with x can run
+// The names in ctx have to be in s for types that mention them to run. One whose type isn't known yet is left out, and tried
+// again for the next thing to prove. The others are given to UΠ once, and from then on their types are normal too.
+def caught_up s ctx done now
+  | empty ctx = context s done
+  | known s (head ctx).its_name = caught_up s (tail ctx) (append done [head ctx]) now
+  | otherwise = catch_up s (head ctx) (tail ctx) done now (code_of now (head ctx).its_code)
+def catch_up s g ctx done now c:
   def e = is_whole c and inferred s c
-  def inside = enter s
-  if e | given_name inside x (value s e) | s
+  if e
+  | caught_up (given_name (enter s) g.its_name (value s e)) ctx (append done [given g.its_name (term_of (quote type (value s e) 0))]) now
+  | caught_up s ctx (append done [g]) now
 def given_name s x t:
   assign s x (variable_of t x)
   put typings x t
