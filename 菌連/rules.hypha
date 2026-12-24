@@ -65,8 +65,8 @@ def larger m n = let k = unknown_ 0: let _ = do (is_larger m n k): k
 def is_larger m n k s:                                      // k is the larger one
   def a = walk s m
   def b = walk s n
-  if is_unknown a or is_unknown b
-  | wait (filter is_unknown [a, b]) (is_larger a b k) ["larger", a, b, k] s
+  if is_open a or is_open b
+  | wait (map base (filter is_open [a, b])) (is_larger a b k) ["larger", a, b, k] s
   | ≐ k (if a < b | b | a) s
 
 // ---- the rules ----
