@@ -299,7 +299,7 @@ def instruction f name
   | empty (at 1 (note f)) = unknown name
   | otherwise = known (with_all (length (at 1 (note f))) (\args -> residual (calls name (map lift args))) []) name
 def with_all n f args = \a -> if n == 1 | f (append args [a]) | with_all (n - 1) f (append args [a])
-def at_top v name = if v == stuck | unknown name | (if is_open v | known v name | v)
+def at_top v name = if v == stuck or is_env v | unknown name | (if is_open v | known v name | v)
 
 def plain = extend false
 map (\x -> put plain (symbol x) (eval (symbol x) here)) ["%λ", "%list", "%begin", "%constant", "%define", "true", "false", "otherwise"
