@@ -11,7 +11,7 @@ use "../UΠ/rules.hypha"
 // Nothing needs to trust it: `checked` only accepts what the rules in UΠ, and those of other formers, give a type again.
 record given: its_name its_code                             // a name to use, and its type
 
-def proves d s ctx t type = if d == 0 | no | \now -> let a = computed s ctx now type: one_of (introduces d s ctx t a) (uses d s ctx t a) now
+def proves d s ctx t type = if d == 0 | no | \now -> let a = computed s now type: one_of (introduces d s ctx t a) (uses d s ctx t a) now
 def pi a x b = ["Π", a, x ↦ b]
 def is_pi now t = let w = walk now t: is_pair w and walk now (head w) == "Π"
 def introduces d s ctx t type now = if not (is_pi now type) | [] | introduced d s ctx t type now
@@ -20,12 +20,12 @@ def introduced d s ctx t type = fresh a b body:
     type ≐ pi a x b
     ≐ t (x ↦ body)
     apart_from_all x ctx
-    proves d s (append ctx [given x a]) body b
+    \now -> proves d (knowing s x (code_of now a)) (append ctx [given x a]) body b now
 def apart_from_all x ctx = each (\g -> # x g.its_code) ctx
 def uses d s ctx t type = any_of (map (\g -> applies d s ctx g.its_name g.its_code t type) (backwards ctx []))
 def backwards xs done = if empty xs | done | backwards (tail xs) (cons (head xs) done)
-def applies d s ctx f has t type now = one_of (gives s ctx f has t type) (takes d s ctx f has t type) now
-def gives s ctx f has t type now = then (then (≐ (computed s ctx now has) type now) guessed) (≐ t f)
+def applies d s ctx f has t type now = one_of (gives f has t type) (takes d s ctx f has t type) now
+def gives f has t type now = then (then (≐ has type now) guessed) (≐ t f)
 def takes d s ctx f has t type now = if not (is_pi now has) | [] | taken d s ctx f has t type now
 def taken d s ctx f has t type = fresh a b arg:
   new x:
@@ -50,16 +50,15 @@ def codes_in now w = if is_pair w and not (is_open w) | cons (code_of now (head 
 def is_whole c = not (is_unknown c) and (not (is_pair c) or (is_whole (head c) and is_whole (tail c)))
 // a type's normal form, if all of it is known, as it can have calls that only UΠ can work out. It is checked first, since
 // running what has no type can go wrong.
-def computed s ctx now t:
+def computed s now t:
   def c = code_of now t
-  def around = map (\g -> given g.its_name (code_of now g.its_code)) ctx
-  if is_whole c and is_whole around | normal (all_given (enter s) around) c t | t
-def normal s c t = let e = s and inferred s c: if e | term_of (quote type (value s e) 0) | t
-def all_given s ctx                                         // s with the names in ctx, or false
-  | not s or empty ctx = s
-  | known s (head ctx).its_name = all_given s (tail ctx)
-  | otherwise = let e = inferred s (head ctx).its_code: (if e | all_given (with_given s (head ctx).its_name (value s e)) (tail ctx) | false)
-def with_given s x t:
+  def e = is_whole c and inferred s c
+  if e | term_of (quote type (value s e) 0) | t
+def knowing s x c:                                          // s with x : c, if that is known, so that types with x can run
+  def e = is_whole c and inferred s c
+  def inside = enter s
+  if e | given_name inside x (value s e) | s
+def given_name s x t:
   assign s x (variable_of t x)
   put typings x t
   s

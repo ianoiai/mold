@@ -25,8 +25,12 @@ def unknowns = symbol "unknown"
 def is_pair v = kind v == "list" and not (empty v)
 def is_form v = is_pair v and kind (head v) == "symbol" and bound (head v) forms
 
-def unknown_ _ = symbol ("?%" ++ show (fresh 0))
-def is_unknown v = kind v == "symbol" and stem (name v) == "?"
+def all_unknown = extend false                              // a table, since looking at names takes long
+def unknown_ _:
+  def x = symbol ("?%" ++ show (fresh 0))
+  put all_unknown x true
+  x
+def is_unknown v = kind v == "symbol" and bound v all_unknown
 def walk s v
   | is_unknown v = (if bound v s | walk s (eval v s) | v)
   | is_form v = ask (head v) "walk" (\_ v -> v) s v

@@ -1,5 +1,5 @@
-"492911be24a840aab9028e743cb2f38595d8f0c2"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 17 def forms) (#%group 18 def form f table) (#%group 22 def ask f what usual) (#%group 24 def unknowns) (#%group 25 def is_pair v) (#%group 26 def is_form v) (#%group 28 def unknown_ _) (#%group 29 def is_unknown v) (#%group 30 def walk s v) (#%group 34 def bind x v s) (#%group 39 def ≐ a b s) (#%group 40 def meet a b s) (#%group 50 def become x b found) (#%group 54 def occurs s x t) (#%group 55 def occurs_in s x w) (#%group 59 def worse a b) (#%group 62 def or_else a b) (#%group 66 def then a g) (#%group 70 def both f g s) (#%group 71 def one_of f g s) (#%group 72 def yes s) (#%group 73 def no s) (#%group 74 def take n a) (#%group 81 def solve n f) (#%group 82 def answer q s) (#%group 88 def filled labels s t) (#%group 89 def filled_in labels s w) (#%group 94 def label labels x))
+"d485d543eecb25a1cb0328d628098ea5c09a27ec"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 17 def forms) (#%group 18 def form f table) (#%group 22 def ask f what usual) (#%group 24 def unknowns) (#%group 25 def is_pair v) (#%group 26 def is_form v) (#%group 28 def all_unknown) (#%group 29 def unknown_ _) (#%group 33 def is_unknown v) (#%group 34 def walk s v) (#%group 38 def bind x v s) (#%group 43 def ≐ a b s) (#%group 44 def meet a b s) (#%group 54 def become x b found) (#%group 58 def occurs s x t) (#%group 59 def occurs_in s x w) (#%group 63 def worse a b) (#%group 66 def or_else a b) (#%group 70 def then a g) (#%group 74 def both f g s) (#%group 75 def one_of f g s) (#%group 76 def yes s) (#%group 77 def no s) (#%group 78 def take n a) (#%group 85 def solve n f) (#%group 86 def answer q s) (#%group 92 def filled labels s t) (#%group 93 def filled_in labels s w) (#%group 98 def label labels x))
 (%use "../hypha/prelude.hypha")
 (%define forms (extend false))
 (%define form (%λ (f) (%λ (table) ((%λ () (%define g (%if ((bound (symbol f)) forms) ((eval (symbol f)) forms) (extend false))) ((map (%λ (e) (((put g) (symbol (head e))) (head (tail e))))) table) (((put forms) (symbol f)) g))))))
@@ -8,8 +8,9 @@
 (%define unknowns (symbol "unknown"))
 (%define is_pair (%λ (v) (%macro-and (%λ () ((== (kind v)) "list")) (%λ () (not (empty v))))))
 (%define is_form (%λ (v) (%macro-and (%λ () (is_pair v)) (%λ () (%macro-and (%λ () ((== (kind (head v))) "symbol")) (%λ () ((bound (head v)) forms)))))))
-(%define unknown_ (%λ (_) (symbol ((++ "?%") (show (fresh 0))))))
-(%define is_unknown (%λ (v) (%macro-and (%λ () ((== (kind v)) "symbol")) (%λ () ((== (stem (name v))) "?")))))
+(%define all_unknown (extend false))
+(%define unknown_ (%λ (_) ((%λ () (%define x (symbol ((++ "?%") (show (fresh 0))))) (((put all_unknown) x) true) x))))
+(%define is_unknown (%λ (v) (%macro-and (%λ () ((== (kind v)) "symbol")) (%λ () ((bound v) all_unknown)))))
 (%define walk (%λ (s) (%λ (v) (%if (is_unknown v) (%if ((bound v) s) ((walk s) ((eval v) s)) v) (%if (is_form v) (((((ask (head v)) "walk") (%λ (_) (%λ (v) v))) s) v) (%if otherwise v))))))
 (%define bind (%λ (x) (%λ (v) (%λ (s) ((%λ () (%define e (extend s)) (((put e) x) v) (((((ask unknowns) "known") (%λ (_) (%λ (e) (%list e)))) x) e)))))))
 (%define ≐ (%λ (a) (%λ (b) (%λ (s) (((meet ((walk s) a)) ((walk s) b)) s)))))
