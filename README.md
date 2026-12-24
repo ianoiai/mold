@@ -216,6 +216,8 @@ as in `box`, `$` in it included, but the variables it mentions, and those their 
 So their types must be in `U 0`, and an operand's type can't depend on one of them. A recursive call in an operand
 is never known to be for something smaller.
 
+What an operative gives can have a type that depends on what it gets, written `ϝ Γ (c : A) r ⇝ B`.
+
 ## Running
 
     repr zero 0

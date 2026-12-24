@@ -2,41 +2,48 @@ use "../UΠ/rules.hypha"
 use "../U□/code.hypha"
 
 // ϝ with types, on top of U□ and context.hypha. An operative gets its operand as code, and the environment it is in:
-//   A ⇝ B                 what takes code for an A, and gives a B
-//   ϝ Γ (c : A) r → b     one: Γ is the context, c : Γ ⊢ A is code, and r : $ Γ is the environment, so $ c r : A
+//   ϝ Γ (c : A) r → b     an operative: Γ is the context, c : Γ ⊢ A is code, and r : $ Γ is the environment, so $ c r : A
+//   ϝ Γ (c : A) r ⇝ B     its type. B can depend on all three
+//   A ⇝ B                 the same, if it doesn't
 //   f a                   f Γ (box (λ r → a)) r, where Γ is the variables that a uses
 //
-// It is a function under another type, ["⇝", A, B, that function's type], and only its type says how to call it. So an
+// It is a function under another type, ["⇝", A, that function's type], and only its type says how to call it. So an
 // unknown f : A → B can't see its operand, and in  λ x → f x  the operand is x, whatever that will be.
 //
 // Γ is code for a U 0, and A is outside it, so an operand can't use a variable whose type is in a larger universe, nor
 // have a type that depends on a variable in it. And the size of what it computes isn't known to the termination check.
-former "⇝" [["arguments", \t -> [[type, at 1 t], [type, at 2 t], [type, at 3 t]]]
-    , ["element", \t args end -> element (at 3 t) args end], ["read", \t v k -> quote (at 3 t) v k]
-    , ["same", \t a b k -> same (at 3 t) a b k], ["apply", \s f a -> operate s f a]
-    , ["text", \d -> inside 1 (at 1 d) ++ " ⇝ " ++ text (at 2 d)], ["grade", 2], ["wrong", "an operative"]]
+former "⇝" [["arguments", \t -> [[type, at 1 t], [type, at 2 t]]]
+    , ["element", \t args end -> element (at 2 t) args end], ["read", \t v k -> quote (at 2 t) v k]
+    , ["same", \t a b k -> same (at 2 t) a b k], ["apply", \s f a -> operate s f a]
+    , ["text", \d -> operative_text (inside 1 (at 1 d)) (text (at 1 d)) (bound_in (at 2 d) 3)], ["grade", 2], ["wrong", "an operative"]]
+def operative_text short a xs                               // xs: Γ, c, r, and what is under them
+  | any (\x -> mentions x (at 3 xs)) (take 3 xs) = "ϝ " ++ text (at 0 xs) ++ " (" ++ text (at 1 xs) ++ " : " ++ a ++ ") " ++ text (at 2 xs) ++ " ⇝ " ++ text (at 3 xs)
+  | otherwise = short ++ " ⇝ " ++ text (at 3 xs)
+def bound_in p n = if n == 0 | [p] | (let f = at 2 (tail p): cons (head (at 1 f)) (bound_in (at 2 f) (n - 1)))     // code for a Π of n variables
 def context_type = data ["□", data ["U", 0]]
-def arrow a b = data ["Π", a, lambda (symbol "_") b]
-def in_context G a = data ["□", arrow [reference "$", G] a]
-def operative_type a b = data ["⇝", a, b, data ["Π", context_type, lambda (symbol "G") (arrow (in_context (symbol "G") a) (arrow [reference "$", symbol "G"] b))]]
-def operative_rule = rule a b:
+def environment_type G = [reference "$", G]
+def code_type_in G a = data ["□", data ["Π", environment_type G, lambda (symbol "_") a]]
+def operative_type a G c r b:
+  def product_of x t u = data ["Π", t, lambda x u]
+  data ["⇝", a, product_of G context_type (product_of c (code_type_in G a) (product_of r (environment_type G) b))]
+def simple_type = rule a b:
   a ⇒ U m
   b ⇒ U n
-  operative_type a b ⇒ ["U", larger 1 (larger m n)]
+  operative_type a (symbol "G") (symbol "c") (symbol "r") b ⇒ ["U", larger 1 (larger m n)]
 
 def operative s ts:
   def p = if length ts < 5 | [] | words (at 1 ts)
-  length p == 2 and name (at 3 ts) == "→" or complain s "expected ϝ Γ (c : A) r →"
+  length p == 2 and any (== (name (at 3 ts))) ["→", "⇝"] or complain s "expected ϝ Γ (c : A) r →"
   def a = group s (at 1 (last p))
-  level s a
+  def m = level s a
   def G = assume s (at 0 ts) (evaluate s context_type)
-  def c = assume (at 0 G) (head p) (evaluate (at 0 G) (in_context (at 1 G) (code a)))
-  def r = assume (at 0 c) (at 2 ts) (evaluate (at 0 c) [reference "$", at 1 G])
+  def c = assume (at 0 G) (head p) (evaluate (at 0 G) (code_type_in (at 1 G) (code a)))
+  def r = assume (at 0 c) (at 2 ts) (evaluate (at 0 c) (environment_type (at 1 G)))
   def b = fruit (at 0 r) (drop 4 ts)
-  def t = quote type (type_of (at 0 r) (head b)) 0
-  def xs = [at 1 G, at 1 c, at 1 r]
-  any (\x -> mentions x t) xs and complain s ("what an operative gives can't have a type that depends on the operand: " ++ text t)
-  [typed (abstracted xs (code (head b))) (evaluate s (operative_type (code a) t)), at 1 b]
+  def of t = operative_type (code a) (at 1 G) (at 1 c) (at 1 r) t
+  if name (at 3 ts) == "⇝"
+  | [typed (of (code (head b))) ["U", larger 1 (larger m (level (at 0 r) (head b)))], at 1 b]
+  | [typed (abstracted [at 1 G, at 1 c, at 1 r] (code (head b))) (evaluate s (of (quote type (type_of (at 0 r) (head b)) 0))), at 1 b]
 
 // ---- calls ----
 // The code of an operand can use what is defined at the top, and in $ anything, like in box. The other variables it
@@ -51,7 +58,8 @@ def operate s f a:
   def here = module s "context.hypha"
   def r = unique (symbol "r")
   def operand = lambda r (put_in (projections here G r []) e)
-  typed (applied (code f) [boxed s (context here G), boxed s operand, environment here G]) (at 2 t)
+  def args = [boxed s (context here G), boxed s operand, environment here G]
+  typed (applied (code f) args) (instance (at 2 t) (map (evaluate s) args))
 def from here x = code (head (term here [symbol x]))
 
 // the variables of s in c, but for those in a $
@@ -99,4 +107,4 @@ def projections here G r done                               // [variable, code f
       def part x = applied (from here x) (append (map (put_in done) [at 1 (head G), rest_of here G]) [r])
       projections here (tail G) (part "second") (append done [[at 0 (head G), part "first"]])
 
-def keywords = [["⇝", reading 2 operative_rule], ["ϝ", operative]]
+def keywords = [["⇝", reading 2 simple_type], ["ϝ", operative]]
