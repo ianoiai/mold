@@ -1,0 +1,16 @@
+use "rules.hypha"
+
+// numbers and vectors, as names with types, for the rules to be about
+def U0 = ["U", 0]
+def fn f = let x = name_ "x": x ↦ f x
+def pi A f = ["Π", A, fn f]                                 // Π (x : A) → f x
+def to A B = pi A \_ -> B
+def ℕ = symbol "ℕ"
+def zero = symbol "zero"
+def suc n = symbol "suc" · n
+def vec A n = symbol "Vec" · A · n
+def nil A = symbol "nil" · A
+def cons_ A n x xs = symbol "cons" · A · n · x · xs
+def names = [[ℕ, U0], [zero, ℕ], [symbol "suc", to ℕ ℕ], [symbol "Vec", to U0 (to ℕ U0)]
+  , [symbol "nil", pi U0 \A -> vec A zero]
+  , [symbol "cons", pi U0 \A -> pi ℕ \n -> to A (to (vec A n) (vec A (suc n)))]]
