@@ -164,7 +164,8 @@ function around `phagy` or inside `e`. Operatives cost nothing afterwards, if th
 are known. `e` can use what is defined above it, and files in `use`.
 
 A call that comes back to itself with the same known arguments becomes a function of the unknown ones, written
-once. A call can also keep coming back with other arguments, and never end. It is suspect when they are over three
+once. So does a large call that is met a second time, so a state that many ways lead to is not written for each of
+them. A call can also keep coming back with other arguments, and never end. It is suspect when they are over three
 times as large as the first, or like those of a call around it, but for larger numbers, other continuations, or,
 if nothing else is known, longer lists. Such a continuation is unknown from the start, so it is written once, as a
 function, and not at every way out of the recursion. Of what is known otherwise, only what grows is given up: a program stays

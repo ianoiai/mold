@@ -29,16 +29,18 @@ def related p a b = a == b or (if is_pair a and is_pair b | related p (head a) (
 //   scope    where to complain, or false if a value is wanted, and not code: then what needs code is `stuck`
 //   count    of variables made
 //   guard    how many ifs and λs that may never run are around
-//   active   for each definition, its calls being evaluated: [arguments, name or false, guard, bound], innermost first
+//   active   for each definition, its calls being evaluated: [arguments, name or false, guard], innermost first
 //   loops    calls to treat otherwise: [code, outline of arguments, false for a loop, or which functions to give up]
 //   shared   functions written for loops, that can be used anywhere: [[code, outline], name]
 //   written  their definitions
+//   met      large calls that were evaluated once: [code, outline]
+//   floor    the guard where the function being written starts: nothing further out can start over from in it
 //   files    environments with the definitions of a file: see "files"
 def state = extend false
 def now x = eval (symbol x) state
 def set x v = put state (symbol x) v
-def fields = ["scope", "count", "guard", "active", "loops", "shared", "written"]
-def fresh_run scope = zip set fields [scope, 0, 0, extend false, [], [], []]
+def fields = ["scope", "count", "guard", "active", "loops", "shared", "written", "met", "floor"]
+def fresh_run scope = zip set fields [scope, 0, 0, extend false, [], [], [], [], 0]
 fresh_run false
 set "files" []
 set "function" (\v -> let x = variable 0: functions [x] (apart (v (unknown x))))      // how `lift` writes one
@@ -110,7 +112,11 @@ def harmless c:                         // a call of a primitive that can't fail
 // ---- calls ----
 // A definition is [code, function, name or false, id]: its λs, their value, code for it if it is at the top of a
 // file. A call is evaluated, unless it comes back while it is. Then evaluation starts over, and a function of what
-// is unknown in its arguments is written for it.
+// is unknown in its arguments is written for it. So it is for a large call that is met again elsewhere: many ways can
+// lead to one, and it is written at most twice. These are the program points of Bulyonkov (1984), but for the first copy.
+//
+// Nothing can go wrong before an unknown `if` or a λ: a call that comes back without one would never end anyway. So the
+// rest is only asked about after one.
 //
 // It might also come back with other arguments, without end. It can't if they stay small, counting what functions
 // have captured, and are never alike. So it is suspect if they are much larger than the first time, or like those of
@@ -124,44 +130,52 @@ def awaiting d n args:
   noted (\a -> let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all) [false, false, d, args]
 def call d args:
   def outer = calls_of d
-  def like = filter (\e -> all_grown (head e) args) outer
-  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) args) like
-  def most = if empty outer | 3 * size args | at 3 (head outer)
   def crossed = not (empty outer) and not (at 2 (head outer) == now "guard")
-  def other = if not crossed | false | (if not (empty like) | head like | most < size args and head outer)
+  def like = if crossed | filter (\e -> all_grown (head e) args) outer | []
+  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) args) (if crossed | like | first_of outer)
+  def other = if not crossed | false | (if not (empty like) | head like | 3 * size (head (last outer)) < size args and head outer)
   def changed = if not other | [] | zip (\a b -> some is_open b and not (a == b)) (head other) args
-  def loop = first (\l -> at 0 l == at 0 d and at 1 l == outline args) (now "loops")
+  def loop = known_in "loops" d args or (if same and not (inside same) or known_in "met" d args | [0, 0, false] | false)
   def start_over e which = let _ = set "loops" (cons [at 0 d, outline args, which] (now "loops")): shift \_ -> again (at 2 e)
   def answer
-    | same and at 1 same = residual (applied (at 1 same) (holes args))
-    | same = start_over same false
+    | same and inside same and at 1 same = residual (applied (at 1 same) (holes args))
+    | same and inside same = start_over same false
     | loop and at 2 loop = call d (zip without_functions (at 2 loop) args)
-    | any (== true) changed = (if empty like | call d (zip without_functions changed args) | start_over other changed)
+    | any (== true) changed = (if empty like or not (inside other) | call d (zip without_functions changed args) | start_over other changed)
     | other and not (related settled (head other) args) = call d (zip common_argument (head other) args)
-    | not loop = within d args [args, false, now "guard", most]
+    | not loop = noticed d args (now "count") (within d args [args, false, now "guard"])
     | at 2 d and every is_unknown args = residual (calls (at 2 d) (holes args))
-    | at 2 d and not (some is_open args) = residual (applied (shared_function d args most) (holes args))
-    | otherwise = let f = variable 0: residual [[symbol "%λ", [], function_for d f args most written_apart, applied f (holes args)]]
+    | at 2 d and not (some is_open args) = residual (applied (shared_function d args) (holes args))
+    | otherwise = let f = variable 0: residual [[symbol "%λ", [], function_for d f args written_apart, applied f (holes args)]]
   answer
+def inside e = not (at 2 e < now "floor")
+def first_of xs = if empty xs | xs | [head xs]
+def last xs = if empty (tail xs) | head xs | last (tail xs)
+def known_in x d args:                  // what is said there about this call
+  def of_d = filter (\l -> at 0 l == at 0 d) (now x)
+  if empty of_d | false | let o = outline args: first (\l -> at 1 l == o) of_d
+def noticed d args before v:            // v, for a call that made more than a hundred variables if the count was `before`
+  (if is_unknown v and at 2 d and 0 < now "guard" and before + 100 < now "count" and not (some is_open args) | set "met" (cons [at 0 d, outline args] (now "met")) | false)
+  v
 def calls_of d = if bound (at 3 d) (now "active") | eval (at 3 d) (now "active") | []
 def within d args entry:                // evaluate a call, knowing that it is being evaluated
   def inside = extend (now "active")
   put inside (at 3 d) (cons entry (calls_of d))
   keeping ["active"] \_ -> let _ = set "active" inside: apply (at 1 d) args
 def apply f args = if empty args | f | apply (f (head args)) (tail args)
-def function_for d f args most write:   // f's definition
+def function_for d f args write:        // f's definition
   def inside = each (\v -> if is_unknown v | unknown (variable 0) | v) args
-  def c = write \_ -> within d inside [inside, f, now "guard", most]
+  def c = write \_ -> within d inside [inside, f, now "guard"]
   [symbol "%define", f, if empty (holes args) | [symbol "%λ", [], c] | functions (holes inside) c]
-def shared_function d args most:
+def shared_function d args:
   def e = first (\e -> at 0 e == [at 0 d, outline args]) (now "shared")
-  if e | at 1 e | written_once d args most (symbol ("%f" ++ show (length (now "shared"))))
-def written_once d args most f:
+  if e | at 1 e | written_once d args (symbol ("%f" ++ show (length (now "shared"))))
+def written_once d args f:
   set "shared" (cons [[at 0 d, outline args], f] (now "shared"))
-  def c = function_for d f args most alone
+  def c = function_for d f args alone
   set "written" (cons c (now "written"))
   f
-def alone go = keeping ["guard", "active"] \_ -> let _ = zip set ["guard", "active"] [0, extend false]: tried \_ -> lift (go 0)
+def alone go = keeping ["guard", "floor"] \_ -> let _ = zip set ["guard", "floor"] [now "guard" + 1, now "guard" + 1]: tried \_ -> lift (go 0)
 
 def all_grown as bs = related no_smaller as bs or every (== true) (zip (\a b -> is_unknown b or built_on a b) as bs)
 def built_on a b = is_pair a and is_pair b and ends_in a (tail b)
