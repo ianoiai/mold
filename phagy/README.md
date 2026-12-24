@@ -152,9 +152,9 @@ and the definition is evaluated here from then on: `not_plain` has those that fa
 **The same function.** Two functions are the same if their code is, their file, and what they have captured: the values of the names
 in their code that aren't their own, or their file's. Bondorf's Similix (1991) compares closures like that. `laid v` is the shape
 of `v`: `v` with, for each open function in it, `[made, [code, file, number of arguments it has, again], captured, size, holes]`,
-where `again` says how many functions further out it was met before, if it is in itself. What a function has captured is kept in
+where `again` says how many functions further out it was met before, if it is in itself, or else how much it has captured. What a function has captured is kept in
 the environment it was made in, unless it was `cut` short at a function further out. What a compiled function captured isn't known,
-so it is only the same as itself.
+so it is only the same as itself. A primitive with one of its two arguments is known by that.
 
 | | |
 |---|---|
