@@ -1,4 +1,4 @@
-"850ad07c204267cf381aa3555bf9c5a13fb08c5a"
+"0ccefbd7aff9d1f1155adf9e63e7764ff0f04b41"
 ((#%group 1 use "../⊢/⊢.hypha") (#%group 17 def unknowns) (#%group 18 def is_pair v) (#%group 19 def is_form v) (#%group 21 def all_unknown) (#%group 22 def unknown_ _) (#%group 26 def is_unknown v) (#%group 27 def walk s v) (#%group 31 def bind x v s) (#%group 36 def ≐ a b s) (#%group 37 def meet a b s) (#%group 47 def become x b found) (#%group 51 def occurs s x t) (#%group 52 def occurs_in s x w) (#%group 56 def worse a b) (#%group 59 def or_else a b) (#%group 63 def then a g) (#%group 67 def both f g s) (#%group 68 def one_of f g s) (#%group 69 def yes s) (#%group 70 def no s) (#%group 71 def take n a) (#%group 78 def solve n f) (#%group 79 def answer q s) (#%group 86 def filled labels s t) (#%group 87 def filled_in labels s w) (#%group 92 def label labels x))
 (%use "../⊢/⊢.hypha")
 (%define unknowns (symbol "unknown"))

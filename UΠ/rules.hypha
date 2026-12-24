@@ -1,7 +1,6 @@
 use "values.hypha"
 use "print.hypha"
 use "cases.hypha"
-keywords "../hypha/rule.hypha"
 
 // Martin-Löf type theory as keywords, after Turnstile: a rule rewrites its terms to erased code, and gives that
 // code a type. Types are compared by running code while rewriting, with variables standing for themselves.
@@ -52,7 +51,7 @@ def level_in t v                                            // of an argument v 
   | otherwise = 0
 def shown s e = if is_typed e | text (quote (at 1 e) (value s e) 0) ++ " : " ++ type_text (at 1 e) | e
 
-// What the premises and conclusions of a rule are written as; see hypha/rule.hypha.
+// What the premises and conclusions of a rule are written as; see ../⊢/rule.hypha.
 def as_code e = if is_typed e | code e | e
 def as_value s e = if is_typed e | value s e | e
 def infer s x what f = if what == "" | f (type_of s x) | give f (tail (must_be s what (type_of s x)))

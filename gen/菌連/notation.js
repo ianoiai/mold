@@ -1,4 +1,4 @@
-// 75c1388e492ec5e4ab97676528dbd7b6dbea9185 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// 67108907a6ccb0668be259e34a728d7a93c08a51 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v9) => {return list(v10("%λ"), list(v10("%s")), list(v10("%λ"), list(v10("_")), list(v9, v10("%s"))))}, v1f = made(v1, 1)   // waiting
 const v2 = (v11, v12) => {if (v13(v12) !== false) {return v14("yes")} else {return list(list(v14("both"), v15(v11, v16(v12))), v2(v11, v17(v12)))}}, v2f = made(v2, 2)   // all_of
 const v3 = (v18) => {if (v13(v17(v18)) !== false) {return v16(v18)} else {return v3(v17(v18))}}, v3f = made(v3, 1)   // last

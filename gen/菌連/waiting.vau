@@ -1,4 +1,4 @@
-"04f6ad562ea338c3dfb92df410a61ce1a4c8b560"
+"d44bcbd196fee91c83a529a59a930cf3d2aab87f"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 6 record pause (block (#%group 6 on goal shown))) (#%group 7 def pauses) (#%group 8 def waiting s) (#%group 9 def is_unsolved s) (#%group 10 def with_waiting ps s) (#%group 14 def wait xs f what s) (#%group 15 def wake x s) (#%group 19 def each f xs s) (#%group 23 def matters labels p) (#%group 26 def surely f s) (#%group 27 def same_length xs ys))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")

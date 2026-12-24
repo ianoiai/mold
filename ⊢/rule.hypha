@@ -1,4 +1,4 @@
-use "prelude.hypha"
+use "../hypha/prelude.hypha"
 
 // Typing rules as in Turnstile (Chang, Knauth and Greenman 2017): `rule x y: ...` is a function of a scope s
 // and typed expressions x and y. Its lines are premises, then the conclusion:

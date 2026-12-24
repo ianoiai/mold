@@ -1,4 +1,4 @@
-// 9baa2df9714c17d2047f46db6659cdbd9f5ea802 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// ef7be0116fa9a2b33738aa9c99217b1805cea093 digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v43, v44) => {return list(v43, v44)}, v1f = made(v1, 2)   // box_type
 const v2 = (v45) => {return direct((v46 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v45)}, v2f = made(v2, 1)   // form
 const v3 = (v47) => {return direct((v46 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v48 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v47))}, v3f = made(v3, 1)   // coded_type
