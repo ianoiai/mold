@@ -1,8 +1,8 @@
 use "UΓ.hypha"
 use "../U□/same.hypha"
 
-// A solver for equations between sums, by reflection:  prove (a ≟ b)  is a proof of a ≡ b, if associativity and zero are
-// enough for one. It is an ordinary operative, so nothing needs to trust it: only what it gives is checked.
+// A solver for equations between sums, by reflection:  prove (a ≟ b)  is a proof of a ≡ b, if the two add up the same
+// things, in whatever order. It is an ordinary operative, so nothing needs to trust it: only what it gives is checked.
 def plus:
   ℕ → ℕ → ℕ
   | 0 n = n
@@ -10,91 +10,136 @@ def plus:
 def trans:
   Π (a b c : ℕ) → a ≡ b → b ≡ c → a ≡ c
   λ (a b c : ℕ) (p : a ≡ b) (q : b ≡ c) → coe (⟨ i ⟩ a ≡ q @ i) 0 1 p
+// ⟨ i ⟩ writes its body twice, so a proof used in it is run twice. These are given it, and run it once
+def under_suc:
+  Π (a b : ℕ) → a ≡ b → suc a ≡ suc b
+  λ (a b : ℕ) (p : a ≡ b) → ⟨ i ⟩ suc (p @ i)
+def under_plus:
+  Π (a b c : ℕ) → b ≡ c → plus a b ≡ plus a c
+  λ (a b c : ℕ) (p : b ≡ c) → ⟨ i ⟩ plus a (p @ i)
+def between:
+  Π (a b c d : ℕ) → a ≡ b → c ≡ d → a ≡ c → b ≡ d
+  λ (a b c d : ℕ) (p : a ≡ b) (q : c ≡ d) (s : a ≡ c) → coe (⟨ i ⟩ p @ i ≡ q @ i) 0 1 s
 def zero_right:
   Π (n : ℕ) → plus n 0 ≡ n
   | 0 = refl 0
-  | (suc n) = ⟨ i ⟩ suc (zero_right n @ i)
+  | (suc n) = under_suc (plus n 0) n (zero_right n)
+def suc_right:
+  Π (m n : ℕ) → suc (plus m n) ≡ plus m (suc n)
+  | 0 n = refl (suc n)
+  | (suc m) n = under_suc (suc (plus m n)) (plus m (suc n)) (suc_right m n)
 def nested:
   Π (a b c : ℕ) → plus a (plus b c) ≡ plus (plus a b) c
   | 0 b c = refl (plus b c)
-  | (suc a) b c = ⟨ i ⟩ suc (nested a b c @ i)
+  | (suc a) b c = under_suc (plus a (plus b c)) (plus (plus a b) c) (nested a b c)
+def swap:
+  Π (a b c : ℕ) → plus a (plus b c) ≡ plus b (plus a c)
+  | 0 b c = refl (plus b c)
+  | (suc a) b c = trans (suc (plus a (plus b c))) (suc (plus b (plus a c))) (plus b (suc (plus a c))) (under_suc (plus a (plus b c)) (plus b (plus a c)) (swap a b c)) (suc_right b (plus a c))
 
-// ---- one way to write a sum: a + (b + (... + 0)) ----
-// code for c + k
-data Sum (Γ : Ctx) (c k : Γ ⊢ ℕ):
+// ---- a sum as a list of what it adds up ----
+data Terms (Γ : Ctx):
   U 0
-  | sum : Π (d : Γ ⊢ ℕ) → (Π (r : $ Γ) → $ d r ≡ plus ($ c r) ($ k r)) → Sum Γ c k
-def written:
-  Π (Γ : Ctx) (c k : Γ ⊢ ℕ) → Sum Γ c k → Γ ⊢ ℕ
-  | Γ c k (sum d p) = d
-def right:
-  Π (Γ : Ctx) (c k : Γ ⊢ ℕ) (s : Sum Γ c k) (r : $ Γ) → $ (written Γ c k s) r ≡ plus ($ c r) ($ k r)
-  | Γ c k (sum d p) r = p r
+  | nil : Terms Γ
+  | more : Γ ⊢ ℕ → Terms Γ → Terms Γ
+def total:
+  Π (Γ : Ctx) → Terms Γ → $ Γ → ℕ
+  | Γ nil r = 0
+  | Γ (more x l) r = plus ($ x r) (total Γ l r)
 
-// from b + k = t and a + t = s, that s is (a + b) + k
-def regroup:
-  Π (a b k t s : ℕ) → t ≡ plus b k → s ≡ plus a t → s ≡ plus (plus a b) k
-  λ (a b k t s : ℕ) (p : t ≡ plus b k) (q : s ≡ plus a t) → trans s (plus a t) (plus (plus a b) k) q (trans (plus a t) (plus a (plus b k)) (plus (plus a b) k) (⟨ i ⟩ plus a (p @ i)) (nested a b k))
-def both_with:
-  Π (Γ : Ctx) (a b k t : Γ ⊢ ℕ) → (Π (r : $ Γ) → $ t r ≡ plus ($ b r) ($ k r)) → Sum Γ a t → Sum Γ (box (λ (r : $ Γ) → plus ($ a r) ($ b r))) k
-  | Γ a b k t p (sum s q) = sum Γ (box (λ (r : $ Γ) → plus ($ a r) ($ b r))) k s (λ (r : $ Γ) → regroup ($ a r) ($ b r) ($ k r) ($ t r) ($ s r) (p r) (q r))
-def both:
-  Π (Γ : Ctx) (a b k : Γ ⊢ ℕ) → Sum Γ b k → (Π (t : Γ ⊢ ℕ) → Sum Γ a t) → Sum Γ (box (λ (r : $ Γ) → plus ($ a r) ($ b r))) k
-  | Γ a b k (sum t p) f = both_with Γ a b k t p (f t)
-def add:
-  Π (Γ : Ctx) (c k : Γ ⊢ ℕ) → Sum Γ c k
-  | Γ (box (λ (r : $ Γ) → plus a b)) k = both Γ a b k (add Γ b k) (add Γ a)
-  | Γ (box (λ (r : $ Γ) → zero)) k = sum Γ (box (λ (r : $ Γ) → 0)) k k (λ (r : $ Γ) → refl ($ k r))
-  | Γ c k = sum Γ c k (box (λ (r : $ Γ) → plus ($ c r) ($ k r))) (λ (r : $ Γ) → refl (plus ($ c r) ($ k r)))
+// the terms of c, before those of k
+data Flat (Γ : Ctx) (c : Γ ⊢ ℕ) (k : Terms Γ):
+  U 0
+  | flat : Π (l : Terms Γ) → (Π (r : $ Γ) → total Γ l r ≡ plus ($ c r) (total Γ k r)) → Flat Γ c k
+def suc_flat:
+  Π (Γ : Ctx) (a : Γ ⊢ ℕ) (k : Terms Γ) → Flat Γ a k → Flat Γ (box (λ (r : $ Γ) → suc ($ a r))) k
+  | Γ a k (flat l p) = flat Γ (box (λ (r : $ Γ) → suc ($ a r))) k (more Γ (box (λ (r : $ Γ) → 1)) l) (λ (r : $ Γ) → under_suc (total Γ l r) (plus ($ a r) (total Γ k r)) (p r))
+def plus_flat:
+  Π (Γ : Ctx) (a b : Γ ⊢ ℕ) (k l : Terms Γ) → (Π (r : $ Γ) → total Γ l r ≡ plus ($ b r) (total Γ k r)) → Flat Γ a l → Flat Γ (box (λ (r : $ Γ) → plus ($ a r) ($ b r))) k
+  | Γ a b k l p (flat m q) = flat Γ (box (λ (r : $ Γ) → plus ($ a r) ($ b r))) k m (λ (r : $ Γ) → trans (total Γ m r) (plus ($ a r) (total Γ l r)) (plus (plus ($ a r) ($ b r)) (total Γ k r)) (q r) (trans (plus ($ a r) (total Γ l r)) (plus ($ a r) (plus ($ b r) (total Γ k r))) (plus (plus ($ a r) ($ b r)) (total Γ k r)) (under_plus ($ a r) (total Γ l r) (plus ($ b r) (total Γ k r)) (p r)) (nested ($ a r) ($ b r) (total Γ k r))))
+def after:
+  Π (Γ : Ctx) (a b : Γ ⊢ ℕ) (k : Terms Γ) → Flat Γ b k → (Π (l : Terms Γ) → Flat Γ a l) → Flat Γ (box (λ (r : $ Γ) → plus ($ a r) ($ b r))) k
+  | Γ a b k (flat l p) f = plus_flat Γ a b k l p (f l)
+def flatten:
+  Π (Γ : Ctx) (c : Γ ⊢ ℕ) (k : Terms Γ) → Flat Γ c k
+  | Γ (box (λ (r : $ Γ) → plus a b)) k = after Γ a b k (flatten Γ b k) (flatten Γ a)
+  | Γ (box (λ (r : $ Γ) → suc a)) k = suc_flat Γ a k (flatten Γ a k)
+  | Γ (box (λ (r : $ Γ) → zero)) k = flat Γ (box (λ (r : $ Γ) → 0)) k k (λ (r : $ Γ) → refl (total Γ k r))
+  | Γ c k = flat Γ c k (more Γ c k) (λ (r : $ Γ) → refl (plus ($ c r) (total Γ k r)))
 
-def nothing : Π (Γ : Ctx) → Γ ⊢ ℕ = λ (Γ : Ctx) → box (λ (r : $ Γ) → 0)
-def normal : Π (Γ : Ctx) → Γ ⊢ ℕ → Γ ⊢ ℕ = λ (Γ : Ctx) (c : Γ ⊢ ℕ) → written Γ c (nothing Γ) (add Γ c (nothing Γ))
-def normal_right:
-  Π (Γ : Ctx) (c : Γ ⊢ ℕ) (r : $ Γ) → $ (normal Γ c) r ≡ $ c r
-  λ (Γ : Ctx) (c : Γ ⊢ ℕ) (r : $ Γ) → trans ($ (normal Γ c) r) (plus ($ c r) 0) ($ c r) (right Γ c (nothing Γ) (add Γ c (nothing Γ)) r) (zero_right ($ c r))
+// ---- are they the same, in any order? ----
+// l without x, if x is in it
+data Without (Γ : Ctx) (x : Γ ⊢ ℕ) (l : Terms Γ):
+  U 0
+  | missing : Without Γ x l
+  | without : Π (m : Terms Γ) → (Π (r : $ Γ) → plus ($ x r) (total Γ m r) ≡ total Γ l r) → Without Γ x l
+def keep:
+  Π (Γ : Ctx) (x y : Γ ⊢ ℕ) (l : Terms Γ) → Without Γ x l → Without Γ x (more Γ y l)
+  | Γ x y l missing = missing Γ x (more Γ y l)
+  | Γ x y l (without m p) = without Γ x (more Γ y l) (more Γ y m) (λ (r : $ Γ) → trans (plus ($ x r) (plus ($ y r) (total Γ m r))) (plus ($ y r) (plus ($ x r) (total Γ m r))) (plus ($ y r) (total Γ l r)) (swap ($ x r) ($ y r) (total Γ m r)) (under_plus ($ y r) (plus ($ x r) (total Γ m r)) (total Γ l r) (p r)))
+def here_or:
+  Π (Γ : Ctx) (x y : Γ ⊢ ℕ) (l : Terms Γ) → Maybe (x ≡ y) → Without Γ x l → Without Γ x (more Γ y l)
+  | Γ x y l (some p) w = without Γ x (more Γ y l) l (λ (r : $ Γ) → ⟨ i ⟩ plus ($ (p @ i) r) (total Γ l r))
+  | Γ x y l none w = keep Γ x y l w
+def take:
+  Π (Γ : Ctx) (x : Γ ⊢ ℕ) (l : Terms Γ) → Without Γ x l
+  | Γ x nil = missing Γ x (nil Γ)
+  | Γ x (more y l) = here_or Γ x y l (same x y) (take Γ x l)
+
+def Alike : Π (Γ : Ctx) → Terms Γ → Terms Γ → U 0 = λ (Γ : Ctx) (a b : Terms Γ) → Maybe (Π (r : $ Γ) → total Γ a r ≡ total Γ b r)
+def and_rest:
+  Π (Γ : Ctx) (x : Γ ⊢ ℕ) (a b m : Terms Γ) → (Π (r : $ Γ) → plus ($ x r) (total Γ m r) ≡ total Γ b r) → Alike Γ a m → Alike Γ (more Γ x a) b
+  | Γ x a b m p none = none (Π (r : $ Γ) → plus ($ x r) (total Γ a r) ≡ total Γ b r)
+  | Γ x a b m p (some q) = some (Π (r : $ Γ) → plus ($ x r) (total Γ a r) ≡ total Γ b r) (λ (r : $ Γ) → trans (plus ($ x r) (total Γ a r)) (plus ($ x r) (total Γ m r)) (total Γ b r) (under_plus ($ x r) (total Γ a r) (total Γ m r) (q r)) (p r))
+def if_taken:
+  Π (Γ : Ctx) (x : Γ ⊢ ℕ) (a b : Terms Γ) → Without Γ x b → (Π (m : Terms Γ) → Alike Γ a m) → Alike Γ (more Γ x a) b
+  | Γ x a b missing f = none (Π (r : $ Γ) → plus ($ x r) (total Γ a r) ≡ total Γ b r)
+  | Γ x a b (without m p) f = and_rest Γ x a b m p (f m)
+def alike:
+  Π (Γ : Ctx) (a b : Terms Γ) → Alike Γ a b
+  | Γ nil nil = some ($ Γ → 0 ≡ 0) (λ (r : $ Γ) → refl 0)
+  | Γ nil (more y b) = none (Π (r : $ Γ) → 0 ≡ plus ($ y r) (total Γ b r))
+  | Γ (more x a) b = if_taken Γ x a b (take Γ x b) (alike Γ a)
 
 // ---- the solver ----
 infix ≟ ~over →
 data Equation:
   U 0
   | ≟ : ℕ → ℕ → Equation
-data Sides (Γ : Ctx):
-  U 0
-  | sides : Γ ⊢ ℕ → Γ ⊢ ℕ → Sides Γ
-  | unclear : Sides Γ
-def sides_of:
-  Π (Γ : Ctx) → Γ ⊢ Equation → Sides Γ
-  | Γ (box (λ (r : $ Γ) → a ≟ b)) = sides Γ a b
-  | Γ c = unclear Γ
-
 data Unsolved:
   U 0
   | unsolved : Unsolved
-// what there is to say about a goal, given what we know: a proof of it, or nothing
-def Given:
-  Π (P : U 0) → U 0 → Maybe P → U 0
-  | P Goal (some p) = Goal
-  | P Goal none = Unsolved
-def given:
-  Π (P Goal : U 0) (m : Maybe P) → (P → Goal) → Given P Goal m
-  | P Goal (some p) f = f p
-  | P Goal none f = unsolved
-def Answer:
-  Π (Γ : Ctx) → Sides Γ → $ Γ → U 0
-  | Γ (sides a b) r = Given (normal Γ a ≡ normal Γ b) ($ a r ≡ $ b r) (same (normal Γ a) (normal Γ b))
-  | Γ unclear r = Unsolved
-def by_code:
-  Π (Γ : Ctx) (a b : Γ ⊢ ℕ) (r : $ Γ) → normal Γ a ≡ normal Γ b → $ a r ≡ $ b r
-  λ (Γ : Ctx) (a b : Γ ⊢ ℕ) (r : $ Γ) (p : normal Γ a ≡ normal Γ b) → coe (⟨ i ⟩ (normal_right Γ a r @ i) ≡ (normal_right Γ b r @ i)) 0 1 (⟨ i ⟩ $ (p @ i) r)
-def answer:
-  Π (Γ : Ctx) (s : Sides Γ) (r : $ Γ) → Answer Γ s r
-  | Γ (sides a b) r = given (normal Γ a ≡ normal Γ b) ($ a r ≡ $ b r) (same (normal Γ a) (normal Γ b)) (by_code Γ a b r)
-  | Γ unclear r = unsolved
-def prove : ϝ Γ (c : Equation) r ⇝ Answer Γ (sides_of Γ c) r = ϝ Γ (c : Equation) r → answer Γ (sides_of Γ c) r
+
+// what there is to say about an equation in Γ: a proof for every environment, or nothing
+data Answer (Γ : Ctx):
+  U 1
+  | known : Π (Goal : $ Γ → U 0) → (Π (r : $ Γ) → Goal r) → Answer Γ
+  | unknown : Answer Γ
+def compared:
+  Π (Γ : Ctx) (a b : Γ ⊢ ℕ) (l m : Terms Γ) → (Π (r : $ Γ) → total Γ l r ≡ plus ($ a r) 0) → (Π (r : $ Γ) → total Γ m r ≡ plus ($ b r) 0) → Alike Γ l m → Answer Γ
+  | Γ a b l m p q none = unknown Γ
+  | Γ a b l m p q (some s) = known Γ (λ (r : $ Γ) → $ a r ≡ $ b r) (λ (r : $ Γ) → between (plus ($ a r) 0) ($ a r) (plus ($ b r) 0) ($ b r) (zero_right ($ a r)) (zero_right ($ b r)) (between (total Γ l r) (plus ($ a r) 0) (total Γ m r) (plus ($ b r) 0) (p r) (q r) (s r)))
+def ends:
+  Π (Γ : Ctx) (a b : Γ ⊢ ℕ) → Flat Γ a (nil Γ) → Flat Γ b (nil Γ) → Answer Γ
+  | Γ a b (flat l p) (flat m q) = compared Γ a b l m p q (alike Γ l m)
+def solve:
+  Π (Γ : Ctx) → Γ ⊢ Equation → Answer Γ
+  | Γ (box (λ (r : $ Γ) → a ≟ b)) = ends Γ a b (flatten Γ a (nil Γ)) (flatten Γ b (nil Γ))
+  | Γ c = unknown Γ
+
+def What:
+  Π (Γ : Ctx) → Answer Γ → $ Γ → U 0
+  | Γ (known Goal p) r = Goal r
+  | Γ unknown r = Unsolved
+def why:
+  Π (Γ : Ctx) (s : Answer Γ) (r : $ Γ) → What Γ s r
+  | Γ (known Goal p) r = p r
+  | Γ unknown r = unsolved
+def prove : ϝ Γ (c : Equation) r ⇝ What Γ (solve Γ c) r = ϝ Γ (c : Equation) r → why Γ (solve Γ c) r
 
 // refl can't show this one, as x and y are unknown
 def example:
-  Π (x y : ℕ) → plus (plus x (plus y 0)) (plus x 0) ≡ plus x (plus y x)
-  λ (x y : ℕ) → prove (plus (plus x (plus y 0)) (plus x 0) ≟ plus x (plus y x))
+  Π (x y : ℕ) → plus (suc x) (plus y (suc x)) ≡ plus (plus x x) (plus 2 y)
+  λ (x y : ℕ) → prove (plus (suc x) (plus y (suc x)) ≟ plus (plus x x) (plus 2 y))
 example
-λ (x y : ℕ) → prove (plus x y ≟ plus y x)
+λ (x y : ℕ) → prove (plus x y ≟ plus x x)
