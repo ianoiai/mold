@@ -408,5 +408,24 @@ o('an operand can only use variables of types in U 0, not A : U 0', 'λ (A : U 0
 o("the type of an operand can't depend on a variable in it: x ≡ x", 'def any : Π (A : U 0) → A ⇝ A = λ (A : U 0) → ϝ Γ (c : A) r → $ c r\nλ (x : ℕ) → any (x ≡ x) (refl x)')
 o('expected ϝ Γ (c : A) r →', 'ϝ (c : ℕ) r → 0'); o("r is not code, so box can't use it", 'ϝ Γ (c : ℕ) r → box ($ c r)')
 o('f might not terminate', 'data Empty:\n  U 0\n' + d('ℕ → Empty', 'n = (ϝ Γ (c : Empty) r → $ c r) (f n)')); o("a constructor can't take functions from its own data type", 'data Bad:\n  U 1\n  | bad : (Bad ⇝ ℕ) → Bad')
+// actors: what they send to "o", in the first turns
+const acts = (want, body, more = '') => t(want, `def any_mail _ = true\ndef all n = if n == 0 | 0 | (let m = receive any_mail: let _ = send "o" m: all (n - 1))\n${more}\nmap (\\m -> m.tail.head) (turn (begin \\_ -> ${body}) [] 100).tail.head`,
+  'use "actors/actors.hypha"\nkeywords "actors/counting.hypha"\ngrammar "hypha/ops.hypha" infixl infixr infix\nkeywords "hypha/let.hypha"\n')
+acts('(1 2 3)', 'let a = spawn (\\_ -> all 3): let _ = send a 1: let _ = send a 2: send a 3')
+acts('(2 1 3)', 'let a = spawn (\\_ -> let two = receive (\\m -> m == 2): let _ = send "o" two: all 2): map (send a) [1, 2, 3]')          // the others keep their order
+acts('(5)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> 3 < m))): map (send a) ["a", 5]')                                  // a question that fails is a no
+acts('(("died" (#f #t) "not a pair: 1"))', 'let _ = trap 0: let _ = spawn (\\_ -> head 1): all 1')
+acts('(("died" (#f #t) "done"))', 'let _ = trap 0: let _ = spawn (\\_ -> 0): all 1')
+acts('(1)', 'let _ = spawn (\\_ -> 0): let _ = yield 0: let _ = yield 0: send "o" 1')                                            // linked to one that was done
+acts('()', 'let _ = spawn (\\_ -> error "x"): let _ = yield 0: let _ = yield 0: send "o" 1')                                      // and to one that failed
+acts('(("died" (#t #t #f) "nobody"))', 'let _ = trap 0: let _ = link [true, true, false]: all 1')
+acts('((1 "x") 2)', 'let me = self 0: let _ = map (send me) [1, 2]: let _ = send "o" (try (\\_ -> let m = receive any_mail: error [m, "x"]) (\\why -> why)): all 1')
+acts('("others go on")', 'let _ = spawn (\\_ -> endless 0): send "o" "others go on"', 'counted\ndef endless n = endless (n + 1)')
+acts('(no)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> endless 0))): let _ = send a 1: send "o" (symbol "no")', 'counted\ndef endless n = endless (n + 1)')
+is('actors/demo.hypha', node('gen/hypha.vau', 'actors/demo.hypha'), `(("screen" 1) ("screen" 3))
+(("screen" "expected number, got \\"a brick\\""))
+(("screen" 5))
+(("screen" "expected number, got \\"a brick\\""))
+(("screen" 7))`)
 rmSync('_t.hypha')
 console.log(ok, 'ok')
