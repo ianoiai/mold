@@ -67,7 +67,15 @@ define more:                              // the rest of a group
     if (or (ends? t c) (or (eq? (rule t c) 'separator) (and (fresh? t) (not ((cdr (rule t c)) t c)))))
     | cons () t
     | terms t c
-define then-more (λ (x t c) (let (((ts . u) (more t c))) (cons (cons x ts) u)))
+define then-more:                         // the term x, and the rest
+  λ (x t c):
+    if (field? t)
+    | then-more (list 'parens (list '#%group (line t) (car (read (text (next t)))) x)) (next (next t)) c
+    | let (((ts . u) (more t c))) (cons (cons x ts) u)
+define field?:                            // x.f, without spaces, is (f x)
+  λ (t):
+    and (and (eq? (text t) ".") (touching? t)):
+      and (touching? (next t)) (match-at "[\\p{L}_]" (text (next t)) 0)
 define atom (λ (t c) (then-more (car (read (text t))) (next t) c))
 define block:
   λ (t c): let (((gs . u) (groups (next t) (second c) #f c))) (cons (list (cons 'block gs)) u)

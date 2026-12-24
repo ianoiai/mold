@@ -30,6 +30,11 @@ t('12', 'def f x:\n  macro m a = a + x\n  m 2\nf 10'); t('8', 'def f x:\n  def y
 t(e(4, 'unbound nope'), 'def f x:\n  x\n  nope'); t(e(2, 'if needs two alternatives'), 'if true | 1'); t(e(2, 'def can only start a line'), '1 + def'); t(e(2, 'missing body'), 'def x')
 t('line 2: unexpected (', '(1 + 2'); t('line 3: unexpected 2', '[1,\n        2, 3]'); t('120', 'def fact n:\n  if n == 0\n  | 1\n  | n * fact (n - 1)\nfact 5')
 t('1', 'if false\n| 0\n| if true\n  | 1\n  | 2')
+// x.f, without spaces, is (f x), in any language on this notation
+const fields = 'def type = head\ndef rest = tail\ndef twice x = [x, x]\ndef p = [1, 2]\n'
+t('1', fields + 'p.type'); t('((1 2) (1 2))', fields + 'twice p'); t('(1 1)', fields + 'twice p.type'); t('5', fields + 'p.type + p.rest.type * 2')
+t('2', fields + '(twice p).rest.type.rest.type'); t('7', fields + '[6, 7].rest.type'); t('(1)', fields + 'map (\\x -> x.type) [p]'); t('(1 1)', fields + 'type (twice p.type) == p.type and p.type.twice')
+for (const x of ['p . type', 'p .type', 'p. type', 'p.0']) t(e(6, 'unbound .'), fields + x)
 is('operator-lines', node('gen/hypha.vau', 'hypha/inuse.hypha'), '15\n2')
 is('any directory', spawnSync('node', [process.cwd() + '/digamma/digamma.mjs', process.cwd() + '/gen/hypha.vau', process.cwd() + '/hypha/inuse.hypha'], { cwd: '/', encoding: 'utf8' }).stdout.trim(), '15\n2')
 const vau = node('gen/hypha.vau', '--rewrite', 'hypha/ops.hypha'); is('rewritten ops reads back', /%define rule/.test(vau), true)
@@ -142,7 +147,7 @@ ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', 'm n = f n m')
 ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = 0', '(suc m) (suc n) = f (suc m) (suc n)'))
 ends('f might not terminate', 'def ap : (ℕ → ℕ) → ℕ → ℕ = λ (g : ℕ → ℕ) (n : ℕ) → g n\n' + d('ℕ → ℕ', '0 = 0', '(suc n) = ap f n'))
 ends("f doesn't cover every case", d('ℕ → ℕ', '0 = 0')); ends("f doesn't cover every case", d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = m', '(suc m) (suc (suc n)) = n'))
-ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('not a pattern for U 0', d('U 0 → ℕ', '0 = 0')); ends('every case needs the same number of patterns', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) = suc'))
+m('"4 : ℕ"', d('ℕ → ℕ', '0 = 0', 'n.suc = n') + '4.f.suc'); ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('not a pattern for U 0', d('U 0 → ℕ', '0 = 0')); ends('every case needs the same number of patterns', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) = suc'))
 wrong(d('Π (n : ℕ) → n ≡ 0', '0 = refl 0', '(suc n) = refl 0'))
 
 // paths and quotients
