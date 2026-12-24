@@ -5,19 +5,19 @@ use "names.hypha"
 
 // f · a is a call, so with this file ≐ is up to β and η. An unknown function becomes y ↦ b, for a b that isn't known, so
 // what it is called with is just one more action that waits.
-record called: call callee operand
+record called: call callee handed
 def · f a = called (symbol "%call") f a
 def walk_call s w:
   def f = walk s w.callee
   if is_tie f
-  | walk s (applied_to w.operand f)
-  | called (symbol (if is_unknown (function_of f) | "%calling" | "%call")) f w.operand
+  | walk s (applied_to w.handed f)
+  | called (symbol (if is_unknown (function_of f) | "%calling" | "%call")) f w.handed
 def applied_to v f = if is_plain f | with (bound_by f) v f.under_it | let y = private 0: with y v (open_at f y)
 def is_call w = is_pair w and (w.call == symbol "%call" or w.call == symbol "%calling")
 def function_of f = if is_call f | function_of f.callee | base f      // the first in f · a · b
 def as_function w = bind (function_of w) (name_ "y" ↦ unknown_ 0)
 def meet_call a b
-  | is_call b = both (≐ a.callee b.callee) (≐ a.operand b.operand)
+  | is_call b = both (≐ a.callee b.callee) (≐ a.handed b.handed)
   | is_tie b = meet b a
   | otherwise = no
 former "%call":

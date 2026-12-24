@@ -1,4 +1,4 @@
-// c78002a55dc3e38898391c5d55d0caf70b6ff2ed digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
+// f50cc3d011a30e2bfd902e781e1b313b6bc6ac6f digamma/digamma.mjs mycelium/mycelium.myc fruiting/fruiting.myc hypha/language.myc hypha/hypha.myc hypha/ops.hypha hypha/let.hypha hypha/prelude.hypha phagy/phagy.hypha phagy/js.hypha
 const v1 = (v49, v50, v51) => {return list(v49, v50, v51)}, v1f = made(v1, 3)   // abstraction
 const v2 = (v52) => {return direct((v53 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(v52)}, v2f = made(v2, 1)   // lambda_
 const v3 = (v54) => {return direct((v53 ??= evaluate(cons(symbol("%runtime"), cons(symbol("head"), null)))))(direct((v55 ??= evaluate(cons(symbol("%runtime"), cons(symbol("tail"), null)))))(v54))}, v3f = made(v3, 1)   // binders
@@ -35,8 +35,8 @@ const v33 = (v149, v150) => {return v9(v59("%under"), v149, v150)}, v33f = made(
 const v34 = (v151, v152) => {const v153 = v31(v152); if (v16(v151) !== false) {return v5(v19(v151, v153), v19(v151, v4(v152)))} else {if (v67(v153, v14(v151)) !== false) {return v152} else {if (((() => {const v154 = v70(v15(v151)); if (v154 !== false) {return v154} else {return ((() => {const v155 = v92(v15(v151)); if (v155 !== false) {return v155} else {return v67(v153, v15(v151))}})())}})()) !== false) {return v33(v151, v152)} else {return v5(v153, v19(v151, v4(v152)))}}}}, v34f = made(v34, 2)   // push_under
 const v35 = (v156, v157) => {if ((v29(v157) !== false ? v67(v31(v157), v156) : false) !== false) {return (v142 ??= value(symbol("yes")))} else {return direct(direct((v121 ??= value(symbol("#"))))(v156))(v32(v157, v7(0)))}}, v35f = made(v35, 2)   // apart_under
 const v36 = (v158, v159, v160) => {return v161(v158, v159, v32(v160, v7(0)))}, v36f = made(v36, 3)   // occurs_under
-const v37 = (v162, v163) => {if ((v29(v162) !== false ? (v29(v163) !== false ? v67(v31(v162), v31(v163)) : false) : false) !== false) {return direct(direct((v165 ??= value(symbol("≐"))))(v4(v162)))(v4(v163))} else {if (v30(v163) !== false) {return v38(v162, v163, direct((v166 ??= value(symbol("open_at"))))(v163))} else {return (true !== false ? direct(direct(v98(v59("%λ"), "extend", made((v167, v168) => {return (v169 ??= value(symbol("no")))}, 2)))(v162))(v163) : undefined)}}}, v37f = made(v37, 2)   // meet_tie
-const v38 = (v170, v171, v172) => {const v173 = v6(v119(v31(v170))); return direct(direct((v175 ??= value(symbol("both"))))(direct(direct((v175 ??= value(symbol("both"))))(direct(direct((v121 ??= value(symbol("#"))))(v173))(v170)))(direct(direct((v121 ??= value(symbol("#"))))(v173))(v171))))(direct(direct((v165 ??= value(symbol("≐"))))(v32(v170, v173)))(direct(v172)(v173)))}, v38f = made(v38, 3)   // under_new
+const v37 = (v162, v163) => {if ((v29(v162) !== false ? (v29(v163) !== false ? v67(v31(v162), v31(v163)) : false) : false) !== false) {return direct(direct((v165 ??= value(symbol("≐"))))(v4(v162)))(v4(v163))} else {if (v29(v163) !== false) {return direct(direct((v167 ??= value(symbol("both"))))(direct(direct((v121 ??= value(symbol("#"))))(v31(v163)))(v162)))(direct(direct((v165 ??= value(symbol("≐"))))(v32(v162, v31(v163))))(v4(v163)))} else {if ((v29(v162) !== false ? v30(v163) : false) !== false) {return v37(v163, v162)} else {if (v30(v163) !== false) {return v38(v162, v163, direct((v168 ??= value(symbol("open_at"))))(v163))} else {return (true !== false ? direct(direct(v98(v59("%λ"), "extend", made((v169, v170) => {return (v171 ??= value(symbol("no")))}, 2)))(v162))(v163) : undefined)}}}}}, v37f = made(v37, 2)   // meet_tie
+const v38 = (v172, v173, v174) => {const v175 = v6(v119(v31(v172))); return direct(direct((v167 ??= value(symbol("both"))))(direct(direct((v167 ??= value(symbol("both"))))(direct(direct((v121 ??= value(symbol("#"))))(v175))(v172)))(direct(direct((v121 ??= value(symbol("#"))))(v175))(v173))))(direct(direct((v165 ??= value(symbol("≐"))))(v32(v172, v175)))(direct(v174)(v175)))}, v38f = made(v38, 3)   // under_new
 const v39 = (v176, v177, v178) => {if (v40(v178, v176) !== false) {return v42(v176, v177, v178)} else {if ((v22(v177) !== false ? v40(v178, v177) : false) !== false) {return v42(v177, v176, v178)} else {if ((v96(v177) !== false ? (v69(v22(v177)) !== false ? v98(v99(v177), "solve", false) : false) : false) !== false) {return direct(direct(direct(v98(v99(v177), "solve", false))(v177))(v176))(v178)} else {return (true !== false ? v120(v179(v43(v178, v176), v43(v178, v177)), direct(direct((v165 ??= value(symbol("≐"))))(v176))(v177), list("≐", v176, v177), v178) : undefined)}}}}, v39f = made(v39, 3)   // meet_later
 const v40 = (v180, v181) => {return ((() => {const v182 = v70(v181); if (v182 !== false) {return v182} else {return (v40(v180, v12(v181)) !== false ? v41(v180, v11(v181), v12(v181)) : false)}})())}, v40f = made(v40, 2)   // can_undo
 const v41 = (v183, v184, v185) => {const v186 = v97(v183, v15(v184)); if (v16(v184) !== false) {return v184} else {if (v67(v141(direct(direct((v121 ??= value(symbol("#"))))(v14(v184)))(v185), v183), true) !== false) {return v13(v14(v184), v14(v184), true)} else {if ((v8(v186) !== false ? ((() => {const v187 = v67(v186, v14(v184)); if (v187 !== false) {return v187} else {return v67(v141(direct(direct((v121 ??= value(symbol("#"))))(v186))(v185), v183), true)}})()) : false) !== false) {return v13(v14(v184), v186, true)} else {return false}}}}, v41f = made(v41, 3)   // as_swap
@@ -82,10 +82,10 @@ let v142
 const v161 = direct(value(symbol("occurs")), 3)
 const v164 = direct(value(symbol("≐")), 3)
 let v165
-let v166
-let v169
-const v174 = direct(value(symbol("both")), 3)
-let v175
+const v166 = direct(value(symbol("both")), 3)
+let v167
+let v168
+let v171
 const v179 = (v215, v216) => {if (v211(v215) !== false) {return v216} else {return v102(v99(v215), v179(v105(v215), v216))}}, v179f = made(v179, 1)   // append
 const v208 = direct(primitive(symbol("eq?")))
 const v211 = direct(primitive(symbol("null?")))

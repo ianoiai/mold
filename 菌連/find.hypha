@@ -47,7 +47,7 @@ def term_of c                                               // in code, data sta
 def code_of now t = code_in now (walk now t)                // as far as t is known
 def code_in now w
   | is_tie w = let y = name_ (name (bound_by w)): y ↦ code_of now (open_at w y)
-  | is_call w = [code_of now w.callee, code_of now w.operand]
+  | is_call w = [code_of now w.callee, code_of now w.handed]
   | is_pair w and not (is_open w) = cons (symbol "%list") (codes_in now w)
   | otherwise = w
 def codes_in now w = if is_pair w and not (is_open w) | cons (code_of now (head w)) (codes_in now (walk now (tail w))) | w

@@ -1,5 +1,5 @@
-"e08a36fe9c80ab7718b4acb045affb658ade8207"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 6 record pause (block (#%group 6 on goal shown))) (#%group 7 def pauses) (#%group 8 def waiting s) (#%group 9 def with_waiting ps s) (#%group 13 def wait xs f what s) (#%group 14 def wake x s) (#%group 18 def each f xs s) (#%group 22 def matters labels p) (#%group 25 def surely f s) (#%group 26 def same_length xs ys))
+"04f6ad562ea338c3dfb92df410a61ce1a4c8b560"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 6 record pause (block (#%group 6 on goal shown))) (#%group 7 def pauses) (#%group 8 def waiting s) (#%group 9 def is_unsolved s) (#%group 10 def with_waiting ps s) (#%group 14 def wait xs f what s) (#%group 15 def wake x s) (#%group 19 def each f xs s) (#%group 23 def matters labels p) (#%group 26 def surely f s) (#%group 27 def same_length xs ys))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")
 (%define pause (%λ (on) (%λ (goal) (%λ (shown) (%list on goal shown)))))
@@ -8,6 +8,7 @@
 (%define shown (%λ (%record) ((%runtime head) ((%runtime tail) ((%runtime tail) %record)))))
 (%define pauses (symbol "%pauses"))
 (%define waiting (%λ (s) (%if ((bound pauses) s) ((eval pauses) s) (%list))))
+(%define is_unsolved (%λ (s) ((any (%λ (p) ((== (head (shown p))) "≐"))) (waiting s))))
 (%define with_waiting (%λ (ps) (%λ (s) ((%λ () (%define e (extend s)) (((put e) pauses) ps) e)))))
 (%define wait (%λ (xs) (%λ (f) (%λ (what) (%λ (s) (%list ((with_waiting ((cons (((pause xs) f) what)) (waiting s))) s)))))))
 (%define wake (%λ (x) (%λ (s) ((%λ () (%define waited (%λ (p) ((any (%λ (y) ((== y) x))) (on p)))) (%define ps ((filter waited) (waiting s))) (%if (empty ps) (%list s) (((each (%λ (p) (goal p))) ps) ((with_waiting ((filter (%λ (p) (not (waited p)))) (waiting s))) s))))))))
