@@ -14,7 +14,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | `⊢/` | `former`: what a type or a term means, as answers to questions, which any file can add to. And `rule`: how terms get their types |
 | `UΠ/` | a type checker as hypha keywords: Martin-Löf type theory with data types, and recursion that must terminate. Other files can add to it |
 | `U≡/` | `UΠ/` with cubical paths and quotient types; `nbe.hypha` proves a normalizer correct in it |
-| `U□/` | `UΠ/` with code as a value, after layered modal type theory: programs that write and read programs |
+| [`U□/`](U□) | `UΠ/` with code as a value, after layered modal type theory: programs that write and read programs |
 | `UΓ/` | a library in `U□/`: code with variables, in a context. And ϝ with types |
 | `U⇓/` | `UΠ/` with `run`, and `repr`, which says what a name is when a program runs |
 | `U÷/` | `UΠ/` with proofs that only matter by being there |
@@ -207,17 +207,6 @@ gives functions one more answer, for coercion. The theories don't need each othe
        └─ ÷  irrelevant proofs
 
 Nothing checks these files: a wrong one makes the theory wrong.
-
-## Code
-
-`□ A` is the type of code for an `A`, `box a` is such code, and `$ c` is what it means, or, inside a box,
-where it goes. Code is only equal to code written the same, and `(box p)` in a case looks at how it is
-written: `p` is code too, where names that aren't defined at the top stand for any code. A box may
-only use what is defined at the top and its own variables, so no `i` from around it either: equal things can have
-different code. That goes for a box inside it too, which can't use the variables of the code around it, even with `$`.
-
-With `U□/same.hypha`, which is for `U≡` and `U□` together, `same a b` compares code: it is `some` of a path between `a` and `b` if they are written the same, or else `none`, and
-waits while code in them is unknown. It has type `Maybe (a ≡ b)`, so it is for code of types in `U 0`.
 
 ## Code with variables
 

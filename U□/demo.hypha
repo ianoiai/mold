@@ -2,7 +2,6 @@ use "../U≡/U≡.hypha"
 use "U□.hypha"
 use "../U⇓/U⇓.hypha"
 
-// ---- repr: another meaning for a name, when a program runs ----
 def plus:
   ℕ → ℕ → ℕ
   | 0 n = n
@@ -14,17 +13,14 @@ def times:
 repr plus (λ (m n) (m + n))
 repr times (λ (m n) (m * n))
 
-// the checker still computes with the definitions
 times 2 3
-// but this would be out of its reach
+
 def factorial:
   ℕ → ℕ
   | 0 = 1
   | (suc n) = times (suc n) (factorial n)
 run (factorial 18)
 
-// ---- writing code ----
-// x to the n, with n known: the recursion is gone from the result
 def power:
   ℕ → □ (ℕ → ℕ)
   | 0 = box (λ (x : ℕ) → 1)
@@ -32,8 +28,6 @@ def power:
 power 3
 run ($ (power 3) 20)
 
-// ---- reading code ----
-// the derivative of a polynomial, from how it is written; what isn't x, + or * counts as constant
 def derivative:
   □ (ℕ → ℕ) → □ (ℕ → ℕ)
   | (box (λ (x : ℕ) → x)) = box (λ (x : ℕ) → 1)
@@ -43,13 +37,11 @@ def derivative:
 derivative (box (λ (x : ℕ) → plus (times x x) 3))
 run ($ (derivative (power 3)) 5)
 
-// ---- an optimizer that can't be wrong ----
 def plus_zero:
   Π (n : ℕ) → plus n 0 ≡ n
   | 0 = refl 0
   | (suc n) = ⟨ i ⟩ suc (plus_zero n @ i)
 
-// code that means the same as c
 data Same (c : □ ℕ):
   U 0
   | same : Π (d : □ ℕ) → $ d ≡ $ c → Same c

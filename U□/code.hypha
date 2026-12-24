@@ -1,18 +1,6 @@
 use "../菌連/calls.hypha"
 use "../UΠ/rules.hypha"
 
-// Code as a value: layered modal type theory (Hu and Pientka 2024), on top of UΠ.
-//   □ A          the type of code for an A
-//   box a        code for a. It can use what is defined at the top, and its own variables
-//   $ c          what the code c means; inside box, c's code goes in this place
-//   (box p)      a pattern: p is code too, where names that aren't defined at the top stand for any code. Under
-//                a λ, that is code of a function of its variables
-//
-// This is ϝ's idea: box is an operative, which gets its operand as code.
-
-// ---- code ----
-// ["□", A] is the type of code for an A, and ["code", c] is such code. Code that isn't known yet is stuck, and stays
-// in code around it as [$, [%constant v]].
 record box_type: form coded_type
 record box_value: form contents
 former "□":
@@ -32,20 +20,20 @@ def unknown_in c = at 1 (at 1 c)
 def is_pair c = kind c == "list" and length c == 2
 def is_splice c = is_pair c and head c == reference "$"
 def from_splice c = is_splice c or is_pair c and from_splice (head c)
-def spine c = if is_splice c | [c] | append (spine (head c)) (tail c)      // [$ c, arguments ...]
+def spine c = if is_splice c | [c] | append (spine (head c)) (tail c)
 def all_known c = is_atom c or not (is_splice c) and not (any (\d -> not (all_known d)) c)
 def is_λ c = kind c == "list" and length c == 3 and name (head c) == "%λ"
 def is_atom c = not (kind c == "list") or empty c or name (head c) == "%from" or name (head c) == "%constant"
 
-def filled c e                                              // c, with its splices' code put in
+def filled c e
   | is_atom c = c
   | is_splice c = let v = eval (at 1 c) e: (if is_unknown v | [head c, as_constant v] | v.contents)
   | from_splice c = fill (filled (head c) e) (filled (at 1 c) e)
   | otherwise = map (\d -> filled d e) c
 def fill f a = if is_λ f | renamed (\v _ -> as_constant v) (at 2 f) far [renaming (head (at 1 f)) a] | [f, a]
-def far = 1000000                                           // no program has this many variables around it
+def far = 1000000
 record renaming: old new
-def renamed known c k xs                                    // c with x0, x1 ... from k for its variables, and xs for others
+def renamed known c k xs
   | kind c == "symbol" = lookup xs c
   | is_atom c = c
   | is_splice c = [head c, known (unknown_in c) k]
@@ -59,20 +47,17 @@ def box_rule = rule a:
 def splice_rule = rule c:
   c ⇒ C
   [reference "$", c] ⇒ content s C
-def boxed s c:                                              // equal things can have different code, so ⟨ i ⟩ must know of it
+def boxed s c:
   coded s (renamed (\_ _ -> []) (without_splices (closed s c [] [])) 0 [])
   [reference "box", c]
 def without_splices c = if is_splice c | "$" | (if is_atom c | c | map without_splices c)
-def closed s c xs all                                       // c, if it can be code; xs are its own variables, all those of code around it too
+def closed s c xs all
   | is_splice c and any (\x -> mentions x (at 1 c)) all = complain s "$ can't use a variable of the code around it"
   | is_pair c and head c == reference "box" = let _ = closed s (at 1 c) [] all: c
   | any (\l -> l.local == c) (locals s) and not (any (== c) xs) or any (== c) all and not (any (== c) xs) = complain s (stem (name c) ++ " is not code, so box can't use it")
   | is_atom c or is_splice c = c
   | otherwise = map (\d -> if is_λ c | closed s d (append xs (at 1 c)) (append all (at 1 c)) | closed s d xs all) c
 
-// ---- patterns ----
-// A pattern is elaborated like any code, except that a name that isn't defined is a hole. A hole gets its type
-// where it is checked: under variables ys, for a t, x is code of a function from ys to t, and the hole $ x ys.
 former "□":
   pattern s t p = code_pattern s t (words p)
 def code_pattern s t ps:
@@ -100,7 +85,7 @@ def holes c = if from_splice c | [spine c] | (if is_atom c | [] | concat (map ho
 def unknown_hole = as_constant "hole"
 def hole here _ ts = parsed (typed unknown_hole ["hole", \s t -> filled_hole here (head ts) s t]) (tail ts)
 def filled_hole here x s t:
-  mentions "hole" (quote type t 0) and complain s "can't tell the type of a variable in this pattern"     // t is another's
+  mentions "hole" (quote type t 0) and complain s "can't tell the type of a variable in this pattern"
   def ys = map (\y -> [y.local, quote type y.its_sort 0]) (drop (length (locals here)) (locals s))
   def u = unique x
   def a = ["□", evaluate s (products ys (quote type t 0))]
@@ -110,7 +95,6 @@ def filled_hole here x s t:
 def give_code f xs = if empty xs | f | give_code [f, head xs] (tail xs)
 def agree s t u = if tag t == "made" and tag u == "made" and t.atom == u.atom | solve s t.operands u.operands | solve_one s type t u
 
-// To match is to solve p ≐ c, with 菌連. A hole is an unknown, called with its variables, which can't have others of p's.
 def match_code p:
   def hs = map (\h -> at 1 (head h)) (holes p)
   map (\h -> put all_unknown h true) hs
@@ -125,7 +109,7 @@ def as_term splice c = if from_splice c | splice (spine c) | (if is_atom c | c |
 def binders c = if is_atom c | [] | (if is_λ c | append (at 1 c) (binders (at 2 c)) | concat (map binders c))
 def hole_term xs = called_with (at 1 (head xs)) (tail xs)
 def called_with f xs = if empty xs | f | called_with (f · head xs) (tail xs)
-// Code that isn't known, and what it is called with: an equation that needs to know more waits.
+
 def stuck_term xs = append [symbol "%stuck", \_ -> head xs] (map (as_term stuck_term) (tail xs))
 former "%stuck":
   solve a b = wait [] no ["≐", a, b]
