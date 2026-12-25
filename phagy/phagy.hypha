@@ -461,7 +461,7 @@ def file_env program scope path:
   set "files" (cons [program, scope, e, expressions scope] (now "files"))
   map (define_in e) (since (if seen | at 3 seen | []) (expressions scope) [])
   e
-def define_in e x = if not (is_pair x) | [] | (if is_form "%begin" x | map (define_in e) (tail x) | (if is_form "%define" x or is_form "%use" x | [eval x e] | []))
+def define_in e x = if not (is_pair x) | [] | (if is_form "%define" x or is_form "%use" x | [eval x e] | [])
 def since done xs new = if empty xs or xs == done | new | since done (tail xs) (cons (head xs) new)
 def from e names
   | empty names = self e

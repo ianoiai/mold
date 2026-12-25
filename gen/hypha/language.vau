@@ -1,8 +1,7 @@
-"929236394-1001186666"
+"15087305-424674957"
 ((#%group 1 use "lists.hypha") (#%group 2 use "../fruiting/fruiting.hypha") (#%group 3 keywords "../digamma/host.hypha") (#%group 6 def s_list xs) (#%group 7 def it) (#%group 8 def lambda x b) (#%group 9 def when c a rest) (#%group 10 def body s ts) (#%group 15 def guards s alts) (#%group 29 def both cs) (#%group 30 def of f x) (#%group 31 def terms_in g) (#%group 32 def parts_of s p x) (#%group 37 def parts_along s ps x) (#%group 38 def checks_of p x) (#%group 42 def checks_along ps x) (#%group 45 def with_parts parts s) (#%group 48 def taking parts x) (#%group 49 def curried ps x) (#%group 50 def function_with finish s ps rest) (#%group 58 def numbered f ps) (#%group 59 def function s ps rest) (#%group 63 def hypha) (#%group 64 def keyword x f) (#%group 65 def declaration x f) (#%group 80 def operative_of ps x) (#%group 96 def joined before xs) (#%group 104 def delayed ps here ts) (#%group 115 def put_fields s fields i) (#%group 123 def readers fields rest) (#%group 125 def nothing _) (#%group 143 def recorder k s ts) (#%group 147 def loaded) (#%group 148 def own file) (#%group 149 def inside_of (brackets (#%group 149 theirs) (#%group 149 values)) s) (#%group 156 def depend s stamp) (#%group 157 def load_for s x) (#%group 161 def load_hypha file) (#%group 170 def evaluated s xs e) (#%group 173 def stamped file s) (#%group 176 def translate file) (#%group 181 def kept file) (#%group 190 def declarations file s) (#%group 194 def from_file e names) (#%group 195 def values_of file) (#%group 196 def entered s) (#%group 200 def filter p xs) (#%group 204 def any p xs) (#%group 205 def counted) (#%group 207 def fresh _))
 (%use "lists.hypha")
 (%use "../fruiting/fruiting.hypha")
-(%begin)
 (%define s_list (%λ (xs) ((cons (symbol "%list")) xs)))
 (%define it (symbol "%it"))
 (%define lambda (%λ (x) (%λ (b) (%list (symbol "%λ") (%list x) b))))

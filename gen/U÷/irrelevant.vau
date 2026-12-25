@@ -1,7 +1,15 @@
-"561542246-80849086"
+"920374950-118650658"
 ((#%group 1 use "../UΠ/rules.hypha") (#%group 12 def irr) (#%group 13 def since) (#%group 15 def irr_rule) (#%group 18 def since_rule s p f) (#%group 28 def keywords))
 (%use "../UΠ/rules.hypha")
-(%begin ((((%from "⊢/notation.hypha" says) (%list "÷")) "arguments") ((%λ () (%define %answer (%λ (t) (%list (%list type ((at 1) t))))) %answer))) ((((%from "⊢/notation.hypha" says) (%list "÷")) "element") ((%λ () (%define %answer (%λ (_) (%λ (_) (%λ (_) (%list "irr"))))) %answer))) ((((%from "⊢/notation.hypha" says) (%list "÷")) "read") ((%λ () (%define %answer (%λ (_) (%λ (_) (%λ (_) (data (%list "irr")))))) %answer))) ((((%from "⊢/notation.hypha" says) (%list "÷")) "same") ((%λ () (%define %answer (%λ (_) (%λ (_) (%λ (_) (%λ (_) true))))) %answer))) ((((%from "⊢/notation.hypha" says) (%list "÷")) "irrelevant") ((%λ () (%define %answer true) %answer))) ((((%from "⊢/notation.hypha" says) (%list "÷")) "cast") ((%λ () (%define %answer (%λ (_) (%λ (_) (%λ (x) x)))) %answer))) ((((%from "⊢/notation.hypha" says) (%list "÷")) "text") ((%λ () (%define %answer (%λ (d) ((++ "÷ ") ((inside 0) ((at 1) d))))) %answer))) ((((%from "⊢/notation.hypha" says) (%list "÷")) "wrong") ((%λ () (%define %answer "irrelevant") %answer))))
+(%define %÷-arguments (%λ (t) (%list (%list type ((at 1) t)))))
+(%define %÷-element (%λ (_) (%λ (_) (%λ (_) (%list "irr")))))
+(%define %÷-read (%λ (_) (%λ (_) (%λ (_) (data (%list "irr"))))))
+(%define %÷-same (%λ (_) (%λ (_) (%λ (_) (%λ (_) true)))))
+(%define %÷-irrelevant true)
+(%define %÷-cast (%λ (_) (%λ (_) (%λ (x) x))))
+(%define %÷-text (%λ (d) ((++ "÷ ") ((inside 0) ((at 1) d)))))
+(%define %÷-wrong "irrelevant")
+(%begin ((((%from "⊢/notation.hypha" says) (%list "÷")) "arguments") %÷-arguments) ((((%from "⊢/notation.hypha" says) (%list "÷")) "element") %÷-element) ((((%from "⊢/notation.hypha" says) (%list "÷")) "read") %÷-read) ((((%from "⊢/notation.hypha" says) (%list "÷")) "same") %÷-same) ((((%from "⊢/notation.hypha" says) (%list "÷")) "irrelevant") %÷-irrelevant) ((((%from "⊢/notation.hypha" says) (%list "÷")) "cast") %÷-cast) ((((%from "⊢/notation.hypha" says) (%list "÷")) "text") %÷-text) ((((%from "⊢/notation.hypha" says) (%list "÷")) "wrong") %÷-wrong))
 (%define irr (%ϝ (_) _ (%list "irr")))
 (%define since (%ϝ (b) _ (%ϝ (_) _ (%ϝ (_) e ((%λ (t) ((unquote t) (%λ (k) (((quote t) (someone t)) k)))) ((eval b) e))))))
 (%define irr_rule (%λ (s) (%λ (a) ((((infer s) a) "") (%λ (A) ((typed ((%λ (a) (%list (reference "irr") a)) (as_code a))) (%list "÷" A)))))))

@@ -237,7 +237,6 @@ def program uses file xs:
   map (define_in e uses file) xs
   e
 def define_in e uses file x
-  | is_form "%begin" x = map (define_in e uses file) (tail x)
   | is_form "%use" x = (let r = uses file (at 1 x): if any (== (head r)) (now "seen") | [] | (let _ = set "seen" (cons (head r) (now "seen")): map (define_in e uses (head r)) (reverse (tail r) [])))
   | not (is_form "%define" x) = []
   | any (\n -> is_pair (at 2 x) and is_form n (at 2 x)) ["%λ", "%constant"] = let _ = eval x e: imported (note (eval (at 1 x) e))

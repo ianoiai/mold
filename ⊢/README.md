@@ -20,7 +20,8 @@ for forms that don't. Any file can add forms, answers for those there are, and q
       wrong = "a function"
 
 What is there is kept, and it can also be for several: `former "%λ" "%under": ...`. An answer is written as after `def`, but it
-can't call itself: in `same t a b k = ...` another `same` is meant.
+can't call itself: in `same t a b k = ...` another `same` is meant. It becomes a definition of the file, such as `%Π-same`, and is compiled
+like one.
 
 | | |
 |---|---|

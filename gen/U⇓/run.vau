@@ -1,4 +1,4 @@
-"817388854-228462594"
+"805123958-659068774"
 ((#%group 1 use "../UΠ/rules.hypha") (#%group 3 def reprs) (#%group 4 def running) (#%group 5 def scope) (#%group 7 def run_rule s ts) (#%group 15 def load h c) (#%group 20 def written t v) (#%group 26 def words_of args) (#%group 27 def word t v) (#%group 29 def repr s ts) (#%group 43 def needs_view s d) (#%group 44 def no_view s d v) (#%group 45 def ignoring n v) (#%group 46 def plain_constructor s inside c) (#%group 49 def host_lambda s ts) (#%group 55 def keywords))
 (%use "../UΠ/rules.hypha")
 (%define reprs (extend false))

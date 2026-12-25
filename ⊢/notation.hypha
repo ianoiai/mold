@@ -1,11 +1,15 @@
 use "../hypha/lists.hypha"
 use "formers.hypha"
 
-def form_rule s ts = [cons (symbol "%begin") (map (answer_rule s (cons (symbol "%list") (but_last ts))) (tail (last ts))), []]
-def answer_rule s xs g:
-  def ts = tail (tail g)
-  def it = symbol "%answer"
-  def line = append [head g, head (tail g)]
-  def body = block s [symbol "block", line (cons (symbol "def") (cons it (tail ts))), line [it]]
-  [[[reference "says", xs], name (head ts)], body]
+def form_rule s ts:
+  def [answers, said] = answered s (but_last ts) (tail (last ts))
+  [cons (symbol "%begin") (append answers [cons (symbol "%begin") said]), []]
+def answered s xs gs:
+  if empty gs
+  | [[], []]
+  | def [_, line, what] = head gs
+    def it = symbol ("%" ++ head xs ++ "-" ++ name what)
+    def [answers, said] = answered s xs (tail gs)
+    def [_, _, answer] = head (block s [symbol "block", append [symbol "#%group", line, symbol "def", it] (drop 3 (head gs))])
+    [cons answer answers, cons [[[reference "says", cons (symbol "%list") xs], name what], it] said]
 def keywords = [["former", form_rule]]
