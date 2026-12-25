@@ -26,7 +26,7 @@ So a change to `gloss.hypha` changes how all is drawn, but one to `agar.hypha` n
 
 The page of the newest `main` is at https://ianoiai.github.io/mold/. [`page.yml`](../../.github/workflows/page.yml) makes and hosts it after
 each push, if [`check.mjs`](check.mjs) finds nothing wrong with it: a drawing's text has to be its file, for every file, and names have to lead
-to where they are from. That takes too long to be one of mold's tests, which don't draw.
+to where they are from. Then Chrome opens it, and it isn't hosted if it still says "Loading." That takes too long to be one of mold's tests, which don't draw.
 
 ## How it works
 
