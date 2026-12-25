@@ -6,6 +6,9 @@ Regexes with groups, in time linear in the text, which [`phagy/`](../phagy) make
 |---|---|
 | [`regex.hypha`](regex.hypha) | the matcher, and ways to write regexes |
 | [`bytes.hypha`](bytes.hypha) | what `automaton` and `matcher` have to know of texts, for programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
+| [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
+| [`tcp.hypha`](tcp.hypha) | TCP's connections, as a regex over events |
+| [`litmus-tcp.hypha`](litmus-tcp.hypha) | examples of those, and RFC 9293's diagram |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
 
 ## Regexes
@@ -43,6 +46,35 @@ the functions below, or phagy never ends.
 | `matcher source forms yes r regs i s` | the registers, or `[]` if there are none, of the match at `i` in `s` that is preferred; false if there is none |
 | `automaton source forms yes r regs i s` | the same, for use under phagy with a known regex, with a limit on the states. `source` needs a sixth entry |
 
+## Machines
+
+A regex is a notation for an automaton, and the letters don't have to be a text's. For a protocol they are events, and
+
+- a letter can say what to do: `["in", from, below, "ack"]` does `"ack"`, as in Mealy's machines (1955). The sixth entry of `source`,
+  `act does i`, does the list of these and gives the next place. If a letter could mean two different things to do, `phagy`
+  leaves an error there,
+- what no thread wants is passed over, and nothing is ever matched: `machine source forms r i s` gives the place it has come to,
+- numbers aren't in the states. They are in the place, which only `source` looks into, so the letter it reads can depend on them:
+  the automaton knows *that* a segment has the right number, and `source` knows the number.
+
+| | |
+|---|---|
+| `both_of r s` | `r` and `s`, each in its own order, mixed in any way: the shuffle |
+| `unless s r` | `r`, but `s` at any time ends it |
+
+These need more than a list of ways. In place of that, a form can have a function: `f open r` gives what `r` opens to, and if `r` can
+also match nothing. `open` does that for a list of things in turn.
+
+**TCP.** `connection` is 10 lines, and has the 11 states of RFC 9293 (2022), figure 5, and its steps. Only one is missing: after a RST,
+SYN-RCVD should be listening again. The two sides close side by side, so FIN-WAIT-1, FIN-WAIT-2, CLOSING and TIME-WAIT aren't written
+down, but follow from `both_of`. A segment can be more than one letter: an ACK of our FIN, and then a FIN.
+
+`tcp run hear say` has the numbers. `hear` waits for an event and `say` sends a segment, so with `receive` and `send` it is an actor. It
+is no more than a sketch: there are no windows, no sending again, and no checksums, and timers are events from elsewhere.
+
+`phagy` of `machine` with an unknown `source` leaves the states alone, and calls of its functions. With `source` known, the numbers are
+in each state too, for nine times the code.
+
 ## How it works
 
 Run as it is, this is a simulation of all ways to match at once. What phagy leaves of it for a known regex is an automaton, with
@@ -65,7 +97,7 @@ possible: `[threads left]`, or `[character, tree if it is before that, tree if n
 another class starts. `halves` gives the first half and the rest, which has the middle one, with `far` moving twice as fast.
 
 **Running.** `run room source how threads best i s` gives the registers of the best match that starts here, or `best`. `how` is
-`[forms, only yes or no?]`. A text is what `source` says: `[has it ended at i?, the character at i, is it before another?, the next i,
+`[forms, only yes or no?, does it go on for ever?]`. A text is what `source` says: `[has it ended at i?, the character at i, is it before another?, the next i,
 more than any character]`, where the first four are functions of the program. `room` does nothing here: phagy takes arguments for
 endless if they get three times as large as they were, which states may.
 

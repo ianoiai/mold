@@ -22,13 +22,17 @@ def opened forms left g others i seen
   | empty left = [[[], g]]
   | head (head left) == "in" = cons [left, g] (open forms others i (cons left seen))
   | otherwise = ways (look (head (head left)) forms) forms left g others i seen
-def ways form forms left g others i seen:
+def ways form forms left g others i seen
+  | kind (at 2 form) == "function" = (let [opened, over] = (at 2 form) (\l -> open forms [[l, g]] i []) (head left): append (map (\t -> [append (head t) (tail left), second t]) opened) (open forms (if over | cons [tail left, g] others | others) i (cons left seen)))
+  | otherwise = in_turn form forms left g others i seen
+def in_turn form forms left g others i seen:
   def r = head left
   def way w = append (flat (map (\n -> if n == 0 | r | at n r) w)) (tail left)
   def new = if at 1 form | set (at 1 r) i g | g
   open forms (append (map (\w -> [way w, new]) (at 2 form)) others) i (cons left seen)
 def accepts t = empty (head t)
 def range t = tail (head (head t))
+def does t = tail (tail (range t))
 def after c ts seen
   | empty ts = []
   | c < head (range (head ts)) or not (c < at 1 (range (head ts))) or member (tail (head (head ts))) seen = after c (tail ts) seen
@@ -40,9 +44,14 @@ def insert key x xs
   | key x < key (head xs) = cons x xs
   | otherwise = cons (head xs) (insert key x (tail xs))
 def cuts ts = if empty ts | [] | insert (\x -> x) (head (range (head ts))) (insert (\x -> x) (at 1 (range (head ts))) (cuts (tail ts)))
+def leaf c live = [map head (after c live []), deeds c live]
+def deeds c ts
+  | empty ts = []
+  | c < head (range (head ts)) or not (c < at 1 (range (head ts))) = deeds c (tail ts)
+  | otherwise = (let more = deeds c (tail ts): if member (does (head ts)) more | more | cons (does (head ts)) more)
 def needed live low xs
   | empty xs = []
-  | map head (after low live []) == map head (after (head xs) live []) = needed live low (tail xs)
+  | leaf low live == leaf (head xs) live = needed live low (tail xs)
   | otherwise = cons (head xs) (needed live (head xs) (tail xs))
 def sorted ts = if empty ts | [] | insert (\t -> show (head t)) (head ts) (sorted (tail ts))
 
@@ -50,27 +59,29 @@ def run room source how threads best i s:
   def ts = open (head how) threads i []
   def live = filter (\t -> not (accepts t)) ts
   def won = filter accepts ts
-  def now = if empty won | best | second (head won)
+  def now = if at 2 how | i | (if empty won | best | second (head won))
 | empty live or (second how and not (empty won)) = now
 | at 0 source s i = now
-| otherwise = decide room source how (tree live 0 (needed live 0 (filter (\c -> c < at 4 source) (cuts live)))) (at 1 source s i) now i s
+| otherwise = decide room source how (tree (at 2 how) live 0 (needed live 0 (filter (\c -> c < at 4 source) (cuts live)))) (at 1 source s i) now i s
 
-def tree live low xs = if empty xs | [after low live []] | branch live low (halves xs xs [])
-def branch live low r = let x = head (at 1 r): [x, tree live low (at 0 r), tree live x (tail (at 1 r))]
+def tree stays live low xs = if empty xs | [to stays live (after low live []), only (deeds low live)] | branch stays live low (halves xs xs [])
+def branch stays live low r = let x = head (at 1 r): [x, tree stays live low (at 0 r), tree stays live x (tail (at 1 r))]
+def to stays live ts = if stays and empty ts | live | ts
+def only ds = if empty ds | [] | (if empty (tail ds) | head ds | error ("two things to do at once: " ++ show ds))
 def decide room source how t c best i s
-  | not (empty (tail t)) = (if at 2 source c (head t) | decide room source how (at 1 t) c best i s | decide room source how (at 2 t) c best i s)
+  | not (empty (tail (tail t))) = (if at 2 source c (head t) | decide room source how (at 1 t) c best i s | decide room source how (at 2 t) c best i s)
   | empty (head t) = best
-  | otherwise = run room source how (if at 1 how | sorted (head t) | head t) best (at 3 source i) s
+  | otherwise = run room source how (if at 1 how | sorted (head t) | head t) best (if empty (second t) | at 3 source i | at 5 source (second t) i) s
 def halves xs far before
   | empty far or empty (tail far) = [reverse before [], xs]
   | otherwise = halves (tail xs) (tail (tail far)) (cons (head xs) before)
 
-def matcher source forms yes r regs i s = run 1000000 source [forms, yes] [[flat [r], regs]] false i s
+def matcher source forms yes r regs i s = run 1000000 source [forms, yes, false] [[flat [r], regs]] false i s
 
 def most_states = 100
 def automaton source forms yes r regs i s:
   def blank = map (\_ -> false) regs
-  if few_states [forms, yes] blank most_states [[flat [r]]] [] | matcher (first_five source) forms yes r regs i s | at 5 source (rows forms blank (derivatives forms blank [flat [r]] [])) yes regs i s
+  if few_states [forms, yes, false] blank most_states [[flat [r]]] [] | matcher (first_five source) forms yes r regs i s | at 5 source (rows forms blank (derivatives forms blank [flat [r]] [])) yes regs i s
 def first_five xs = map (\n -> at n xs) [0, 1, 2, 3, 4]
 def few_states how blank room todo known
   | empty todo = true
@@ -81,6 +92,8 @@ def next_states how ts:
   def live = filter (\t -> not (accepts t)) ts
   def next c = let left = after c live []: map head (if at 1 how | sorted left | left)
   if at 1 how and any accepts ts | [] | map next (cons 0 (needed live 0 (cuts live)))
+
+def machine source forms r i s = run 1000000 source [forms, false, true] [[flat [r], []]] false i s
 
 def items forms blank left = open forms [[left, blank]] true []
 def derivatives forms blank todo known

@@ -1,0 +1,54 @@
+use "../hypha/lists.hypha"
+use "regex.hypha"
+use "protocols.hypha"
+
+def names = ["passive", "active", "send", "close", "timeout", "rst", "syn", "synack", "acked", "data", "fin"]
+def code x = index x names 0
+def on x = ["in", code x, code x + 1]
+def then x ds = append (on x) ds
+
+def get_data = many (then "data" ["ack"])
+def put_data = many (then "send" ["data"])
+def closes = seq [then "close" ["fin"], both_of (on "acked") (seq [get_data, then "fin" ["ack"]]), on "timeout"]
+def closed = seq [then "fin" ["ack"], put_data, then "close" ["fin"], on "acked"]
+def open_now = seq [many (either [then "data" ["ack"], then "send" ["data"]]), either [closes, closed]]
+def received = either [seq [on "acked", open_now], closes]
+def calling = either [on "close", seq [then "synack" ["ack"], open_now], seq [then "syn" ["synack"], received]]
+def listening = either [on "close", seq [then "syn" ["synack"], received], seq [then "send" ["syn"], calling]]
+def connection = many (unless (on "rst") (either [seq [on "passive", listening], seq [then "active" ["syn"], calling]]))
+
+def is_segment e = e.head == "segment"
+def flags e = second e
+def seq_of e = at 2 e
+def ack_of e = at 3 e
+def size_of e = at 4 e
+def letters_of sent heard e
+  | not (is_segment e) = [code e.head]
+  | flags e == "RST" = [code "rst"]
+  | flags e == "SYN" = [code "syn"]
+  | flags e == "SYN ACK" = (if ack_of e == sent | [code "synack"] | [])
+  | not (seq_of e == heard) = []
+  | otherwise = append (if ack_of e == sent | [code "acked"] | []) (append (if 0 < size_of e | [code "data"] | []) (if flags e == "FIN ACK" | [code "fin"] | []))
+
+record place: letters event sent heard world
+def tcp run hear say:
+  def fill sent heard world = let r = hear world: if r == false | place [] false sent heard world | filled (letters_of sent heard r.head) r.head sent heard (second r)
+  def filled ls e sent heard world = if empty ls | fill sent heard world | place ls e sent heard world
+  def next i = filled i.letters.tail i.event i.sent i.heard i.world
+  def heard_by i:
+    def c = i.letters.head
+    if c == code "syn" or c == code "synack" | seq_of i.event + 1 | (if c == code "data" | i.heard + size_of i.event | (if c == code "fin" | i.heard + 1 | i.heard))
+  def act does i = let heard = heard_by i: let r = does_all does i.event i.sent heard i.world: filled i.letters.tail i.event r.head heard (second r)
+  def does_all ds e sent heard world = if empty ds | [sent, world] | does_one ds.head e sent heard world
+  def does_one d e sent heard world
+    | d == "syn" = [sent + 1, say ["segment", "SYN", sent, 0, 0] world]
+    | d == "synack" = [sent + 1, say ["segment", "SYN ACK", sent, heard, 0] world]
+    | d == "ack" = [sent, say ["segment", "ACK", sent, heard, 0] world]
+    | d == "data" = [sent + second e, say ["segment", "ACK", sent, heard, second e] world]
+    | otherwise = [sent + 1, say ["segment", "FIN ACK", sent, heard, 0] world]
+  def source = [\_ i -> empty i.letters, \_ i -> i.letters.head, \a b -> a < b, next, 256, act]
+  \first world -> run source (fill first 0 world)
+def plainly source i = machine source protocol connection i 0
+
+def on_lists run = tcp run (\w -> if empty w.head | false | [w.head.head, [w.head.tail, second w]]) (\m w -> [w.head, cons m (second w)])
+def answers run first events = reverse (second (on_lists run first [events, []]).world) []

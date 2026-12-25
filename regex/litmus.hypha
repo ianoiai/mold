@@ -34,6 +34,6 @@ litmus:          // the matcher as it is, and the automaton that phagy makes of 
     map (on (both (\i -> matcher listed all_forms false lazily (no_groups 3) i 0))) ["abbc", "c", "abb"]
   [[], false]:
     map (on (both (\i -> automaton listed all_forms true (after_a (seq [ab, ab])) (no_groups 0) i 0))) ["cbabb", "cbbab"]
-  true = few_states [all_forms, true] [] most_states [[flat [after_a (seq [ab, ab])]]] []
-  false = few_states [all_forms, true] [] most_states [[flat [many_states]]] []
+  true = few_states [all_forms, true, false] [] most_states [[flat [after_a (seq [ab, ab])]]] []
+  false = few_states [all_forms, true, false] [] most_states [[flat [many_states]]] []
   [[], false] = map (\t -> matcher listed all_forms true many_states (no_groups 0) (start t) 0) ["cabbbbbbbbbbb", "cabbbbbbbbb"]
