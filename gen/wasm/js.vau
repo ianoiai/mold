@@ -1,4 +1,4 @@
-"356520587-929557563"
+"691696472-348146408"
 ((#%group 1 use "core.hypha") (#%group 3 def comma xs) (#%group 4 def variable_name x) (#%group 5 def variables xs) (#%group 6 def function_name f) (#%group 8 def value c) (#%group 18 def values cs) (#%group 19 def constant_text v) (#%group 26 def function_text f) (#%group 30 def done i args) (#%group 38 def operand t c) (#%group 43 def type_of c) (#%group 50 def struct_name i) (#%group 52 def body_text c back) (#%group 59 def ending c0 back) (#%group 72 def written_function f) (#%group 82 def js_for base scope uses file xs files) (#%group 99 def numbered_lines f xs))
 (%use "core.hypha")
 (%define comma (%λ (xs) (%if (empty xs) (%list) (%if (empty (tail xs)) xs (%list (head xs) "," (comma (tail xs)))))))

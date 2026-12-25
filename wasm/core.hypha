@@ -119,8 +119,9 @@ def ground_unit _ = global_unit (symbol "ground") ["value", now "runtime"] false
 def function_value v x e
   | is_instruction v and empty (note v).takes = ["do", note v, []]
   | is_instruction v = eta (map (\_ -> [[new_name 0]]) (note v).takes) \xs -> ["do", note v, xs]
-  | not (closure v) = call "value" [constant (primitive_name v), ["global", ground_unit 0]]
+  | v == base "string-append" or primitive_entry v = call "value" [constant (primitive_name v), ["global", ground_unit 0]]
   | owner x v e = held x (owner x v e)
+  | not (closure v) = strange ["no name for it", x]
   | otherwise = (let u = function_unit v x: eta (its "groups" u) \xs -> ["call", u, xs])
 def is_instruction v = is_instruction_code (note v)
 def is_instruction_code i = is_pair i and i.mark == "wasm"
@@ -186,7 +187,8 @@ def known v x gs e own:
 | is_instruction v = with (length (note v).takes) \cs -> ["do", note v, cs]
 | v == base "list" = with 1 listed
 | v == base "string-append" = with 1 \cs -> call "join" [listed cs]
-| not f = (let g = primitive v: with 1 \cs -> if length cs == length (its "groups" g) | ["call", g, cs] | call "call_all" [global_value v x e, listed cs])
+| primitive_entry v = (let g = primitive v: with 1 \cs -> if length cs == length (its "groups" g) | ["call", g, cs] | call "call_all" [global_value v x e, listed cs])
+| not f = more (global_value v x e) gs e own
 | is_macro f (head gs) e own = (let [[ps, c], there] = f: more (core c there (zip (\p t -> [p, at 1 (lambda_of t e own), e, own]) ps (head gs))) (tail gs) e own)
 | otherwise = (let u = function_unit v x: with (length (its "groups" u)) \cs -> ["call", u, fitted (joined (its "groups" u)) cs])
 def is_macro f g e own = not (empty g) and not (empty (tail g)) and every (\t -> let r = lambda_of t e own: r and empty (head r) and is_single (tail r)) g and is_single (tail (head f))
@@ -202,8 +204,8 @@ def fitted_each ps cs
 def primitive_name v = symbol (if v == base "string-append" | "string-append" | head (primitive_entry v))
 def primitive v = runtime (name (at 1 (primitive_entry v)))
 def primitive_entry v:
-  def r = has_ϝ 0 and first (\r -> bound (symbol (at 1 r)) (now "base") and base (at 1 r) == v) (tail (at 1 (at 0 (closure (eval (symbol "primitives") (now "runtime"))))))
-  if r | tail r | strange "nothing in the program does this"
+  def r = not (closure v) and has_ϝ 0 and first (\r -> bound (symbol (at 1 r)) (now "base") and base (at 1 r) == v) (tail (at 1 (at 0 (closure (eval (symbol "primitives") (now "runtime"))))))
+  r and tail r
 def has_ϝ _ = bound (symbol "primitives") (now "runtime")
 
 def let_code ps g cs e own inside
