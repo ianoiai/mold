@@ -2,27 +2,20 @@ use "../U□/U□.hypha"
 
 def Ctx : U 1 = □ (U 0)
 infix ⊢ ~over →
-def ⊢ : Ctx → U 0 → U 0 = λ (Γ : Ctx) (A : U 0) → □ ($ Γ → A)
+def ⊢ (Γ : Ctx) (A : U 0) : U 0 = □ ($ Γ → A)
 
-data None:
-  U 0
+data None : U 0
   | none : None
 data And (A : U 0) (B : A → U 0):
   U 0
   | and : Π (a : A) → B a → And A B
-def first:
-  Π (A : U 0) (B : A → U 0) → And A B → A
-  | A B (and a b) = a
-def second:
-  Π (A : U 0) (B : A → U 0) (r : And A B) → B (first A B r)
-  | A B (and a b) = b
+def first (A : U 0) (B : A → U 0) : And A B → A
+  | (and a b) = a
+def second (A : U 0) (B : A → U 0) : Π (r : And A B) → B (first A B r)
+  | (and a b) = b
 
-def eval : Π (Γ : Ctx) (A : U 0) → Γ ⊢ A → $ Γ → A = λ (Γ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : $ Γ) → $ c r
+def eval (Γ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : $ Γ) : A = $ c r
 
-def subst:
-  Π (Γ Δ : Ctx) (A : U 0) → Γ ⊢ A → Δ ⊢ $ Γ → Δ ⊢ A
-  λ (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) → box (λ (d : $ Δ) → $ c ($ r d))
+def subst (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) : Δ ⊢ A = box (λ (d : $ Δ) → $ c ($ r d))
 
-def some:
-  Π (Γ Δ : Ctx) (A : U 0) → □ ($ Γ → $ Δ → A) → □ ($ Γ) → Δ ⊢ A
-  λ (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) → box ($ c ($ r))
+def some (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) : Δ ⊢ A = box ($ c ($ r))

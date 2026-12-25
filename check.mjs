@@ -294,6 +294,12 @@ ends('expected def x : A = a', 'def x'); ends('expected def x : A = a', 'def x :
 
 // paths and quotients
 is('paths', node('gen/hypha.vau', 'U≡/paths.hypha'), '"5 : ℕ"')
+m('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → refl : (x0 : ℕ) → (x1 : ℕ) → (x2 : ℕ) → (x0 ≡ x1) → (x2 ≡ x1) → suc x0 ≡ suc x2"', 'λ (a b c : ℕ) (p : a ≡ b) (q : c ≡ b) → under suc (p ∙ ~ q)')
+ends('expected b ≡ d, got c ≡ d', 'λ (a b c d : ℕ) (p : a ≡ b) (q : c ≡ d) → p ∙ q'); ends('not a path: this has type ℕ', '3 ∙ refl 3'); ends('not a function: this has type ℕ', 'under 3 (refl 3)')
+ends('expected ℕ ≡ ℕ, got ℕ ≡ ℕ', 'under (λ (A : U 1) → A) (refl ℕ)'); ends('expected 0, 1 or a variable from ⟨ i ⟩', 'refl 0 @ ~ 3')
+ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = f n ∙ ~ (f n) ∙ f n')); ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = under (λ (m : ℕ) → m) (f n)'))
+ends('f might not terminate', d('Π (n : ℕ) → suc n ≡ n', 'n = ~ (~ (f n))')); ends('expected a ≡ b, got b ≡ a', 'def p (a b : ℕ) (p : a ≡ b) : a ≡ b = ~ p')
+m('"λ x0 → λ x1 → refl : (x0 : ℕ → U 0) → (x1 : (x1 : ℕ) → x0 x1) → x1 0 ≡ x1 0"', 'λ (P : ℕ → U 0) (f : Π (n : ℕ) → P n) → under f (refl 0)')
 const pairs = 'data Pair:\n  U 0\n  | pair : ℕ → ℕ → Pair\n  | swap : Π (m n : ℕ) → pair m n ≡ pair n m\n'
 const first = (...cases) => pairs + 'def first:\n  Pair → ℕ\n  | (pair m n) = m\n' + cases.map(c => `  | ${c}\n`).join('')
 ends('expected m ≡ n, got m ≡ m', first('(swap m n) = refl m')); ends("first doesn't cover every case", first())
@@ -322,10 +328,10 @@ const broken = (a, b, why) => {
   if (!nbe.includes(a)) throw Error(a)
   writeFileSync('U≡/_n.hypha', nbe.replace(a, b)); is(`nbe with ${b}`, node('gen/hypha.vau', 'U≡/_n.hypha').includes(why), true); rmSync('U≡/_n.hypha')
 }
-broken('| _ n_tt = tt', '| _ n_tt = ff', 'expected ff ≡ tt, got tt ≡ tt')
+broken('| n_tt = tt', '| n_tt = ff', 'expected ff ≡ tt, got tt ≡ tt')
 broken('0 (~ i) (eval A x)', '0 (~ i) (eval B y)', 'expected P A x, got P B y')
 broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (B ⇒ A) (n_k1 A B x)', 'stability might not terminate')
-broken('  | A t (nf n e) = e', '  | A t (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
+broken('  | (nf n e) = e', '  | (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
 
 // U□: code as a value, and repr
 is('U□ demo', node('gen/hypha.vau', 'U□/demo.hypha').split('\n').join('|'), ['6 : ℕ', '6402373705728000 : ℕ', 'box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)', '8000 : ℕ',

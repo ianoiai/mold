@@ -42,7 +42,23 @@ def corner s e
   | code e == code (number s 0) = 0
   | code e == code (number s 1) = 1
   | otherwise = complain s "expected 0, 1 or a variable from ⟨ i ⟩"
-def flip s r = typed (1 - corner s r) ["I"]
+def flip s r = if tag (type_of s r) == "≡" | turning s r | typed (1 - corner s r) ["I"]
+def turned p = ["path", end 1 p, end 0 p]
+def turning = rule p:
+  p ⇒ ≡ A B a b
+  [reference "turned", p] ⇒ ["≡", B, A, b, a]
+def joined p q = ["path", end 0 p, end 1 q]
+def joining = rule p q:
+  p ⇒ ≡ A B a b
+  q ⇒ ≡ C D c d
+  q ⇐ ["≡", B, D, b, d]
+  [[reference "joined", p], q] ⇒ ["≡", A, D, a, d]
+def along f p = ["path", f (end 0 p), f (end 1 p)]
+def going_along = rule f p:
+  f ⇒ Π A B
+  p ⇒ ≡ C D a b
+  p ⇐ ["≡", A, A, a, b]
+  [[reference "along", f], p] ⇒ ["≡", B a, B b, f a, f b]
 def end_of = rule p r:
   p ⇒ ≡ A B a b
   n = corner s r
@@ -73,5 +89,5 @@ def remake t params args done
 def remade t params args done v = remake (t.family v) params (tail args) (append done [argument t.domain v])
 
 def keywords:
-  [["⟨", path_lambda], ["refl", reading 1 reflexivity], ["@", reading 2 end_of], ["~", reading 1 flip]
+  [["⟨", path_lambda], ["refl", reading 1 reflexivity], ["@", reading 2 end_of], ["~", reading 1 flip], ["∙", reading 2 joining], ["under", reading 2 going_along]
     , ["≡", reading 2 equation], ["Path", reading 3 path_type], ["coe", reading 4 coercion]]

@@ -9,6 +9,8 @@
 | `p @ r` | the point `r` of the path `p`: 0, 1 or a variable from `⟨ i ⟩` |
 | `~ r` | `r` from the other end |
 | `refl a` | the path that stays at `a` |
+| `~ p`, `p ∙ q` | the path `p` backwards, and `p`, then `q` |
+| `under f p` | what `f` makes of the path `p` |
 | `coe L r r' a` | `a`, taken along `L` from `r` to `r'` |
 
 A constructor of a data type can be a path, `p : ... → c a ≡ c b`, which makes it a quotient.
@@ -28,8 +30,7 @@ A constructor of a data type can be a path, `p : ... → c a ≡ c b`, which mak
 **[`demo.hypha`](demo.hypha).** `plus` is by cases, which must cover everything and terminate. For `two_plus_two` and
 `left_zero`, computing is enough. `right_zero` needs induction, which is just recursion:
 
-    def right_zero:
-      Π (n : ℕ) → plus n 0 ≡ n
+    def right_zero : Π (n : ℕ) → plus n 0 ≡ n
       | 0 = refl 0
       | (suc n) = ⟨ i ⟩ suc (right_zero n @ i)
 
@@ -77,6 +78,9 @@ that is all there is to a path: `i` never appears in a value. `corner` reads a p
 
 Only code can tell equal things apart, so a file with code gives what it has to `coded`, and it must be the same both times.
 See [`U□/`](../U□).
+
+**Laws of paths.** `~ p`, `p ∙ q` and `under f p` read the ends off the types of `p` and `q`, so proofs don't repeat them, and `p`
+is run once, where `⟨ i ⟩` writes its body twice. Their code still mentions all of `p` and `q`, so a proof can't call itself unseen.
 
 **Coercion.** `cast a b x` is `x : a` as an element of `b`, when there is a path from `a` to `b`. What it does for a type is up to
 the former, as one more answer. For data, `remake` finds the arguments for a constructor of type `t`: new parameters, and the
