@@ -1,0 +1,32 @@
+use "../hypha/lists.hypha"
+use "regex.hypha"
+use "notation.hypha"
+keywords "../litmus/litmus.hypha"
+
+def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail], 256]
+def found flags r t:
+  def [regex, groups] = parsed r flags 0
+  def m = matcher listed all_forms false (find regex) (no_groups groups) [0, codes_in t 0] 0
+  m and map (\i -> if i == false | i | i.head) m
+def in_unicode = found ["u", "8"]
+def in_bytes = found []
+def said r = attempt (\_ -> parsed r ["u", "8"] 0) (\why -> why)
+
+litmus:
+  [2, 9, 2, 3, 4, 9] = in_unicode "([a-z])-([0-9]{2,})" "x a-12345"
+  [0, 2, false, false, 1, 2] = in_unicode "(?:(a)|b|(c))+" "bc"
+  [0, 1, 0, 2] = [at 0 (in_unicode "a+?" "aa"), at 1 (in_unicode "a+?" "aa"), at 0 (in_unicode "(?U)a+?" "aa"), at 1 (in_unicode "(?U)a+?" "aa")]
+  // the first way that matches wins, though it matches nothing
+  [0, 0] = in_unicode "(?:|a)+" "aaa"
+  [0, 0, 0, 0] = in_unicode "(a*)*" "b"
+  // a character is what UTF-8 says, or a byte
+  [[0, 2], [0, 1]] = [in_unicode "[^a]" "δ", in_bytes "[^a]" "δ"]
+  [[1, 4], [1, 4]] = [in_unicode "[α-☃]" "aδ" and in_unicode "[☀-☃]" "a☃", in_unicode "\\x{2603}" "a☃"]
+  [[0, 3], false] = [in_unicode "(?i)KeY" "kEy", in_unicode "(?i)k(?-i)ey" "kEy"]
+  [0, 3] = in_unicode "(?i)k" "K"
+  [2, 4] = in_unicode "[a-z&&[^b]--c[:digit:]]+" "bcad1"
+  [0, 2] = in_unicode "(?x) a  # a comment\n b" "ab"
+  ["missing", "^"] = said "^a"
+  ["missing", "Unicode's classes"] = said "\\w"
+  ["wrong", "can match what isn't UTF-8"] = said "(?-u:\\xff)"
+  [["wrong", "no )"], ["wrong", "a ) too many"], ["wrong", "nothing to repeat"], ["wrong", "no ]"]] = map said ["(a", "a)", "*", "[a"]

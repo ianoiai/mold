@@ -9,11 +9,16 @@ strands from one piece of wood to the next.
 | File | |
 |---|---|
 | [`regex.hypha`](regex.hypha) | the matcher, and ways to write regexes |
+| [`notation.hypha`](notation.hypha) | regexes from the usual notation, as in `[a-z]+@` |
 | [`bytes.hypha`](bytes.hypha) | what `automaton` and `matcher` have to know of texts, for programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
 | [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
 | [`tcp.hypha`](tcp.hypha) | TCP's connections, as a regex over events |
 | [`litmus-tcp.hypha`](litmus-tcp.hypha) | examples of those, and RFC 9293's diagram |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
+| [`litmus-notation.hypha`](litmus-notation.hypha) | examples of the notation |
+| [`rust`](rust) | runs the tests of Rust's regex crate, which it downloads |
+| [`rust.hypha`](rust.hypha) | what a test in a file of theirs comes to |
+| [`toml.hypha`](toml.hypha) | as much of TOML as those files use |
 
 ## Regexes
 
@@ -49,6 +54,36 @@ the functions below, or phagy never ends.
 | `find r` | `r` here or further on |
 | `matcher source forms yes r regs i s` | the registers, or `[]` if there are none, of the match at `i` in `s` that is preferred; false if there is none |
 | `automaton source forms yes r regs i s` | the same, for use under phagy with a known regex, with a limit on the states. `source` needs a sixth entry |
+
+## The usual notation
+
+`parsed text flags n` reads a regex as Rust's regex crate writes them (Gallant 2014), and gives `[regex, groups]`. All of it is group
+`n`, and `groups` counts those with the ones before, for `no_groups`. Flags are the letters that are on at the start, `i`, `s`, `x`, `U`
+and `R` as in `(?i)`, and two more:
+
+| | |
+|---|---|
+| `"u"` | a character is what UTF-8 says; without it, a byte |
+| `"8"` | a regex that could match a part of a character is wrong |
+
+    use "serpula/notation.hypha"
+    let [r, n] = parsed "([a-z]+)@" ["u", "8"] 0: matcher source all_forms false (find r) (no_groups n) i s
+
+If it can't, it stops with `["wrong", why]`, or with `["missing", what]` for what the matcher has no form for: `^`, `$`, `\b` and the like,
+and for what needs Unicode's tables: `\w`, `\d`, `\s` and `\p{...}` with `"u"`, and letters beyond ASCII without regard to case.
+Names of groups are read, but not kept.
+
+The matcher only sees bytes. `utf8` writes a range of characters as ranges of bytes in turn, as RE2 does
+(Cox 2010). `[^a]` is ten of them, so its automaton has many states.
+
+A loop around something that can match nothing, `r*`, is read as `(r r*)?`, as in Rust. So its groups are those of the first time around.
+
+**Tests.** `serpula/rust` runs those of Rust's crate, 345 of which go back to Fowler's for POSIX. It takes half a minute and says how many
+held, how many need what is missing, and each that is wrong. It isn't in `./check`, as it needs the network. The tests are for the
+matcher as it is, not for what phagy leaves of it. `regex-lite.toml` is left out: it is for another engine, and contradicts the others.
+
+`said` in `rust.hypha` is a line for a test. `matches` finds one match after another: an empty one right after the last doesn't count, and
+one inside a character only does if the test says `utf8 = false`.
 
 ## Machines
 
