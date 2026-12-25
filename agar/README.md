@@ -4,7 +4,7 @@ Mold's source, drawn by mold: a page of HTML whose text is the source.
 
 | File | |
 |---|---|
-| [`agar.myc`](agar.myc) | the command. Reads files, and says where names are from |
+| [`agar.hypha`](agar.hypha) | the command. Reads files, and says where names are from |
 | [`gloss.hypha`](gloss.hypha) | the boxes around text |
 | [`html.hypha`](html.hypha) | those as HTML |
 | [`agar.css`](agar.css) | what the boxes look like |
@@ -37,19 +37,19 @@ keywords and operators are coloured like those of hypha, and a parameter named `
 The boxes come after small views in Pharo's inspector (Chis and others 2015), and representations over text in Lorgnette (Gobert and
 Beaudouin-Lafon 2023), where each needs a way back.
 
-## How it works: agar.myc
+## How it works: agar.hypha
 
-`placed` is mycelium's table with another rule for atoms, which gives `(%at line text)`. So the parser is the same, and trees have
-positions. `pieces` is all text in order: `(what is before it, the token, its line, is it the first there?)`, where a string is a list
+`placed` is mycelium's table with another rule for atoms, which gives `[%at, line, text]`. So the parser is the same, and trees have
+positions. `pieces` is all text in order: `[what is before it, the token, its line, is it the first there?]`, where a string is a list
 of its parts.
 
-`names-in` is a table of `(file line sort)` for names, by what fruiting's scopes say: `use` keeps what a name means the same object, so a
-name is from the file that has the same. For most of what comes with hypha the line is `#f`. The third is what `sort-of` says it is,
-or `defined-sort`, as in `UΠ/` all names of a program are made like keywords.
-Names in `.myc` files go by their text alone, and `joined` makes words of ϝ of the parts that touch, as mycelium does.
-`language-lines` has the lines of `hypha/language.myc` that define keywords.
+`names_in` is a table of `[file, line, sort]` for names, by what fruiting's scopes say: `use` keeps what a name means the same object, so a
+name is from the file that has the same. For most of what comes with hypha the line is `false`. The third is what `sort_of` says it is,
+or `defined_sort`, as in `UΠ/` all names of a program are made like keywords.
+`language_lines` has the lines of `hypha/language.hypha` that define keywords. `drawing` takes what draws from `html.hypha` as it is
+now, not as it was built, so a change there is seen at once.
 
-`whole-page` is for `page/`: it fills in the marks in `page.html`. Files in `gen/` are kept there as they are, for mold in the browser.
+`whole_page` is for `page/`: it fills in the marks in `page.html`. Files in `gen/` are kept there as they are, for mold in the browser.
 
 ## How it works: gloss.hypha
 
