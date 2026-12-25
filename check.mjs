@@ -95,6 +95,7 @@ t('(text (a b) (short b) two (three b) nested none one no no no)'.replace(/text|
   | otherwise = "no"
 map size ["", ["let", "a", "b"], ["let", "x", "b"], ["if", 1], ["if", "a", "b"], [["a", 1]], [], [3], [["a"], 1], 5, ["let", 1]]`)
 t('("two" 6)', 'def h x:\n  def y = x + 1\n| y == 2 = "two"\n| otherwise = y\n[h 1, h 5]'); t(e(2, 'match needs alternatives'), 'match 1'); t(e(2, 'a pattern has names, texts, numbers and lists of them'), '\\[(f x)] -> 1')
+writeFileSync('_t.hypha', 'def [a, _, b] = [1, 2, 3]\n'); is('patterns can be kept', node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n')[0], '(%define %a%b (%list 1 2 3))')
 is('operator-lines', node('gen/hypha.vau', 'hypha/inuse.hypha'), '15\n2')
 is('any directory', spawnSync('node', [process.cwd() + '/digamma/digamma.mjs', process.cwd() + '/gen/hypha.vau', process.cwd() + '/hypha/inuse.hypha'], { cwd: '/', encoding: 'utf8' }).stdout.trim(), '15\n2')
 const vau = node('gen/hypha.vau', '--rewrite', 'hypha/ops.hypha'); is('rewritten ops reads back', /%define rule/.test(vau), true)
