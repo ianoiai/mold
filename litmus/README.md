@@ -63,7 +63,7 @@ in a copy of mold, so commands can write what they like, but each needs file nam
 
 `digamma` and `hypha` run a file, `compile` and `ran` make a program without the interpreter. They are defined in `check`.
 
-**How it works.** Every command has an [actor](../actors), and a `foreman` starts as many as there are cores. Mold has no way to start a
+**How it works.** Every command has an [actor](../septa), and a `foreman` starts as many as there are cores. Mold has no way to start a
 process, so an actor sends its command to `"sh"`, and that is printed. The shell that reads it runs it, writes down what it
 prints, and then says whose it was, which `line` reads and an actor hears. An actor whose command prints something else dies of that. The
 foreman hears of it, as a supervisor does (Armstrong 2003), and tells all of them in the order of the file.
