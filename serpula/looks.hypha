@@ -2,7 +2,8 @@ use "../hypha/lists.hypha"
 use "regex.hypha"
 
 def look before after = ["look", before, after]
-def outside = [0 - 1, 0]
+def nowhere = 0 - 1
+def outside = [nowhere, 0]
 def newline = [10, 11]
 def text_start = look [outside] []
 def text_end = look [] [outside]
