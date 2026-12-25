@@ -70,6 +70,10 @@ map size ["", ["let", "a", "b"], ["let", "x", "b"], ["if", 1], ["if", "a", "b"],
 t('("two" 6)', 'def h x:\n  def y = x + 1\n| y == 2 = "two"\n| otherwise = y\n[h 1, h 5]'); t(e(2, 'match needs alternatives'), 'match 1'); t(e(2, 'a pattern has names, texts, numbers and lists of them'), '\\[(f x)] -> 1')
 writeFileSync('_t.hypha', 'def [a, _, b] = [1, 2, 3]\n'); is('patterns can be kept', node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n')[0], '(%define %a%b (%list 1 2 3))')
 is('operator-lines', node('gen/hypha.vau', 'hypha/inuse.hypha'), '15\n2')
+for (const f of ['lists', 'ops', 'prelude', 'language']) { // as in the middle of a build
+  const was = readFileSync(`gen/hypha/${f}.vau`, 'utf8'); writeFileSync(`gen/hypha/${f}.vau`, was.replace('"', '"new '))
+  is(`a new translation of ${f}`, node('gen/hypha.vau', 'hypha/inuse.hypha'), '15\n2'); writeFileSync(`gen/hypha/${f}.vau`, was)
+}
 is('any directory', spawnSync('node', [process.cwd() + '/digamma/digamma.mjs', process.cwd() + '/gen/hypha.vau', process.cwd() + '/hypha/inuse.hypha'], { cwd: '/', encoding: 'utf8' }).stdout.trim(), '15\n2')
 const vau = node('gen/hypha.vau', '--rewrite', 'hypha/ops.hypha'); is('rewritten ops reads back', /%define rule/.test(vau), true)
 writeFileSync('_tiny.hypha', `use "fruiting/fruiting.hypha"
@@ -152,6 +156,7 @@ t('((1 0) (2 1) (3 2))', fed + 'def other n:\n  def unused = 0\n  \\m next -> ne
 t('((#t (#t)) (#f (#f)))', 'def grow b xs x = if x == xs | [b, map (\\y -> b) [1]] | grow (not b) (cons 1 xs) x\ndef a = phagy (\\x -> grow true [] x)\n[a [1, 1, 1, 1], a [1, 1, 1, 1, 1]]', partly)   // an unknown can start as false
 t('(0 0 1 2 2)', fed + 'def bump n m next = if m == 1 | next n (bump n) | next n (bump (n + 1))\ndef a = phagy (\\events -> feed events (bump 0))\na [1, 2, 3, 1, 1]', partly)   // n is a loop's, until it grows
 t('(2 3 4)', fed + 'def adds f m next = next (f m) (adds (+ 1))\ndef a = phagy (\\events -> feed events (adds (+ 1)))\na [1, 2, 3]', partly)   // + 1 is the same each time
+t('(#t #t #f #f #f)', 'def go n xs b = if n == 0 | b | go (n - 1) (cons 0 xs) (empty xs)\ndef a = phagy (\\n xs -> go n xs (empty xs))\n[a 0 [], a 1 [], a 3 [], a 0 [1], a 3 [1]]', partly)   // a list of zeroes grows too
 // attempt, and an if on something unknown that gives a function: both ways get what comes after
 is('an if that gives a function', left('phagy (\\x -> (if x == 1 | \\z -> z + 1 | \\z -> z * 2) 4)'), '(%λ (%1) (%if ((== %1) 1) 5 8))')
 is('a caught fault', left('phagy (\\x -> (attempt (\\_ -> let y = head x: \\z -> [y, z]) (\\why -> \\z -> z)) 5)'), '(%λ (%1) ((%λ (%3) (%if (head %3) (%list (head (tail %3)) 5) 5)) ((attempt (%λ (_) (%list #t (head %1)))) (%λ (%2) (%list #f %2)))))')

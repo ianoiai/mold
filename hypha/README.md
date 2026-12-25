@@ -218,8 +218,9 @@ to `lists.hypha` is seen by the programs that use it at once, but by hypha itsel
 `gen/hypha.vau` is this file with a last line that starts `hypha.hypha`, and `gen/agar.vau` one that starts `agar.hypha`: `run` calls
 the `main` in them. Smalltalk-80 (Goldberg and Robson 1983) keeps an image to start from; here that is text, made again by each build.
 
-`version` says which language this is. A compiled function is only used with the `version` it was made for, since every
-file calls functions of the language, such as `filter`, without a `use`.
+`version` says which language this is, by the translations of all files it is made of. A compiled function is only used with the
+`version` it was made for, since every file calls functions of the language, such as `filter`, without a `use`. In the middle of
+a build some of these translations are new and others old, and then nothing compiled is used.
 
 ## How it works: hypha.hypha
 
