@@ -21,6 +21,9 @@ All of mold on one wall, in a browser: to zoom, to follow names, and to change. 
 The page changes files, not the mold that draws them: an edit is kept in the browser, and drawn by `gen/agar.vau` with the changed files.
 So a change to `gloss.hypha` changes how all is drawn, but one to `agar.hypha` needs `./build`.
 
+The page of the newest `main` is at https://ianoiai.github.io/mold/. [`page.yml`](../../.github/workflows/page.yml) makes and hosts it after
+each push.
+
 ## How it works
 
 **The browser.** `get`, `put`, `call` and `new` are all of JavaScript that most of this needs, so `dom.hypha` has few instructions. Numbers
