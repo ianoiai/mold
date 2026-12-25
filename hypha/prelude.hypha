@@ -6,6 +6,11 @@ infixl - ~like +
 infixr ++ ~over ==
 infix ==
 infix < ~like ==
+infix ≠ ~like ==
+infix ≤ ~like ==
+infix ∈ ~like ==
+infixr ∧ ~like and
+infixr ∨ ~like or
 infixr and ~over or ~under ==
 infixr or ~under ==
 infixr $ ~under or
@@ -16,3 +21,8 @@ def ∘ f g x = f (g x)
 
 macro and a b = if a | b | false
 macro or a b = (\t -> if t | t | b) a
+macro ∧ a b = if a | b | false
+macro ∨ a b = (\t -> if t | t | b) a
+macro ≠ a b = not (a == b)
+macro ≤ a b = not (b < a)
+def ∈ x xs = any (== x) xs

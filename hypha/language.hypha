@@ -63,7 +63,9 @@ def function s ps rest:
 def hypha = extend false
 def keyword x f = put hypha (symbol x) f
 def declaration x f = announces hypha (symbol x) f
-keyword "\\" \s ts -> let [ps, rest] = split_at "->" ts: [function s ps rest, []]
+def lambda_rule s ts = let [ps, rest] = split (\t -> ends [t] or t == symbol "->" or t == symbol "→") ts: [function s ps rest, []]
+keyword "\\" lambda_rule
+keyword "λ" lambda_rule
 keyword "%guards" \s ts -> [guards s (tail ts.head), ts.tail]
 keyword "let" \s ts:
   def [ps, rest] = split_at "=" ts
@@ -73,7 +75,7 @@ keyword "match" \s ts:
   def [x, more] = fruit s ts
   if empty more or not (is "alts" more.head) | oops s "match needs alternatives" | [[lambda it (guards s (tail more.head)), x], more.tail]
 keyword "ϝ" \s ts:
-  def [ps, rest] = split_at "->" ts
+  def [ps, rest] = split (\t -> ends [t] or t == symbol "->" or t == symbol "→") ts
   def inside = extend s
   map (variable inside) ps
   [operative_of ps (body inside rest), []]
@@ -212,7 +214,7 @@ map (\[x, f] -> put runtime (symbol x) f) [["values_of", values_of], ["module_of
   , ["assign", \s x v -> put (eval (symbol "%values") s) x v], ["evaluate", \s x -> eval x (eval (symbol "%values") s)], ["known", \s x -> bound x (eval (symbol "%values") s)]
   , ["top", get "exports"], ["used", \s x -> (load_hypha (beside (get "name" s) x)).head], ["expressions", get "code"]
   , ["symbolic", symbolic], ["stem", \t -> part t 0 (past (\c -> not (c == "%")) t 0)]]
-map (\x -> variable hypha (symbol x)) ["true", "false", "otherwise", "not", "empty", "head", "tail", "name", "symbol", "stem", "kind", "show", "symbolic", "+", "-", "*", "<", "==", "++"
+map (\x -> variable hypha (symbol x)) ["true", "false", "⊤", "⊥", "¬", "otherwise", "not", "empty", "head", "tail", "name", "symbol", "stem", "kind", "show", "symbolic", "+", "-", "*", "<", "==", "++"
   , "cons", "eval", "bound", "append", "map", "filter", "any", "same", "extend", "put", "import", "operative", "noted", "note", "closure", "reset", "shift", "error", "attempt", "fruit", "term"
   , "expression", "group", "block", "enter", "variable", "declare", "assign", "evaluate", "known", "top", "used", "expressions", "agree", "complain", "fresh", "reference", "module"]
 put reading (symbol "load") values_of

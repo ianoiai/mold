@@ -26,7 +26,7 @@
   (list '%of (ϝ names e (((eval 'from_file (start language)) e) names)))
   (list '%runtime (ϝ (name) _ (eval name runtime)))
   (list '%typed (ϝ (_ x) e (eval x e))) (list '%begin (ϝ xs e (in-turn xs e))) (list '%constant (ϝ (v) _ v))
-  (list 'true #t) (list 'false #f) (list 'otherwise #t) (list 'empty null?) (list 'head car) (list 'tail cdr) (list 'symbol string->symbol)
+  (list (string->symbol "⊤") #t) (list (string->symbol "⊥") #f) (list '¬ not) (list 'true #t) (list 'false #f) (list 'otherwise #t) (list 'empty null?) (list 'head car) (list 'tail cdr) (list 'symbol string->symbol)
   (list 'name (λ (t) (if (symbol? t) (symbol->string t) (if (and (pair? t) (eq? (car t) '%id)) (symbol->string (car (cdr t))) "")))) (list 'size string-length) (list 'file_text file-text)
   (list '+ (two +)) (list '- (two -)) (list '* (two *)) (list '< (two <)) (list '== (two equal?)) (list 'identical (two eq?)) (list '++ (two string-append))
   (list 'cons (two cons)) (list 'eval (two eval)) (list 'bound (two bound?)) (list 'append (two append)) (list 'map (two map))

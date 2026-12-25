@@ -1,4 +1,4 @@
-"453171991-713137495"
+"610798749-512084469"
 ((#%group 1 use "values.hypha") (#%group 3 record alternative (block (#%group 3 maker arity))) (#%group 4 record argument_tree (block (#%group 4 whole subtrees))) (#%group 5 record spine (block (#%group 5 called given))) (#%group 7 def covers rows) (#%group 11 def covers_by rows ps) (#%group 14 def those_of c r) (#%group 18 def range n) (#%group 20 def table n f) (#%group 21 def call_sizes f trees c) (#%group 22 def calls f c) (#%group 25 def unwind c args) (#%group 26 def sizes trees args) (#%group 27 def compare a p) (#%group 28 def part_of a p) (#%group 30 def terminates n tables) (#%group 31 def after n a b) (#%group 32 def through x y) (#%group 33 def combinations n ts) (#%group 36 def add ts new))
 (%use "values.hypha")
 (%define alternative (%λ (maker) (%λ (arity) (%list maker arity))))

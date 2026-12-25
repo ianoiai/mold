@@ -14,8 +14,9 @@ def within c ranges i:
     def to = char ranges (i + size from)
     (if c < from or to < c | within c ranges (i + size from + size to) | true)
 def is_digit c = within c "09" 0
-def symbolic s = within (char s 0) "!!#'*+-/:?@@\\\\^^{~¡¿××÷÷‐⁞⁺⁾₊₎₠₿←⯿、〃〈〠" 0
-def is_letter c = if "~" < c | not (symbolic c) | within c "AZ__az" 0
+def symbolic s = within (char s 0) "!!#'*+-/:?@@\\\\^^{~¡«®¿××÷÷‐⁞⁺⁾₊₎₠₿←⊣⊦⯿、〃〈〠" 0
+def alone_always c = within c "¬¬⊤⊥" 0
+def is_letter c = if "~" < c | not (symbolic c or alone_always c) | within c "AZ__az" 0
 def past is_good t i = let c = char t i: if c == "" or not (is_good c) | i | past is_good t (i + size c)
 def past_blanks t i
   | within (char t i) "\t " 0 = past_blanks t (i + 1)
@@ -73,7 +74,8 @@ def then_more x t c:
   | then_more [symbol "parens", [symbol "#%group", t.line, head (read (next t).text), x]] (next (next t)) c
   | let [ts, u] = more t c: [cons x ts, u]
 def is_field t = t.text == "." and t.touches and (next t).touches and is_letter (char (next t).text 0)
-def atom t c = then_more (head (read t.text)) (next t) c
+def atom t c = then_more (meant t.text) (next t) c
+def meant w = if is_digit (char w 0) or char w 0 == "\"" | head (read w) | symbol w
 def block t c:
   def [gs, u] = groups (next t) c.left false c
   def [ts, v] = if is_bar u | more u c | [[], u]

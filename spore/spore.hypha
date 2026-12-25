@@ -166,7 +166,7 @@ def datum_from t i b
   | b == 39 = let r = datum t (i + 1): cons [intern "quote", r.head] r.tail
   | b == 34 = read_string t (i + 1) (i + 1) []
   | otherwise = let j = word_end t i: cons (atom (slice t i j)) j
-def atom t = if same_text t "#t" | true | (if same_text t "#f" | false | (let n = number_in t: if is_number n | n | intern t))
+def atom t = if same_text t "#t" or same_text t "⊤" | true | (if same_text t "#f" or same_text t "⊥" | false | (let n = number_in t: if is_number n | n | intern t))
 def read_string t from i parts
   | not (i < size t) = ended void
   | byte_at t i == 34 = cons (join (backwards (cons (slice t from i) parts) [])) (i + 1)

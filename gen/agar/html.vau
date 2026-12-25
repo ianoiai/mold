@@ -1,4 +1,4 @@
-"429766129-40533785"
+"1060775252-419030388"
 ((#%group 1 use "gloss.hypha") (#%group 2 use "diagram.hypha") (#%group 4 def html escaped link x) (#%group 5 def html_of escaped link x rest) (#%group 11 def opened link x) (#%group 16 def place at) (#%group 17 def sort_of what) (#%group 18 def third xs) (#%group 19 def all_text xs) (#%group 20 def diagram_html (brackets (#%group 20 w) (#%group 20 h) (#%group 20 ways) (#%group 20 labels))))
 (%use "gloss.hypha")
 (%use "diagram.hypha")
