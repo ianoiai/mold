@@ -5,7 +5,6 @@ Partial evaluation: `phagy e` is `e`, run as far as it can be before the program
 | File | |
 |---|---|
 | [`phagy.hypha`](phagy.hypha) | the keyword `phagy`, for hypha |
-| [`phageskein.hypha`](phageskein.hypha) | the same for functions of ϝ, as values |
 | [`demo.hypha`](demo.hypha) | an interpreter, compiled |
 
     node digamma/digamma.mjs gen/hypha.vau phagy/demo.hypha
@@ -55,11 +54,6 @@ nothing twice that was done once. But:
   as it can change, nothing in it is known. Functions for keywords, such as `fresh`, always are left over.
 - Instructions of `wasm/machine.hypha` are calls that are left, even if all their arguments are known.
 - It is for hypha, not for the languages of `UΠ/` and the theories on it, whose definitions are of another kind.
-
-`phagy/phageskein.hypha` does this to functions of ϝ, as values: `phageskein f` is `f` with the functions it calls
-unfolded in it, and `left_of place x` is code for the one named `x`. It needs no scopes. It was made for
-hypha's own translator, which was written in ϝ then. Functions are taken to stay what they are; any other global can change. What it leaves has only ϝ's own
-forms, which are easy to compile, but ϝ runs it no faster than before.
 
 ## Example
 
@@ -203,25 +197,3 @@ it in `plain`. It is in an environment outside, so that `use` doesn't take it al
 one `e` belongs to.
 
 **The keyword.** `tidy s c` puts the shortest names that mean the right thing in `s`.
-
-## How it works: phageskein.hypha
-
-`phageskein f` is digamma's function `f`, made again from what is left of its code when the functions it calls are unfolded in it,
-and all that is known has been done. `phagy` does that for hypha's code, and `core` makes such code from digamma's: macros are
-expanded, patterns are taken apart, and a function gets one argument, the list of all. Global functions are taken to stay what
-they are. Any other global is unknown, since it can change.
-
-**Digamma's code to phagy's.** In `core c e own found`, `c` is code of `e`, in functions with parameters `own`, and `found` gets the
-globals in it. `taken ps v body` is `let ps = v: body`, for a tree of names. `shapes` has the parameters each function had, by the
-name of its argument. `strange` stands for what has no code: an operative of its own, or a definition inside.
-
-**Globals.** What a global is while evaluating is in `place`: a function to unfold, a primitive, or code for its name. `place_for`
-has the globals' values, what they are here, and what they refer to. If `unfold` is false, macros are only expanded.
-
-A function with patterns for parameters is unfolded if anything is known, since digamma takes patterns apart itself, faster than
-`head` and `tail`. One that calls itself is unfolded if it is given a known function. Knowing only a number there gains little,
-and never ends if what it returns calls it later.
-
-**What is left, as digamma's code.** `written v` is a function with the parameters it had, if they are known, and `arguments ps` has
-parameters and unknown values for them. `raw_body` writes definitions, so that a function has one environment: names are all
-different. `left v` is the code of the function `v`, and `left_of place x` of the one that `x` means.
