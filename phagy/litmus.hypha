@@ -150,6 +150,7 @@ litmus:
   [] = differ (both (\x -> reset \_ -> (\f -> f 1 + f 2) (\n -> shift \k -> k (n + x)))) values
   [] = differ (both (\x -> reset \_ -> shifts_inside x)) values
   [] = differ (both (\x -> attempt (\_ -> 1 + last_shifts x) (\w -> w))) [[], [1], [1, 2]]
+  [] = differ (both (\x -> reset \_ -> 1 + attempt (\_ -> x.head) (\w -> 2 + shift \k -> [k 1, k 2]))) [[], [1]]
   [] = differ (both (\x -> reset \_ -> (give x == 0 and give 1 == 0) or give 2)) values
   [] = differ (both (\x -> reset \_ -> let _ = all_of x: [])) values
 

@@ -55,8 +55,8 @@ nothing twice that was done once. But:
   after goes into both ways. An interpreter in continuation-passing style, like the demo's, never loses it.
 - `attempt` is evaluated too: after each step in it that may fail is an `if`, and what comes after a fault is in one of its ways.
 - So are `shift` and `reset`, if a definition or a λ of the program has the `shift` in it. In the operands of an operative that
-  isn't a macro, and in what `attempt` does after a fault, it is unknown what `shift` gives, and evaluating a loop of that may
-  never end. An unknown function that is called in a `reset` is taken not to `shift` itself.
+  isn't a macro, it is unknown what `shift` gives, and evaluating a loop of that may never end. An unknown
+  function that is called in a `reset` is taken not to `shift` itself.
 - An operative can't be left over, nor an environment, unless it is a definition of a file: that one is left as its name, and
   as it can change, nothing in it is known. Functions for keywords, such as `fresh`, always are left over.
 - Instructions of `wasm/machine.hypha` are calls that are left, even if all their arguments are known.
@@ -116,11 +116,12 @@ arguments.
 Filinski 1990). `choice` does that if one way gives a function, as code for that would hide what it does. It is only found out by
 trying, once for each `if`. Otherwise the ways are code of their own, and what comes after is written once.
 
-`attempted go bad` does it for faults. Of code in `go` that can fail, `guarded c handler` leaves
+`attempted go` does it for faults: it gives `[true, value]` or `[false, reason]`, and `attempt` is a function around it, which calls
+`bad`, so that a `shift` in there is one in any function. Of code in `go` that can fail, `guarded c handler` leaves
 
     let t = attempt (\_ -> [true, c]) (\why -> [false, why]): if t.head | ... | ...
 
-with what `bad` gives, and what comes after that, in the second way. In code that is apart, such as an `if` with no function in it,
+with what comes after a fault in the second way. In code that is apart, such as an `if` with no function in it,
 nothing is known of the `attempt` around it, so there it is the whole of that code that can fail.
 
 **The rest.** `shift` needs what comes after it. The host's continuation would do, but nothing can be known about that, so no loop
