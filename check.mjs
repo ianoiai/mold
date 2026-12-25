@@ -25,7 +25,6 @@ is('phagy on instructions', spawnSync('node', ['digamma/digamma.mjs'], { env: { 
 writeFileSync('_t.hypha', 'use "digamma/text.hypha"\nkeywords "wasm/struct.hypha"\nwasm word -> int: units "" "a.length"\nwasm any -> none: later "" "setTimeout(()=>run(()=>a.f1(20,()=>0)))"\ndef uncaught why = print "lost"\ndef main _:\n  print (show_number (units "a€" * 10 + units (join ["€", "uro"])))\n  later (\\n -> print (show_number (n + reset (\\_ -> 1 + shift \\k -> k (k 0)))))\n  later (\\n -> attempt (\\_ -> throw "a fault") print)\n  later (\\n -> head n)\n  later (\\n -> print "goes on")\n')
 writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--js', '_t.hypha']).stdout)
 is('events', spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '24\n22\na fault\nlost\ngoes on\n')
-const sources = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(f => f && !f.startsWith('gen/'))
 { // over 64 types, as their numbers are signed in some places
   const n = [...Array(40).keys()], names = i => n.slice(0, i + 1).map(j => 'a' + j).join(' ')
   writeFileSync('_t.hypha', `use "digamma/text.hypha"\ndef twice f x = f (f x)\n${n.map(i => `def f${i} ${names(i)} = twice \\x -> x + ${names(i).replaceAll(' ', ' + ')}`).join('\n')}\ndef main _ = print (show_number (${n.map(i => `f${i} ${'1 '.repeat(i + 1)}0`).join(' + ')}))\n`)
@@ -37,7 +36,11 @@ const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSyn
 t('("not a pair: 3")\n(1 2)\n7', 'attempt (\\_ -> head 3) (\\why -> [why])\nattempt (\\_ -> error [1, 2]) (\\why -> why)\nattempt (\\_ -> 7) (\\why -> why)')
 t('("a")\n"x: a gloss can\'t change text"\n"x: a gloss can\'t change text"', 'text_in (made_by "x" ["a", ""] (boxed "b" "a")) []\nattempt (\\_ -> made_by "x" ["a"] []) (\\why -> why)\nattempt (\\_ -> made_by "x" ["a", "b"] ["b", "a"]) (\\why -> why)', 'use "agar/gloss.hypha"\n')
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
-for (const f of sources.filter(f => /litmus[^/]*\.hypha$/.test(f) && f !== 'litmus/litmus.hypha')) is(f, node('gen/hypha.vau', f).replaceAll('\n"ok"', ''), '"ok"')
+// litmus says how many examples held. How many there are is counted here, so that none can be left out unseen
+const examples = f => { let inside = false; return readFileSync(f, 'utf8').split('\n').filter(l => (/^\S/.test(l) && (inside = l.startsWith('litmus:')), inside && /^  (?!\/\/)\S/.test(l))).length }
+const sum = said => said.split('\n').every(l => /^"\d+ ok"$/.test(l)) ? said.match(/\d+/g).reduce((a, b) => a + +b, 0) : said
+let held = 0
+for (const f of execFileSync('git', ['ls-files', '-z', '*litmus*.hypha'], { encoding: 'utf8' }).split('\0').filter(f => f && f !== 'litmus/litmus.hypha')) { held += examples(f); is(f, sum(node('gen/hypha.vau', f)), examples(f)) }
 t('((4 "want" ("value" 5) "got" ("value" 3)) (5 "want" "a" "got" "_t.hypha:5: fruit: unbound nope") (6 "want" "a" "got" ("value" 1)))', 'keywords "litmus/litmus.hypha"\nlitmus:\n  5 = 1 + 2\n  fails "a" = nope\n  fails "a" = 1\n  6 = 6')
 t('((5 "want" ("value" "4 : ℕ") "got" ("value" "3 : ℕ")))', 'use "UΠ/UΠ.hypha"\nkeywords "litmus/litmus.hypha"\nlitmus:\n  "3 : ℕ" = 3\n  "4 : ℕ" = 3', '')
 t(e(2, 'missing body'), 'def x'); t(e(4, 'unbound nope'), 'def f x:\n  x\n  nope'); t('line 2: unexpected (', '(1 + 2'); t('line 3: unexpected 2', '[1,\n        2, 3]')
@@ -182,4 +185,4 @@ is('actors/demo.hypha', node('gen/hypha.vau', 'actors/demo.hypha'), `(("screen" 
 (("screen" "expected number, got \\"a brick\\""))
 (("screen" 7))`)
 rmSync('_t.hypha')
-console.log(ok, 'ok')
+console.log(ok, 'ok, and', held, 'examples')

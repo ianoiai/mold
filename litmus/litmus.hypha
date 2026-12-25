@@ -1,4 +1,4 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 
 def litmus s ts = [[reference "told", cons (symbol "%list") (map (check s) ts.head.tail)], ts.tail]
 def check s g:
@@ -17,6 +17,6 @@ def gives line want go = compared line [["value", want]] go
 def compared line wants go:
   def got = attempt (\_ -> ["value", go 0]) (\why -> why)
   if any (== got) wants | [] | [line, "want", wants.head, "got", got]
-def told results = let wrong = filter (\r -> not (empty r)) results: if empty wrong | "ok" | wrong
+def told results = let wrong = filter (\r -> not (empty r)) results: if empty wrong | show (length results) ++ " ok" | wrong
 def rewritten s ts = [constant (expression s ts), []]
 def keywords = [["litmus", litmus], ["rewritten", rewritten]]
