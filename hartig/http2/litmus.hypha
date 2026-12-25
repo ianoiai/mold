@@ -1,6 +1,6 @@
-use "../hypha/lists.hypha"
+use "../../hypha/lists.hypha"
 use "streams.hypha"
-keywords "../litmus/litmus.hypha"
+keywords "../../litmus/litmus.hypha"
 
 def after_all xs = live_stream (\_ i -> empty i.head) (\_ i -> letter_of i.head.head) (\a b -> a < b) (\i -> [i.head.tail, true]) (\_ i -> [i.head.tail, second i]) [xs, false]
 def wanted_after xs = filter (\x -> after_all (append xs [x]) == [[], false]) names

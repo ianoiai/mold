@@ -1,6 +1,6 @@
-# http2
+# hartig/http2
 
-HTTP/2 (RFC 9113, 2022) with HPACK (RFC 7541, 2015), for servers and clients, as programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha).
+HTTP/2 (RFC 9113, 2022) with HPACK (RFC 7541, 2015), for servers and clients, as programs for [`wasm/wasm.hypha`](../../wasm/wasm.hypha).
 
 | File | |
 |---|---|
@@ -13,10 +13,10 @@ HTTP/2 (RFC 9113, 2022) with HPACK (RFC 7541, 2015), for servers and clients, as
 | [`litmus.hypha`](litmus.hypha) | the states of RFC 9113, figure 2, as what may come next |
 
 A program speaks on its input and output, so one process is one connection, and something else has to listen, as `inetd` does (4.3BSD, 1986).
-With a fifo, two of them can talk to each other, which is how they are tested in [`litmus/commands.txt`](../litmus/commands.txt):
+With a fifo, two of them can talk to each other, which is how they are tested in [`litmus/commands.txt`](../../litmus/commands.txt):
 
-    node digamma/digamma.mjs gen/hypha.vau --wasm http2/server.hypha > server.wasm
-    node digamma/digamma.mjs gen/hypha.vau --wasm http2/client.hypha > client.wasm
+    node digamma/digamma.mjs gen/hypha.vau --wasm hartig/http2/server.hypha > server.wasm
+    node digamma/digamma.mjs gen/hypha.vau --wasm hartig/http2/client.hypha > client.wasm
     mkfifo wire
     DIGAMMA=client.wasm node digamma/digamma.mjs localhost / < wire | DIGAMMA=server.wasm node digamma/digamma.mjs > wire
 
@@ -52,7 +52,7 @@ only once `hear` has given what came before, so what isn't heard yet is never mo
 ## How it works
 
 **A stream's life** is what one side says and what the other side says, side by side, unless it is reset: `both_of` and `unless` of
-[`serpula/`](../serpula). So the half-closed states aren't written down. Each letter has the same deed, `s.deed`: the automaton only knows
+[`serpula/`](../../serpula). So the half-closed states aren't written down. Each letter has the same deed, `s.deed`: the automaton only knows
 whether something may happen now. What it doesn't want goes to `next` of the source, and here that is `unwanted`, an error. `phagy` compiles it, and it
 waits for the next letter by `shift`, so the state of a stream is a continuation, in `s.go`. If the deed goes wrong, that one is still there, and
 is given `"reset"`.
@@ -63,7 +63,7 @@ goes to the end of the queue after each frame.
 **Errors** are thrown: `broken code` ends the connection, and `refuse s code` a stream. The numbers are those of RFC 9113, section 7.
 
 **Windows.** What a connection takes is given back at once, and what a stream takes when it is heard. Sizes can be over 2^30, so they are added and compared with the
-functions of [`digamma/text.hypha`](../digamma/text.hypha), and `largest` is computed, as a number that large can't be written in a program.
+functions of [`digamma/text.hypha`](../../digamma/text.hypha), and `largest` is computed, as a number that large can't be written in a program.
 
 **Closed streams** are in `gone`, the last 200 of them, each with whether it was this side that reset it: then what still comes is no error.
 

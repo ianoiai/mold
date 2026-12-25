@@ -1,6 +1,6 @@
-use "../hypha/lists.hypha"
-use "../serpula/regex.hypha"
-use "../serpula/protocols.hypha"
+use "../../hypha/lists.hypha"
+use "../../serpula/regex.hypha"
+use "../../serpula/protocols.hypha"
 
 def names = ["info", "head", "head_last", "data", "data_last", "say_info", "say_head", "say_head_last", "say_data", "say_data_last", "reset"]
 def letter_of x = index x names 0

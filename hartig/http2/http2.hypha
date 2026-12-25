@@ -1,8 +1,8 @@
 use "streams.hypha"
-use "../digamma/text.hypha"
+use "../../digamma/text.hypha"
 use "hpack.hypha"
 use "messages.hypha"
-keywords "../phagy/phagy.hypha"
+keywords "../../phagy/phagy.hypha"
 
 struct connection: serving encoder decoder unread unsent window first_window streams gone ready wanted at_most heard_to said_to
 struct stream: home id go deed waiting arrived all_heard all_said lost to_say to_hear due no_body     // to_say, to_hear: windows. due: what is left of content-length

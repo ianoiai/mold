@@ -1,4 +1,4 @@
-use "../digamma/text.hypha"
+use "../../digamma/text.hypha"
 
 struct fault: about code                // about: the stream that is over, or [] if the connection is
 def broken code = error (fault [] code)
