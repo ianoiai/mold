@@ -238,3 +238,185 @@ $ sed 's/⟨ i ⟩ n_k1 A B (stability A x @ i)/stability (B ⇒ A) (n_k1 A B x)
 stability might not terminate
 $ sed 's/  | (nf n e) = e/  | (nf n e) = refl t/' U≡/nbe.hypha > U≡/_3.hypha; hypha U≡/_3.hypha 2>&1 | grep -o 'expected embed A n ≡ t, got t ≡ t'
 expected embed A n ≡ t, got t ≡ t
+$ digamma <<'end'
+> (define loop (λ (n) (if (< n 1) "done" (loop (- n 1))))) (loop 300000)
+> (define sum (λ (n) (if (< n 1) 0 (+ n (sum (- n 1)))))) (sum 100000)
+> (define up (λ (n) (if (< n 1) () (cons n (up (- n 1)))))) (car (map (λ (x) (* x 2)) (up 50000)))
+> (define gen (λ (n) (if (< n 1) 0 (+ (shift k (k 1)) (gen (- n 1)))))) (reset (gen 50000))
+> '(a . (b c))
+> '(a . b)
+> ''x
+> (cond (#f 1) ((< 1 2) 5 6) (else 3))
+> (and #t 3)
+> (or #f 4)
+> (apply + (list 1 2))
+> ((λ (a . r) r) 1 2 3)
+> (let (((a b) (list 1 2))) (+ a b))
+> nope
+> (1 2)
+> ((λ (x) x))
+> ((λ (x) x) 1 2)
+> ((λ (x) (define x 2) x) 1)
+> (define x 1) ((λ () (define x 2))) x
+> (reset (+ 1 (reset (+ 10 (shift k (k (k 1)))))))
+> (+ 1 (shift k (k 1)))
+> (+ 1 (shift k 9))
+> (reset (cons 1 (reset (cons 2 (shift a (shift b (cons 3 ())))))))
+> (define e (here)) (eval (list (quote define) (quote z) 4) e) z
+> "a\nb"
+> (car 1)
+> (define x 4)
+> (+ x "a")
+> x
+> 
+> (f
+> λ
+> (here)
+> -5
+> (define constructor 1) constructor
+> toString
+> (define fib (λ (n) (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2)))))) (fib 22)
+> end
+ϝ> "done"
+ϝ> 5000050000
+ϝ> 100000
+ϝ> 50000
+ϝ> (a b c)
+ϝ> (a . b)
+ϝ> (quote x)
+ϝ> 6
+ϝ> 3
+ϝ> 4
+ϝ> 3
+ϝ> (2 3)
+ϝ> 3
+ϝ> unbound: nope
+ϝ> not a combiner: 1
+ϝ> missing operand: (x)
+ϝ> too many operands: (2)
+ϝ> 2
+ϝ> 1
+ϝ> 22
+ϝ> 2
+ϝ> 9
+ϝ> (1 3)
+ϝ> 4
+ϝ> "a\nb"
+ϝ> not a pair: 1
+ϝ> ϝ> expected number, got "a"
+ϝ> 4
+ϝ> ϝ> unexpected end of input
+ϝ> #<operative>
+ϝ> #<environment>
+ϝ> -5
+ϝ> 1
+ϝ> unbound: toString
+ϝ> 17711
+ϝ> 
+$ # a call keeps its operative's code, but must not assume that the operator stays what it was
+> digamma <<'end'
+> (define g (λ (o) (o (+ 1 2)))) (list (g quote) (g list) (g quote) (g (ϝ (x) e (eval x e))))
+> end
+ϝ> ((+ 1 2) (3) (+ 1 2) 3)
+ϝ> 
+$ digamma <<'end'
+> (define pick (λ (if) (if #f 1 2))) (define three (λ (a b c) (list a b c))) (list (pick if) (pick three) (pick if))
+> end
+ϝ> (2 (#f 1 2) 2)
+ϝ> 
+$ digamma <<'end'
+> (define f (λ () (m 1))) (define m list) (define a (f)) (define m quote) (define b (f)) (define m (λ (x) (+ x 1))) (list a b (f))
+> end
+ϝ> ((1) 1 2)
+ϝ> 
+$ digamma <<'end'
+> (define if (λ (a b c) (list a b c))) (if 1 2 3)
+> end
+ϝ> (1 2 3)
+ϝ> 
+$ # macro: rewritten in the caller's environment, once for each place
+> digamma <<'end'
+> (define swap (macro (ϝ (f a b) _ (list f b a)))) (define x 10) ((λ (x) (swap - 1 x)) 5)
+> (define unless (macro (ϝ (c x) _ (list if c #f x)))) (define f (λ (n) (unless (< n 3) n))) (list (f 1) (f 5))
+> (define k2 (reset ((λ (a) (shift k k) (+ a 1)) 1))) (list (k2 0) (k2 0))
+> end
+ϝ> 4
+ϝ> (#f 5)
+ϝ> (2 2)
+ϝ> 
+$ digamma <<'end'
+> (define or (or #f 5)) or
+> end
+ϝ> 5
+ϝ> 
+$ digamma <<'end'
+> (define else 1) (or #f else)
+> end
+ϝ> 1
+ϝ> 
+$ # what a function was made from
+> digamma <<'end'
+> (define f ((λ (y) (λ (x) (+ x y))) 5)) (list (car (car (closure f))) (eval (list (quote f) 1) (extend (cdr (closure f)))) (closure car))
+> end
+ϝ> ((x) 6 #f)
+ϝ> 
+$ # long chains of returns don't grow the stack
+> digamma <<'end'
+> (define f (λ (n) (if (< n 1) #t (if (f (- n 1)) #t #f)))) (f 100000)
+> (define f (λ (n) (if (< n 1) 1 ((λ () (f (- n 1)) 2))))) (f 100000)
+> end
+ϝ> #t
+ϝ> 2
+ϝ> 
+$ # faults
+> digamma <<'end'
+> (define caught (macro (ϝ (x) _ (list attempt (list λ () x) (list λ '(why) '(list why))))))
+> (caught (+ "a" 1))
+> (caught (string-length 3))
+> (caught (eval 'x 2))
+> (caught (car ()))
+> (caught (1 2))
+> (caught nope)
+> (caught (if))
+> (caught (+ . 3))
+> (caught (read "(a"))
+> (caught (load "/"))
+> (caught (error '(my reason)))
+> (caught (car (map car (list 1))))
+> (caught (attempt (λ () (car 1)) (λ (why) (error 'again))))
+> (caught (list 1 2))
+> (error '(a "b"))
+> (char "abc" -1)
+> (substring "abc" -5 2)
+> (list (substring "" 1 0) (substring "abc" 2 -4) (substring "abc" 5 9))
+> (+ 1 (caught (+ 10 (shift k (k (k 1))))))
+> (define k (caught (car (shift k k)))) (attempt (λ () (k 5)) (λ (why) 'outside))
+> (define loop (λ (n) (if (< n 1) 'done ((λ () (caught (car n)) (loop (- n 1))))))) (loop 100000)
+> (define deep (λ (n) (if (< n 1) (car n) (+ 1 (attempt (λ () (deep (- n 1))) (λ (why) (error why))))))) (caught (deep 10000))
+> end
+ϝ> ϝ> ("expected number, got \"a\"")
+ϝ> ("expected string, got 3")
+ϝ> ("expected environment, got 2")
+ϝ> ("not a pair: ()")
+ϝ> ("not a combiner: 1")
+ϝ> ("unbound: nope")
+ϝ> ("expected pair, got ()")
+ϝ> ("expected pair, got 3")
+ϝ> ("unexpected end of input")
+ϝ> ("no such file: /")
+ϝ> ((my reason))
+ϝ> ("not a pair: 1")
+ϝ> (again)
+ϝ> (1 2)
+ϝ> (a "b")
+ϝ> ""
+ϝ> "ab"
+ϝ> ("" "" "")
+ϝ> 22
+ϝ> outside
+ϝ> done
+ϝ> ("not a pair: 0")
+ϝ> 
+$ echo nope > _nope.vau; digamma _nope.vau
+unbound: nope
+[1]
