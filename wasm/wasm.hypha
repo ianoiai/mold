@@ -62,7 +62,7 @@ def params xs i f = if empty xs | f | let _ = put f (head xs) [i, "any"]: params
 def captured c f = once (filter (\x -> kind x == "symbol" and bound x f) (leaves c []))
 def unpacked xs self t i f
   | empty xs = []
-  | otherwise = let n = place "any" f: let _ = put f (head xs) [n, "any"]: [self, "fb16", u t, "fb02", u t, u i, "21", u n, unpacked (tail xs) self t (i + 1) f]
+  | otherwise = let n = place "any" f: let _ = put f (head xs) [n, "any"]: [self, "fb16", s t, "fb02", u t, u i, "21", u n, unpacked (tail xs) self t (i + 1) f]
 
 def types_of = [["any", any_type, "", ""], ["int", "7f", "fb1c", ""], ["float", "7c", "fb0002", ""], ["long", "7e", "", ""]
   , ["test", "7f", ["04", any_type, "23010523000b"], "2300d345"], ["text", "6300", "", ""], ["continuation", continuation, "", "fb1603"]]
@@ -82,7 +82,7 @@ def to want r
 def checked t code
   | t == "float" = ["027c02646c", code, "fb1801006d6c", "10", u (checker t), "0c010bfb1db70b"]
   | otherwise = let i = heap_type t: ["0264", i, code, "fb1801006d", i, "10", u (checker t), "000b", (if t == "int" | "fb1d" | "")]
-def heap_type t = if is_pair t | u (struct_type (head t) (at 1 t)) | (if t == "int" | "6c" | "00")
+def heap_type t = if is_pair t | s (struct_type (head t) (at 1 t)) | (if t == "int" | "6c" | "00")
 
 def checker t:
   def key = symbol ("%checker " ++ (if is_pair t | head t | t))
