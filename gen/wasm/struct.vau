@@ -1,14 +1,11 @@
-"607369498-914477562"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 3 def struct s ts) (#%group 4 def line g) (#%group 5 def fields_of p fields) (#%group 10 def length xs) (#%group 11 def instructions s ts) (#%group 15 def listed t) (#%group 16 def last xs) (#%group 17 def but_last xs) (#%group 18 def defined s rs) (#%group 23 def nothing _) (#%group 25 def keywords))
-(%use "../hypha/prelude.hypha")
+"421316489-131981097"
+((#%group 1 use "../hypha/lists.hypha") (#%group 3 def struct s ts) (#%group 4 def line g) (#%group 5 def fields_of p fields) (#%group 10 def instructions s ts) (#%group 14 def listed t) (#%group 15 def defined s rs) (#%group 20 def nothing _) (#%group 22 def keywords))
+(%use "../hypha/lists.hypha")
 (%define struct (%λ (s) (%λ (ts) ((defined s) ((fields_of (name (head ts))) ((map name) (line (head (tail (head (tail ts)))))))))))
 (%define line (%λ (g) (tail (tail g))))
 (%define fields_of (%λ (p) (%λ (fields) ((%λ () (%define any_of (%λ (xs) ((map (%λ (_) "any")) xs))) (%define n (length fields)) (%define field (%λ (i) (%λ (xs) (%if (empty xs) (%list) ((append (%list (%list (head xs) (%list "any") "any" (%list "field" p n i)) (%list ((++ "set_") (head xs)) (%list "any" "any") "none" (%list "set" p n i)))) ((field ((+ i) 1)) (tail xs))))))) ((append (%list (%list p (any_of fields) "any" (%list "make" p n)) (%list ((++ "is_") p) (%list "any") "test" (%list "test" p n)))) ((field 0) fields)))))))
-(%define length (%λ (xs) (%if (empty xs) 0 ((+ 1) (length (tail xs))))))
 (%define instructions (%λ (s) (%λ (ts) ((%λ () (%define types ((filter (%λ (t) (not ((== t) "->")))) ((map name) (but_last ts)))) (%define one (%λ (g) ((append (%list (name (head (line g))) (but_last types) (last types) (listed (head (tail (line g)))))) (tail (tail (line g)))))) ((defined s) ((map one) (tail (last ts)))))))))
 (%define listed (%λ (t) (%if ((== (kind t)) "list") ((map (%λ (g) (head (line g)))) (tail t)) t)))
-(%define last (%λ (xs) (%if (empty (tail xs)) (head xs) (last (tail xs)))))
-(%define but_last (%λ (xs) (%if (empty (tail xs)) (%list) ((cons (head xs)) (but_last (tail xs))))))
 (%define defined (%λ (s) (%λ (rs) ((%λ () ((map (%λ (r) ((variable s) (symbol (head r))))) rs) (%define define (%λ (r) (%list (symbol "%define") (symbol (head r)) (%list (symbol "%constant") ((noted nothing) ((cons "wasm") (tail r))))))) (%list ((cons (symbol "%begin")) ((map define) rs)) (%list)))))))
 (%define nothing (%λ (_) nothing))
 (%define keywords (%list (%list "struct" struct) (%list "wasm" instructions)))

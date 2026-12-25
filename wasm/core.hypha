@@ -1,4 +1,4 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 use "../phagy/phagy.hypha"
 
 def its x u = eval (symbol x) u
@@ -101,7 +101,6 @@ def core c0 e own:
     | otherwise = strange ["operative", c]
   answer
 def is_named_elsewhere c = is_pair c and any (== (head c)) [symbol "%from", symbol "%of", symbol "%runtime"]
-def last xs = if empty (tail xs) | head xs | last (tail xs)
 def void_constant = ["constant", symbol "void"]
 def variable_code x e own:
   def o = own_of x own
@@ -134,11 +133,9 @@ def eta groups f
   | otherwise = let x = new_name 0: let r = from_list (head groups) x: ["fn", new_name 0, [x], lets (at 0 r) (f (at 1 r)), 0]
 def eta_each groups f xs
   | empty groups = f xs
-  | otherwise = let ys = map (\_ -> new_name 0) (first_of 3 groups): ["fn", new_name 0, ys, eta_each (after 3 groups) f (append xs ys), length ys]
-def first_of n xs = if n == 0 or empty xs | [] | cons (head xs) (first_of (n - 1) (tail xs))
-def after n xs = if n == 0 or empty xs | xs | after (n - 1) (tail xs)
-def joined xss = if empty (tail xss) | head xss | append (head xss) (joined (tail xss))
+  | otherwise = let ys = map (\_ -> new_name 0) (take 3 groups): ["fn", new_name 0, ys, eta_each (drop 3 groups) f (append xs ys), length ys]
 
+def joined xss = if empty (tail xss) | head xss | append (head xss) (joined (tail xss))
 def function_code f e own:
   def r = peeled f e own 3
   if is_curried (at 0 r)
@@ -184,11 +181,11 @@ def called f gs e own:
 def more f gs e own
   | empty gs = f
   | not (is_single (head gs)) = more (call "call_all" [f, listed (codes (head gs) e own)]) (tail gs) e own
-  | otherwise = let n = singles gs 0: more (call ("apply" ++ show n) (cons f (codes (joined (first_of n gs)) e own))) (after n gs) e own
+  | otherwise = let n = singles gs 0: more (call ("apply" ++ show n) (cons f (codes (joined (take n gs)) e own))) (drop n gs) e own
 def singles gs n = if n < 3 and not (empty gs) and is_single (head gs) | singles (tail gs) (n + 1) | n
 def known v x gs e own:
   def f = closure v
-  def with n f = if length gs < n or not (n == 1 or is_curried (first_of n gs)) | more (global_value v x e) gs e own | more (f (codes (joined (first_of n gs)) e own)) (after n gs) e own
+  def with n f = if length gs < n or not (n == 1 or is_curried (take n gs)) | more (global_value v x e) gs e own | more (f (codes (joined (take n gs)) e own)) (drop n gs) e own
   def answer
     | not (kind v == "function") = more (global_value v x e) gs e own
     | is_instruction v = with (length (at 1 (note v))) \cs -> ["do", note v, cs]
@@ -222,13 +219,12 @@ def let_code ps g cs e own inside
   | otherwise = let x = new_name 0: ["let", x, listed (codes g e own), body cs e (cons [ps, x] inside)]
 def body cs e own
   | empty cs = void_constant
-  | is_closed (head cs) e own = let g = leading (\c -> is_closed c e own) cs: body (at 1 g) (at_the_top (at 0 g) e) own
+  | is_closed (head cs) e own = let g = split (\c -> not (is_closed c e own)) cs: body (at 1 g) (at_the_top (at 0 g) e) own
   | operative_of (head cs) e own == base "define" = defined (at 1 (head cs)) (new_name 0) (at 2 (head cs)) (tail cs) e own
   | empty (tail cs) = core (head cs) e own
   | otherwise = ["let", new_name 0, core (head cs) e own, body (tail cs) e own]
 
 def is_closed c e own = operative_of c e own == base "define" and lambda_of (at 2 c) e own and not (any (\x -> own_of x own) (leaves (tail c) []))
-def leading p xs = if empty xs or not (p (head xs)) | [[], xs] | let r = leading p (tail xs): [cons (head xs) (at 0 r), at 1 r]
 def at_the_top cs e:
   def inside = extend e
   map (\c -> eval c inside) cs
@@ -293,9 +289,9 @@ def plain_in f c
 def normal c
   | is "if" c and not (simple (at 1 c)) = (let x = new_name 0: ["let", x, at 1 c, ["if", x, at 2 c, at 3 c]])
   | is "global=" c and not (simple (at 2 c)) = (let x = new_name 0: ["let", x, at 2 c, ["global=", at 1 c, x, at 3 c]])
-  | (is "call" c or is "do" c) and not (every simple (at 2 c)) = (let r = split (at 2 c): ["let", at 0 r, at 1 r, [head c, at 1 c, at 2 r]])
+  | (is "call" c or is "do" c) and not (every simple (at 2 c)) = (let r = lifted (at 2 c): ["let", at 0 r, at 1 r, [head c, at 1 c, at 2 r]])
   | otherwise = c
 
-def split args
-  | kind (head args) == "symbol" or any (\n -> is n (head args)) ["constant", "global", "function", "fn"] = (let r = split (tail args): [at 0 r, at 1 r, cons (head args) (at 2 r)])
+def lifted args
+  | kind (head args) == "symbol" or any (\n -> is n (head args)) ["constant", "global", "function", "fn"] = (let r = lifted (tail args): [at 0 r, at 1 r, cons (head args) (at 2 r)])
   | otherwise = let x = new_name 0: [x, head args, cons x (tail args)]

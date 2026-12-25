@@ -1,4 +1,4 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 
 record tree: here zero one
 def at_path p t = if empty t | [] | (if empty p | t.here | at_path p.tail (if p.head | t.one | t.zero))
@@ -17,7 +17,6 @@ def queued me b = block b.actors b.ready (cons me b.others) b.out
 def later me go b = let a = the me b: queued me (put_actor me (actor go false a.mail a.unread a.room a.links a.traps a.children) b)
 
 def ask f = shift \k -> [f, k]
-def second xs = xs.tail.head
 def telling f = ask \k me b -> slice me (\_ -> k 0) (f me b)
 def self _ = ask \k me b -> slice me (\_ -> k me) b
 def yield _ = ask yielding
@@ -45,14 +44,13 @@ def born me f around b = queued me (put_actor me (actor (\_ -> let _ = f 0: ends
 def linked me to b = let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread a.room (cons to a.links) a.traps a.children) b
 def unlinked me who b = let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread a.room (filter (\x -> not (x == who)) a.links) a.traps a.children) b
 def waiting me p k xs before b
-  | not (empty xs) = (let a = the me b: if fits p xs.head | slice me (\_ -> k xs.head) (put_actor me (actor false false (back before xs.tail) a.unread (a.room + 1) a.links a.traps a.children) b) | waiting me p k xs.tail (cons xs.head before) b)
-  | empty (the me b).unread = (let a = the me b: put_actor me (actor k p (back before []) [] a.room a.links a.traps a.children) b)
-  | otherwise = let a = the me b: waiting me p k (back a.unread []) before (put_actor me (actor false false [] [] a.room a.links a.traps a.children) b)
+  | not (empty xs) = (let a = the me b: if fits p xs.head | slice me (\_ -> k xs.head) (put_actor me (actor false false (reverse before xs.tail) a.unread (a.room + 1) a.links a.traps a.children) b) | waiting me p k xs.tail (cons xs.head before) b)
+  | empty (the me b).unread = (let a = the me b: put_actor me (actor k p (reverse before []) [] a.room a.links a.traps a.children) b)
+  | otherwise = let a = the me b: waiting me p k (reverse a.unread []) before (put_actor me (actor false false [] [] a.room a.links a.traps a.children) b)
 def fits p m:
   def r = attempt (\_ -> p m) (\_ -> false)
   r == true or was_stopped r and attempt (\_ -> (second r) 0) (\_ -> false) == true
 def was_stopped r = kind r == "list" and not (empty r) and r.head == yielding
-def back xs ys = if empty xs | ys | back xs.tail (cons xs.head ys)
 def deliver to m b
   | not (kind to == "list") = block b.actors b.ready b.others (cons [to, m] b.out)
   | empty (the to b) = b
@@ -73,7 +71,7 @@ def hears me who why b
 def slice me go b = if empty (the me b) | b | let r = attempt go (\why -> ends why): r.head (second r) me b
 def run b n
   | not (empty b.ready) and 0 < n = go_on b.ready.head (block b.actors b.ready.tail b.others b.out) n
-  | not (empty b.others) and 0 < n = run (block b.actors (back b.others []) [] b.out) n
+  | not (empty b.others) and 0 < n = run (block b.actors (reverse b.others []) [] b.out) n
   | otherwise = b
 def go_on me b n = let a = the me b: if empty a | run b n | run (slice me a.go b) (n - 1)
 def begin f = born first_one f [] (block [] [] [] [])
@@ -84,7 +82,7 @@ def turn b events n:
   def r = uncounted_turn b events n
   put left steps (0 - 1)
   r
-def uncounted_turn b events n = let c = run (sent events b) n: [block c.actors c.ready c.others [], back c.out []]
+def uncounted_turn b events n = let c = run (sent events b) n: [block c.actors c.ready c.others [], reverse c.out []]
 def sent events b = if empty events | b | sent events.tail (deliver events.head.head (second events.head) b)
 
 def left = extend false

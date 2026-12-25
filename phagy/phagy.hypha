@@ -1,18 +1,10 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 
 def unknown c = noted (\a -> residual [c, lift a]) [c, true]
 def known f c = noted f [c, false]
 def is_unknown v = let n = note v: n and at 1 n
 def is_open v = kind v == "function" and (let n = note v: not (n and (head n or at 1 n)))
 
-def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
-def length xs = if empty xs | 0 | 1 + length (tail xs)
-def reverse xs ys = if empty xs | ys | reverse (tail xs) (cons (head xs) ys)
-def first p xs = let ys = filter p xs: if empty ys | false | head ys
-def every p xs = not (any (\x -> not (p x)) xs)
-def zip f xs ys = if empty xs | [] | cons (f (head xs) (head ys)) (zip f (tail xs) (tail ys))
-def is_pair v = kind v == "list" and not (empty v)
-def leaves v rest = if is_pair v | leaves (head v) (leaves (tail v) rest) | cons v rest
 def some p v = any p (leaves v [])
 def each f v = if is_pair v | cons (each f (head v)) (each f (tail v)) | f v
 
@@ -103,9 +95,9 @@ def guarded c handler:
   set "handler" false
   def why = variable 0
   def t = residual (calls (host "attempt") [functions [symbol "_"] [symbol "%list", true, c], functions [why] [symbol "%list", false, why]])
-  shift \k -> split [host "head", head (note t)] (\_ -> let _ = set "handler" handler: k (unknown (second_of t))) (\_ -> handler (unknown (second_of t)))
+  shift \k -> branch_on [host "head", head (note t)] (\_ -> let _ = set "handler" handler: k (unknown (second_of t))) (\_ -> handler (unknown (second_of t)))
 def second_of t = [host "head", [host "tail", head (note t)]]
-def split c yes no:
+def branch_on c yes no:
   def before = map now ["active", "guard", "floor", "handler"]
   def branch go = let _ = zip set ["active", "guard", "floor", "handler"] before: let _ = set "guard" (now "guard" + 1): tried go
   def a = branch yes
@@ -133,7 +125,7 @@ def call_apart d args:
   def outer = calls_of d
   def crossed = not (empty outer) and not (at 2 (head outer) == now "guard")
   def like = if crossed | filter (\e -> all_grown (head e) shape) outer | []
-  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) shape and numbered (head e) == numbered shape) (if crossed | like | first_of outer)
+  def same = first (\e -> related (\a b -> is_unknown a and is_unknown b) (head e) shape and numbered (head e) == numbered shape) (if crossed | like | take 1 outer)
   def other = if not crossed | false | (if not (empty like) | head like | 3 * size (head (last outer)) < size shape and head outer)
   def less = if other | zip (\old v -> if built_on old v | vague | common old v) (head other) shape | []
   def loop = known_in "loops" d shape or (if same and not (inside same) or known_in "met" d shape | [0, 0, false] | false)
@@ -166,8 +158,6 @@ def has_function v
   | kind v == "function" = not (is_unknown v)
   | otherwise = is_env v or kind v == "operative"
 def inside e = not (at 2 e < now "floor")
-def first_of xs = if empty xs | xs | [head xs]
-def last xs = if empty (tail xs) | head xs | last (tail xs)
 def known_in x d args:
   def of_d = filter (\l -> at 0 l == at 0 d) (now x)
   if empty of_d | false | let o = outline args: first (\l -> at 1 l == o) of_d
@@ -239,10 +229,9 @@ def remade_function hows v seen:
   def seen_now = if before or not (is_recursive f) | seen | cons [f, g] seen
   def all = append hows (map (\_ -> kept) (append (given v) (locals f)))
   def args = zip (\x how -> remade how x seen_now) (given v) all
-  if before | false | zip (\x how -> put e x (remade how (eval x (at 1 (closure f))) seen_now)) (locals f) (after_n (length args) all)
+  if before | false | zip (\x how -> put e x (remade how (eval x (at 1 (closure f))) seen_now)) (locals f) (drop (length args) all)
   if note v | given_again (with_code g (at 2 (note v))) args | g
 def with_code g d = if g == at 1 d | d | [at 0 d, g, at 2 d, at 3 d, false]
-def after_n n xs = if n == 0 or empty xs | xs | after_n (n - 1) (tail xs)
 
 def made = extend false
 def is_made v = is_pair v and head v == made
@@ -295,7 +284,6 @@ def holes_in v rest
   | is_pair v = holes_in (head v) (holes_in (tail v) rest)
   | is_unknown v = cons (head (note v)) rest
   | otherwise = rest
-def once xs = if empty xs | [] | cons (head xs) (once (filter (\x -> not (x == head xs)) (tail xs)))
 def size v
   | is_made v = at 3 v
   | is_pair v = size (head v) + size (tail v)
@@ -321,7 +309,7 @@ def choice xs e:
 def either xs c yes no:
   def code = if any (== xs) (now "givers") | giving | joined c yes no
   def answer
-    | code == giving = let _ = set "givers" (cons xs (now "givers")): shift \k -> split c (\_ -> k (yes 0)) (\_ -> k (no 0))
+    | code == giving = let _ = set "givers" (cons xs (now "givers")): shift \k -> branch_on c (\_ -> k (yes 0)) (\_ -> k (no 0))
     | is_stopped code = shift \_ -> code
     | otherwise = residual code
   answer

@@ -1,11 +1,9 @@
-"378504084-824292860"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 4 def waiting g) (#%group 5 def all_of s gs) (#%group 6 def last xs) (#%group 7 def but_last xs) (#%group 8 def fresh_rule s ts) (#%group 9 def making what s ts) (#%group 16 def either_rule s ts) (#%group 17 def alternatives s bs) (#%group 18 def keywords))
-(%use "../hypha/prelude.hypha")
+"750666825-130705213"
+((#%group 1 use "../hypha/lists.hypha") (#%group 2 use "search.hypha") (#%group 4 def waiting g) (#%group 5 def all_of s gs) (#%group 6 def fresh_rule s ts) (#%group 7 def making what s ts) (#%group 14 def either_rule s ts) (#%group 15 def alternatives s bs) (#%group 16 def keywords))
+(%use "../hypha/lists.hypha")
 (%use "search.hypha")
 (%define waiting (%λ (g) (%list (symbol "%λ") (%list (symbol "%s")) (%list (symbol "%λ") (%list (symbol "_")) (%list g (symbol "%s"))))))
 (%define all_of (%λ (s) (%λ (gs) (%if (empty gs) (reference "yes") (%list (%list (reference "both") ((group s) (head gs))) ((all_of s) (tail gs)))))))
-(%define last (%λ (xs) (%if (empty (tail xs)) (head xs) (last (tail xs)))))
-(%define but_last (%λ (xs) (%if (empty (tail xs)) (%list) ((cons (head xs)) (but_last (tail xs))))))
 (%define fresh_rule (%λ (s) (%λ (ts) (((making (%λ (_) (%list (reference "unknown_") 0))) s) ts))))
 (%define making (%λ (what) (%λ (s) (%λ (ts) ((%λ () (%define inside (enter s)) (%define xs (but_last ts)) ((map (variable inside)) xs) (%define bound_in (%λ (x) (%λ (g) (%list (%list (symbol "%λ") (%list x) g) (what x))))) (%define around (%λ (xs) (%λ (g) (%if (empty xs) g ((bound_in (head xs)) ((around (tail xs)) g)))))) (%list (waiting ((around xs) ((all_of inside) (tail (last ts))))) (%list))))))))
 (%define either_rule (%λ (s) (%λ (ts) (%list (waiting ((alternatives s) (tail (head ts)))) (tail ts)))))
