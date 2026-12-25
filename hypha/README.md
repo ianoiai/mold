@@ -173,7 +173,8 @@ makes it once everything the file uses has been loaded. `declarations` is what `
 file can define `keywords` and use it.
 
 `own`, in `start.vau`, has what only this file sees: its name, `reference`, to name something in it from elsewhere, and `module`, a scope inside
-another file, for reading text of someone else's in it.
+another file, for reading text of someone else's in it. `language.hypha` looks `own` up when it runs, so that it isn't compiled: the
+compiler reads `reference` and `module` from their `closure`, and what compiled code makes has none.
 
 **What rewritten programs can use.** `start.vau` puts most of it in `runtime`, where `two` and `three` make a function take its
 arguments one at a time, and `language.hypha` the rest. A program sees only the names that `hypha` has as variables. The others
