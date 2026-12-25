@@ -18,6 +18,9 @@ strands from one piece of wood to the next.
 | [`rust`](rust) | runs the tests of Rust's regex crate, which it downloads |
 | [`rust.hypha`](rust.hypha) | what a test in a file of theirs comes to |
 | [`toml.hypha`](toml.hypha) | as much of TOML as those files use |
+| [`rebar`](rebar) | runs a benchmark of rebar |
+| [`rebar.hypha`](rebar.hypha) | writes the program for one |
+| [`bench.hypha`](bench.hypha) | what such a program does: counts matches, and says how long it took |
 
 ## Regexes
 
@@ -99,6 +102,26 @@ matcher as it is, not for what phagy leaves of it. `regex-lite.toml` is left out
 
 `said` in `rust.hypha` is a line for a test. `matches` finds one match after another: an empty one right after the last doesn't count, and
 one inside a character only does if the test says `utf8 = false`.
+
+## Speed
+
+[rebar](https://github.com/BurntSushi/rebar) (Gallant 2023) compares regex engines, and checks that they find as many matches as they should.
+`serpula/rebar` is what it runs for mold. It gets a benchmark, writes a program with the regex in it, compiles that, and runs it. This goes
+into rebar's `benchmarks/engines.toml`, and `'mold'` into the list `engines` of each benchmark it should run:
+
+    [[engine]]
+      name = "mold"
+      cwd = "/path/to/mold"
+      [engine.version]
+        bin = "git"
+        args = ["rev-parse", "--short", "HEAD"]
+      [engine.run]
+        bin = "serpula/rebar"
+
+Only matching is timed, not compiling, as for other engines, but here that takes a second at best, so each step is stopped after 20 s, or
+as many as the variable `patience` says. rebar's `--timeout` has to be longer. There is no `compile` model, and no benchmark with more than one regex.
+
+A regex keeps its groups only if a benchmark counts them, and `grep` only asks if there is a match.
 
 ## Machines
 
