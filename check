@@ -3,13 +3,15 @@ mold=$(cd "$(dirname "$0")" && pwd) away=$(mktemp -d) cores=$(getconf _NPROCESSO
 trap 'rm -rf "$away"' EXIT
 ulimit -t 180
 cp -R "$mold"/* "$away" && cd "$away" && mkdir said && mkfifo events
-commands='digamma() { node digamma/digamma.mjs "$@"; }
+timed=$(command -v timeout > /dev/null && echo timeout 180)
+commands="timed='$timed'"'
+digamma() { $timed node digamma/digamma.mjs "$@"; }
 hypha() { digamma gen/hypha.vau "$@"; }
 compile() { kind=$1; shift; hypha --$kind "$@"; }
 ran() { compile $1 $2 > $2.$1 && DIGAMMA=$2.$1 digamma; }
 files="'$(sed -n 's/^files="\(.*\)"/\1/p' build)\"
 eval "$commands"
-run() { { echo "$commands"; hypha litmus/run.hypha $1 $(printf "%0${cores}d" 0) < events; } | sh 3>&1 > events; }
+run() { { echo "$commands"; timed= hypha litmus/run.hypha $1 $(printf "%0${cores}d" 0) < events; } | sh 3>&1 > events; }
 
 cat > wrong <<'end'
 $ echo 1
