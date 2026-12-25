@@ -7,6 +7,21 @@ def times n f x = if n < 1 | x | (if 5 < n | x | times (n - 1) f (f x))
 def gather f xs = if empty xs | [] | cons (f xs.head) (gather f xs.tail)
 def two n f g a b end = if n < 1 | end a b | (if 5 < n | end a b | two (n - 1) f g (f a) (g b) end)
 
+record point: across up
+def told why = if kind why == "number" | why | 7
+def split xs none some = match xs
+  | [] = none
+  | [x, y] and x < y = some y [x]
+  | otherwise = some xs.head xs.tail
+def shape xs = match xs
+  | [] = 0
+  | [_] = 1
+  | [0, x, 0] = x
+  | [x, _, y] and x == y = 3
+  | otherwise = 4
+
 litmus:          // well-typed programs give the same after phagy, or fail in the same way
   [] = programs_agree random 20 1
-  [] = loops_agree random 12 33
+  [] = loops_agree random 12 66
+  [] = caught_agree random 30 6
+  [] = all_loops_agree random 20 1

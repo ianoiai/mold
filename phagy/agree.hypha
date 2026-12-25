@@ -9,4 +9,6 @@ def agrees s c = results s c == results s (phagy s [c]).head
 def agree_on generator s ts:
   def laws = module s "../litmus/laws.hypha"
   [[symbol "%constant", law (evaluate laws (expression laws ts)) generator (agrees (top s))], []]
-def keywords = [["programs_agree", agree_on (program 3)], ["loops_agree", agree_on (loop 2)]]
+def all_names = concat [there, faults, effects, shapes]
+def keywords = [["programs_agree", agree_on (program there 3)], ["loops_agree", agree_on (loop there [N, L, B] 2)]
+  , ["caught_agree", agree_on (caught all_names 4)], ["all_loops_agree", agree_on (loop all_names [N, L, B, P] 2)]]
