@@ -1,5 +1,5 @@
 use "language.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host version print write base runtime beside
 
 def print_all xs = map (\x -> print (show x)) xs

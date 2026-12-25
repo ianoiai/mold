@@ -1,5 +1,5 @@
 use "../hypha/lists.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host char part size read beside
 
 record token: text line column is_first touches later       // is_first: of its line. later: gives the token after it

@@ -20,7 +20,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`litmus-rules.hypha`](litmus-rules.hypha) | of typing rules |
 | [`litmus-find.hypha`](litmus-find.hypha) | and of `find` |
 
-    node digamma/digamma.mjs gen/hypha.vau 菌連/demo.hypha
+    node spore/spore.mjs gen/hypha.vau 菌連/demo.hypha
 
 | | |
 |---|---|

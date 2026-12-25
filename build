@@ -1,10 +1,10 @@
 #!/bin/sh
 set -e
 cd "$(dirname "$0")"
-digamma() { node digamma/digamma.mjs "$@"; }
+spore() { node spore/spore.mjs "$@"; }
 for f in hypha agar; do { cat hypha/start.vau; echo "(run \"../$f/$f.hypha\")"; } > gen/$f.vau; done
-files="hypha/lists hypha/ops hypha/prelude mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha digamma/host ⊢/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant phagy/phagy 菌連/notation 菌連/naming 菌連/rules 菌連/find septa/septa wasm/struct wasm/core wasm/wasm wasm/js agar/gloss agar/html agar/agar"
+files="hypha/lists hypha/ops hypha/prelude mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha spore/host ⊢/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant phagy/phagy 菌連/notation 菌連/naming 菌連/rules 菌連/find septa/septa wasm/struct wasm/core wasm/wasm wasm/js agar/gloss agar/html agar/agar"
 for f in ${*:-$files}; do
-	mkdir -p gen/${f%/*} && digamma gen/hypha.vau --translate $f.hypha > new && mv new gen/$f.vau
+	mkdir -p gen/${f%/*} && spore gen/hypha.vau --translate $f.hypha > new && mv new gen/$f.vau
 done
-digamma gen/hypha.vau --wasm digamma/digamma.hypha $(printf '%s.hypha ' $files) > new && mv new gen/digamma.wasm
+spore gen/hypha.vau --wasm spore/spore.hypha $(printf '%s.hypha ' $files) > new && mv new gen/spore.wasm

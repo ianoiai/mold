@@ -1,6 +1,6 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host char part size byte
 
 def missing what = error ["missing", what]

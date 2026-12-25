@@ -1,7 +1,7 @@
 use "../hypha/prelude.hypha"
 use "../hypha/lists.hypha"
 use "../septa/septa.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host arguments line print show size char part file_text void
 
 record job: command wanted

@@ -1,5 +1,5 @@
 use "../hypha/language.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host part size char print file_text beside identical
 
 def pieces t i line start:

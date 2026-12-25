@@ -1,22 +1,22 @@
-# digamma
+# spore
 
 ϝ: a minimal evaluator of operatives, in the line of Shutt's `$vau` (Kernel, 2010), with first-class environments and
 `shift`/`reset` (Danvy and Filinski 1990). It is written in hypha, which compiles it.
 
 | File | |
 |---|---|
-| [`digamma.hypha`](digamma.hypha) | the interpreter, as a program for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
+| [`spore.hypha`](spore.hypha) | the interpreter, as a program for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
 | [`text.hypha`](text.hypha) | strings, numbers and the system, for any such program |
 | [`host.hypha`](host.hypha) | `host char part`: a keyword that makes these names mean what `runtime` has by them |
-| [`digamma.mjs`](digamma.mjs) | runs `gen/digamma.wasm` in node |
+| [`spore.mjs`](spore.mjs) | runs `gen/spore.wasm` in node |
 | [`demo.vau`](demo.vau) | examples |
 
-    node digamma/digamma.mjs [file argument ...]
+    node spore/spore.mjs [file argument ...]
 
 What it says at its prompt is tested in [`litmus/commands.txt`](../litmus/commands.txt).
 
-This runs `gen/digamma.wasm`, which hypha made of `digamma.hypha`, or another program it made, in WebAssembly or JavaScript:
-`DIGAMMA=/path/to/program`. Programs only need WASI, so other hosts can do without `digamma.mjs`.
+This runs `gen/spore.wasm`, which hypha made of `spore.hypha`, or another program it made, in WebAssembly or JavaScript:
+`SPORE=/path/to/program`. Programs only need WASI, so other hosts can do without `spore.mjs`.
 
 ## Examples
 
@@ -71,7 +71,7 @@ rewritten once; `λ`, `let`, `cond` and `and` are made this way.
 `ϝ` made `f` from, its parameters and body, with the environment it was made in, or `#f` for a primitive. For what
 `macro` made, it is the operative that rewrites.
 
-## How it works: digamma.hypha
+## How it works: spore.hypha
 
 Pairs, strings and continuations are hypha's, so `shift` here is `shift` there (Reynolds 1972). Everything that isn't in the tables
 `specials` and `primitives` is defined in ϝ itself, in `prelude`.

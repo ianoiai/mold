@@ -15,7 +15,7 @@ Code with variables, in a context, as a library on [`U□/`](../U□); and ϝ wi
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
 | [`litmus-solver.hypha`](litmus-solver.hypha) | those of the solver |
 
-    node digamma/digamma.mjs gen/hypha.vau UΓ/demo.hypha
+    node spore/spore.mjs gen/hypha.vau UΓ/demo.hypha
 
 ## Code with variables
 

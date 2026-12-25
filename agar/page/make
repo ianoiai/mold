@@ -3,14 +3,14 @@ set -e
 to=$(mkdir -p "$1" && cd "$1" && pwd)
 cd "$(dirname "$0")/../.."
 in_order() {
-	for d in README.md agar digamma mycelium fruiting hypha litmus phagy serpula wasm septa ⊢ 菌連 UΠ U≡ U□ UΓ U⇓ U÷ LICENSE build check .github; do
+	for d in README.md agar spore mycelium fruiting hypha litmus phagy serpula wasm septa ⊢ 菌連 UΠ U≡ U□ UΓ U⇓ U÷ LICENSE build check .github; do
 		git -c core.quotepath=off ls-files "$d" | grep 'README' || true
 		git -c core.quotepath=off ls-files "$d" | grep -v 'README\|woff2$' || true
 	done
 	git -c core.quotepath=off ls-files gen | grep 'vau$'
 }
-digamma() { node digamma/digamma.mjs "$@"; }
-digamma gen/hypha.vau --js agar/page/page.hypha > "$to/page.js" &
-digamma gen/agar.vau --page $(in_order) > "$to/index.html"
+spore() { node spore/spore.mjs "$@"; }
+spore gen/hypha.vau --js agar/page/page.hypha > "$to/page.js" &
+spore gen/agar.vau --page $(in_order) > "$to/index.html"
 wait
-cp agar/page/iosevka/iosevka.woff2 agar/page/host.js gen/digamma.wasm "$to"
+cp agar/page/iosevka/iosevka.woff2 agar/page/host.js gen/spore.wasm "$to"

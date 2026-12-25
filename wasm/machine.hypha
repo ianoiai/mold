@@ -53,7 +53,7 @@ wasm int int -> none:
   set_word "360200" "words.setInt32(a,b,true)"
 wasm int -> int: word_at "280200" "words.getInt32(a,true)"
 
-struct pair: head tail kept             // kept: what digamma makes of it as code
+struct pair: head tail kept             // kept: what spore makes of it as code
 def cons a d = pair a d []
 struct cell: inside
 struct wrong: what got                  // the fault of an instruction: a value that isn't what it is for

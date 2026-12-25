@@ -9,7 +9,7 @@ def start_mold _:
   set_worker to_mold (new "Worker" [call (get world "URL") "createObjectURL" [new "Blob" [as_array [code]]]])
   on to_mold.worker "message" answered
   give_files (joined articles (all page "[data-kept]"))
-  tell ["wasm", wait (call (wait (call world "fetch" ["digamma.wasm"])) "arrayBuffer" [])]
+  tell ["wasm", wait (call (wait (call world "fetch" ["spore.wasm"])) "arrayBuffer" [])]
 def tell xs = call to_mold.worker "postMessage" [object xs]
 def give_files es = tell ["files", object (fold (\xs e -> cons (attribute e "data-file") (cons (text_in e) xs)) [] es)]
 def text_in e = if matches e "article" | text_of (source_of e) | text_of e

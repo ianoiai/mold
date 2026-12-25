@@ -1,5 +1,5 @@
 use "mycelium.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host char
 
 def extend_table table = extended table [["%atom", rule (look_up "%atom" table).terms_of (\t c -> c.left < t.column and symbolic (char t.text 0))]]
