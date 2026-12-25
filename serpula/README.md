@@ -13,7 +13,9 @@ strands from one piece of wood to the next.
 | [`notation.hypha`](notation.hypha) | regexes from the usual notation, as in `[a-z]+@` |
 | [`unicode`](unicode) | makes `gen/serpula/unicode.txt` from Unicode's own tables, which it downloads |
 | [`unicode.hypha`](unicode.hypha) | sets of characters by name, from that file |
+| [`classes.hypha`](classes.hypha) | sorts characters into the few classes that a regex tells apart |
 | [`bytes.hypha`](bytes.hypha) | what `automaton` and `matcher` have to know of texts, for programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
+| [`characters.hypha`](characters.hypha) | the same for regexes over classes of characters |
 | [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
 | [`litmus-notation.hypha`](litmus-notation.hypha) | examples of the notation |
@@ -94,20 +96,22 @@ A regex without a look leaves the same code as if there were none.
 
 `parsed text flags n` reads a regex as Rust's regex crate writes them (Gallant 2014), and gives `[regex, groups]`. All of it is group
 `n`, and `groups` counts those with the ones before, for `no_groups`. Flags are the letters that are on at the start, `i`, `s`, `x`, `U`
-and `R` as in `(?i)`, and three more:
+and `R` as in `(?i)`, and four more:
 
 | | |
 |---|---|
 | a number | the character that ends lines, for `.`, and `^` and `$` with `m`; without it, a newline |
 | `"u"` | a character is what UTF-8 says; without it, a byte |
 | `"8"` | a regex that could match a part of a character is wrong |
+| `"c"` | the regex is over whole characters: a set of them is `["set", ranges]`, for `in_kinds` below |
 
     use "serpula/notation.hypha"
     let [r, n] = parsed "([a-z]+)@" ["u", "8"] 0: matcher source all_forms false (find r) (no_groups n) i s
 
-If it can't, it stops with `["wrong", why]`, or with `["missing", what]`: Unicode's `\b` is. Names of groups are read, but not kept.
+If it can't, it stops with `["wrong", why]`, or with `["missing", what]`: Unicode's `\b` needs `"c"`, and with `"c"` a byte that isn't
+ASCII can't be asked for. Names of groups are read, but not kept.
 
-The matcher only sees bytes. `utf8` writes a set of characters as ranges of bytes in turn, as RE2 does (Cox 2010), and what
+Without `"c"` the matcher sees bytes. `utf8` writes a set of characters as ranges of bytes in turn, as RE2 does (Cox 2010), and what
 starts alike is written once.
 
 **Unicode.** With `"u"`, `\w`, `\d`, `\s`, `\p{...}` and `(?i)` are Unicode's. `serpula/unicode` makes the sets from `ppucd.txt`, all of Unicode's
@@ -115,12 +119,28 @@ properties in one file, of ICU 79, for Unicode 18. It is 150 KB, and only made a
 for a new version of Unicode, as that needs the network. All but the age of characters, script extensions and `InCB` are there. Names are matched as Unicode says, without regard to case, `_`, `-`
 and spaces, also with `gc=`, `sc:` or `is`. Each line has its length in front, so that finding one doesn't mean reading all.
 
+**Whole characters.** `\w` is about 800 ranges, and in bytes each has a few states of its own. But a regex tells only a few kinds of characters apart: `\b\w+\b`
+only two. `in_kinds r 1114113` sorts all characters into such classes, as flex does (Paxson 1987), and gives
+
+    let [by_class, tree, n, table] = in_kinds (parsed "\\w+@" ["u", "8", "c"] 0).head 1114113
+
+- `by_class`, the regex over the numbers of `n` classes, which leaves as small an automaton as one for ASCII,
+- `tree`, for `class_in tree c`,
+- `table`, the same as a text, for `characters table n` in place of `bytes` in a program for wasm: a byte for each character of ASCII and four for each
+  place where the class changes further on. For `\w` that is 6 KB. It is `false` with more than 104 classes.
+
+An ASCII character is looked up, and any other is decoded and searched for, in about 11 steps. What isn't UTF-8 is the character 1114112, one for each
+byte, which only `\b` counts as something: no word. Places are still counted in bytes, and a search
+has to start at a character. `source` needs an eighth entry, `next s i`, if letters aren't all of one size.
+
 **Tests.** `serpula/rust` runs those of Rust's crate, 345 of which go back to Fowler's for POSIX. It takes half a minute and says how many
-held, how many need what is missing, and each that is wrong. It isn't in `./check`, as it needs the network. The tests are for the
+held, how many need what is missing, and each that is wrong. Two are missing: they ask for single bytes and Unicode's `\b` at once. It isn't in `./check`, as it needs the network. The tests are for the
 matcher as it is, not for what phagy leaves of it. `regex-lite.toml` is left out: it is for another engine, and contradicts the others.
 
 `said` in `rust.hypha` is a line for a test. `matches` finds one match after another: an empty one right after the last doesn't count, and
-one inside a character only does if the test says `utf8 = false`.
+one inside a character only does if the test says `utf8 = false`. A test is matched by characters, or by bytes if it says so, and the other
+way if the first can't. Its place is how far it is, the letters after it, each `[where, class, bytes]`, and the one before. A search that ends before the
+text does still sees the letter after it, so there the end counts as that letter (`ending_before`).
 
 ## Speed
 
@@ -139,6 +159,9 @@ into rebar's `benchmarks/engines.toml`, and `'mold'` into the list `engines` of 
 
 Only matching is timed, not compiling, as for other engines, but here that takes a second at best, so each step is stopped after 20 s, or
 as many as the variable `patience` says. rebar's `--timeout` has to be longer. There is no `compile` model, and no benchmark with more than one regex.
+
+The regex is over characters if it has a set of more than 16 ranges, or Unicode's `\b`, and over bytes otherwise.
+Unicode has grown since rebar counted: three benchmarks that count kinds of characters find other numbers here.
 
 A regex keeps its groups only if a benchmark counts them, and `grep` only asks if there is a match.
 

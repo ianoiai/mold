@@ -52,8 +52,9 @@ def matches search value t whole i last n:
   | n
   | def end = m.tail.head
     if m.head == end and (end == last or whole and is_inside t end)
-    | (if i < size t | matches search value t whole (i + 1) last n | n)
+    | (if i < size t | matches search value t whole (if whole | start_after t i | i + 1) last n | n)
     | matches search value t whole end end (n + value m)
+def start_after t i = if is_inside t (i + 1) | start_after t (i + 1) | i + 1
 def is_inside t i = i < size t and (let b = byte_at t i: not (b < 128) and b < 192)
 def lines f t from i n
   | i == size t = (if from == i | n | f (line t from i) n)

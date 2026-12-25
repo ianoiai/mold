@@ -1,12 +1,14 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
 use "notation.hypha"
+use "classes.hypha"
 use "toml.hypha"
 keywords "../spore/host.hypha"
 host arguments print show file_text part size char byte
 
 def got x test default = (let e = first (\e -> e.head == x) test: if e | second e | default)
-def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail, (second i).head], 256, false, \_ i -> at 2 i]
+def listed limit = [\_ i -> empty (second i), \_ i -> second (second i).head, \a b -> a < b, following, limit, false, \_ i -> at 2 i]
+def following i = let l = (second i).head: [i.head + at 2 l, (second i).tail, second l]
 
 def unescaped cs
   | empty cs = []
@@ -20,15 +22,26 @@ def hex_in b = second (hex (byte b))
 def span m n = let a = at (2 * n) m: if a == false or at (2 * n + 1) m == false | [] | [a.head, (at (2 * n + 1) m).head]
 
 def all_parsed rs f n = if empty rs | [[], [], n] | (let [r, m] = parsed rs.head f n: let [qs, firsts, k] = all_parsed rs.tail f m: [cons r qs, cons n firsts, k])
-record search: regex groups codes end anchored whole forms how
+record search: regex groups codes end anchored whole forms how letters limit
 def ends_character s i = i == length s.codes or let b = at i s.codes: b < 128 or not (b < 192)
-def search_from s forms how r i = matcher listed forms how r (no_groups s.groups) [i, drop i (take s.end s.codes), (if i == 0 | 0 - 1 | at (i - 1) s.codes)] 0
-def found s i:
-  if s.end < i
-  | false
-  | def m = search_from s s.forms s.how (if s.anchored | s.regex | find s.regex) i
-    def e = m and at 1 (whole_of s m 0)
-    (if m and s.whole and (whole_of s m 0).head == e and not (ends_character s e) | (if s.anchored | false | found s (i + 1)) | m)
+def search_from s forms how r i = matcher (listed s.limit) forms how r (no_groups s.groups) (place_at s.letters (0 - 1) i s.end) 0
+def place_at ls before i end = if empty ls or not (ls.head.head < i) | [i, before_end ls end, before] | place_at ls.tail (second ls.head) i end
+def before_end ls end = if empty ls or not (ls.head.head < end) | [] | cons ls.head (before_end ls.tail end)
+def letters_in bs i classes
+  | empty bs = []
+  | otherwise = (let [c, n] = (if classes | decoded bs | [bs.head, 1]): cons [i, (if classes | class_in classes c | c), n] (letters_in (drop n bs) (i + n) classes))
+def decoded bs:
+  def b = bs.head
+  def n = if b < 128 | 1 | (if b < 194 | 0 | (if b < 224 | 2 | (if b < 240 | 3 | (if b < 245 | 4 | 0))))
+| n == 1 = [b, 1]
+| n == 0 or length (take n bs) < n or any (\c -> c < 128 or not (c < 192)) (take (n - 1) bs.tail) = [1114112, 1]
+| otherwise = [point (take n bs), n]
+def is_start s i = i == length s.codes or any (\l -> l.head == i) s.letters
+def found s i
+  | s.end < i = false
+  | not (is_start s i) = not s.anchored and found s (i + 1)
+  | otherwise = kept_whole s i (search_from s s.forms s.how (if s.anchored | s.regex | find s.regex) i)
+def kept_whole s i m = if not m or is_whole s m | m | not s.anchored and found s (i + 1)
 def whole_of s m n = if at (2 * n) m == false or at (2 * n + 1) m == false | whole_of s m (n + 1) | span m n
 def matches s i last limit:
   def m0 = limit < 1 or found s i
@@ -41,10 +54,12 @@ def matches s i last limit:
 // each end that is found, and then each start that leads there, the last one first
 def all_from s forms r i = search_from s forms "every" r i
 def overlapping s from firsts:
+  def all_starts = filter (is_start s) (counting from (s.end + 1))
+  def from_start = if empty all_starts or s.anchored | from | all_starts.head
   def ids m = let [n, k] = id_of m firsts 0: cons n (span m k)
   def end_of m = let [n, _, b] = ids m: [n, b]
-  def ends = map (\[n, _, b] -> [n, b]) (in_turn_of (map ids (all_from s s.forms (if s.anchored | s.regex | find s.regex) from)))
-  def starts = map (all_from s (all_ways) s.regex) (if s.anchored | [from] | reverse (counting from (s.end + 1)) [])
+  def ends = map (\[n, _, b] -> [n, b]) (in_turn_of (map ids (all_from s s.forms (if s.anchored | s.regex | find s.regex) from_start)))
+  def starts = map (all_from s all_ways s.regex) (if s.anchored | [from] | reverse all_starts [])
   concat (map (\e -> concat (map (\ms -> take 1 (filter (\m -> end_of m == e and is_whole s m) ms)) starts)) ends)
 def in_turn_of es = if empty es | [] | insert (\[n, a, b] -> (b * 1000 + a) * 1000 + n) es.head (in_turn_of es.tail)
 def is_whole s m = let [a, b] = whole_of s m 0: not (s.whole and a == b) or ends_character s b
@@ -60,6 +75,17 @@ def wanted m
   | otherwise = [0, m]
 def alike want got = length want == length got and every (\x -> x) (zip (\w g -> w.head == g.head and take (length (second w)) (second g) == second w and (length (second w) == 1 or length (second w) == length (second g))) want got)
 
+def tried_as units rs flags breaks:
+  def parsed_as u = attempt (\_ -> all_parsed rs (append (cons u flags) breaks) 0) (\why -> why)
+  def kept = parsed_as units.head
+  if kept.head == "missing" and not (empty units.tail) | tried_as units.tail rs flags breaks | [units.head, kept]
+def ending_before c r
+  | empty r or not (kind r == "list") = r
+  | r.head == "look" = ["look", second r, as_end c (at 2 r)]
+  | otherwise = cons r.head (map (ending_before c) r.tail)
+def as_end c set:
+  def inside = filter (\[a, b] -> a < b) (map (\[a, b] -> [(if a < 0 | 0 | a), b]) set)
+  if any (\[a, b] -> not (c < a) and c < b) inside | cons [0 - 1, 0] inside | inside
 def outcome test:
   def given x = got x test
   def flags = concat (map (\[x, default, f] -> if given x default | [f] | []) [["unicode", true, "u"], ["utf8", true, "8"], ["case-insensitive", false, "i"]])
@@ -69,18 +95,22 @@ def outcome test:
   def cs = codes_in (given "haystack" "") 0
   def codes = if given "unescape" false | unescaped cs | cs
   def [from, end] = ends_of (given "bounds" [0, length codes])
-  def kept = attempt (\_ -> all_parsed rs (append flags breaks) 0) (\why -> why)
+  def utf8 = given "utf8" true
+  def [units, kept] = tried_as (if utf8 | ["c", ""] | ["", "c"]) rs flags breaks
   def compiles = given "compiles" true
 | kept.head == "missing" = kept
 | kept.head == "wrong" = (if compiles | kept | ["ok"])
 | not compiles = ["wrong", "not refused"]
 | otherwise:
     def [qs, firsts, groups] = kept
+    def left = drop end codes
+    def all = (if empty left | any_of qs | ending_before (if units == "c" | (decoded left).head | left.head) (any_of qs))
     def way = given "search-kind" "leftmost"
     def forms = (if given "match-kind" "leftmost-first" == "all" | all_ways | all_forms)
-    def s = search (any_of qs) groups codes end (given "anchored" false) (given "utf8" true) forms (if way == "earliest" | "first" | false)
-    def limit = given "match-limit" (length codes + 1)
-    def ms = map (\m -> told m firsts groups) (if way == "overlapping" | overlapping s from firsts | matches s from (0 - 1) limit)
+    def [regex, classes, limit] = (if units == "c" | in_kinds all 1114113 | [all, false, 256])
+    def s = search regex groups codes end (given "anchored" false) utf8 forms (if way == "earliest" | "first" | false) (letters_in codes 0 classes) limit
+    def most_matches = given "match-limit" (length codes + 1)
+    def ms = map (\m -> told m firsts groups) (if way == "overlapping" | overlapping s from firsts | matches s from (0 - 1) most_matches)
     (if alike (map wanted (given "matches" [])) ms | ["ok"] | ["wrong", rs, given "haystack" "", "gave", ms])
 def ends_of b = if kind b.head == "list" | [got "start" b 0, got "end" b 0] | b
 def said file test:

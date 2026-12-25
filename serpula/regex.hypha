@@ -38,6 +38,7 @@ def in_turn form forms left g next others last i seen:
 def in_any ranges c = empty ranges or any (\r -> is_in r c) ranges
 def is_in r c = not (c < head r) and c < at 1 r
 def common_ranges xs ys = filter (\r -> head r < at 1 r) (concat (map (\x -> map (\y -> [larger (head x) (head y), smaller (at 1 x) (at 1 y)]) ys) xs))
+def next_of source s i = if empty (drop 7 source) | at 3 source i | (at 7 source) s i
 def smaller a b = if a < b | a | b
 def seen_by left g next after others:
   def both = if empty after | next | (if empty next | [after] | [common_ranges after (head next)])
@@ -119,7 +120,7 @@ def only ds = if empty ds | [] | (if empty (tail ds) | head ds | error ("two thi
 def decide room source how t c best i s
   | not (empty (tail t)) = (if at 2 source c (head t) | decide room source how (at 1 t) c best i s | decide room source how (at 2 t) c best i s)
   | empty (head (head t)) or stops how and not (empty (at 2 (head t))) = ending how (at 2 (head t)) best
-  | otherwise = and_then how (at 2 (head t)) $ run room source how (if only_whether how | sorted (head (head t)) | head (head t)) (at 3 (head t)) (best_of how (at 2 (head t)) best) (if empty (at 1 (head t)) | at 3 source i | at 5 source (at 1 (head t)) i) s
+  | otherwise = and_then how (at 2 (head t)) $ run room source how (if only_whether how | sorted (head (head t)) | head (head t)) (at 3 (head t)) (best_of how (at 2 (head t)) best) (if empty (at 1 (head t)) | next_of source s i | at 5 source (at 1 (head t)) i) s
 def halves xs far before
   | empty far or empty (tail far) = [reverse before [], xs]
   | otherwise = halves (tail xs) (tail (tail far)) (cons (head xs) before)
@@ -157,14 +158,14 @@ def step t c regs best i s source how:
   def won = if is_leaf | map (with_places regs i) (at 3 t) | []
 | not is_leaf = (if at 2 source c (head t) | step (at 1 t) c regs best i s source how | step (at 2 t) c regs best i s source how)
 | empty t.head = ending how won best
-| otherwise = and_then how won (state t.head (map (with_places regs i) (at 1 t)) (best_of how won best) (if empty (at 2 t) | at 3 source i | at 5 source (at 2 t) i) s source how)
+| otherwise = and_then how won (state t.head (map (with_places regs i) (at 1 t)) (best_of how won best) (if empty (at 2 t) | next_of source s i | at 5 source (at 2 t) i) s source how)
 
 def most_states = 100
 def automaton source forms yes r regs i s:
   def how = how_for forms yes false r regs
   def start = flat [r]
   if few_states how most_states (first_states how start) []
-  | after_what source (at 4 how) (\last -> state [last, start] [regs] (at_first how) i s (append (take 5 source) (if empty (at 4 how) | [] | [false, at 6 source])) how) start i s
+  | after_what source (at 4 how) (\last -> state [last, start] [regs] (at_first how) i s (append (take 5 source) (if empty (at 4 how) and empty (drop 7 source) | [] | cons false (drop 6 source))) how) start i s
   | after_what source (at 4 how) (\last -> at 5 source (rows how (derivatives how [[last, start]] [])) (if stops how | 1 | (if yes == "every" | 2 | 0)) regs i s) start i s
 def first_states how left = if empty (at 4 how) | [[false, left]] | once (map (\c -> [seen_as (at 4 how) [left] c, left]) (at 2 (at 4 how)))
 def few_states how room todo known

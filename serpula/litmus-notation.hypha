@@ -1,6 +1,7 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
 use "notation.hypha"
+use "classes.hypha"
 keywords "../litmus/litmus.hypha"
 
 def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail, (second i).head], 256, false, \_ i -> at 2 i]
@@ -37,5 +38,7 @@ litmus:
   [[2, 4], [2, 4], [0, 2]] = [in_unicode "\\P{L}\\pL" "λ λ" and in_unicode "[^\\p{sc=Greek}]" "λж", in_unicode "[^\\W\\d_\\p{Greek}]" "λж", in_unicode "\\p{gc!=Lu}" "жЖ"]
   [[0, 2], [0, 2], [0, 1]] = [in_unicode "(?i)ж" "Ж", in_unicode "(?i)\\p{Lu}" "ж", in_unicode "(?i)\\x{212a}" "k"]
   ["wrong", "no property nonsense"] = said "\\p{nonsense}"
+  // whole characters, sorted into classes
+  [["in", 0, 1], 2, [1, 0, 1]] = let [r, tree, n] = in_kinds ["set", [[0, 97], [98, 128]]] 1000: [r, n, map (class_in tree) [97, 5, 500]]
   ["wrong", "can match what isn't UTF-8"] = said "(?-u:\\xff)"
   [["wrong", "no )"], ["wrong", "a ) too many"], ["wrong", "nothing to repeat"], ["wrong", "no ]"]] = map said ["(a", "a)", "*", "[a"]

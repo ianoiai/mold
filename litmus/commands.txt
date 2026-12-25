@@ -151,6 +151,29 @@ $ cat > _bytes.hypha <<'end'
 > end
 > ran wasm _bytes.hypha
 195
+$ cat > _words.hypha <<'end'
+> use "hypha/lists.hypha"
+> use "serpula/notation.hypha"
+> use "serpula/classes.hypha"
+> keywords "spore/host.hypha"
+> host print show
+> def [r, tree, n, table] = in_kinds (parsed "\\b\\w+\\b" ["u", "8", "c"] 0).head 1114113
+> print ("def table_text = " ++ show table)
+> end
+> cat > _in_words.hypha <<'end'
+> use "spore/text.hypha"
+> use "serpula/regex.hypha"
+> use "serpula/looks.hypha"
+> use "serpula/characters.hypha"
+> keywords "phagy/phagy.hypha"
+> def table = (cell table_text).inside
+> def word_in = phagy (\t i -> automaton (characters table 2) all_forms false (find (group 0 (seq [edge [[1, 2]], some_of ["in", 1, 2], edge [[1, 2]]]))) (no_groups 1) i t)
+> def told m = join [show_number m.head, " ", show_number m.tail.head]
+> def main _ = print (join [told (word_in " жя2 " 0), ", ", told (word_in "€ 𝛃a€" 0)])
+> end
+> { hypha _words.hypha | tail -1; cat _in_words.hypha; } > _words_in.hypha
+> ran wasm _words_in.hypha
+1 6, 4 9
 $ cat > _events.hypha <<'end'
 > use "spore/text.hypha"
 > keywords "wasm/struct.hypha"
