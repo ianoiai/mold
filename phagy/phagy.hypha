@@ -67,11 +67,9 @@ def vague v = if is_unknown v | v | residual (lift v)
 
 def named x c b:
   def n = if is_stopped b | 0 - 1 | length (filter (== x) (leaves b []))
-  def answer
-    | n < 0 or n == 0 and seek x c == "pass" = b
-    | n == 1 and seek x b == "found" = each (\y -> if y == x | c | y) b
-    | otherwise = [functions [if n == 0 | symbol "_" | x] b, c]
-  answer
+| n < 0 or n == 0 and seek x c == "pass" = b
+| n == 1 and seek x b == "found" = each (\y -> if y == x | c | y) b
+| otherwise = [functions [if n == 0 | symbol "_" | x] b, c]
 def seek x c
   | not (is_pair c) = (if x == c | "found" | "pass")
   | any (\n -> is_form n c) ["%λ", "%constant", "%of", "%from"] = "pass"
@@ -107,9 +105,10 @@ def attempted go bad = shift (attempted_in go bad)
 def attempted_in go bad k:
   def fields = ["active", "floor", "handler"]
   def before = map now fields
+  def [_, _, handler] = before
   set "handler" (\why -> let _ = zip set fields before: k (bad why))
   def v = if may_shift go | called [go, 0] unchanged | go 0
-  set "handler" (at 2 before)
+  set "handler" handler
   k v
 
 def arity x = if is_pair x and is_form "%λ" x and length (at 1 x) == 1 | 1 + arity (at 2 x) | 0
@@ -178,8 +177,9 @@ def function_for d f args shape write:
   [symbol "%define", f, if empty ps | [symbol "%λ", [], c] | functions ps c]
 def shared_function d args shape:
   def o = numbered shape
-  def e = first (\e -> at 0 e == [at 0 d, o]) (now "shared")
-  if e | at 1 e | written_once d args shape o (symbol ("%f" ++ show (length (now "shared"))))
+  match first (\e -> head e == [at 0 d, o]) (now "shared")
+  | [_, f] = f
+  | otherwise = written_once d args shape o (symbol ("%f" ++ show (length (now "shared"))))
 def written_once d args shape o f:
   set "shared" (cons [[at 0 d, o], f] (now "shared"))
   def c = function_for d f args shape alone
@@ -245,15 +245,16 @@ def laid_in v seen
   | not (is_ours (base v)) = node [base v] (laid_in (given v) seen)
   | otherwise = shape_of (base v) (laid_in (given v) seen) seen
 def shape_of f args seen:
+  def [code, e] = closure f
   def again = any (== f) seen and [place_in f seen]
   def vs = append args (if again | cut_at f | captured f seen)
-  node [at 0 (closure f), self (at 1 (closure f)), length args, again or length vs] vs
+  node [code, self e, length args, again or length vs] vs
 def node code vs = [made, code, vs, 1 + size vs, holes vs]
 set "cut" []
 def cut_at f = let _ = set "cut" (cons f (now "cut")): []
 def captured f seen:
   def before = first (\s -> head s == f) (shapes_in f)
-  if before | at 1 before | captured_anew f seen
+  if before | second before | captured_anew f seen
 def captured_anew f seen:
   def outside = now "cut"
   set "cut" []
@@ -266,9 +267,9 @@ def shapes_in f = kept_in (at 1 (closure f)) shapes
 def is_recursive f = let s = first (\s -> head s == f) (shapes_in f): not s or at 2 s
 def shapes = symbol "%shapes"
 def kept_in e x = if bound x e | eval x e | []
-def is_ours f = let c = closure f: c and bound about (at 1 c)
-def values_of f = map (\x -> eval x (at 1 (closure f))) (locals f)
-def locals f = let c = closure f: filter (is_local (at 1 c)) (names (tail (at 0 c)) (head (at 0 c)) [])
+def is_ours f = let c = closure f: c and bound about (second c)
+def values_of f = let [_, e] = closure f: map (\x -> eval x e) (locals f)
+def locals f = let [code, e] = closure f: filter (is_local e) (names (tail code) (head code) [])
 def hole = extend false
 def outline shape = each (\v -> if is_open v | "function" | v) (numbered shape)
 def numbered shape = numbered_by (holes shape) shape
@@ -308,27 +309,24 @@ def choice xs e:
   if is_unknown c | either xs (head (note c)) yes no | (if c | yes 0 | no 0)
 def either xs c yes no:
   def code = if any (== xs) (now "givers") | giving | joined c yes no
-  def answer
-    | code == giving = let _ = set "givers" (cons xs (now "givers")): shift \k -> branch_on c (\_ -> k (yes 0)) (\_ -> k (no 0))
-    | is_stopped code = shift \_ -> code
-    | otherwise = residual code
-  answer
+| code == giving = let _ = set "givers" (cons xs (now "givers")): shift \k -> branch_on c (\_ -> k (yes 0)) (\_ -> k (no 0))
+| is_stopped code = shift \_ -> code
+| otherwise = residual code
 def joined c yes no:
   def a = inside_that \_ -> without_function (yes 0)
   def b = if is_stopped a | a | inside_that \_ -> without_function (no 0)
   if is_stopped b | b | [symbol "%if", c, a, b]
 def without_function v = if some is_open v | shift (\_ -> giving) | lift v
-def defining xs e:
-  def x = at 1 xs
-  def name = if e == self e | code_at_top e (head xs) | false
-  def plainly = if name and is_pair x and is_form "%λ" x | eval x (plain_for e) | false
+def defining [x, v] e:
+  def name = if e == self e | code_at_top e x | false
+  def plainly = if name and is_pair v and is_form "%λ" v | eval v (plain_for e) | false
   def value
-    | 0 < arity x = definition x (eval x e) name plainly
-    | name and is_instruction x = instruction (at 1 x) name
-    | name = at_top (left_by false \_ -> eval x e) name
-    | otherwise = eval x e
-  put e (head xs) value
-  if name | put (plain_for e) (head xs) (plainly or (if has_function value | unknown name | value)) | false
+    | 0 < arity v = definition v (eval v e) name plainly
+    | name and is_instruction v = instruction (at 1 v) name
+    | name = at_top (left_by false \_ -> eval v e) name
+    | otherwise = eval v e
+  put e x value
+  if name | put (plain_for e) x (plainly or (if has_function value | unknown name | value)) | false
 def is_instruction x = is_pair x and is_form "%constant" x and kind (at 1 x) == "function" and is_pair (note (at 1 x))
 def instruction f name
   | empty (at 1 (note f)) = unknown name
@@ -393,12 +391,12 @@ def may v seen
   | not (is_ours (base v)) or any (== (base v)) seen = false
   | otherwise = any (\x -> may x seen) (given v) or code_may (base v) seen
 def code_may f seen:
-  def c = closure f
-  def before = first (\s -> head s == f) (kept_in (at 1 c) shifts)
-  if before | at 1 before | code_may_anew f c seen
-def code_may_anew f c seen:
-  def r = not (is_frame (last (at 0 c))) and any (\x -> bound x (at 1 c) and may (eval x (at 1 c)) (cons f seen)) (names (tail (at 0 c)) (head (at 0 c)) [])
-  if r or empty seen | put (at 1 c) shifts (cons [f, r] (kept_in (at 1 c) shifts)) | false
+  def [_, e] = closure f
+  def before = first (\s -> head s == f) (kept_in e shifts)
+  if before | second before | code_may_anew f (closure f) seen
+def code_may_anew f [code, e] seen:
+  def r = not (is_frame (last code)) and any (\x -> bound x e and may (eval x e) (cons f seen)) (names (tail code) (head code) [])
+  if r or empty seen | put e shifts (cons [f, r] (kept_in e shifts)) | false
   r
 def is_frame c = is_pair c and is_form "%going" c
 def shifts = symbol "%shifts"
@@ -442,7 +440,7 @@ def called vs k
   | otherwise = called_definition (at 2 (note (head vs))) (append (given (head vs)) (tail vs)) (head vs) k
 def called_definition d args f k = if length args < arity (at 0 d) | k (f (last args)) | call (twin_of d) (append args [k])
 def applied_to vs = let e = extend false: eval (placed vs e 0) e
-def twin f k = let c = closure f: eval (cons (symbol "%λ") [head (at 0 c), on (cons (symbol "%begin") (tail (at 0 c)))]) (with_rest (at 1 c) k)
+def twin f k = let [code, e] = closure f: eval (cons (symbol "%λ") [head code, on (cons (symbol "%begin") (tail code))]) (with_rest e k)
 def twin_of d:
   def c = with_last (at 0 d)
   [c, eval c (at 1 (closure (at 1 d))), false, symbol (name (at 3 d) ++ "rest"), false]

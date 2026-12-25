@@ -54,11 +54,10 @@ def upto gs ps = if empty gs | [ps, []] | split (\p -> p.fresh and p.line == lin
 
 def line_of g = second g
 def terms g = g.tail.tail
-def own_lines g
-  | is "block" (last (terms g)) = below g (last (terms g)).tail
-  | is "alts" (last (terms g)) = below g (map second (last (terms g)).tail)
-  | otherwise = []
-def below g gs = if empty gs or line_of gs.head == line_of g | [] | gs
+def own_lines g = concat (map (below g) (terms g))
+def below g t:
+  def gs = if is "block" t | tail t | (if is "alts" t | map second (tail t) | [])
+  if empty gs or line_of gs.head == line_of g | [] | gs
 def keyword_of g
   | is "alts" (last (terms g)) = "|"
   | has "gloss" (terms g).head = last (terms g).head
@@ -101,12 +100,12 @@ def is_letter w = not (w < "A") and w < "[" or not (w < "_") and w < "{" or "~" 
 
 def without names xs = if empty xs | names | (let inside = extend names: let _ = map (\x -> put inside (symbol x) false) xs: inside)
 def nested gs = if empty gs | [] | append (named_by gs.head) (nested gs.tail)
-def named_by g = if not (empty (terms g) or empty (terms g).tail) and (is_word "def" (terms g).head or is_word "macro" (terms g).head) | [last (second (terms g))] | []
+def named_by g = if not (empty (terms g) or empty (terms g).tail) and (is_word "def" (terms g).head or is_word "macro" (terms g).head) | words_of (second (terms g)) | []
 def bound_in g = if empty (terms g) | [] | bound_by g
 def bound_by g:
-  def ts = if empty (own_lines g) | terms g | but_last (terms g)
-  if empty (named_by g) | binders ts | append (heads ts.tail.tail) (binders ts.tail.tail)
-def heads ts = if empty ts or not (is "%at" ts.head) or is_word "=" ts.head | [] | cons (last ts.head) (heads ts.tail)
+  def ts = filter (\t -> empty (below g t)) (terms g)
+  if empty (named_by g) | append (if is "brackets" ts.head and any (is_word "=") ts | words_of ts.head | []) (binders ts) | append (heads ts.tail.tail) (binders ts.tail.tail)
+def heads ts = if empty ts or not (is "%at" ts.head or is "brackets" ts.head) or is_word "=" ts.head | [] | append (words_of ts.head) (heads ts.tail)
 def is_word w t = is "%at" t and last t == w
 def binders ts
   | empty ts = []
@@ -122,15 +121,10 @@ def telescoped gs
   | empty gs or empty (terms gs.head) or empty (terms gs.head).tail or not (is "block" (last (terms gs.head))) = []
   | any (\t -> not (is "%at" t) or is_word "=" t or is_word "let" t) (but_last (terms gs.head)) = []
   | otherwise = heads (but_last (terms gs.head))
-def all_words gs = if empty gs | [] | append (words_in (terms gs.head)) (all_words gs.tail)
-def words_in ts
-  | empty ts = []
-  | is "%at" ts.head = cons (last ts.head) (words_in ts.tail)
-  | is "parens" ts.head = append (all_words (tail ts.head)) (words_in ts.tail)
-  | otherwise = words_in ts.tail
-def until_arrow ts
-  | empty ts or is_word "->" ts.head = []
-  | is "%at" ts.head = cons (last ts.head) (until_arrow ts.tail)
-  | is "parens" ts.head = append (all_words (tail ts.head)) (until_arrow [])
+def all_words gs = concat (map (\g -> concat (map words_of (terms g))) gs)
+def words_of t
+  | is "%at" t = [last t]
+  | is "parens" t or is "brackets" t = all_words (tail t)
   | otherwise = []
+def until_arrow ts = if empty ts or is_word "->" ts.head | [] | append (words_of ts.head) (if is "parens" ts.head | [] | until_arrow ts.tail)
 
