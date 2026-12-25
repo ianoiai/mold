@@ -1,51 +1,35 @@
 use "U≡.hypha"
 
-def funext:
-  Π (A : U 0) (B : U 0) (f : A → B) (g : A → B) → (Π (x : A) → f x ≡ g x) → f ≡ g
-  λ (A : U 0) (B : U 0) (f : A → B) (g : A → B) (h : Π (x : A) → f x ≡ g x) → ⟨ i ⟩ λ (x : A) → h x @ i
+def funext (A B : U 0) (f g : A → B) (h : Π (x : A) → f x ≡ g x) : f ≡ g = ⟨ i ⟩ λ (x : A) → h x @ i
 
-def sym:
-  Π (A : U 0) (a : A) (b : A) → a ≡ b → b ≡ a
-  λ (A : U 0) (a : A) (b : A) (p : a ≡ b) → ⟨ i ⟩ p @ ~ i
-def trans:
-  Π (A : U 0) (a : A) (b : A) (c : A) → a ≡ b → b ≡ c → a ≡ c
-  λ (A : U 0) (a : A) (b : A) (c : A) (p : a ≡ b) (q : b ≡ c) → coe (⟨ i ⟩ a ≡ q @ i) 0 1 p
+def sym (A : U 0) (a b : A) (p : a ≡ b) : b ≡ a = ⟨ i ⟩ p @ ~ i
+def trans (A : U 0) (a b c : A) (p : a ≡ b) (q : b ≡ c) : a ≡ c = coe (⟨ i ⟩ a ≡ q @ i) 0 1 p
 
-def J:
-  Π (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) → P a (refl a) → Π (b : A) (p : a ≡ b) → P b p
-  λ (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) (b : A) (p : a ≡ b) → coe (⟨ i ⟩ P (p @ i) (coe (⟨ j ⟩ a ≡ p @ j) 0 i (refl a))) 0 1 x
-def J_refl:
-  Π (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) → J A a P x a (refl a) ≡ x
-  λ (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) → refl x
+def J (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) (b : A) (p : a ≡ b):
+  P b p
+  coe (⟨ i ⟩ P (p @ i) (coe (⟨ j ⟩ a ≡ p @ j) 0 i (refl a))) 0 1 x
+def J_refl (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) : J A a P x a (refl a) ≡ x = refl x
 
-def unique:
-  Π (A : U 0) (a : A) (b : A) (p : a ≡ b) (q : a ≡ b) → p ≡ q
-  λ (A : U 0) (a : A) (b : A) (p : a ≡ b) (q : a ≡ b) → refl p
+def unique (A : U 0) (a b : A) (p q : a ≡ b) : p ≡ q = refl p
 
-data Pair:
-  U 0
+data Pair : U 0
   | pair : ℕ → ℕ → Pair
   | swap : Π (m : ℕ) (n : ℕ) → pair m n ≡ pair n m
 
-def plus:
-  ℕ → ℕ → ℕ
+def plus : ℕ → ℕ → ℕ
   | 0 n = n
   | (suc m) n = suc (plus m n)
-def plus_zero:
-  Π (n : ℕ) → plus n 0 ≡ n
+def plus_zero : Π (n : ℕ) → plus n 0 ≡ n
   | 0 = refl 0
-  | (suc n) = ⟨ i ⟩ suc (plus_zero n @ i)
-def plus_suc:
-  Π (m : ℕ) (n : ℕ) → plus m (suc n) ≡ suc (plus m n)
+  | (suc n) = under suc (plus_zero n)
+def plus_suc : Π (m n : ℕ) → plus m (suc n) ≡ suc (plus m n)
   | 0 n = refl (suc n)
-  | (suc m) n = ⟨ i ⟩ suc (plus_suc m n @ i)
-def plus_comm:
-  Π (m : ℕ) (n : ℕ) → plus m n ≡ plus n m
-  | 0 n = sym ℕ (plus n 0) n (plus_zero n)
-  | (suc m) n = trans ℕ (suc (plus m n)) (suc (plus n m)) (plus n (suc m)) (⟨ i ⟩ suc (plus_comm m n @ i)) (sym ℕ (plus n (suc m)) (suc (plus n m)) (plus_suc n m))
+  | (suc m) n = under suc (plus_suc m n)
+def plus_comm : Π (m n : ℕ) → plus m n ≡ plus n m
+  | 0 n = ~ (plus_zero n)
+  | (suc m) n = under suc (plus_comm m n) ∙ ~ (plus_suc n m)
 
-def total:
-  Pair → ℕ
+def total : Pair → ℕ
   | (pair m n) = plus m n
   | (swap m n) = plus_comm m n
 total (pair 2 3)
