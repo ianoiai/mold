@@ -1,0 +1,47 @@
+use "messages.hypha"
+
+struct file: called low high owner group editor accessed changed edition number_of parent below content filled_to reads writes    // low, high: the halves of its mode
+
+def files_made = cell 0
+def file_with name low high reads writes:
+  set_inside files_made (files_made.inside + 1)
+  file name low high "none" "none" "none" 0 0 0 files_made.inside void [] "" 0 reads writes
+def text_file name t:
+  def f = file_with name 438 0 read_text write_text
+  set_content f t
+  set_filled_to f (size t)
+  f
+def device name reads writes = file_with name 438 0 reads writes
+def folder name files:
+  def f = file_with name 511 32768 void void
+  set_parent f f
+  set_below f files
+  each (\g -> set_parent g f) files
+  f
+
+def is_folder f = not (f.high < 32768)
+def qid f = join [letter (over f.high 256), little f.edition 4, little f.number_of 8]
+def entry_for f = parts_out "s" [parts_out about_file [0, 0, qid f, f.low, f.high, f.accessed, f.changed, f.filled_to, f.called, f.owner, f.group, f.editor]]
+def child f name = first_with (\g -> same_text g.called name) f.below
+def allows f user bits = grants f.low bits or same_text user f.group and grants (over f.low 8) bits or same_text user f.owner and grants (over f.low 64) bits
+def grants low bits = bits_and low bits == bits
+def touched f user:
+  set_edition f (f.edition + 1)
+  set_editor f user
+
+def largest_file = 268435456
+def read_text f _ from n = if less from f.filled_to | (let i = from: slice f.content i (if less (f.filled_to - i) n | f.filled_to | i + n)) | ""
+def write_text f _ from t:
+  (if less (largest_file - size t) from | error "file too large" | void)
+  def end = from + size t
+  (if f.filled_to < end | resized f end | void)
+  copy_text f.content from t 0 (size t)
+  size t
+def resized f n:
+  (if size f.content < n | set_content f (copied f (n + n)) | void)
+  (if n < f.filled_to | set_content f (slice f.content 0 n) | void)
+  set_filled_to f n
+def copied f room:
+  def t = new_text room
+  copy_text t 0 f.content 0 f.filled_to
+  t

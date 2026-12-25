@@ -1,0 +1,21 @@
+use "ask.hypha"
+
+def tasks_in words now = if empty words | [backwards now []] | (if same_text words.head "also" | cons (backwards now []) (tasks_in words.tail []) | tasks_in words.tail (cons words.head now))
+def task_of words t:
+  if empty words
+  | void
+  | def rest = done t words.head words.tail
+    task_of rest t
+def done t what xs
+  | same_text what "read" = (let _ = write 2 (read_file t xs.head) 0: xs.tail)
+  | same_text what "wait" = (let _ = write 2 (read_once t xs.head) 0: xs.tail)
+  | same_text what "write" = (let _ = write_file t xs.head xs.tail.head: xs.tail.tail)
+  | same_text what "list" = (let _ = each told_entry (files_in t xs.head): xs.tail)
+  | same_text what "make" = (let _ = make_file t xs.head xs.tail.head "": xs.tail.tail)
+  | same_text what "folder" = (let _ = make_folder t xs.head xs.tail.head: xs.tail.tail)
+  | same_text what "remove" = (let _ = remove_file t xs.head: xs.tail)
+  | otherwise = error (join ["what is ", what])
+def told_entry e:
+  def [_, _, _, _, high, _, _, length, name, _, _, _] = e
+  tell (join [name, if high < 32768 | join [" ", show_number length] | "/"])
+def main _ = let given_to = arguments void: talk given_to.head (each task_of (tasks_in given_to.tail []))

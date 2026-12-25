@@ -455,3 +455,13 @@ $ compile js hartig/http2/server.hypha > _server.mjs; compile wasm hartig/http2/
 / 200 17
 /nope 404 22
 /bytes/200000 200 200000
+$ compile wasm hartig/9p/server.hypha > _files.wasm; compile js hartig/9p/client.hypha > _asks.mjs; mkfifo _files
+> DIGAMMA=_asks.mjs digamma glenda list / make / a write a "aaa
+> " read a folder / d make d x list d remove d also wait pipe also write pipe "through
+> " < _files | DIGAMMA=_files.wasm digamma > _files
+through
+hello 17
+pipe 0
+aaa
+x 0
+directory not empty
