@@ -187,11 +187,11 @@ def kept file:
   def t = generated file
   if ¬ t
   | ⊥
-  | def r = read t
+  | def [stamp, declared, …code] = read t
     def s = new_scope hypha runtime file
-    map (announce s) (second r)
-    map (record_code s) r.tail.tail
-    r.head == stamped file s ∧ [s, r.tail.tail]
+    map (announce s) declared
+    map (record_code s) code
+    stamp == stamped file s ∧ [s, code]
 def declarations file s:
   def head_of g = if at 2 g ∈ [symbol "def", symbol "macro"] | append (take 2 g) (split_at "=" g.tail.tail).head | g
   map head_of (filter (λ g → is_declaration (at 2 g) s ∨ is_declaration (at 2 g) hypha) (parse_file file))

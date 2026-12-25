@@ -300,7 +300,7 @@ def size v
   | is_number v = 1 + (if v < 0 | 0 - v | v)
   | ⊤ = 1
 def names c own found
-  | is_pair c ∧ is_form "%λ" c = names (tail (tail c)) (append (at 1 c) own) found
+  | is_pair c ∧ is_form "%λ" c = let [_, xs, …b] = c: names b (append xs own) found
   | is_pair c = names (tail c) own (names (head c) own found)
   | kind c == "symbol" ∧ ¬ (c ∈ own ∨ c ∈ found) = cons c found
   | ⊤ = found
@@ -312,9 +312,10 @@ def root = extend ⊥
 def meaning x v = put root (symbol x) v
 map (λ x → meaning x (eval (symbol x) here)) ["%ϝ", "%λ", "%list", "%typed", "%begin", "%constant", "⊤", "⊥"]
 def choice xs e:
-  def c = eval (head xs) e
-  def yes _ = eval (at 1 xs) e
-  def no _ = eval (if empty (tail (tail xs)) | [symbol "%begin"] | at 2 xs) e
+  def [test, a, …b] = xs
+  def c = eval test e
+  def yes _ = eval a e
+  def no _ = eval (or_nothing b) e
   if is_unknown c | either xs (head (note c)) yes no | (if c | yes 0 | no 0)
 def either xs c yes no:
   def code = if xs ∈ (now "givers") | giving | joined c yes no
@@ -354,7 +355,8 @@ sure_of "¬" (λ v → ¬ v)
 sure_of "kind" kind
 sure_of "show" (λ v → if some is_unknown v | error "unknown" | show v)
 def surely_alike a b = let r = alike a b: if r == "maybe" | error "unknown" | r
-def sure_choice xs e = if sure (eval (head xs) e) | eval (at 1 xs) e | eval (if empty (tail (tail xs)) | [symbol "%begin"] | at 2 xs) e
+def sure_choice [test, a, …b] e = if sure (eval test e) | eval a e | eval (or_nothing b) e
+def or_nothing b = if empty b | [symbol "%begin"] | head b
 put plain (symbol "==") surely_alike
 put plain (symbol "%if") (operative sure_choice)
 put plain (symbol "%runtime") (operative λ xs _ → eval (head xs) plain)
@@ -427,26 +429,26 @@ def is_step c e = is_pair c ∧ (if is_form "%define" c | is_step (at 2 c) e | �
 def step c e k
   | is_pair c ∧ is_form "%begin" c = in_turn (tail c) [] e k
   | ¬ (is_step c e) = k (eval c e)
-  | is_form "%if" c ∧ is_step (at 1 c) e = step (at 1 c) e (frame (cons (head c) (cons got (tail (tail c)))) e k)
-  | is_form "%if" c = eval [head c, at 1 c, on (at 2 c), on (if empty (tail (tail (tail c))) | [symbol "%begin"] | at 3 c)] (with_rest e k)
+  | is_form "%if" c ∧ is_step (at 1 c) e = let [f, test, …ends] = c: step test e (frame (cons f (cons got ends)) e k)
+  | is_form "%if" c = let [f, test, a, …b] = c: eval [f, test, on a, on (or_nothing b)] (with_rest e k)
   | is_form "%list" c = operands [head c] (tail c) [] e k
   | is_operative (head c) e = k (eval c e)
   | ⊤ = operands [] c [] e k
 def is_operative h e = kind h == "symbol" ∧ bound h e ∧ kind (eval h e) == "operative"
-def in_turn cs functions e k
-  | empty cs = k (eval [symbol "%begin"] e)
-  | empty (tail cs) = step (head cs) e k
-  | ¬ (is_step (head cs) e) = let _ = eval (head cs) e: in_turn (tail cs) (if is_function_defined (head cs) | cons (head cs) functions | functions) e k
-  | is_form "%define" (head cs) = step (at 2 (head cs)) e (frame (cons (symbol "%begin") (append (still functions cs) (cons [symbol "%define", at 1 (head cs), got] (tail cs)))) e k)
-  | ⊤ = step (head cs) e (frame (cons (symbol "%begin") (append (still functions cs) (tail cs))) e k)
+def in_turn cs functions e k = match cs
+  | [] = k (eval [symbol "%begin"] e)
+  | [c] = step c e k
+  | [c, …rest] ∧ ¬ (is_step c e) = let _ = eval c e: in_turn rest (if is_function_defined c | cons c functions | functions) e k
+  | [c, …rest] ∧ is_form "%define" c = let [_, x, v] = c: step v e (frame (cons (symbol "%begin") (append (still functions cs) (cons [symbol "%define", x, got] rest))) e k)
+  | [c, …rest] = step c e (frame (cons (symbol "%begin") (append (still functions cs) rest)) e k)
 def is_function_defined c = is_pair c ∧ is_form "%define" c ∧ is_pair (at 2 c) ∧ is_form "%λ" (at 2 c)
 def still functions cs:
   def later = map (at 1) (filter (λ c → is_pair c ∧ is_form "%define" c) cs)
   if some (λ x → x ∈ later) functions | reverse functions [] | []
-def operands form cs vs e k
-  | empty cs = (if empty form | called (reverse vs []) k | k (reverse vs []))
-  | ¬ (is_step (head cs) e) = operands form (tail cs) (cons (eval (head cs) e) vs) e k
-  | ⊤ = let inside = extend e: step (head cs) e (frame (append form (append (placed (reverse vs []) inside 0) (cons got (tail cs)))) inside k)
+def operands form cs vs e k = match cs
+  | [] = (if empty form | called (reverse vs []) k | k (reverse vs []))
+  | [c, …cs] ∧ ¬ (is_step c e) = operands form cs (cons (eval c e) vs) e k
+  | [c, …cs] = let inside = extend e: step c e (frame (append form (append (placed (reverse vs []) inside 0) (cons got cs))) inside k)
 def placed vs e n = if empty vs | [] | (let x = symbol ("%a" ++ show n): let _ = put e x (head vs): cons x (placed (tail vs) e (n + 1)))
 def called vs k
   | head vs == shifting = called [at 1 vs, k] unchanged

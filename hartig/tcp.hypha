@@ -52,5 +52,5 @@ def tcp run hear say:
   λ first world → run source (fill first 0 world)
 def plainly source i = machine source connection.forms_in connection.life i 0
 
-def on_lists run = tcp run (λ w → if empty w.head | ⊥ | [w.head.head, [w.head.tail, second w]]) (λ m w → [w.head, cons m (second w)])
+def on_lists run = tcp run (λ [heard, said] → if empty heard | ⊥ | [heard.head, [heard.tail, said]]) (λ m [heard, said] → [heard, cons m said])
 def answers run first events = reverse (second (on_lists run first [events, []]).world) []

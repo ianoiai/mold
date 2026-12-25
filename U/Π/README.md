@@ -106,7 +106,7 @@ starts far away. `same_each` compares the arguments of one head, so while they a
 
 **What computes.** `rigid t x info` is the type or constructor `x : t`, waiting for its arguments. `clauses` is a function `f` by
 cases, a `clause_of` each, where `t` is the type of what is left. The first case that matches counts, unless a variable is in the
-way. `match p v` gives the variables' values, `"no"` or `"stuck"`, and `choose u cs vs t` has `u`, code for when it can't choose
+way. `matched p v` gives the variables' values, `"no"` or `"stuck"`, and `choose u cs vs t` has `u`, code for when it can't choose
 yet. A pattern is `"x"` or a shape, where `view` makes `["made", ...]` of a value; or a function, for one of some other kind. A
 shape's `siblings` are only for `covers`, so a clause's patterns leave them out.
 

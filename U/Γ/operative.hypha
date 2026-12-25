@@ -30,14 +30,15 @@ def simple_type = rule a b:
 def operative s ts:
   def p = if length ts < 5 | [] | words (at 1 ts)
   length p == 2 ∧ name (at 3 ts) ∈ ["→", "⇝"] ∨ complain s "expected ϝ Γ (c : A) r →"
+  def [context, _, caller, arrow, …rest] = ts
   def a = group s (at 1 (last p))
   def m = level s a
-  def G = assume s (at 0 ts) (evaluate s context_type)
+  def G = assume s context (evaluate s context_type)
   def c = assume G.scope (head p) (evaluate G.scope (code_type_in G.own (code a)))
-  def r = assume c.scope (at 2 ts) (evaluate c.scope (environment_type G.own))
-  def b = fruit r.scope (drop 4 ts)
+  def r = assume c.scope caller (evaluate c.scope (environment_type G.own))
+  def b = fruit r.scope rest
   def of t = operative_type (code a) G.own c.own r.own t
-  if name (at 3 ts) == "⇝"
+  if name arrow == "⇝"
   | parsed (typed (of (code b.result)) ["U", larger 1 (larger m (level r.scope b.result))]) b.unused
   | parsed (typed (abstracted [G.own, c.own, r.own] (code b.result)) (evaluate s (of (quote type (type_of r.scope b.result) 0)))) b.unused
 
@@ -74,28 +75,28 @@ def local_type s x = (head (filter (λ l → l.local == x) (locals s))).its_sort
 
 record captive: local domain                                // a symbol, and its type's code
 def captured s c done = captured_each s (variables s c) done
-def captured_each s xs done
-  | empty xs = done
-  | any (λ d → d.local == head xs) done = captured_each s (tail xs) done
-  | ⊤:
-      def t = settled s (quote type (local_type s (head xs)) 0)
-      level_of (evaluate s t) == 0 ∨ complain s ("an operand can only use variables of types in U 0, not " ++ stem (name (head xs)) ++ " : " ++ text t)
-      captured_each s (tail xs) (append (captured s t done) [captive (head xs) t])
+def captured_each s xs done = match xs
+  | [] = done
+  | [x, …xs] ∧ any (λ d → d.local == x) done = captured_each s xs done
+  | [x, …xs]:
+      def t = settled s (quote type (local_type s x) 0)
+      level_of (evaluate s t) == 0 ∨ complain s ("an operand can only use variables of types in U 0, not " ++ stem (name x) ++ " : " ++ text t)
+      captured_each s xs (append (captured s t done) [captive x t])
 
 def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [renaming (head G).local y] (context here (tail G)))
 def context here G
   | empty G = from here "None"
   | empty (tail G) = (head G).domain
   | ⊤ = [[from here "And", (head G).domain], rest_of here G]
-def environment here G
-  | empty G = from here "none"
-  | empty (tail G) = (head G).local
-  | ⊤ = applied (from here "and") [(head G).domain, rest_of here G, (head G).local, environment here (tail G)]
-def projections here G r done
-  | empty G = done
-  | empty (tail G) = append done [renaming (head G).local r]
-  | ⊤:
-      def part x = applied (from here x) (append (map (put_in done) [(head G).domain, rest_of here G]) [r])
-      projections here (tail G) (part "second") (append done [renaming (head G).local (part "first")])
+def environment here G = match G
+  | [] = from here "none"
+  | [x] = x.local
+  | [x, …xs] = applied (from here "and") [x.domain, rest_of here G, x.local, environment here xs]
+def projections here G r done = match G
+  | [] = done
+  | [x] = append done [renaming x.local r]
+  | [x, …xs]:
+      def part n = applied (from here n) (append (map (put_in done) [x.domain, rest_of here G]) [r])
+      projections here xs (part "second") (append done [renaming x.local (part "first")])
 
 def keywords = [["⇝", reading 2 simple_type], ["ϝ", operative]]

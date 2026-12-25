@@ -71,7 +71,7 @@ def check c x t:
   check_by_rule c x t ⊥
   finish (reverse (jobs_left 0) [])
   set_jobs before
-def finish js = if empty js | ⊤ | (let _ = check (head js).within (head js).subject (head js).sort: finish (tail js))
+def finish js = if empty js | ⊤ | (let [j, …js] = js: let _ = check j.within j.subject j.sort: finish js)
 def check_by_rule c x t is_called:
   def w = written x
   def is_variable = is_open w
@@ -140,4 +140,4 @@ def infers names x = answers 1 λ _ → let t = unknown_ 0: let _ = check (scope
 def finds n names t = answers 1 λ _ → let x = unknown_ 0: let _ = is_type names t: let _ = check (scope n names) x t: let _ = do guessed: let _ = check (scope 0 names) x t: let _ = nothing_left (waiting (state 0)): x
 def nothing_left ps = every (λ p → head p.shown == "#") ps ∨ refuse 0
 def are_types names = answers 1 λ _ → each_type names []
-def each_type names before = if empty names | ⊤ | (let _ = is_type before (head (tail (head names))): each_type (tail names) (append before [head names]))
+def each_type names before = if empty names | ⊤ | (let [x, …names] = names: let _ = is_type before (at 1 x): each_type names (append before [x]))

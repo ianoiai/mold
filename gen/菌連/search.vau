@@ -1,4 +1,4 @@
-"986960806-885243282"
+"955734465-344390373"
 ((#%group 1 use "../hypha/lists.hypha") (#%group 2 use "../⊢/⊢.hypha") (#%group 4 def unknowns) (#%group 5 def is_form v) (#%group 7 def all_unknown) (#%group 8 def unknown_ _) (#%group 12 def is_unknown v) (#%group 13 def walk s v) (#%group 17 def bind x v s) (#%group 22 def ≐ a b s) (#%group 23 def meet a b s) (#%group 33 def become x b found) (#%group 37 def occurs s x t) (#%group 38 def occurs_in s x w) (#%group 42 def worse a b) (#%group 44 def or_else a b) (#%group 48 def then a g) (#%group 52 def both f g s) (#%group 53 def one_of f g s) (#%group 54 def yes s) (#%group 55 def no s) (#%group 56 def take n a) (#%group 61 def solve n f) (#%group 62 def answer q s) (#%group 69 def filled labels s t) (#%group 70 def filled_in labels s w) (#%group 75 def label labels x))
 (%use "../hypha/lists.hypha")
 (%use "../⊢/⊢.hypha")

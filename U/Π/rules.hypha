@@ -86,7 +86,7 @@ def words p
   | ⊤ = [p]
 def prefixed ws
   | length ws < 3 ∨ ¬ (kind (at 1 ws) == "symbol" ∧ symbolic (name (at 1 ws))) = ws
-  | ⊤ = [at 1 ws, head ws, if length ws == 3 | at 2 ws | [symbol "parens", append [symbol "group", 0] (drop 2 ws)]]
+  | ⊤ = let [a, op, …bs] = ws: [op, a, if length bs == 1 | head bs | [symbol "parens", append [symbol "group", 0] bs]]
 def telescope s ts done:
   if empty ts ∨ tag (last (words (head ts))) ≠ symbol "block"
   | opened s done ts
@@ -148,21 +148,23 @@ def number s n
   | ⊤ = application s (term s [symbol "suc"]).result (number s (n - 1))
 
 def definition s ts:
-  def b = telescope s (tail ts) []
+  def [x, …ps] = ts
+  def b = telescope s ps []
   empty b.remaining ∧ complain s "expected def x : A = a"
-  def gs = split_line (tail (head b.remaining))
+  def [g, …cases] = b.remaining
+  def gs = split_line (tail g)
   def r = fruit b.scope (tail (tail (head gs)))
   def a = products b.binders (code r.result)
-  def alts = if empty (tail b.remaining) | r.unused | tail b.remaining
+  def alts = if empty cases | r.unused | cases
   level b.scope r.result
   def t = evaluate s a
   if ¬ (empty alts)
-  | by_cases s (head ts) a t (in_head (tail ts)) (tail (head alts))
-  | (if length gs == 2 | finish s (head ts) (unique (head ts)) t (lambdas b.binders (code (expect b.scope (value b.scope r.result) (group b.scope (at 1 gs))))) | complain s "expected def x : A = a")
+  | by_cases s x a t (in_head ps) (tail (head alts))
+  | (if length gs == 2 | finish s x (unique x) t (lambdas b.binders (code (expect b.scope (value b.scope r.result) (group b.scope (at 1 gs))))) | complain s "expected def x : A = a")
 def in_head ts = if head (head ts) == symbol "parens" | append (but_last (words (head ts))) (in_head (tail ts)) | []
-def split_line gs
-  | empty gs ∨ ¬ (empty (tail gs)) ∨ empty (cut (head gs)).equals = gs
-  | ⊤ = [(cut (head gs)).before, append (take 2 (head gs)) (tail (cut (head gs)).equals)]
+def split_line gs = match gs
+  | [g] ∧ ¬ (empty (cut g).equals) = [(cut g).before, append (take 2 g) (tail (cut g).equals)]
+  | ⊤ = gs
 def cut ts = split (λ t → name t == "=") ts
 def finish s x u t c:
   introduce s x u t (evaluate s c)
@@ -245,16 +247,18 @@ def siblings_of d = symbol (name d ++ "%all")
 def facts_of c = symbol (name c ++ "%con")
 def view_of d = symbol (name d ++ "%view")
 def data_type s ts:
-  def b = telescope s (tail ts) []
+  def [x, …ps] = ts
+  def b = telescope s ps []
   empty b.remaining ∧ complain s "expected data D:"
-  def r = fruit b.scope (tail (tail (at 1 (head b.remaining))))
-  def alts = if empty (tail b.remaining) | r.unused | tail b.remaining
+  def [g, …cases] = b.remaining
+  def r = fruit b.scope (tail (tail (at 1 g)))
+  def alts = if empty cases | r.unused | cases
   level b.scope r.result
   def a = products b.binders (code r.result)
   def t = evaluate s a
   def n = (must_be s "U" (unroll t []).end).index
-  def d = unique (head ts)
-  introduce s (head ts) d t (rigid t d [n])
+  def d = unique x
+  introduce s x d t (rigid t d [n])
   def cs = map (constructor s b.scope b.binders d n) (if empty alts | [] | tail (head alts))
   assign s (siblings_of d) (map sibling cs)
   assign s (view_of d) (λ v → v)

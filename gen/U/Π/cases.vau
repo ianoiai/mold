@@ -1,5 +1,5 @@
-"665334670-531262806"
-((#%group 1 use "values.hypha") (#%group 3 record alternative (block (#%group 3 maker arity))) (#%group 4 record argument_tree (block (#%group 4 whole subtrees))) (#%group 5 record spine (block (#%group 5 called given))) (#%group 7 def covers rows) (#%group 11 def covers_by rows ps) (#%group 14 def those_of c r) (#%group 18 def range n) (#%group 20 def table n f) (#%group 21 def call_sizes f trees c) (#%group 22 def calls f c) (#%group 25 def unwind c args) (#%group 26 def sizes trees args) (#%group 27 def compare a p) (#%group 28 def part_of a p) (#%group 30 def terminates n tables) (#%group 31 def after n a b) (#%group 32 def through x y) (#%group 33 def combinations n ts) (#%group 36 def add ts new))
+"731203268-491791628"
+((#%group 1 use "values.hypha") (#%group 3 record alternative (block (#%group 3 maker arity))) (#%group 4 record argument_tree (block (#%group 4 whole subtrees))) (#%group 5 record spine (block (#%group 5 called given))) (#%group 7 def covers rows) (#%group 11 def covers_by rows ps) (#%group 14 def those_of c (brackets (#%group 14 p) (#%group 14 … ps))) (#%group 18 def range n) (#%group 20 def table n f) (#%group 21 def call_sizes f trees c) (#%group 22 def calls f c) (#%group 25 def unwind c args) (#%group 26 def sizes trees args) (#%group 27 def compare a p) (#%group 28 def part_of a p) (#%group 30 def terminates n tables) (#%group 31 def after n a b) (#%group 32 def through x y) (#%group 33 def combinations n ts) (#%group 36 def add ts new))
 (%use "values.hypha")
 (%define alternative (%λ (maker) (%λ (arity) (%list maker arity))))
 (%define maker (%λ (%record) ((%runtime head) %record)))
@@ -12,7 +12,7 @@
 (%define given (%λ (%record) ((%runtime head) ((%runtime tail) %record))))
 (%define covers (%λ (rows) (%if (empty rows) ⊥ (%if (empty (head rows)) ⊤ (%if ⊤ ((covers_by rows) ((filter (%λ (p) (%macro-≠ (%λ () p) (%λ () "x")))) ((map head) rows))))))))
 (%define covers_by (%λ (rows) (%λ (ps) (%if (empty ps) (covers ((map tail) rows)) (%if ⊤ (¬ ((any (%λ (c) (¬ (covers (concat ((map (those_of c)) rows)))))) (siblings (head ps)))))))))
-(%define those_of (%λ (c) (%λ (r) (%if ((== (head r)) "x") (%list ((append ((map (%λ (_) "x")) (range (arity c)))) (tail r))) (%if ((== (maker (head r))) (maker c)) (%list ((append (inner (head r))) (tail r))) (%if ⊤ (%list)))))))
+(%define those_of (%λ (c) (%λ (%in0) ((%λ (p) ((%λ (ps) (%if ((== p) "x") (%list ((append ((map (%λ (_) "x")) (range (arity c)))) ps)) (%if ((== (maker p)) (maker c)) (%list ((append (inner p)) ps)) (%if ⊤ (%list))))) ((%runtime tail) %in0))) ((%runtime head) %in0)))))
 (%define range (%λ (n) (%if ((== n) 0) (%list) ((append (range ((- n) 1))) (%list ((- n) 1))))))
 (%define table (%λ (n) (%λ (f) ((map (%λ (i) ((map (f i)) (range n)))) (range n)))))
 (%define call_sizes (%λ (f) (%λ (trees) (%λ (c) ((map (sizes trees)) ((calls f) c))))))

@@ -5,15 +5,15 @@ def text c
   | 0 < numeral c 1 = show (numeral c 1 - 1)
   | kind c == "symbol" = stem (name c)
   | kind c ≠ "list" = show c
-  | name (head c) == "%λ" = "λ " ++ text (head (at 1 c)) ++ " → " ++ text (at 2 c)
+  | name (head c) == "%λ" = let [_, [x], b] = c: "λ " ++ text x ++ " → " ++ text b
   | name (head c) == "%from" = text (at 2 c)
   | name (head c) == "%list" = data_text (tail c)
-  | is_infix c = inside 1 (at 1 (head c)) ++ " " ++ text (head (head c)) ++ " " ++ inside 1 (at 1 c)
-  | ⊤ = inside 1 (head c) ++ " " ++ inside 0 (at 1 c)
+  | is_infix c = let [[op, a], b] = c: inside 1 a ++ " " ++ text op ++ " " ++ inside 1 b
+  | ⊤ = let [f, x] = c: inside 1 f ++ " " ++ inside 0 x
 def is_infix c = kind (head c) == "list" ∧ kind (head (head c)) == "symbol" ∧ symbolic (stem (name (head (head c))))
-def data_text d = how (head d) "text" (λ d → head d ++ (if empty (tail d) | "" | " " ++ show (at 1 d))) d
+def data_text d = how (head d) "text" (λ [n, …xs] → n ++ (if empty xs | "" | " " ++ show (head xs))) d
 former "Π":
-  text d = product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))
+  text d = let [_, a, [_, [x], b]] = d: product_text a x b
   grade = 3
 def product_text a x b = (if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ")" | inside 1 a) ++ " → " ++ text b
 def mentions x c = c == x ∨ kind c == "list" ∧ any (mentions x) c

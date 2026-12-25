@@ -1,4 +1,4 @@
-"368904508-996461428"
+"303269566-437036194"
 ((#%group 1 use "../hypha/lists.hypha") (#%group 3 record tree (block (#%group 3 here zero one))) (#%group 4 def at_path p t) (#%group 5 def with p v t) (#%group 10 def next p) (#%group 12 record actor (block (#%group 12 go wants mail unread room links traps children))) (#%group 13 record block (block (#%group 13 actors ready others out))) (#%group 14 def the me b) (#%group 15 def put_actor me a b) (#%group 16 def queued me b) (#%group 17 def later me go b) (#%group 19 def ask f) (#%group 20 def telling f) (#%group 21 def self _) (#%group 22 def yield _) (#%group 23 def yielding k me b) (#%group 24 def send to m) (#%group 25 def trap _) (#%group 26 def link to) (#%group 27 def kill to why) (#%group 28 def spawn f) (#%group 29 def respawn you f) (#%group 30 def receive p) (#%group 31 def try go bad) (#%group 32 def tried go bad) (#%group 36 def ends why) (#%group 37 def with_child me f k n b) (#%group 40 def spelled n) (#%group 41 def counted_to n me b) (#%group 42 def child_of me you f b) (#%group 43 def born me f around b) (#%group 44 def linked me to b) (#%group 45 def unlinked me who b) (#%group 46 def waiting me p k xs before b) (#%group 50 def fits p m) (#%group 53 def was_stopped r) (#%group 54 def deliver to m b) (#%group 58 def arrived to m a b) (#%group 63 def dead me why b) (#%group 64 def told me why them b) (#%group 65 def hears me who why b) (#%group 71 def slice me go b) (#%group 72 def run b n) (#%group 76 def go_on me b n) (#%group 77 def begin f) (#%group 78 def first_one) (#%group 80 def turn b events n) (#%group 85 def uncounted_turn b events n) (#%group 86 def sent events b) (#%group 88 def left) (#%group 89 def steps) (#%group 90 def step _))
 (%use "../hypha/lists.hypha")
 (%define tree (%λ (here) (%λ (zero) (%λ (one) (%list here zero one)))))
@@ -39,7 +39,7 @@
 (%define respawn (%λ (you) (%λ (f) (ask (%λ (k) (%λ (me) (%λ (b) (((slice me) (%λ (_) (k you))) (%if (empty ((the you) b)) ((((child_of me) you) f) b) b)))))))))
 (%define receive (%λ (p) (ask (%λ (k) (%λ (me) (%λ (b) ((((((waiting me) p) k) (mail ((the me) b))) (%list)) b)))))))
 (%define try (%λ (go) (%λ (bad) ((tried (%λ (_) (%list ⊥ (go 0)))) bad))))
-(%define tried (%λ (go) (%λ (bad) ((%λ () (%define r ((attempt go) (%λ (why) (%list ⊤ why)))) (%if ((== (head r)) ⊥) (second r) (%if ((== (head r)) ⊤) (bad (second r)) ((%λ (v) ((tried (%λ (_) ((second r) v))) bad)) (ask (head r))))))))))
+(%define tried (%λ (go) (%λ (bad) ((%λ () (%define %asked%x ((attempt go) (%λ (why) (%list ⊤ why)))) (%define asked ((%runtime head) %asked%x)) (%define x ((%runtime head) ((%runtime tail) %asked%x))) (%if ((== asked) ⊥) x (%if ((== asked) ⊤) (bad x) ((%λ (v) ((tried (%λ (_) (x v))) bad)) (ask asked)))))))))
 (%define ends (%λ (why) (%list (%λ (_) (%λ (me) (%λ (b) (((dead me) why) b)))) 0)))
 (%define with_child (%λ (me) (%λ (f) (%λ (k) (%λ (n) (%λ (b) ((%λ () (%define you ((append me) (spelled n))) (%if (empty ((the you) b)) (((slice me) (%λ (_) (k you))) ((((child_of me) you) f) (((counted_to n) me) b))) (((((with_child me) f) k) (next n)) b))))))))))
 (%define spelled (%λ (n) (%if (empty n) (%list ⊥) ((cons ⊤) ((cons (head n)) (spelled (tail n)))))))
@@ -63,7 +63,7 @@
 (%define first_one (%list ⊤))
 (%define turn (%λ (b) (%λ (events) (%λ (n) ((%λ () (((put left) steps) 1000) (%define r (((uncounted_turn b) events) n)) (((put left) steps) ((- 0) 1)) r))))))
 (%define uncounted_turn (%λ (b) (%λ (events) (%λ (n) ((%λ (c) (%list ((((block (actors c)) (ready c)) (others c)) (%list)) ((reverse (out c)) (%list)))) ((run ((sent events) b)) n))))))
-(%define sent (%λ (events) (%λ (b) (%if (empty events) b ((sent (tail events)) (((deliver (head (head events))) (second (head events))) b))))))
+(%define sent (%λ (events) (%λ (b) (%if (empty events) b ((%λ (%in0) ((%λ (to) ((%λ (m) ((%λ (events) ((sent events) (((deliver to) m) b))) ((%runtime tail) %in0))) ((%runtime head) ((%runtime tail) ((%runtime head) %in0))))) ((%runtime head) ((%runtime head) %in0)))) events)))))
 (%define left (extend ⊥))
 (%define steps (symbol "steps"))
 (%define step (%λ (_) ((%λ () (%define n ((eval steps) left)) (((put left) steps) (%if ((== n) 0) 1000 ((- n) 1))) (%if ((== n) 0) (yield 0) 0)))))

@@ -45,8 +45,7 @@ def point_all file scope seen table from:
     put seen (symbol from) ⊤
     map (point_line (point_all file scope seen table) from scope theirs table) (parse_file from)
 def point_line others from scope theirs table g:
-  def [_, line] = g
-  def ts = g.tail.tail
+  def [_, line, …ts] = g
   def point at sort x = if kind x == "symbol" ∧ meaning x scope ∧ agree scope theirs x | put table x (append at [sort x]) | []
 | ts.head == symbol "use" = others (beside from (second ts))
 | ts.head == symbol "keywords" = let f = beside from (second ts): map (λ k → point [f, ⊥] (λ _ → "keyword") (symbol k.head)) (eval (symbol "keywords") (values_of f))

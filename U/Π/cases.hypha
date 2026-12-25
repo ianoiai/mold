@@ -11,9 +11,9 @@ def covers rows
 def covers_by rows ps
   | empty ps = covers (map tail rows)
   | ⊤ = ¬ (any (λ c → ¬ (covers (concat (map (those_of c) rows)))) (head ps).siblings)
-def those_of c r
-  | head r == "x" = [append (map (λ _ → "x") (range c.arity)) (tail r)]
-  | (head r).maker == c.maker = [append (head r).inner (tail r)]
+def those_of c [p, …ps]
+  | p == "x" = [append (map (λ _ → "x") (range c.arity)) ps]
+  | p.maker == c.maker = [append p.inner ps]
   | ⊤ = []
 def range n = if n == 0 | [] | append (range (n - 1)) [n - 1]
 

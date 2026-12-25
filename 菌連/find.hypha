@@ -35,7 +35,7 @@ def term_of c
   | is_plain c = bound_by c ↦ term_of c.under_it
   | ¬ (is_pair c) = c
   | head c == symbol "%list" = map term_of (tail c)
-  | ⊤ = term_of (head c) · term_of (at 1 c)
+  | ⊤ = let [f, x] = c: term_of f · term_of x
 def code_of now t = code_in now (walk now t)
 def code_in now w
   | is_tie w = let y = name_ (name (bound_by w)): y ↦ code_of now (open_at w y)
@@ -50,10 +50,10 @@ def computed s now t:
   def e = is_whole c ∧ inferred s c
   if e | term_of (quote type (value s e) 0) | t
 
-def caught_up s ctx done now
-  | empty ctx = context s done
-  | known s (head ctx).its_name = caught_up s (tail ctx) (append done [head ctx]) now
-  | ⊤ = catch_up s (head ctx) (tail ctx) done now (code_of now (head ctx).its_code)
+def caught_up s ctx done now = match ctx
+  | [] = context s done
+  | [x, …ctx] ∧ known s x.its_name = caught_up s ctx (append done [x]) now
+  | [x, …ctx] = catch_up s x ctx done now (code_of now x.its_code)
 def catch_up s g ctx done now c:
   def e = is_whole c ∧ inferred s c
   if e
@@ -75,7 +75,7 @@ def inferred s c
   | is_name c ∧ stem (name c) ≠ "" = known s c ∧ bound c typings ∧ typed c (eval c typings)
   | ¬ (is_pair c) = ⊥
   | head c == symbol "%list" = inferred_type s (at 1 c) (tail (tail c))
-  | ⊤ = inferred_call s (inferred s (head c)) (at 1 c)
+  | ⊤ = let [f, x] = c: inferred_call s (inferred s f) x
 def inferred_call s f arg:
   if ¬ f ∨ tag (type_of s f) ≠ "Π"
   | ⊥

@@ -30,8 +30,8 @@ def respawn you f = ask λ k me b → slice me (λ _ → k you) (if empty (the y
 def receive p = ask λ k me b → waiting me p k (the me b).mail [] b
 def try go bad = tried (λ _ → [⊥, go 0]) bad
 def tried go bad:
-  def r = attempt go (λ why → [⊤, why])
-  if r.head == ⊥ | second r | (if r.head == ⊤ | bad (second r) | (let v = ask r.head: tried (λ _ → (second r) v) bad))
+  def [asked, x] = attempt go (λ why → [⊤, why])
+  if asked == ⊥ | x | (if asked == ⊤ | bad x | (let v = ask asked: tried (λ _ → x v) bad))
 
 def ends why = [λ _ me b → dead me why b, 0]
 def with_child me f k n b:
@@ -83,7 +83,7 @@ def turn b events n:
   put left steps (0 - 1)
   r
 def uncounted_turn b events n = let c = run (sent events b) n: [block c.actors c.ready c.others [], reverse c.out []]
-def sent events b = if empty events | b | sent events.tail (deliver events.head.head (second events.head) b)
+def sent events b = if empty events | b | (let [[to, m], …events] = events: sent events (deliver to m b))
 
 def left = extend ⊥
 def steps = symbol "steps"

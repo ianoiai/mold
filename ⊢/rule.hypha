@@ -7,7 +7,7 @@ def rule s ts:
   [under xs (lines inside (tail xs) (tail (last ts))), []]
 def under xs c = if empty xs | c | [symbol "%λ", [head xs], under (tail xs) c]
 
-def lines s xs gs = if empty (tail gs) | conclusion s xs (head gs) | premise s xs (head gs) (tail (tail (head gs))) (tail gs)
+def lines s xs [g, …gs] = if empty gs | conclusion s xs g | premise s xs g (tail (tail g)) gs
 def premise s xs g ts more:
   def x = head ts
   def mark = if empty (tail ts) | "" | name (head (tail ts))
@@ -21,10 +21,10 @@ def premise s xs g ts more:
   by_mark
 def conclusion s xs g:
   def ts = tail (tail g)
-  def c = split (λ t → name t == "⇒") ts
-  if empty (second c)
+  def [e, t] = split (λ t → name t == "⇒") ts
+  if empty t
   | group s g
-  | [[symbol "typed", meaning xs (symbol "as_code") (expression s (head c))], as_type xs (expression s (tail (second c)))]
+  | [[symbol "typed", meaning xs (symbol "as_code") (expression s e)], as_type xs (expression s (tail t))]
 def without ys xs = filter (λ x → ¬ (x ∈ ys)) xs
 
 def as_type xs t = meaning xs [symbol "as_value", symbol "s"] t

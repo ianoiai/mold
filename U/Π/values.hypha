@@ -59,14 +59,14 @@ def clauses f size cs args t:
   | choose (call f args) cs (map worth args) t
   | λ a → clauses f (size - 1) cs (append args [argument t.domain a]) (t.family a)
 def choose u cs vs t:
-  let m = match_all (head cs).expected vs:
+  let m = matched_all (head cs).expected vs:
     if m == "no"
     | choose u (tail cs) vs t
     | (if m == "stuck" | unquote t u | give (head cs).outcome m)
-def match_all ps vs = if empty ps | [] | both (match (head ps) (head vs)) (match_all (tail ps) (tail vs))
+def matched_all ps vs = if empty ps | [] | both (matched (head ps) (head vs)) (matched_all (tail ps) (tail vs))
 def both m n = if kind m == "string" | m | (if kind n == "string" | n | append m n)
-def match p v
+def matched p v
   | p == "x" = [v]
   | kind p == "function" = p v
   | tag v == "stuck" = "stuck"
-  | ⊤ = let w = p.view v: (if p.maker == w.atom | match_all p.inner (map worth (drop p.parameters w.operands)) | "no")
+  | ⊤ = let w = p.view v: (if p.maker == w.atom | matched_all p.inner (map worth (drop p.parameters w.operands)) | "no")

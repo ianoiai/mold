@@ -37,7 +37,7 @@ def renamed known c k xs
   | kind c == "symbol" = lookup xs c
   | is_atom c = c
   | is_splice c = [head c, known (unknown_in c) k]
-  | is_λ c = let x = symbol ("x" ++ show k): lambda x (renamed known (at 2 c) (k + 1) (cons (renaming (head (at 1 c)) x) xs))
+  | is_λ c = let [_, [y], b] = c: let x = symbol ("x" ++ show k): lambda x (renamed known b (k + 1) (cons (renaming y x) xs))
   | ⊤ = map (λ d → renamed known d k xs) c
 def lookup xs x = if empty xs | x | (if (head xs).old == x | (head xs).new | lookup (tail xs) x)
 

@@ -214,12 +214,12 @@ def let_code ps g cs e own inside
   | empty ps ∧ empty g = body cs e inside
   | is_pair ps ∨ empty ps = strange "operands that don't fit"
   | ⊤ = let x = new_name 0: ["let", x, listed (codes g e own), body cs e (cons [ps, x] inside)]
-def body cs e own
-  | empty cs = void_constant
+def body cs e own = match cs
+  | [] = void_constant
   | is_closed (head cs) e own = let [ds, rest] = split (λ c → ¬ (is_closed c e own)) cs: body rest (at_the_top ds e) own
-  | operative_of (head cs) e own == base "define" = defined (at 1 (head cs)) (new_name 0) (at 2 (head cs)) (tail cs) e own
-  | empty (tail cs) = core (head cs) e own
-  | ⊤ = ["let", new_name 0, core (head cs) e own, body (tail cs) e own]
+  | [c, …cs] ∧ operative_of c e own == base "define" = defined (at 1 c) (new_name 0) (at 2 c) cs e own
+  | [c] = core c e own
+  | [c, …cs] = ["let", new_name 0, core c e own, body cs e own]
 
 def is_closed c e own = operative_of c e own == base "define" ∧ lambda_of (at 2 c) e own ∧ ¬ (any (λ x → own_of x own) (leaves (tail c) []))
 def at_the_top cs e:
@@ -294,6 +294,6 @@ def normal c = match c
   | [what, f, xs] ∧ (what == "call" ∨ what == "do") ∧ ¬ (every simple xs) = let [x, v, ys] = lifted xs: ["let", x, v, [what, f, ys]]
   | ⊤ = c
 
-def lifted args
-  | kind (head args) == "symbol" ∨ any (λ n → is n (head args)) ["constant", "global", "function", "fn"] = (let [x, v, ys] = lifted (tail args): [x, v, cons (head args) ys])
-  | ⊤ = let x = new_name 0: [x, head args, cons x (tail args)]
+def lifted [a, …more]
+  | kind a == "symbol" ∨ any (λ n → is n a) ["constant", "global", "function", "fn"] = (let [x, v, ys] = lifted more: [x, v, cons a ys])
+  | ⊤ = let x = new_name 0: [x, a, cons x more]
