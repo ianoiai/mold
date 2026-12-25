@@ -49,7 +49,7 @@ of its parts, and so is a gap with a comment.
 
 `names_in` is a table of `[file, line, sort]` for names, by what fruiting's scopes say: `use` keeps what a name means the same object, so a
 name is from the file that has the same. For most of what comes with hypha the line is `false`. The third is what `sort_of` says it is,
-or `defined_sort`, as in `UΠ/` all names of a program are made like keywords.
+or `defined_sort`, as in `U/Π/` all names of a program are made like keywords.
 `language_lines` has the lines of `hypha/language.hypha` that define keywords. `drawing` takes what draws from `html.hypha` as it is
 now, not as it was built, so a change there is seen at once.
 

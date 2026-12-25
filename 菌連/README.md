@@ -9,7 +9,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`α菌連.hypha`](α菌連.hypha) | use this one for relations between terms with names |
 | [`calling.hypha`](calling.hypha) | use this one if the terms have calls too |
 | [`rules.hypha`](rules.hypha) | typing rules as relations |
-| [`find.hypha`](find.hypha) | `find`, a keyword for `UΠ/` and the theories on it |
+| [`find.hypha`](find.hypha) | `find`, a keyword for `U/Π/` and the theories on it |
 | [`search.hypha`](search.hypha), [`waiting.hypha`](waiting.hypha), [`names.hypha`](names.hypha), [`calls.hypha`](calls.hypha) | how it works, each on top of those before |
 | [`notation.hypha`](notation.hypha), [`naming.hypha`](naming.hypha) | the keywords `fresh`, `either` and `new` |
 | [`demo.hypha`](demo.hypha), [`α-demo.hypha`](α-demo.hypha), [`rules-demo.hypha`](rules-demo.hypha), [`proofs.hypha`](proofs.hypha) | examples |

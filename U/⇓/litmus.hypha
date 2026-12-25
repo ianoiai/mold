@@ -1,0 +1,14 @@
+use "⇓.hypha"
+keywords "../../litmus/litmus.hypha"
+
+litmus:
+  "1099511627776 : ℕ":
+    def plus : ℕ → ℕ → ℕ
+      | 0 n = n
+      | (suc m) n = suc (plus m n)
+    repr plus (λ (m n) (m + n))
+    def power : ℕ → ℕ → ℕ
+      | 0 m = m
+      | (suc n) m = power n (plus m m)
+    run (power 40 1)
+  fails "unbound □" = □ ℕ

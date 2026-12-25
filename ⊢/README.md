@@ -1,6 +1,6 @@
 # ⊢
 
-What types and terms mean, with `former`, and how they get their types, with `rule`. [`UΠ/`](../UΠ) and [`菌連/`](../菌連) are
+What types and terms mean, with `former`, and how they get their types, with `rule`. [`U/Π/`](../U/Π) and [`菌連/`](../菌連) are
 written with these.
 
 | File | |

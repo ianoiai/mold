@@ -1,0 +1,50 @@
+use "../□/same.hypha"
+use "arithmetic.hypha"
+
+data List (E : U 0):
+  U 0
+  | nil : List E
+  | more : E → List E → List E
+
+data Bag (R E : U 0):
+  U 0
+  | bag : Π (op : ℕ → ℕ → ℕ) (unit : ℕ) (mean : E → R → ℕ) → (Π (a b c : ℕ) → op a (op b c) ≡ op b (op a c)) → (Π (x y : E) → Maybe (Π (r : R) → mean x r ≡ mean y r)) → Bag R E
+def op (R E : U 0) : Bag R E → ℕ → ℕ → ℕ
+  | (bag f u mean s c) = f
+def unit (R E : U 0) : Bag R E → ℕ
+  | (bag f u mean s c) = u
+def mean (R E : U 0) : Bag R E → E → R → ℕ
+  | (bag f u m s c) = m
+def swap (R E : U 0) : Π (B : Bag R E) (a b c : ℕ) → op R E B a (op R E B b c) ≡ op R E B b (op R E B a c)
+  | (bag f u m s c) = s
+def compare (R E : U 0) : Π (B : Bag R E) (x y : E) → Maybe (Π (r : R) → mean R E B x r ≡ mean R E B y r)
+  | (bag f u m s c) = c
+def total (R E : U 0) : Bag R E → List E → R → ℕ
+  | B nil r = unit R E B
+  | B (more x l) r = op R E B (mean R E B x r) (total R E B l r)
+
+data Without (R E : U 0) (B : Bag R E) (x : E) (l : List E):
+  U 0
+  | missing : Without R E B x l
+  | without : Π (m : List E) → (Π (r : R) → op R E B (mean R E B x r) (total R E B m r) ≡ total R E B l r) → Without R E B x l
+def keep (R E : U 0) (B : Bag R E) (x y : E) (l : List E) : Without R E B x l → Without R E B x (more y l)
+  | missing = missing
+  | (without m p) = without (more y m) (λ (r : R) → swap R E B (mean R E B x r) (mean R E B y r) (total R E B m r) ∙ under (op R E B (mean R E B y r)) (p r))
+def here_or (R E : U 0) (B : Bag R E) (x y : E) (l : List E) : Maybe (Π (r : R) → mean R E B x r ≡ mean R E B y r) → Without R E B x l → Without R E B x (more y l)
+  | (some p) w = without l (λ (r : R) → under (λ (n : ℕ) → op R E B n (total R E B l r)) (p r))
+  | none w = keep R E B x y l w
+def take (R E : U 0) (B : Bag R E) (x : E) : Π (l : List E) → Without R E B x l
+  | nil = missing
+  | (more y l) = here_or R E B x y l (compare R E B x y) (take R E B x l)
+
+def Alike (R E : U 0) (B : Bag R E) (a b : List E) : U 0 = Maybe (Π (r : R) → total R E B a r ≡ total R E B b r)
+def and_rest (R E : U 0) (B : Bag R E) (x : E) (a b m : List E) : (Π (r : R) → op R E B (mean R E B x r) (total R E B m r) ≡ total R E B b r) → Alike R E B a m → Alike R E B (more x a) b
+  | p none = none
+  | p (some q) = some (λ (r : R) → under (op R E B (mean R E B x r)) (q r) ∙ p r)
+def if_taken (R E : U 0) (B : Bag R E) (x : E) (a b : List E) : Without R E B x b → (Π (m : List E) → Alike R E B a m) → Alike R E B (more x a) b
+  | missing f = none
+  | (without m p) f = and_rest R E B x a b m p (f m)
+def alike (R E : U 0) (B : Bag R E) : Π (a b : List E) → Alike R E B a b
+  | nil nil = some (λ (r : R) → refl (unit R E B))
+  | nil (more y b) = none
+  | (more x a) b = if_taken R E B x a b (take R E B x b) (alike R E B a)

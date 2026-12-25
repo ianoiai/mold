@@ -1,4 +1,4 @@
-use "../U≡/U≡.hypha"
+use "../U/≡/≡.hypha"
 keywords "find.hypha"
 
 def composed : Π (A B C : U 0) → (A → B) → (B → C) → A → C = find

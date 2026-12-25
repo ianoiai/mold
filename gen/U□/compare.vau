@@ -1,8 +1,0 @@
-"158427441-654119053"
-((#%group 1 use "../UΠ/rules.hypha") (#%group 2 use "code.hypha") (#%group 4 def same_code t m yes no a b) (#%group 8 def is_known v) (#%group 9 def same_rule s a b) (#%group 19 def keywords))
-(%use "../UΠ/rules.hypha")
-(%use "code.hypha")
-(%define same_code (%λ (t) (%λ (m) (%λ (yes) (%λ (no) (%λ (a) (%λ (b) (%if (((equal t) a) b) yes (%if (%macro-and (%λ () (is_known a)) (%λ () (is_known b))) no (%if otherwise ((unquote m) ((call (reference "same_code")) (%list ((argument type) t) ((argument type) m) ((argument m) yes) ((argument m) no) ((argument t) a) ((argument t) b))))))))))))))
-(%define is_known (%λ (v) (%macro-and (%λ () (not (is_unknown v))) (%λ () (all_known (contents v))))))
-(%define same_rule (%λ (s) (%λ (a) (%λ (b) ((%λ () (%define t (((must_be s) "□") ((type_of s) a))) (%define c (((expect s) t) b)) (%define p (%list "≡" t t ((value s) a) ((value s) c))) (%define of_path (%λ (x) (((application s) (result ((term s) (%list (symbol x))))) ((typed (((quote type) p) 0)) (%list "U" (level_of t)))))) (%define yes (((application s) (of_path "some")) ((typed (data (%list "path" (code a) (code c)))) p))) (%define m ((type_of s) yes)) (%define no (((expect s) m) (of_path "none"))) ((typed ((applied (reference "same_code")) (%list (((quote type) t) 0) (((quote type) m) 0) (code yes) (code no) (code a) (code c)))) m)))))))
-(%define keywords (%list (%list "same" ((reading 2) same_rule))))

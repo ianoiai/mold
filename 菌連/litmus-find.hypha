@@ -1,5 +1,5 @@
-use "../U□/same.hypha"
-use "../U÷/U÷.hypha"
+use "../U/□/same.hypha"
+use "../U/÷/÷.hypha"
 keywords "find.hypha"
 keywords "../litmus/litmus.hypha"
 

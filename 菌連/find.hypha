@@ -1,7 +1,7 @@
 keywords "notation.hypha"
 keywords "naming.hypha"
 use "calls.hypha"
-use "../UΠ/rules.hypha"
+use "../U/Π/rules.hypha"
 
 record given: its_name its_code                             // a name to use, and its type
 record context: names around                                // a scope, and what is `given`

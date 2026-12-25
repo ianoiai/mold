@@ -68,7 +68,7 @@ $ cat > _wrong.hypha <<'end'
 > hypha _wrong.hypha
 ((4 "want" ("value" 5) "got" ("value" 3)) (5 "want" "a" "got" "_wrong.hypha:5: fruit: unbound nope") (6 "want" "a" "got" ("value" 1)))
 $ cat > _wrong-types.hypha <<'end'
-> use "UΠ/UΠ.hypha"
+> use "U/Π/Π.hypha"
 > keywords "litmus/litmus.hypha"
 > litmus:
 >   "3 : ℕ" = 3
@@ -177,7 +177,7 @@ $ hypha phagy/demo.hypha
 125
 120
 120
-$ hypha U≡/demo.hypha
+$ hypha U/≡/demo.hypha
 "λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"
 "3 : ℕ"
 "5 : ℕ"
@@ -185,9 +185,9 @@ $ hypha U≡/demo.hypha
 "9 : ℕ"
 "λ x0 → suc (suc x0) : ℕ → ℕ"
 "λ x0 → suc (ackermann 1 x0) : ℕ → ℕ"
-$ hypha U≡/paths.hypha
+$ hypha U/≡/paths.hypha
 "5 : ℕ"
-$ hypha U□/demo.hypha
+$ hypha U/□/demo.hypha
 "6 : ℕ"
 "6402373705728000 : ℕ"
 "box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)"
@@ -195,7 +195,7 @@ $ hypha U□/demo.hypha
 "box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0) : □ (ℕ → ℕ)"
 "75 : ℕ"
 "box (times 2 3) : □ ℕ"
-$ hypha U÷/demo.hypha
+$ hypha U/÷/demo.hypha
 "fin 3 0 irr : Fin 3"
 "fin 4 1 irr : Fin 4"
 $ hypha 菌連/demo.hypha
@@ -223,7 +223,7 @@ $ hypha 菌連/proofs.hypha
 "cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"
 "λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"
 "λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"
-$ hypha UΓ/demo.hypha
+$ hypha U/Γ/demo.hypha
 "box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)"
 "λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ"
 "λ x0 → plus x0 x0 : ℕ → ℕ"
@@ -231,7 +231,7 @@ $ hypha UΓ/demo.hypha
 "2 : ℕ"
 "λ x0 → 1 : ℕ → ℕ"
 "8 : ℕ"
-$ hypha UΓ/solver-demo.hypha
+$ hypha U/Γ/solver-demo.hypha
 "λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → times (plus x0 x1) (plus x0 x1) ≡ plus (times x0 x0) (plus (plus (times x0 x1) (plus (times x0 x1) 0)) (times x1 x1))"
 "λ x0 → λ x1 → unsolved : ℕ → ℕ → Unsolved"
 $ hypha septa/demo.hypha
@@ -240,16 +240,16 @@ $ hypha septa/demo.hypha
 (("screen" 5))
 (("screen" "expected number, got \"a brick\""))
 (("screen" 7))
-$ hypha U≡/nbe.hypha | tail -n +2
+$ hypha U/≡/nbe.hypha | tail -n +2
 "n_tt : NF 𝔹"
 "n_ff : NF 𝔹"
-$ sed 's/| n_tt = tt/| n_tt = ff/' U≡/nbe.hypha > U≡/_0.hypha; hypha U≡/_0.hypha 2>&1 | grep -o 'expected ff ≡ tt, got tt ≡ tt'
+$ sed 's/| n_tt = tt/| n_tt = ff/' U/≡/nbe.hypha > U/≡/_0.hypha; hypha U/≡/_0.hypha 2>&1 | grep -o 'expected ff ≡ tt, got tt ≡ tt'
 expected ff ≡ tt, got tt ≡ tt
-$ sed 's/0 (~ i) (eval A x)/0 (~ i) (eval B y)/' U≡/nbe.hypha > U≡/_1.hypha; hypha U≡/_1.hypha 2>&1 | grep -o 'expected P A x, got P B y'
+$ sed 's/0 (~ i) (eval A x)/0 (~ i) (eval B y)/' U/≡/nbe.hypha > U/≡/_1.hypha; hypha U/≡/_1.hypha 2>&1 | grep -o 'expected P A x, got P B y'
 expected P A x, got P B y
-$ sed 's/⟨ i ⟩ n_k1 A B (stability A x @ i)/stability (B ⇒ A) (n_k1 A B x)/' U≡/nbe.hypha > U≡/_2.hypha; hypha U≡/_2.hypha 2>&1 | grep -o 'stability might not terminate'
+$ sed 's/⟨ i ⟩ n_k1 A B (stability A x @ i)/stability (B ⇒ A) (n_k1 A B x)/' U/≡/nbe.hypha > U/≡/_2.hypha; hypha U/≡/_2.hypha 2>&1 | grep -o 'stability might not terminate'
 stability might not terminate
-$ sed 's/  | (nf n e) = e/  | (nf n e) = refl t/' U≡/nbe.hypha > U≡/_3.hypha; hypha U≡/_3.hypha 2>&1 | grep -o 'expected embed A n ≡ t, got t ≡ t'
+$ sed 's/  | (nf n e) = e/  | (nf n e) = refl t/' U/≡/nbe.hypha > U/≡/_3.hypha; hypha U/≡/_3.hypha 2>&1 | grep -o 'expected embed A n ≡ t, got t ≡ t'
 expected embed A n ≡ t, got t ≡ t
 $ spore <<'end'
 > (define loop (λ (n) (if (< n 1) "done" (loop (- n 1))))) (loop 300000)

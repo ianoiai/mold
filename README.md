@@ -14,12 +14,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | [`phagy/`](phagy) | `phagy e`, a hypha keyword: e, run as far as it can be before the program is |
 | [`serpula/`](serpula) | automata, from regexes with groups and from protocols, which `phagy` compiles |
 | [`⊢/`](⊢) | `former`: what a type or a term means, as answers to questions, which any file can add to. And `rule`: how terms get their types |
-| [`UΠ/`](UΠ) | a type checker as hypha keywords: Martin-Löf type theory with data types, and recursion that must terminate. Other files can add to it |
-| [`U≡/`](U≡) | `UΠ/` with cubical paths and quotient types; `nbe.hypha` proves a normalizer correct in it |
-| [`U□/`](U□) | `UΠ/` with code as a value, after layered modal type theory: programs that write and read programs |
-| [`UΓ/`](UΓ) | a library in `U□/`: code with variables, in a context. And ϝ with types |
-| [`U⇓/`](U⇓) | `UΠ/` with `run`, and `repr`, which says what a name is when a program runs |
-| [`U÷/`](U÷) | `UΠ/` with proofs that only matter by being there |
+| [`U/`](U) | type theories, as hypha keywords: a type checker, and paths, code as a value, running and irrelevance on top of it |
 | [`septa/`](septa) | actors in hypha: mailboxes, links, and deaths that others hear of |
 | [`hartig/`](hartig) | protocols: HTTP/2 and 9P2000, for servers and clients, and TCP |
 | [`agar/`](agar) | mold's source as a page, drawn by mold, and changed there: [the page](https://ianoiai.github.io/mold/) |
@@ -30,9 +25,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
     node spore/spore.mjs gen/hypha.vau hypha/ops-demo.hypha       run hypha
     node spore/spore.mjs gen/hypha.vau --rewrite hypha/ops.hypha  print hypha as S-expressions
     node spore/spore.mjs gen/hypha.vau phagy/demo.hypha           compile with an interpreter
-    node spore/spore.mjs gen/hypha.vau U≡/nbe.hypha               check a proof
-    node spore/spore.mjs gen/hypha.vau U□/demo.hypha              write, read and run code
-    node spore/spore.mjs gen/hypha.vau UΓ/demo.hypha              code with variables, and typed operatives
+    node spore/spore.mjs gen/hypha.vau U/□/demo.hypha             write, read and run code
     node spore/spore.mjs gen/hypha.vau septa/demo.hypha           actors that die and are started again
     node spore/spore.mjs gen/agar.vau agar/*.hypha > page.html    draw source
     ./check                                                       tests

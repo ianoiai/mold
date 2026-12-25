@@ -1,0 +1,55 @@
+use "../Π/rules.hypha"
+
+def reprs = extend false
+def running = extend false
+def scope = symbol "scope"
+put running scope false
+def run_rule s ts:
+  def r = fruit s ts
+  def h = if eval scope running | eval scope running | enter (module s "../../hypha/prelude.hypha")
+  put running scope h
+  load h (code (head r))
+  def t = type_of s (head r)
+  def v = evaluate h (code (head r))
+  [(if tag t == "U" | type_text (value s (head r)) | written t v) ++ " : " ++ type_text t, at 1 r]
+def load h c
+  | kind c == "list" = map (load h) c
+  | not (kind c == "symbol" and bound c program) or known h c = c
+  | bound c reprs = assign h c (eval c reprs)
+  | otherwise = let _ = assign h c "itself": let _ = load h (eval c program): evaluate h [symbol "%define", c, eval c program]
+def written t v
+  | how (tag t) "irrelevant" false = text (quote t v 0)
+  | kind v == "function" = "a function"
+  | tag v == "stuck" = text (at 1 v 0)
+  | tag v == "made" = stem (name (at 1 v)) ++ words_of (drop (head (at 3 v)) (at 2 v))
+  | otherwise = show v
+def words_of args = if empty args | "" | " " ++ word (at 0 (head args)) (at 1 (head args)) ++ words_of (tail args)
+def word t v = if tag v == "made" and head (at 3 v) < length (at 2 v) | "(" ++ written t v ++ ")" | written t v
+
+def repr s ts:
+  def x = head ts
+  def u = code (head (term s [x]))
+  def c = if known s (facts_of x) | evaluate s (facts_of x) | []
+  def inside = module s "../../hypha/prelude.hypha"
+  def e _ = evaluate inside (expression inside (tail ts))
+  declare inside (symbol "λ") host_lambda
+  any (\l -> at 0 l == u) (locals s) and complain s "repr is for what is defined at the top"
+  def set
+    | known s (siblings_of u) = let _ = map (plain_constructor s inside) (evaluate s (siblings_of u)): put reprs (view_of u) (e 0)
+    | empty c = put reprs u (e 0)
+    | otherwise = let _ = needs_view s (at 3 c): put reprs u (ignoring (at 1 c) (e 0))
+  put running scope false
+  [[symbol "%begin"], []]
+def needs_view s d = bound (view_of d) reprs or put reprs (view_of d) (no_view s d)
+def no_view s d v = if tag v == "made" | v | complain s ("repr " ++ stem (name d) ++ " is missing, to take " ++ show v ++ " apart")
+def ignoring n v = if n == 0 | v | \_ -> ignoring (n - 1) v
+def plain_constructor s inside c:
+  def x = symbol (stem (name (head c)))
+  declare inside x (constant (as_constant (give (evaluate s (head c)) (map (\_ -> "type") (range (at 1 (evaluate s (facts_of x))))))))
+def host_lambda s ts:
+  def inside = enter s
+  map (variable inside) (words (head ts))
+  def r = fruit inside (tail ts)
+  [abstracted (words (head ts)) (head r), at 1 r]
+
+def keywords = [["repr", repr], ["run", run_rule]]

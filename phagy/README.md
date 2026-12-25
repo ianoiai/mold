@@ -67,7 +67,7 @@ But:
 - An operative can't be left over, nor an environment, unless it is a definition of a file: that one is left as its name, and
   as it can change, nothing in it is known. Functions for keywords, such as `fresh`, always are left over.
 - Instructions of `wasm/machine.hypha` are calls that are left, even if all their arguments are known.
-- It is for hypha, not for the languages of `UΠ/` and the theories on it, whose definitions are of another kind.
+- It is for hypha, not for the languages of `U/Π/` and the theories on it, whose definitions are of another kind.
 
 ## Example
 

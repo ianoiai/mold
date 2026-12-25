@@ -1,0 +1,23 @@
+use "Π.hypha"
+keywords "../../litmus/litmus.hypha"
+
+def plus : ℕ → ℕ → ℕ
+  | 0 n = n
+  | (suc m) n = suc (plus m n)
+
+litmus:
+  "3 : ℕ" = plus 1 2
+  fails "unbound refl" = refl 0
+  fails "unbound ≡" = ℕ ≡ ℕ
+
+data Id (a : ℕ) : ℕ → U 0
+  | yes : Id a a
+
+litmus:
+  "λ x0 → zero_right x0 : (x0 : ℕ) → Id (plus x0 0) x0":
+    def cong : Π (a b : ℕ) → Id a b → Id (suc a) (suc b)
+      | a _ yes = yes (suc a)
+    def zero_right : Π (n : ℕ) → Id (plus n 0) n
+      | 0 = yes 0
+      | (suc n) = cong (plus n 0) n (zero_right n)
+    zero_right

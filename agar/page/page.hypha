@@ -143,7 +143,7 @@ def start _:
   on_press "lines" strings_or_not
   on_press "small" minimize_all
   on_press "back" undo
-  open_first (one page "[data-file=\"UΠ/rules.hypha\"] .rule")
+  open_first (one page "[data-file=\"U/Π/rules.hypha\"] .rule")
   say ""
   start_mold 0
   def before = remembered "mold-changes"

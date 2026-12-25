@@ -1,0 +1,101 @@
+use "../Π/rules.hypha"
+use "../□/code.hypha"
+
+record operative_value: form operand_type call_type
+former "⇝":
+  arguments t = [argument type t.operand_type, argument type t.call_type]
+  element t args end = element t.call_type args end
+  read t v k = quote t.call_type v k
+  same t a b k = same t.call_type a b k
+  apply s f a = operate s f a
+  text d = operative_text (inside 1 d.operand_type) (text d.operand_type) (bound_in d.call_type 3)
+  grade = 2
+  wrong = "an operative"
+record printed: ctx operand env yields                      // the names of Γ, c and r, and what is under them
+def operative_text short a xs
+  | any (\x -> mentions x xs.yields) (take 3 xs) = "ϝ " ++ text xs.ctx ++ " (" ++ text xs.operand ++ " : " ++ a ++ ") " ++ text xs.env ++ " ⇝ " ++ text xs.yields
+  | otherwise = short ++ " ⇝ " ++ text xs.yields
+def bound_in p n = if n == 0 | [p] | (let f = at 2 (tail p): cons (head (at 1 f)) (bound_in (at 2 f) (n - 1)))
+def context_type = data ["□", data ["U", 0]]
+def environment_type G = [reference "$", G]
+def code_type_in G a = data ["□", data ["Π", environment_type G, lambda (symbol "_") a]]
+def operative_type a G c r b:
+  def product_of x t u = data ["Π", t, lambda x u]
+  data ["⇝", a, product_of G context_type (product_of c (code_type_in G a) (product_of r (environment_type G) b))]
+def simple_type = rule a b:
+  a ⇒ U m
+  b ⇒ U n
+  operative_type a (symbol "G") (symbol "c") (symbol "r") b ⇒ ["U", larger 1 (larger m n)]
+
+def operative s ts:
+  def p = if length ts < 5 | [] | words (at 1 ts)
+  length p == 2 and any (== (name (at 3 ts))) ["→", "⇝"] or complain s "expected ϝ Γ (c : A) r →"
+  def a = group s (at 1 (last p))
+  def m = level s a
+  def G = assume s (at 0 ts) (evaluate s context_type)
+  def c = assume G.scope (head p) (evaluate G.scope (code_type_in G.own (code a)))
+  def r = assume c.scope (at 2 ts) (evaluate c.scope (environment_type G.own))
+  def b = fruit r.scope (drop 4 ts)
+  def of t = operative_type (code a) G.own c.own r.own t
+  if name (at 3 ts) == "⇝"
+  | parsed (typed (of (code b.result)) ["U", larger 1 (larger m (level r.scope b.result))]) b.unused
+  | parsed (typed (abstracted [G.own, c.own, r.own] (code b.result)) (evaluate s (of (quote type (type_of r.scope b.result) 0)))) b.unused
+
+def operate s f a:
+  def t = type_of s f
+  def e = settled s (code (expect s t.operand_type a))
+  def G = captured s e []
+  def xs = map local G
+  def given = variables s (settled s (quote type t.operand_type 0))
+  any (\x -> any (== x) xs) given and complain s ("the type of an operand can't depend on a variable in it: " ++ type_text t.operand_type)
+  def here = module s "context.hypha"
+  def r = unique (symbol "r")
+  def operand = lambda r (put_in (projections here G r []) e)
+  def args = [boxed s (context here G), boxed s operand, environment here G]
+  typed (applied (code f) args) (instance t.call_type (map (evaluate s) args))
+def from here x = code (term here [symbol x]).result
+
+def variables s c = filter (\x -> any (\l -> l.local == x) (locals s)) (symbols c)
+def symbols c
+  | kind c == "symbol" = [c]
+  | is_atom c or is_splice c = []
+  | otherwise = concat (map symbols c)
+def put_in ys c
+  | kind c == "symbol" = lookup ys c
+  | is_atom c or is_splice c = c
+  | otherwise = map (put_in ys) c
+
+def settled s c = put_in (concat (map (decided s) (variables s c))) c
+def decided s x:
+  def t = local_type s x
+  def v = evaluate s x
+  if equal t v (variable_of t x) | [] | [renaming x (settled s (quote t v 0))]
+def local_type s x = (head (filter (\l -> l.local == x) (locals s))).its_sort
+
+record captive: local domain                                // a symbol, and its type's code
+def captured s c done = captured_each s (variables s c) done
+def captured_each s xs done
+  | empty xs = done
+  | any (\d -> d.local == head xs) done = captured_each s (tail xs) done
+  | otherwise:
+      def t = settled s (quote type (local_type s (head xs)) 0)
+      level_of (evaluate s t) == 0 or complain s ("an operand can only use variables of types in U 0, not " ++ stem (name (head xs)) ++ " : " ++ text t)
+      captured_each s (tail xs) (append (captured s t done) [captive (head xs) t])
+
+def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [renaming (head G).local y] (context here (tail G)))
+def context here G
+  | empty G = from here "None"
+  | empty (tail G) = (head G).domain
+  | otherwise = [[from here "And", (head G).domain], rest_of here G]
+def environment here G
+  | empty G = from here "none"
+  | empty (tail G) = (head G).local
+  | otherwise = applied (from here "and") [(head G).domain, rest_of here G, (head G).local, environment here (tail G)]
+def projections here G r done
+  | empty G = done
+  | empty (tail G) = append done [renaming (head G).local r]
+  | otherwise:
+      def part x = applied (from here x) (append (map (put_in done) [(head G).domain, rest_of here G]) [r])
+      projections here (tail G) (part "second") (append done [renaming (head G).local (part "first")])
+
+def keywords = [["⇝", reading 2 simple_type], ["ϝ", operative]]

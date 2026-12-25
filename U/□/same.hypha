@@ -1,0 +1,8 @@
+use "../≡/≡.hypha"
+use "□.hypha"
+keywords "compare.hypha"
+
+data Maybe (A : U 0):
+  U 0
+  | none : Maybe A
+  | some : A → Maybe A

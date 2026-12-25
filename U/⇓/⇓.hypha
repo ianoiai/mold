@@ -1,0 +1,6 @@
+use "../Π/Π.hypha"
+keywords "run.hypha"
+
+repr zero 0
+repr suc (λ (x) (x + 1))
+repr ℕ (λ (n) (if n == 0 | zero | suc (n - 1)))
