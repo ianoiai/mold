@@ -49,8 +49,8 @@ const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSyn
 t('("not a pair: 3")\n(1 2)\n7', 'attempt (\\_ -> head 3) (\\why -> [why])\nattempt (\\_ -> error [1, 2]) (\\why -> why)\nattempt (\\_ -> 7) (\\why -> why)')
 t('("a")\n"x: a gloss can\'t change text"\n"x: a gloss can\'t change text"', 'text_in (made_by "x" ["a", ""] (boxed "b" "a")) []\nattempt (\\_ -> made_by "x" ["a"] []) (\\why -> why)\nattempt (\\_ -> made_by "x" ["a", "b"] ["b", "a"]) (\\why -> why)', 'use "agar/gloss.hypha"\n')
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
-is('hypha/ops-checks.hypha', node('gen/hypha.vau', 'hypha/ops-checks.hypha').replaceAll('\n"ok"', ''), '"ok"')
-t('((4 "want" ("value" 5) "got" ("value" 3)) (5 "want" "a" "got" "_t.hypha:5: fruit: unbound nope") (6 "want" "a" "got" ("value" 1)))', 'keywords "hypha/checks.hypha"\nchecks:\n  5 = 1 + 2\n  fails "a" = nope\n  fails "a" = 1\n  6 = 6')
+for (const f of sources.filter(f => /litmus[^/]*\.hypha$/.test(f) && f !== 'litmus/litmus.hypha')) is(f, node('gen/hypha.vau', f).replaceAll('\n"ok"', ''), '"ok"')
+t('((4 "want" ("value" 5) "got" ("value" 3)) (5 "want" "a" "got" "_t.hypha:5: fruit: unbound nope") (6 "want" "a" "got" ("value" 1)))', 'keywords "litmus/litmus.hypha"\nlitmus:\n  5 = 1 + 2\n  fails "a" = nope\n  fails "a" = 1\n  6 = 6')
 t(e(2, 'missing body'), 'def x'); t(e(4, 'unbound nope'), 'def f x:\n  x\n  nope'); t('line 2: unexpected (', '(1 + 2'); t('line 3: unexpected 2', '[1,\n        2, 3]')
 writeFileSync('_u.hypha', 'use "hypha/prelude.hypha"\nrecord point: x y\n'); t('2', 'use "_u.hypha"\n(point 1 2).y'); t(e(3, 'y is already a field, in another place'), 'use "_u.hypha"\nrecord bad: y'); rmSync('_u.hypha')
 // lists in place of names, and match
