@@ -1,6 +1,6 @@
 use "../hypha/prelude.hypha"
 use "../hypha/lists.hypha"
-use "../actors/actors.hypha"
+use "../septa/septa.hypha"
 keywords "../digamma/host.hypha"
 host arguments line print show size char part file_text void
 

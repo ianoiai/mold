@@ -1,5 +1,5 @@
 use "../hypha/prelude.hypha"
-use "actors.hypha"
+use "septa.hypha"
 use "../phagy/left.hypha"
 grammar "../hypha/ops.hypha" infixl infixr infix
 keywords "../phagy/phagy.hypha"

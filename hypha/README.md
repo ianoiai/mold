@@ -103,7 +103,7 @@ Alternatives can follow the block of a definition, and use what it defines:
 
 `macro f a b = ...` delays its arguments. `keywords "file"` goes further: it runs a hypha file while
 rewriting, and takes its list `keywords` of `[name, function]`. Each function gets a scope and the terms
-after the keyword, and returns `[expression, unused terms]`; [`actors/counting.hypha`](../actors/counting.hypha) is a small example. Either
+after the keyword, and returns `[expression, unused terms]`; [`septa/counting.hypha`](../septa/counting.hypha) is a small example. Either
 kind is an infix operator once an `infixl`, `infixr` or `infix` line names it.
 
 These functions are for such files:
@@ -163,7 +163,7 @@ This is written in plain, prefix hypha. A fact is `[keyword, operator, "~", kind
 | `keywords` | a file whose list `keywords` pairs names with functions, run while rewriting |
 
 A file's record can have `first`: what every function written after that does first. Keywords can set it, as `counted` in
-[`actors/counting.hypha`](../actors/counting.hypha) does.
+[`septa/counting.hypha`](../septa/counting.hypha) does.
 
 **Patterns.** `parts_of` lists the names of a pattern with the code that reads each, and `checks_of` the tests that it fits. Both are
 code with `head` and `tail`, so compilers and `phagy` need to know nothing of patterns.

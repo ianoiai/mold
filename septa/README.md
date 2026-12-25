@@ -1,20 +1,23 @@
-# actors
+# septa
 
 Actors in hypha: mailboxes, links, and deaths that others hear of.
 
+Septa are the walls that divide a hypha into cells, with a pore in each. When a cell is wounded, a Woronin body plugs the pore, and
+the others live on.
+
 | File | |
 |---|---|
-| [`actors.hypha`](actors.hypha) | actors, and blocks of them |
+| [`septa.hypha`](septa.hypha) | actors, and blocks of them |
 | [`counting.hypha`](counting.hypha) | the keyword `counted`, so that an actor that never stops lets others go on |
 | [`demo.hypha`](demo.hypha) | actors that die and are started again |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
 | [`litmus-phagy.hypha`](litmus-phagy.hypha) | actors that `phagy` leaves only loops of |
 
-    node digamma/digamma.mjs gen/hypha.vau actors/demo.hypha
+    node digamma/digamma.mjs gen/hypha.vau septa/demo.hypha
 
 ## Actors
 
-`actors/actors.hypha` has actors (Hewitt, Bishop and Steiger 1973) with Erlang's faults (Armstrong 2003), and nothing for them in
+`septa/septa.hypha` has actors (Hewitt, Bishop and Steiger 1973) with Erlang's faults (Armstrong 2003), and nothing for them in
 ϝ or the host:
 
     let a = spawn (\_ -> ...)        // linked to the one that starts it
@@ -32,7 +35,7 @@ n turns, with what was sent to devices. A device is what has a name and is not a
 does what it says, so a page or a terminal only has to call `turn`. A block is a value, so an old one can be gone on
 with, as long as actors don't `put` anything into environments.
 
-An actor has its turn until it waits. For loops that may never end, `keywords "actors/counting.hypha"` and a line `counted` make
+An actor has its turn until it waits. For loops that may never end, `keywords "septa/counting.hypha"` and a line `counted` make
 the functions after it count their calls: after 1000 the next actor goes on. Code from elsewhere doesn't count, nor
 do compiled primitives.
 
@@ -79,7 +82,7 @@ but not for ever: it is a supervisor (Armstrong 2003).
 | after that | the second brick makes the caretaker give up |
 | after `monday` | a block is a value: 4 goes on from there, so the screen gets 7 |
 
-## How it works: actors.hypha
+## How it works: septa.hypha
 
 **A tree, by paths.** An actor's name is a path in a tree.
 

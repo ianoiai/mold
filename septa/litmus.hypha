@@ -1,4 +1,4 @@
-use "actors.hypha"
+use "septa.hypha"
 keywords "counting.hypha"
 grammar "../hypha/ops.hypha" infixl infixr infix
 keywords "../litmus/litmus.hypha"

@@ -225,7 +225,7 @@ $ hypha UΓ/demo.hypha
 $ hypha UΓ/solver-demo.hypha
 "λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → times (plus x0 x1) (plus x0 x1) ≡ plus (times x0 x0) (plus (plus (times x0 x1) (plus (times x0 x1) 0)) (times x1 x1))"
 "λ x0 → λ x1 → unsolved : ℕ → ℕ → Unsolved"
-$ hypha actors/demo.hypha
+$ hypha septa/demo.hypha
 (("screen" 1) ("screen" 3))
 (("screen" "expected number, got \"a brick\""))
 (("screen" 5))
