@@ -42,7 +42,11 @@ written as if there were no others, but while one waits, the rest go on. If one 
 
 ## How it works
 
-**Messages.** `layouts` has every message, from `Tversion` (100) to `Rwstat` (127), as a letter for each part:
+**Messages.** `messages` is a table with a line for each request and its answer, in the notation of section 5 of Plan 9's manual:
+
+    110 walk (fid[4] new[4] names[s *]) → (files[q *])
+
+makes `Twalk`, which is 110, and `Rwalk`, which is 111. The names of the parts are only for who reads it. Each message keeps its `layout`, a letter for each part:
 
 | | |
 |---|---|

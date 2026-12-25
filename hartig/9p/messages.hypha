@@ -1,10 +1,27 @@
 use "../wire.hypha"
+keywords "../messages.hypha"
 
 struct message: about tag body
 
-def layouts = ["4s", "4s", "4ss", "q", "44ss", "q", "", "s", "2", "", "44S", "Q", "41", "q4", "4s221", "q4", "484", "d", "48d", "4", "4", "", "4", "", "4", "s", "4s", ""]
-def layout_of type = if type < 100 or 127 < type or type == 106 | error "no such message" | nth (type - 100) layouts
+struct message_kind: number_of_kind layout
 
+messages:
+  100 version (longest[4] version[s]) → (longest[4] version[s])
+  102 auth (proof[4] user[s] tree[s]) → (proof[q])
+  104 attach (fid[4] proof[4] user[s] tree[s]) → (root[q])
+  106 error _ → (why[s])
+  108 flush (old[2]) → ()
+  110 walk (fid[4] new[4] names[s *]) → (files[q *])
+  112 open (fid[4] mode[1]) → (file[q] unit[4])
+  114 create (fid[4] name[s] low[2] high[2] mode[1]) → (file[q] unit[4])
+  116 read (fid[4] from[8] count[4]) → (bytes[d])
+  118 write (fid[4] from[8] bytes[d]) → (count[4])
+  120 clunk (fid[4]) → ()
+  122 remove (fid[4]) → ()
+  124 stat (fid[4]) → (about[s])
+  126 wstat (fid[4] about[s]) → ()
+
+def kind_of n = let k = first_with (\k -> k.number_of_kind == n) kinds: if empty k | error "no such message" | k
 def ones k = if k == 0 | "" | join [letter 255, ones (k - 1)]
 def little n k = if k == 0 | "" | (let q = round_down (float_div n 256): join [letter (int_of (float_sub n (float_mul q 256))), little (number q) (k - 1)])
 def little_in t i k = if k == 0 | 0 | add (byte_at t i) (multiply 256 (little_in t (i + 1) (k - 1)))
@@ -34,7 +51,7 @@ def piece t i n = if less (size t - i) n | malformed void | slice t i (i + n)
 def malformed _ = error "malformed message"
 
 def send w type tag parts:
-  def t = join [letter type, (if tag == void | ones 2 | little tag 2), parts_out (layout_of type) parts]
+  def t = join [letter type.number_of_kind, (if tag == void | ones 2 | little tag 2), parts_out type.layout parts]
   say w [little (size t + 4) 4, t]
 def next_message w:
   def n = little_in (input w 4) 0 4

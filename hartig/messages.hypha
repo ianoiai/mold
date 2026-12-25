@@ -1,0 +1,21 @@
+use "../hypha/lists.hypha"
+
+def messages s ts:
+  def rows = concat (map (row s) (tail (last ts)))
+  map (\[x, _, _] -> variable s x) rows
+  variable s (symbol "kinds")
+  def defines = map (\[x, n, layout] -> [symbol "%define", x, [[symbol "message_kind", n], layout]]) rows
+  [append [symbol "%begin"] (append defines [[symbol "%define", symbol "kinds", cons (symbol "%list") (map head rows)]]), []]
+def row s g:
+  def [number, called, asks, _, gives] = append g.tail.tail [[], []]
+  append (one "T" number called asks) (one "R" (number + 1) called gives)
+def one mark number called fields = if empty fields | [] | [[symbol (mark ++ name called), number, layout (if is_pair fields and fields.head == symbol "parens" | fields.tail | [])]]
+def layout gs = text_of (if empty gs | [] | in_pairs gs.head.tail.tail)
+def in_pairs ts = if empty ts | [] | cons (width (second (second ts)).tail.tail) (in_pairs (drop 2 ts))
+def width ts
+  | kind ts.head == "number" = show ts.head
+  | not (empty ts.tail) = capital (name ts.head)
+  | otherwise = name ts.head
+def capital c = if c == "s" | "S" | "Q"
+def text_of ts = if empty ts | "" | ts.head ++ text_of ts.tail
+def keywords = [["messages", messages]]

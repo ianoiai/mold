@@ -154,10 +154,12 @@ def changed_to r [id, t]:
   (if same_text to_group "" | void | set_group f to_group)
   []
 
-def answers = [started, authenticated, attached, void, flushed, walked, opened, created, reading, writing, clunked, removed, told, changed_to]
+def answers = [[Tversion, started], [Tauth, authenticated], [Tattach, attached], [Tflush, flushed], [Twalk, walked], [Topen, opened], [Tcreate, created]
+  , [Tread, reading], [Twrite, writing], [Tclunk, clunked], [Tremove, removed], [Tstat, told], [Twstat, changed_to]]
 def answer_to r m:
-  def layout = layout_of m.about
-  if rest_over m.about 2 == 0 | (nth (over (m.about - 100) 2) answers) r (parts_in layout m.body) | refuse "not a request"
+  def k = kind_of m.about
+  def a = first_with (\a -> a.head == k) answers
+  if empty a | refuse "not a request" | a.tail.head r (parts_in k.layout m.body)
 
 def ended r:
   set_waiting r []
@@ -165,7 +167,7 @@ def ended r:
 def said r type parts:
   ended r
   send r.home.line type r.tag_of parts
-def tried r f = attempt f (\why -> said r 107 [if is_text why | why | "a fault"])
+def tried r f = attempt f (\why -> said r Rerror [if is_text why | why | "a fault"])
 def pause r = shift \k -> set_waiting r k
 def is_waiting r = not (empty r.waiting)
 def wake r:
@@ -177,8 +179,8 @@ def take c m:
   def r = request c m.tag []
   if empty (first_with (\q -> same_number q.tag_of m.tag) c.requests)
   | set_requests c (cons r c.requests)
-    tried r \_ -> said r (m.about + 1) (answer_to r m)
-  | send c.line 107 m.tag ["tag already in use"]
+    tried r \_ -> let parts = answer_to r m: said r (kind_of (m.about + 1)) parts
+  | send c.line Rerror m.tag ["tag already in use"]
 def steps c:
   take c (next_message c.line)
   steps c
