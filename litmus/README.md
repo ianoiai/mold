@@ -76,7 +76,7 @@ foreman hears of it, as a supervisor does (Armstrong 2003), and tells all of the
 | as many commands held as `grep` counts | or some may have been left out |
 | each `litmus:` says as many as `awk` counts in its text | or examples may have been left out |
 
-A process gets 3 minutes of computing. One that waits for ever without computing isn't stopped.
+A process gets 3 minutes, or 3 minutes of computing where the system has no `timeout`.
 
 ## Laws
 
