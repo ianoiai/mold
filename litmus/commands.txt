@@ -25,6 +25,7 @@ $ cat > _regexes.hypha <<'end'
 >   tell (find_email "to: me@host.org, a@b" 6)
 >   tell (too_many "cabbbbbbbbbbbc" 0)
 >   tell (too_many "cabbbbbbbbbc" 0)
+>   tell (too_many (join [new_text 300000, "cabbbbbbbbbbbc"]) 0)
 >   map_list tell (every_end "caabbbbbbbbbbc" 0)
 > end
 > ran wasm _regexes.hypha; ran js _regexes.hypha
@@ -32,6 +33,7 @@ $ cat > _regexes.hypha <<'end'
 no
 0 12 12 12 
 no
+0 300012 300012 300012 
 0 12 12 12 
 0 13 13 13 
 0 13 13 14 
@@ -39,6 +41,7 @@ no
 no
 0 12 12 12 
 no
+0 300012 300012 300012 
 0 12 12 12 
 0 13 13 13 
 0 13 13 14 

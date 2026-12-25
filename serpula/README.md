@@ -16,6 +16,8 @@ strands from one piece of wood to the next.
 | [`classes.hypha`](classes.hypha) | sorts characters into the few classes that a regex tells apart |
 | [`bytes.hypha`](bytes.hypha) | what `automaton` and `matcher` have to know of texts, for programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
 | [`characters.hypha`](characters.hypha) | the same for regexes over classes of characters |
+| [`utf8.hypha`](utf8.hypha) | reads characters and their classes from the bytes of a text |
+| [`lazy.hypha`](lazy.hypha) | automata with too many states, made while they match |
 | [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
 | [`graph.hypha`](graph.hypha) | the states and steps of an automaton, which [`agar/`](../agar) draws |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
@@ -45,8 +47,9 @@ The answer is a list of where each group starts and ends, or `false`. `true` in 
 a match, and leaves less code. Nothing of the regex or the forms is left, and groups that aren't there cost nothing.
 
 Some regexes need very many states: `(a|b)*a`, and then n times `(a|b)`, needs 2^n. `automaton` counts them first, which takes
-phagy about 0.2 s for an email address. Over `most_states` it leaves a table and a loop over it, which finds the same in linear
-time, but only 7 MB a second where the automaton does 200. `matcher` has no limit. A loop around something that can match
+phagy about 0.2 s for an email address. Over `most_states` it leaves a table, and the program makes the states it
+meets while it matches. That finds the same in linear time, at 55 to 180 MB a second
+in nine benchmarks of rebar, where the automaton does up to 200. In three where nearly every letter leads to a new state it is 4. `matcher` has no limit. A loop around something that can match
 nothing, like `(a?)*`, can differ from other engines in its groups.
 
 `yes` says what to give, and `forms` what counts as a match:
@@ -252,11 +255,34 @@ states in `todo` until there are none left, or more than `room`.
 each thread that `open` makes, in order of preference, `[from, below, row after it, the registers it notes]`. The row is -1 where
 nothing is left, and `[]` stands for no registers. If such a way has a range, that is what a look asks of what comes next. `pieces`
 parts a range where a look afterwards could tell its characters apart. This is Thompson's simulation (1968), with a register list per thread as in
-Pike's: `simulate rows wanted regs i s`, the sixth entry of `source`, has to be a function that phagy leaves alone. `wanted` is 1 to stop
+Pike's: `rows wanted k regs i s`, the sixth entry of `source`, has to be a function that phagy leaves alone. It starts in row `k`. `wanted` is 1 to stop
 at the first match, 2 for every one, and 0 for the one that is preferred. With `all_ways` the row is -2 in place of -1, so what is less
 preferred goes on.
 
-In [`bytes.hypha`](bytes.hypha) that is `simulated`, which is `simulate` out of a cell, as phagy can't know what is in one.
-`follow rows yes regs row others new best i t` goes through the ways in `row`, then through the threads in `others`, and collects
-those after the next character in `new`, the last one first. A way that nothing is left after is the best match so far, and drops
-`others`; `has_won` is for `all_ways`, where another way could end at the same place. The program's functions have the names of wasm's instructions here, so this is written out in those.
+In [`bytes.hypha`](bytes.hypha) that is `simulated`, which is `simulate` out of a cell, as phagy can't know what is in one. It asks
+`match_lazily`, below. For every match it is a plain loop over the table, about 7 MB a second: `follow read on rows regs row others new won c i t`
+goes through the ways in `row`, then through the threads in `others`, and collects those after the next character in `new`, the last one first.
+The program's functions have the names of wasm's instructions here, so this is written out in those.
+
+**States made while matching.** What `simulate` knows after a character depends only on the threads it had, in their order, and on the
+character. So [`lazy.hypha`](lazy.hypha) keeps each list of threads it meets as a state, and writes down where each class of characters leads
+the first time it is asked. Thompson's matcher (1968) made its lists while reading, and Aho's `egrep` kept them as the states of an automaton; RE2 (Cox
+2010) bounds how many are kept, and starts over when that is full.
+
+All of it is numbers in the program's linear memory, in `room`s of 256 KB, at most 32 of them for a regex. When they are full, only the state it is in is
+kept. So a regex can need any number of states, and a text that keeps leading to new ones takes about 250 ns a character.
+
+| | |
+|---|---|
+| a state | its threads, the next state with the same hash, then for each class of characters where it leads, then for each how it got there |
+| where it leads | a state, plus 1 if something has matched here; 0 if nobody asked yet; or less than 0 if it ends here |
+| how it got there | the next state, which thread matched and what it notes, then for each thread after it, which one it came from and what that notes |
+| `log` | for each of the last 256 K characters, where the way that was taken is written |
+
+`run_on` does nothing but follow and log. Registers are found afterwards, by walking the log back from the end of the match: each thread has only one it came from, so no
+search is needed, and the last note of a register is the first one met. Kearns (1990) and Dubé and Feeley (2000) find what a regex matched this way.
+A register costs nothing while matching, but the way back is as long as the match, except where `dirty` says that no thread
+like this can have noted anything before. `from_here` finds the registers of every thread and goes on from those,
+when the log is full or the states are.
+
+There is one automaton for each table, whichever text it is asked about, so one search leaves the next what it has learned.

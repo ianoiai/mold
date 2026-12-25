@@ -1,0 +1,282 @@
+use "utf8.hypha"
+
+struct dictionary: known_rows wanted steps quick classes letters ends stride marks found noted heads need rooms spare until free stamp
+
+def room = 262144
+def most_rooms = 32
+def heads_count = 4096
+def log_room = 262144
+def new_region n = 65536 * more_memory (over (n + 65535) 65536)
+
+def how_many xs n = if empty xs | n | how_many xs.tail (n + 1)
+def element xs n = if n == 0 | xs.head | element xs.tail (n - 1)
+def state_after way = way.tail.tail.head
+def notes_of way = way.tail.tail.tail.head
+def is_always way = way.head == way.tail.head
+
+def room_for_rows rows n = if empty rows | n | room_for_rows rows.tail (room_for_ways rows.head (n + 16))
+def room_for_ways ways n = if empty ways | n | room_for_ways ways.tail (n + 20 + 4 * how_many (notes_of ways.head) 0)
+def write_rows rows p i:
+  if empty rows
+  | i
+  | set_word p i
+    set_word i (how_many rows.head 0)
+    write_rows rows.tail (p + 8) (write_ways rows.head (i + 4) (i + 4 + 16 * how_many rows.head 0))
+def write_ways ways i end:
+  if empty ways
+  | end
+  | def way = ways.head
+    def whatever = state_after way < 0 and is_always way
+    set_word i (if whatever | 0 - 1 | way.head)
+    set_word (i + 4) (if whatever | 1073741823 | way.tail.head)
+    set_word (i + 8) (state_after way)
+    set_word (i + 12) (if empty (notes_of way) | 0 | end)
+    write_ways ways.tail (i + 16) (if empty (notes_of way) | end | write_notes (notes_of way) 0 end (end + 4) 0)
+def write_notes notes r start i n:
+  if empty notes
+  | set_word start n
+    i
+  | if notes.head
+    | set_word i r
+      write_notes notes.tail (r + 1) start (i + 4) (n + 1)
+    | write_notes notes.tail (r + 1) start i n
+
+def mark_cuts ways classes limit:
+  if empty ways
+  | void
+  | mark_cut classes ways.head.head limit
+    mark_cut classes ways.head.tail.head limit
+    mark_cuts ways.tail classes limit
+def mark_cut classes x limit = if 0 < x and x < limit | set_word (classes + 4 * x) 1 | void
+def mark_all rows classes limit:
+  if empty rows
+  | void
+  | mark_cuts rows.head classes limit
+    mark_all rows.tail classes limit
+def number_classes classes letters x limit c:
+  if x == limit
+  | c + 1
+  | def here = c + word_at (classes + 4 * x)
+    (if here == c | void | set_word (letters + 4 * here) x)
+    set_word (classes + 4 * x) (8 + 4 * here)
+    number_classes classes letters (x + 1) limit here
+
+def dirty steps k n w end changed:
+  if w == end
+  | if k == n
+    | changed
+    | def next = word_at (steps + 8 * k)
+      dirty steps (k + 1) n (next + 4) (next + 4 + 16 * word_at next) changed
+  | def to = word_at (w + 8)
+    if to < 0 or word_at (steps + 8 * to + 4) == 1 or word_at (w + 12) == 0 and word_at (steps + 8 * k - 4) == 0
+    | dirty steps k n (w + 16) end changed
+    | set_word (steps + 8 * to + 4) 1
+      dirty steps k n (w + 16) end true
+def dirty_all steps n = if dirty steps 0 n 0 0 false | dirty_all steps n | void
+
+def write_quick table quick classes b:
+  if b == 128
+  | void
+  | set_word (quick + 4 * b) (word_at (classes + 4 * digit_at table b))
+    write_quick table quick classes (b + 1)
+
+def new_lazy table limit rows wanted regs:
+  def n = how_many rows 0
+  def steps = new_region (room_for_rows rows 0 + 8 * n + 8 * limit + 8 + 1024 + 8 * n + 4 * how_many regs 0 + 4 * heads_count)
+  def classes = write_rows rows steps (steps + 8 * n)
+  def letters = classes + 4 * limit
+  mark_all rows classes limit
+  def count = number_classes classes letters 0 limit 0 + 1
+  set_word (letters + 4 * (count - 1)) (0 - 1)
+  dirty_all steps n
+  def quick = letters + 4 * count
+  (if size table == 0 | void | write_quick table quick classes 0)
+  def marks = quick + 1024
+  def found = marks + 4 * n
+  def noted = found + 4 * n
+  def heads = noted + 4 * how_many regs 0
+  def need = 12 * n + 8 * count + 64
+  dictionary rows wanted steps (if size table == 0 | classes | quick) classes letters (4 + 4 * count) (4 * count) marks found noted heads need [] [] 0 1 0
+
+def clear i end:
+  if i == end
+  | void
+  | set_word i 0
+    clear (i + 4) end
+def is_full m = m.until < m.free and not (has_more_room m)
+def has_more_room m:
+  if empty m.spare and how_many m.rooms 0 == most_rooms
+  | false
+  | (if empty m.spare | set_rooms m (cons (new_region (room + 8 * m.need)) m.rooms) | void)
+    (if empty m.spare | use_room m m.rooms.head | use_room m m.spare.head)
+    (if empty m.spare | void | set_spare m m.spare.tail)
+    true
+def begin_again m:
+  start_over m
+  has_more_room m
+def use_room m i:
+  set_free m i
+  set_until m (i + room + 7 * m.need)
+def start_over m:
+  clear m.heads (m.heads + 4 * heads_count)
+  set_spare m m.rooms
+
+def hash_of i end h = if i == end | bits_and h (heads_count - 1) | hash_of (i + 4) end (h * 31 + word_at i)
+def same_words a b end = a == end or word_at a == word_at b and same_words (a + 4) (b + 4) end
+def known_state found n s
+  | s == 0 = 0
+  | word_at (word_at s) == n and same_words found (word_at s + 4) (found + 4 * n) = s
+  | otherwise = known_state found n (word_at (s + 4))
+def copy_words from to end:
+  if from == end
+  | to
+  | set_word to (word_at from)
+    copy_words (from + 4) (to + 4) end
+def state_of m n:
+  def head = m.heads + 4 * hash_of m.found (m.found + 4 * n) n
+  def s = known_state m.found n (word_at head)
+  if s == 0 | new_state m n head | s
+def new_state m n head:
+  def threads = m.free
+  set_word threads n
+  def s = copy_words m.found (threads + 4) (m.found + 4 * n)
+  def end = s + 8 + 2 * m.stride
+  clear (s + 8) end
+  set_word s threads
+  set_word (s + 4) (word_at head)
+  set_word head s
+  set_free m end
+  s
+def state_with m k:
+  set_word m.found k
+  state_of m 1
+
+def threads_on steps marks found wanted x r stamp p end j n w last:
+  if w == last
+  | if p == end
+    | n
+    | def ways = word_at (steps + 8 * word_at p)
+      threads_on steps marks found wanted x r stamp (p + 4) end (j + 1) n (ways + 4) (ways + 4 + 16 * word_at ways)
+  | def to = word_at (w + 8)
+    if x < word_at w or not (x < word_at (w + 4)) or not (to < 0) and word_at (marks + 4 * to) == stamp
+    | threads_on steps marks found wanted x r stamp p end j n (w + 16) last
+    | if to < 0
+      | if word_at (r + 4) < 0
+        | set_word (r + 4) j
+          set_word (r + 8) (word_at (w + 12))
+        | void
+        if to == 0 - 1 or wanted == 1
+        | n
+        | threads_on steps marks found wanted x r stamp p end j n (w + 16) last
+      | set_word (marks + 4 * to) stamp
+        set_word (found + 4 * n) to
+        set_word (r + 12 + 8 * n) j
+        set_word (r + 16 + 8 * n) (word_at (w + 12))
+        threads_on steps marks found wanted x r stamp p end j (n + 1) (w + 16) last
+def new_step m s e:
+  def r = m.free
+  def p = word_at s
+  set_stamp m (m.stamp + 1)
+  set_word r 0
+  set_word (r + 4) (0 - 1)
+  def n = threads_on m.steps m.marks m.found m.wanted (word_at (m.letters + (e - s - 8))) r m.stamp (p + 4) (p + 4 + 4 * word_at p) (0 - 1) 0 0 0
+  def won = not (word_at (r + 4) < 0)
+  set_free m (r + 12 + 8 * n)
+  def next = if n == 0 or won and m.wanted == 1 | 0 | state_of m n
+  set_word r next
+  set_word (e + m.stride) r
+  set_word e (if next == 0 | 0 - r | (if won | next + 1 | next))
+
+def run_on log quick classes ends table t stop i s:
+  def c = if i < stop | word_at (quick + 4 * byte_at t i) | ends
+  def e = s + (if c == 0 | word_at (classes + 4 * class_beyond table t i) | c)
+  def to = word_at e
+  if to < 1
+  | set_word 128 e
+    set_word 132 s
+    i
+  | set_word (log + 4 * i) e
+    def last = bits_and to 1
+    (if last == 0 | void | set_word 136 i)
+    run_on log quick classes ends table t stop (if c == 0 | after_wide log t (i + 1) (i + width_beyond t i) | i + 1) (to - last)
+def after_wide log t i end:
+  if i == end
+  | i
+  | set_word (log + 4 * i) 0
+    after_wide log t (i + 1) end
+
+def note_all noted n end i:
+  if n == end
+  | void
+  | def r = noted + 4 * word_at n
+    (if word_at r < 0 | set_word r i | void)
+    note_all noted (n + 4) end i
+def note noted n i = if n == 0 | void | note_all noted (n + 4) (n + 4 + 4 * word_at n) i
+def step_before log i = if word_at (log + 4 * i) == 0 | step_before log (i - 1) | i
+def walk_back log stride steps noted from i j:
+  if i == from
+  | j
+  | def before = step_before log (i - 1)
+    def r = word_at (word_at (log + 4 * before) + stride)
+    if word_at (steps + 8 * word_at (word_at (word_at r) + 4 + 4 * j) + 4) == 0
+    | 0 - 1
+    | note noted (word_at (r + 16 + 8 * j)) before
+      walk_back log stride steps noted from before (word_at (r + 12 + 8 * j))
+def set_unknown i end:
+  if i == end
+  | void
+  | set_word i (0 - 1)
+    set_unknown (i + 4) end
+def noted_or noted regs = if empty regs | [] | cons (if word_at noted < 0 | regs.head | word_at noted) (noted_or (noted + 4) regs.tail)
+def places m log from bases regs i j notes:
+  set_unknown m.noted (m.noted + 4 * how_many regs 0)
+  note m.noted notes i
+  def back = walk_back log m.stride m.steps m.noted from i j
+  noted_or m.noted (if back < 0 | regs | element bases back)
+
+def best_so_far m log from bases regs best:
+  def i = word_at 136
+  if i < 0
+  | best
+  | def r = word_at (word_at (log + 4 * i) + m.stride)
+    places m log from bases regs i (word_at (r + 4)) (word_at (r + 8))
+def stop_after t i = if size t < i + log_room | size t | i + log_room
+def go_on m log table t from bases regs best i s:
+  def stop = stop_after t from
+  def here = run_on log m.quick m.classes m.ends table t stop i s
+  def e = word_at 128
+  def state = word_at 132
+  def is_new = word_at e == 0
+  if not (here < stop) and stop < size t
+  | from_here m log table t from bases regs best here state
+  | if is_new and is_full m
+    | from_here m log table t from bases regs best here state
+    | if is_new
+      | new_step m state e
+        go_on m log table t from bases regs best here state
+      | def r = 0 - word_at e
+        if word_at (r + 4) < 0
+        | best_so_far m log from bases regs best
+        | places m log from bases regs here (word_at (r + 4)) (word_at (r + 8))
+def from_here m log table t from bases regs best i s:
+  def new_best = best_so_far m log from bases regs best
+  def n = word_at (word_at s)
+  def new_bases = bases_of m log from bases regs i 0 n
+  copy_words (word_at s + 4) m.found (word_at s + 4 + 4 * n)
+  set_word 136 (0 - 1)
+  (if m.until < m.free | begin_again m | void)
+  go_on m (logs.inside - 4 * i) table t i new_bases regs new_best i (state_of m n)
+def bases_of m log from bases regs i j n = if j == n | [] | (let b = places m log from bases regs i j 0: cons b (bases_of m log from bases regs i (j + 1) n))
+
+def logs = cell 0
+def machines = cell []
+def machine_for ms table limit rows sort regs
+  | empty ms = (let m = new_lazy table limit rows sort regs: let _ = set_inside machines (cons m machines.inside): m)
+  | ms.head.known_rows == rows and ms.head.wanted == sort = ms.head
+  | otherwise = machine_for ms.tail table limit rows sort regs
+def match_lazily table limit rows sort k regs i t:
+  def m = machine_for machines.inside table limit rows sort regs
+  (if logs.inside == 0 | set_inside logs (new_region (4 * log_room + 16)) | void)
+  (if is_full m | begin_again m | void)
+  set_word 136 (0 - 1)
+  go_on m (logs.inside - 4 * i) table t i [regs] regs false i (state_with m k)

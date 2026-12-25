@@ -166,7 +166,10 @@ def automaton source forms yes r regs i s:
   def start = flat [r]
   if few_states how most_states (first_states how start) []
   | after_what source (at 4 how) (\last -> state [last, start] [regs] (at_first how) i s (append (take 5 source) (if empty (at 4 how) and empty (drop 7 source) | [] | cons false (drop 6 source))) how) start i s
-  | after_what source (at 4 how) (\last -> at 5 source (rows how (derivatives how [[last, start]] [])) (if stops how | 1 | (if yes == "every" | 2 | 0)) regs i s) start i s
+  | by_rows source how start (derivatives how (first_states how start) []) regs i s
+def by_rows source how start known regs i s:
+  def table = rows how known
+  after_what source (at 4 how) (\last -> at 5 source table (if stops how | 1 | (if second how == "every" | 2 | 0)) (row_number (show [last, start]) known 0) regs i s) start i s
 def first_states how left = if empty (at 4 how) | [[false, left]] | once (map (\c -> [seen_as (at 4 how) [left] c, left]) (at 2 (at 4 how)))
 def few_states how room todo known
   | empty todo = true
@@ -185,9 +188,11 @@ def machine source forms r i s = run 1000000 source (how_for forms false true r 
 
 def derivatives how todo known
   | empty todo = known
-  | member (head todo) known = derivatives how (tail todo) known
-  | otherwise = derivatives how (append (concat (map (\t -> if may_accept t | [] | map (\p -> at 2 p) (pieces how t)) (opened_in how (head todo)))) (tail todo)) (append known [head todo])
-def rows how known = map (\d -> concat (map (item how known) (opened_in how d))) known
+  | is_listed (show (head todo)) known = derivatives how (tail todo) known
+  | otherwise = derivatives how (append (concat (map (\t -> if may_accept t | [] | map (\p -> at 2 p) (pieces how t)) (opened_in how (head todo)))) (tail todo)) (append known [[show (head todo), head todo]])
+def is_listed x known = not (empty known) and (known.head.head == x or is_listed x known.tail)
+def row_number x known n = if known.head.head == x | n | row_number x known.tail (n + 1)
+def rows how known = map (\d -> concat (map (item how known) (opened_in how (second d)))) known
 def item how known t:
   def notes = if any (\x -> x) (at 1 t) | at 1 t | []
   def end = if goes_on how.head | 0 - 2 | 0 - 1
@@ -195,7 +200,7 @@ def item how known t:
   | [[0, 0, end, notes]]
   | if may_accept t
     | map (\r -> [head r, at 1 r, end, notes]) (at 2 t)
-    | map (\p -> [at 0 p, at 1 p, index (at 2 p) known 0, notes]) (pieces how t)
+    | map (\p -> [at 0 p, at 1 p, row_number (show (at 2 p)) known 0, notes]) (pieces how t)
 def pieces how t:
   def looks = at 4 how
   def from = head (range t)
