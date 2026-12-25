@@ -1,4 +1,4 @@
-use "../../digamma/text.hypha"
+use "../wire.hypha"
 
 struct fault: about code                // about: the stream that is over, or [] if the connection is
 def broken code = error (fault [] code)
@@ -28,8 +28,6 @@ def rows = cons [] (cons [] (cons [] (cons [] (by_length 97))))
 def weight i = if i == 7 | 1 | 2 * weight (i + 1)
 def bit t i = if bits_and (byte_at t (over i 8)) (weight (rest_over i 8)) == 0 | 0 | 1
 def set_bit t i = set_byte t (over i 8) (byte_at t (over i 8) + weight (rest_over i 8))
-def nth n xs = if empty xs or n < 0 | false | (if n == 0 | xs.head | nth (n - 1) xs.tail)
-def count xs = if empty xs | 0 | 1 + count xs.tail
 
 def unpacked t = unpacked_from t (new_text (over (size t * 8) 5)) 0 0 0 0 rows
 def unpack t to n i from last left:

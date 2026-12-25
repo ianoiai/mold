@@ -44,7 +44,6 @@ def names_in path from i
   | byte_at path i == 47 = name_between path from i (names_in path (i + 1) (i + 1))
   | otherwise = names_in path from (i + 1)
 def name_between path from i more = if from == i | more | cons (slice path from i) more
-def first_few n xs = if n == 0 or empty xs | [] | cons xs.head (first_few (n - 1) xs.tail)
 def past n xs = if n == 0 or empty xs | xs | past (n - 1) xs.tail
 
 def walk t path:
