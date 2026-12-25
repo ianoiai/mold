@@ -33,11 +33,11 @@ def guessed s = guess_one (filter (λ e → ¬ (empty e)) (map (λ p → sides s
 def guess_one es s = if empty es | [s] | guess_for (head es) s
 def sides s shown
   | head shown ≠ "≐" = []
-  | ⊤ = let e = map (walk s) (tail shown): append (one_side e) (one_side [head (tail e), head e])
-def one_side e = if is_delayed (head e) ∧ ¬ (is_open (head (tail e))) | e | []
+  | ⊤ = let e = map (walk s) (tail shown): append (one_side e) (one_side [e.tail.head, head e])
+def one_side e = if is_delayed (head e) ∧ ¬ (is_open e.tail.head) | e | []
 def guess_for e s:
   def u = head e
-  def t = head (tail e)
+  def t = e.tail.head
   def apart_already x = surely (# x (base u)) s == ⊤
   def is_function x = let v = walk s (moved x u): is_name v ∨ is_tie v
   def names = filter (λ x → ¬ (apart_already x)) (names_in u)

@@ -9,12 +9,12 @@ def lambda x b = [symbol "%λ", [x], b]
 def when c a rest = append [symbol "%if", c, a] rest
 def body s ts
   | empty ts = oops s "missing body"
-  | is "block" ts.head = scoped s (append (tail ts.head) (if empty ts.tail | [] | [[symbol "#%group", get "line" s, symbol "%guards", second ts]]))
+  | is "block" ts.head = scoped s (append (tail ts.head) (if empty ts.tail | [] | [[symbol "#%group", get "line" s, symbol "%guards", 1⌷ts]]))
   | is "alts" ts.head = guards s (tail ts.head)
   | ⊤ = expression s ts.tail
 def guards s alts:
-  def g = second alts.head
-  set "line" (second g) s
+  def g = 1⌷alts.head
+  set "line" (1⌷g) s
   def [test, rest] = split_at "=" g.tail.tail
   def others = λ _ → if empty alts.tail | [] | [guards s alts.tail]
   if ¬ (empty test) ∧ is "brackets" test.head
@@ -28,7 +28,7 @@ def guards s alts:
     when c b (others 0)
 def both cs = if empty cs.tail | cs.head | when cs.head (both cs.tail) [⊥]
 def of f x = [[symbol "%runtime", symbol f], x]
-def terms_in g = if is_one g.tail.tail | at 2 g | g.tail.tail
+def terms_in g = if is_one g.tail.tail | 2⌷g | g.tail.tail
 def parts_of s p x
   | is "brackets" p = parts_along s (map terms_in p.tail) x
   | kind p == "symbol" = (if p == symbol "_" | [] | [[p, x]])
@@ -57,7 +57,7 @@ def function_with finish s ps rest:
   def named i p = if kind p == "symbol" | [p, []] | (let n = symbol ("%in" ++ show i): [n, parts_of s p n])
   def xs = numbered named ps
   map (λ p → if kind p == "symbol" | variable inside p | ⊥) ps
-  def parts = concat (map second xs)
+  def parts = concat (map (⌷ 1) xs)
   with_parts parts inside
   curried (map head xs) (finish (taking parts (body inside rest)))
 def numbered f ps = if empty ps | [] | cons (f (length ps.tail) ps.head) (numbered f ps.tail)
@@ -82,7 +82,7 @@ keyword "ϝ" λ s ts:
   def inside = extend s
   map (variable inside) ps
   [operative_of ps (body inside rest), []]
-def operative_of ps x = if empty ps.tail.tail | [symbol "%ϝ", [ps.head], second ps, x] | [symbol "%ϝ", [ps.head], symbol "_", operative_of ps.tail x]
+def operative_of ps x = if empty ps.tail.tail | [symbol "%ϝ", [ps.head], 1⌷ps, x] | [symbol "%ϝ", [ps.head], symbol "_", operative_of ps.tail x]
 keyword "if" λ s ts:
   def [c, more] = fruit s ts
   if empty more ∨ ¬ (is "alts" more.head ∧ length more.head == 3)
@@ -113,7 +113,7 @@ def delayed ps here ts:
     def [xs, more] = delayed ps.tail here ts.tail
     [cons [symbol "%λ", [], x] xs, more]
 declaration "record" λ s ts:
-  def fields = if length ts == 2 ∧ is "block" (second ts) | concat (map (drop 2) (tail (second ts))) | []
+  def fields = if length ts == 2 ∧ is "block" (1⌷ts) | concat (map (drop 2) (tail (1⌷ts))) | []
   if empty fields ∨ ¬ (every (λ x → kind x == "symbol") fields) | oops s "expected record name: field ..." | variable s ts.head
   put_fields s fields 0
   λ _ → cons [symbol "%define", ts.head, curried fields (s_list fields)] (readers fields (symbol "%record"))
@@ -123,7 +123,7 @@ def put_fields s fields i:
   | def m = meaning fields.head s
     match i
     | ¬ (is "variable" m ∧ ¬ (empty m.tail)) = put s fields.head [symbol "variable", i]
-    | second m ≠ i = oops s (name fields.head ++ " is already a field, in another place")
+    | 1⌷m ≠ i = oops s (name fields.head ++ " is already a field, in another place")
     put_fields s fields.tail (i + 1)
 def readers fields rest = if empty fields | [] | cons [symbol "%define", fields.head, lambda (symbol "%record") (of "head" rest)] (readers fields.tail (of "tail" rest))
 
@@ -139,11 +139,11 @@ declaration "use" λ s ts:
   if get "rule" theirs | set "rule" (get "rule" theirs) s | ⊥
   λ _ → [[symbol "%use", ts.head]]
 declaration "grammar" λ s ts:
-  set "rule" (eval (symbol "rule") (second (load_for s ts.head))) s
+  set "rule" (eval (symbol "rule") (1⌷load_for s ts.head)) s
   map (λ k → announces s k (recorder k)) ts.tail
   nothing
 declaration "keywords" λ s ts:
-  map (λ [x, f] → put s (symbol x) f) (eval (symbol "keywords") (second (load_for s ts.head)))
+  map (λ [x, f] → put s (symbol x) f) (eval (symbol "keywords") (1⌷load_for s ts.head))
   nothing
 def recorder k s ts:
   add_facts s [cons (name k) (map (λ x → if kind x == "symbol" | id x s | x) ts)]
@@ -193,11 +193,11 @@ def kept file:
     map (record_code s) code
     stamp == stamped file s ∧ [s, code]
 def declarations file s:
-  def head_of g = if at 2 g ∈ [symbol "def", symbol "macro"] | append (take 2 g) (split_at "=" g.tail.tail).head | g
-  map head_of (filter (λ g → is_declaration (at 2 g) s ∨ is_declaration (at 2 g) hypha) (parse_file file))
+  def head_of g = if 2⌷g ∈ [symbol "def", symbol "macro"] | append (take 2 g) (split_at "=" g.tail.tail).head | g
+  map head_of (filter (λ g → is_declaration (2⌷g) s ∨ is_declaration (2⌷g) hypha) (parse_file file))
 
 def from_file e names = if empty names.tail | eval names.head e | from_file (values_of (beside (eval (symbol "%here") e) names.head)) names.tail
-def values_of file = second (load_hypha file)
+def values_of file = 1⌷load_hypha file
 def entered s:
   def inside = extend s
   put inside (symbol "%values") (extend (eval (symbol "%values") s))

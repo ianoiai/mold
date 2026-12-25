@@ -11,6 +11,6 @@ def making what s ts:
   def bound_in x g = [[symbol "%λ", [x], g], what x]
   def around xs g = if empty xs | g | bound_in (head xs) (around (tail xs) g)
   [waiting (around xs (all_of inside (tail (last ts)))), []]
-def either_rule s ts = [waiting (alternatives s (tail (head ts))), tail ts]
-def alternatives s bs = if empty bs | reference "no" | [[reference "one_of", all_of (enter s) (tail (head bs))], alternatives s (tail bs)]
+def either_rule s ts = [waiting (alternatives s ts.head.tail), tail ts]
+def alternatives s bs = if empty bs | reference "no" | [[reference "one_of", all_of (enter s) bs.head.tail], alternatives s (tail bs)]
 def keywords = [["fresh", fresh_rule], ["either", either_rule]]

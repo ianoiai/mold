@@ -20,9 +20,9 @@ def agree s t x = identical (meaning x s) (meaning x t)
 def id x s = cons (symbol "%id") (cons x s)
 def same a b:
   if is "%id" a ∧ is "%id" b
-  | def m = meaning (second a) a.tail.tail
-    def n = meaning (second b) b.tail.tail
-    (if m ∨ n | identical m n | second a == second b)
+  | def m = meaning (1⌷a) a.tail.tail
+    def n = meaning (1⌷b) b.tail.tail
+    (if m ∨ n | identical m n | 1⌷a == 1⌷b)
   | ⊥
 
 def expression s ts = let [x, rest] = fruit s ts: if empty rest | x | oops s "leftover terms"
@@ -30,7 +30,7 @@ def ends ts = empty ts ∨ is "block" ts.head ∨ is "alts" ts.head
 def term s ts
   | ends ts = oops s "expected an expression"
   | is "%done" ts.head = [tail ts.head, ts.tail]
-  | is "parens" ts.head = (if is_one (tail ts.head) | [group s (second ts.head), ts.tail] | oops s "expected one expression in ()")
+  | is "parens" ts.head = (if is_one (tail ts.head) | [group s (1⌷ts.head), ts.tail] | oops s "expected one expression in ()")
   | is "brackets" ts.head = [cons (symbol "%list") (map (group s) (tail ts.head)), ts.tail]
   | kind ts.head == "symbol" = named s ts.head (meaning ts.head s) ts
   | ⊤ = let f = hook "%literal" s: [(if f | f s ts.head | ts.head), ts.tail]
@@ -44,7 +44,7 @@ def call s f a = let g = hook "%apply" s: if g | g s f a | [f, a]
 def infix s x a b = let [f, rest] = term s [x, cons (symbol "%done") a, cons (symbol "%done") b]: calls s f rest
 def calls s f ts = if empty ts | f | calls s (call s f (tail ts.head)) ts.tail
 def group s g:
-  set "line" (second g) s
+  set "line" (1⌷g) s
   expression s g.tail.tail
 def fruit s ts = fruit_after ⊥ s ts
 def fruit_after last s ts = let [f, rest] = term s ts: grow s f rest last
@@ -62,14 +62,14 @@ def grow s f ts last:
 def ask s next last:
   def rule = get "rule" s
   def facts = get "facts" s
-  if ¬ rule ∨ is_keyword (second next) s ∧ ¬ (any (λ f → same next (second f)) facts)
+  if ¬ rule ∨ is_keyword (1⌷next) s ∧ ¬ (any (λ f → same next (1⌷f)) facts)
   | "operand"
   | def memo = get "memo" s
     def key = symbol (name last ++ " " ++ name next)
     def seen = (if bound key memo | eval key memo | [])
-    def before = first (λ r → same next (second r) ∧ (if last | same last r.head | ¬ r.head)) seen
+    def before = first (λ r → same next (1⌷r) ∧ (if last | same last r.head | ¬ r.head)) seen
     (if before | last_of before | (let v = rule facts last next: let _ = put memo key (cons [last, next, v] seen): v))
-def last_of r = at 2 r
+def last_of r = 2⌷r
 def add_facts s new:
   def old = get "facts" s
   set "facts" (append (filter (λ f → ¬ (f ∈ old)) new) old) s
@@ -88,7 +88,7 @@ def announce s g:
 def lines_in x = if is "%begin" x | x.tail | [x]
 def scoped s gs:
   def xs = stage (extend s) gs
-  if is_one gs ∧ is_one xs ∧ ¬ (is_declaration (at 2 gs.head) s) | xs.head | [cons (symbol "%λ") (cons [] xs)]
+  if is_one gs ∧ is_one xs ∧ ¬ (is_declaration (2⌷gs.head) s) | xs.head | [cons (symbol "%λ") (cons [] xs)]
 def split_at mark ts = split (λ t → ends [t] ∨ t == symbol mark) ts
 def new_scope language values file:
   def records = extend ⊥

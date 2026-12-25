@@ -1,19 +1,19 @@
 use "../hypha/lists.hypha"
 
 def choose n = shift λ k → [n, k]
-def one_from xs = at (choose (length xs)) xs
+def one_from xs = (choose (length xs))⌷xs
 
 record made: value picked rest                 // picked: [choice, how many there were], the last one first
 def make g pick from = follow (reset λ _ → let v = g 0: [⊥, v]) pick from []
 def follow t pick from used
-  | t.head == ⊥ = made (second t) used from
-  | ⊤ = let [c, rest] = pick t.head from: follow ((second t) c) pick rest (cons [c, t.head] used)
+  | t.head == ⊥ = made (1⌷t) used from
+  | ⊤ = let [c, rest] = pick t.head from: follow ((1⌷t) c) pick rest (cons [c, t.head] used)
 def given n cs = if empty cs | [0, []] | [(if cs.head < n | cs.head | n - 1), cs.tail]
 def rolled n x = [rest_of x n, rest_of (x * 16807) 2147483647]
 def rest_of x n = if x < n | x | (let r = rest_of x (n + n): if r < n | r | r - n)
 def choices m = reverse (map head m.picked) []
 
-def random n seed = ["random", n, second (rolled 1 (seed + 1))]
+def random n seed = ["random", n, 1⌷rolled 1 (seed + 1)]
 def all_of n = ["all", n, []]
 def again cs = ["again", 1, cs]
 
@@ -27,7 +27,7 @@ def law [how, n, from] g p
 def tried g p m go = if holds p m | go m | wrong g p m
 def after used
   | empty used = ⊥
-  | used.head.head + 1 < second used.head = append (reverse (map head used.tail) []) [used.head.head + 1]
+  | used.head.head + 1 < 1⌷used.head = append (reverse (map head used.tail) []) [used.head.head + 1]
   | ⊤ = after used.tail
 
 def most_tries = 1000

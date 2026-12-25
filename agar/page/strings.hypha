@@ -8,7 +8,7 @@ def random _:
 def wobble _ = minus (random 0) (1 / 2)
 
 def point x y = [x, y]
-def y_of p = second p
+def y_of p = p.tail.head
 def middle a b = point (plus a.head b.head / 2) (plus (y_of a) (y_of b) / 2)
 def shown_point p = words [round p.head, ",", round (y_of p)]
 
@@ -32,7 +32,7 @@ def wander t i off speed end:
 def curve ps = words ["M", shown_point ps.head, curve_on ps.tail]
 def curve_on ps
   | empty ps.tail = "L" ++ shown_point ps.head
-  | ⊤ = words ["Q", shown_point ps.head, " ", shown_point (middle ps.head (second ps)), curve_on ps.tail]
+  | ⊤ = words ["Q", shown_point ps.head, " ", shown_point (middle ps.head ps.tail.head), curve_on ps.tail]
 
 struct string: points thick late
 def string_from a b wild thick late = string (vein a b wild) thick late

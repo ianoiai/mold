@@ -12,6 +12,6 @@ litmus:
   [] = text_in (how "graph" "picture" ⊥ two_ways) []
   // 0 and 1 go to 2 and back: one step has to be drawn upwards, and nothing on a line overlaps
   [["0", "state start"], ["1", "state"], ["2", "state"]] = map (λ n → [n.key, n.what]) (take 3 (graph_nodes two_ways).head)
-  [[2, 0]] = map (λ e → [e.from_state, e.to_state]) (turned (edges_of (λ _ → "") (take 4 (second two_ways))) [0, 1, 2])
-  ⊤ = every (λ [a, b] → let [_, [x, y, w, _], _, _] = a: let [_, [x2, y2, w2, _], _, _] = b: x + w < x2 ∨ x2 + w2 < x ∨ y ≠ y2) (pairs (at 3 (drawn_graph two_ways)))
+  [[2, 0]] = map (λ e → [e.from_state, e.to_state]) (turned (edges_of (λ _ → "") (take 4 (1⌷two_ways))) [0, 1, 2])
+  ⊤ = every (λ [a, b] → let [_, [x, y, w, _], _, _] = a: let [_, [x2, y2, w2, _], _, _] = b: x + w < x2 ∨ x2 + w2 < x ∨ y ≠ y2) (pairs (3⌷drawn_graph two_ways))
   [[4, 1], [0 - 5], [0 - 4]] = [divided 21 5, [over (0 - 11) 2], [over (0 - 8) 2]]

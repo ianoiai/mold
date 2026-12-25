@@ -32,11 +32,11 @@ def done i args = match i.code_in
   | ["make", _, _] = ["new ", struct_name i, "(", values args, ")"]
   | ["test", _, _] = ["(", values args, " instanceof ", struct_name i, ")"]
   | ["field", _, _, n] = [struct_name i, ".of(", value (head args), ").f", show n]
-  | ["set", _, _, n] = ["void(", struct_name i, ".of(", value (head args), ").f", show n, "=", operand (second i.takes) (second args), ")"]
+  | ["set", _, _, n] = ["void(", struct_name i, ".of(", value (head args), ").f", show n, "=", operand (1⌷i.takes) (1⌷args), ")"]
   | ["import", x] = ["io.", x, "(", comma (zip operand i.takes args), ")"]
-  | ⊤ = ["i", show (numbered (now "instructions") (glue (tail (tail i))) i), "(", comma (zip operand i.takes args), ")"]
+  | ⊤ = ["i", show (numbered (now "instructions") (glue i.tail.tail) i), "(", comma (zip operand i.takes args), ")"]
 def operand t c
-  | t == "word" = (if is "constant" c ∧ kind (at 1 c) == "string" | show (at 1 c) | ["to_word(", value c, ")"])
+  | t == "word" = (if is "constant" c ∧ kind (1⌷c) == "string" | show (1⌷c) | ["to_word(", value c, ")"])
   | t == "long" = ["BigInt(", operand "int" c, ")"]
   | t ∈ ["int", "float", "text"] ∧ ¬ (t == type_of c ∨ t == "float" ∧ type_of c == "int") = ["to_", t, "(", value c, ")"]
   | ⊤ = value c
@@ -47,7 +47,7 @@ def type_of c = match c
   | ["let", _, _, b] = type_of b
   | ["if", _, a, b] ∧ type_of a == type_of b = type_of a
   | ⊤ = "any"
-def struct_name i = let _ = numbered (now "structs") (second i.code_in) i.code_in: "s_" ++ second i.code_in
+def struct_name i = let _ = numbered (now "structs") (1⌷i.code_in) i.code_in: "s_" ++ 1⌷i.code_in
 
 def body_text c back:
   def before = now "locals"

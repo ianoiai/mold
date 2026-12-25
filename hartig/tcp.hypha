@@ -20,10 +20,10 @@ def code x = number_of connection x
 def diagram _ = chart connection
 
 def is_segment e = e.head == "segment"
-def flags e = second e
-def seq_of e = at 2 e
-def ack_of e = at 3 e
-def size_of e = at 4 e
+def flags e = 1⌷e
+def seq_of e = 2⌷e
+def ack_of e = 3⌷e
+def size_of e = 4⌷e
 def letters_of sent heard e
   | ¬ (is_segment e) = [code e.head]
   | flags e == "RST" = [code "rst"]
@@ -34,23 +34,23 @@ def letters_of sent heard e
 
 record place: letters event sent heard world
 def tcp run hear say:
-  def fill sent heard world = let r = hear world: if r == ⊥ | place [] ⊥ sent heard world | filled (letters_of sent heard r.head) r.head sent heard (second r)
+  def fill sent heard world = let r = hear world: if r == ⊥ | place [] ⊥ sent heard world | filled (letters_of sent heard r.head) r.head sent heard (1⌷r)
   def filled ls e sent heard world = if empty ls | fill sent heard world | place ls e sent heard world
   def next i = filled i.letters.tail i.event i.sent i.heard i.world
   def heard_by i:
     def c = i.letters.head
     if c == code "syn" ∨ c == code "synack" | seq_of i.event + 1 | (if c == code "data" | i.heard + size_of i.event | (if c == code "fin" | i.heard + 1 | i.heard))
-  def act does i = let heard = heard_by i: let r = does_all does i.event i.sent heard i.world: filled i.letters.tail i.event r.head heard (second r)
+  def act does i = let heard = heard_by i: let r = does_all does i.event i.sent heard i.world: filled i.letters.tail i.event r.head heard (1⌷r)
   def does_all ds e sent heard world = if empty ds | [sent, world] | does_one ds.head e sent heard world
   def does_one d e sent heard world
     | d == "syn" = [sent + 1, say ["segment", "SYN", sent, 0, 0] world]
     | d == "synack" = [sent + 1, say ["segment", "SYN ACK", sent, heard, 0] world]
     | d == "ack" = [sent, say ["segment", "ACK", sent, heard, 0] world]
-    | d == "data" = [sent + second e, say ["segment", "ACK", sent, heard, second e] world]
+    | d == "data" = [sent + 1⌷e, say ["segment", "ACK", sent, heard, 1⌷e] world]
     | ⊤ = [sent + 1, say ["segment", "FIN ACK", sent, heard, 0] world]
   def source = [λ _ i → empty i.letters, λ _ i → i.letters.head, λ a b → a < b, next, 256, act]
   λ first world → run source (fill first 0 world)
 def plainly source i = machine source connection.forms_in connection.life i 0
 
 def on_lists run = tcp run (λ [heard, said] → if empty heard | ⊥ | [heard.head, [heard.tail, said]]) (λ m [heard, said] → [heard, cons m said])
-def answers run first events = reverse (second (on_lists run first [events, []]).world) []
+def answers run first events = reverse (1⌷(on_lists run first [events, []]).world) []

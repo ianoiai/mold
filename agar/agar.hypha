@@ -24,16 +24,16 @@ def names_in file ps:
   given_names ps scope table
   point_all file scope (extend ⊥) table file
   table
-def given_names ps scope table = map (λ p → if kind (second p) == "string" | point_given (symbol (second p)) scope table | []) ps
+def given_names ps scope table = map (λ p → if kind (1⌷p) == "string" | point_given (symbol (1⌷p)) scope table | []) ps
 def point_given x scope table:
   if bound x hypha ∧ agree hypha scope x
   | put table x ["hypha/language.hypha", bound x language_lines ∧ eval x language_lines, sort_of x scope]
   | []
 def language_lines = extend ⊥
-map (λ g → if at 2 g ∈ [symbol "keyword", symbol "declaration"] | put language_lines (symbol (at 3 g)) (second g) | []) (parse_file "hypha/language.hypha")
+map (λ g → if 2⌷g ∈ [symbol "keyword", symbol "declaration"] | put language_lines (symbol (3⌷g)) (1⌷g) | []) (parse_file "hypha/language.hypha")
 def sort_of x scope:
   def m = meaning x scope
-| any (λ f → same (id x scope) (second f)) (get "facts" scope) = "operator"
+| any (λ f → same (id x scope) (1⌷f)) (get "facts" scope) = "operator"
 | is "%declaration" m ∨ kind m == "function" = "keyword"
 | symbolic (name x) = "operator"
 | agree hypha scope x = "builtin"
@@ -47,17 +47,17 @@ def point_all file scope seen table from:
 def point_line others from scope theirs table g:
   def [_, line, …ts] = g
   def point at sort x = if kind x == "symbol" ∧ meaning x scope ∧ agree scope theirs x | put table x (append at [sort x]) | []
-| ts.head == symbol "use" = others (beside from (second ts))
-| ts.head == symbol "keywords" = let f = beside from (second ts): map (λ k → point [f, ⊥] (λ _ → "keyword") (symbol k.head)) (eval (symbol "keywords") (values_of f))
+| ts.head == symbol "use" = others (beside from (1⌷ts))
+| ts.head == symbol "keywords" = let f = beside from (1⌷ts): map (λ k → point [f, ⊥] (λ _ → "keyword") (symbol k.head)) (eval (symbol "keywords") (values_of f))
 | ts.head ∈ (map symbol ["def", "macro", "record", "struct", "data"]) = map (point [from, line] (defined_sort ts.head scope)) (declared_by ts)
 | ⊤ = []
 def defined_sort keyword scope x = let sort = sort_of x scope: if sort == "operator" ∨ keyword == symbol "macro" | sort | ""
 def declared_by ts:
   def end = last ts
-| empty ts.tail.tail ∨ ¬ (is "block" end) = [second ts]
-| ts.head == symbol "data" = cons (second ts) (if is "alts" (last (last end)) | map (λ a → at 2 (second a)) (tail (last (last end))) | [])
-| ts.head == symbol "record" ∨ ts.head == symbol "struct" = cons (second ts) (concat (map (drop 2) (tail end)))
-| ⊤ = [second ts]
+| empty ts.tail.tail ∨ ¬ (is "block" end) = [1⌷ts]
+| ts.head == symbol "data" = cons (1⌷ts) (if is "alts" (last (last end)) | map (λ a → 2⌷1⌷a) (tail (last (last end))) | [])
+| ts.head == symbol "record" ∨ ts.head == symbol "struct" = cons (1⌷ts) (concat (map (drop 2) (tail end)))
+| ⊤ = [1⌷ts]
 
 def ends_in end t = part t (size t - size end) (size t) == end
 def starts_in start t = part t 0 (size start) == start

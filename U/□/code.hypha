@@ -15,7 +15,7 @@ def is_unknown v = tag v == "stuck"
 def box = ϝ c e → code_value (filled c e)
 def $ = ϝ c e → let v = eval c e: if is_unknown v | unquote (content [] v.its_type) (λ k → [reference "$", v.unstuck k]) | eval v.contents e
 def code_value c = if is_splice c | unknown_in c | ["code", c]
-def unknown_in c = at 1 (at 1 c)
+def unknown_in c = 1⌷1⌷c
 
 def is_pair c = kind c == "list" ∧ length c == 2
 def is_splice c = is_pair c ∧ head c == reference "$"
@@ -27,10 +27,10 @@ def is_atom c = kind c ≠ "list" ∨ empty c ∨ name (head c) == "%from" ∨ n
 
 def filled c e
   | is_atom c = c
-  | is_splice c = let v = eval (at 1 c) e: (if is_unknown v | [head c, as_constant v] | v.contents)
-  | from_splice c = fill (filled (head c) e) (filled (at 1 c) e)
+  | is_splice c = let v = eval (1⌷c) e: (if is_unknown v | [head c, as_constant v] | v.contents)
+  | from_splice c = fill (filled (head c) e) (filled (1⌷c) e)
   | ⊤ = map (λ d → filled d e) c
-def fill f a = if is_λ f | renamed (λ v _ → as_constant v) (at 2 f) far [renaming (head (at 1 f)) a] | [f, a]
+def fill f a = if is_λ f | renamed (λ v _ → as_constant v) (2⌷f) far [renaming (head (1⌷f)) a] | [f, a]
 def far = 1000000
 record renaming: old new
 def renamed known c k xs
@@ -52,11 +52,11 @@ def boxed s c:
   [reference "box", c]
 def without_splices c = if is_splice c | "$" | (if is_atom c | c | map without_splices c)
 def closed s c xs all
-  | is_splice c ∧ any (λ x → mentions x (at 1 c)) all = complain s "$ can't use a variable of the code around it"
-  | is_pair c ∧ head c == reference "box" = let _ = closed s (at 1 c) [] all: c
+  | is_splice c ∧ any (λ x → mentions x (1⌷c)) all = complain s "$ can't use a variable of the code around it"
+  | is_pair c ∧ head c == reference "box" = let _ = closed s (1⌷c) [] all: c
   | any (λ l → l.local == c) (locals s) ∧ ¬ (c ∈ xs) ∨ c ∈ all ∧ ¬ (c ∈ xs) = complain s (stem (name c) ++ " is not code, so box can't use it")
   | is_atom c ∨ is_splice c = c
-  | ⊤ = map (λ d → if is_λ c | closed s d (append xs (at 1 c)) (append all (at 1 c)) | closed s d xs all) c
+  | ⊤ = map (λ d → if is_λ c | closed s d (append xs (1⌷c)) (append all (1⌷c)) | closed s d xs all) c
 
 former "□":
   pattern s t p = code_pattern s t (words p)
@@ -74,7 +74,7 @@ def code_pattern s t ps:
   tag (type_of s e) == "hole" ∨ agree here (content s t) (type_of s e)
   closed s c [] []
   def xs = evaluate here (symbol "%holes")
-  any (λ h → ¬ (any (λ x → x.local == at 1 (head h)) xs)) (holes c) ∧ complain s "only a name can stand for code in a pattern, not $"
+  any (λ h → ¬ (any (λ x → x.local == 1⌷h.head) xs)) (holes c) ∧ complain s "only a name can stand for code in a pattern, not $"
   any (λ h → any (λ y → kind y ≠ "symbol") (tail h)) (holes c) ∧ complain s "a name in this pattern would be for code of only some variables"
   assign here (symbol "%locals") (append outside xs)
   def trees = map (λ x → argument_tree x.local []) xs
@@ -96,7 +96,7 @@ def give_code f xs = if empty xs | f | give_code [f, head xs] (tail xs)
 def agree s t u = if tag t == "made" ∧ tag u == "made" ∧ t.atom == u.atom | solve s t.operands u.operands | solve_one s type t u
 
 def match_code p:
-  def hs = map (λ h → at 1 (head h)) (holes p)
+  def hs = map (λ h → 1⌷h.head) (holes p)
   map (λ h → put all_unknown h ⊤) hs
   def t = as_term hole_term p
   def start = head (each (λ h → each (λ x → # x h) (binders p)) hs (extend ⊥))
@@ -106,8 +106,8 @@ def matched hs r
   | is_unsolved (head r) = "stuck"
   | ⊤ = map (λ h → code_value (filled_in (extend ⊥) (head r) (walk (head r) h))) hs
 def as_term splice c = if from_splice c | splice (spine c) | (if is_atom c | c | map (as_term splice) c)
-def binders c = if is_atom c | [] | (if is_λ c | append (at 1 c) (binders (at 2 c)) | concat (map binders c))
-def hole_term xs = called_with (at 1 (head xs)) (tail xs)
+def binders c = if is_atom c | [] | (if is_λ c | append (1⌷c) (binders (2⌷c)) | concat (map binders c))
+def hole_term xs = called_with (1⌷xs.head) (tail xs)
 def called_with f xs = if empty xs | f | called_with (f · head xs) (tail xs)
 
 def stuck_term xs = append [symbol "%stuck", λ _ → head xs] (map (as_term stuck_term) (tail xs))
@@ -115,7 +115,7 @@ former "%stuck":
   solve a b = wait [] no ["≐", a, b]
   apart x w s = if surely (each (# x) (tail w)) s == ⊤ | [s] | wait [] no ["≐", x, w] s
   occurs _ _ _ = ⊥
-  filled in w = give_code (at 1 w 0) (map in (drop 2 w))
+  filled in w = give_code ((1⌷w) 0) (map in (drop 2 w))
 
 def keywords:
   [["□", forming "□" 1], ["box", reading 1 box_rule], ["$", reading 1 splice_rule]]

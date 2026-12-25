@@ -7,19 +7,19 @@ def run file:
   def [_, xs] = translate file
   def e = own file
   map (λ x → let v = eval x e: if kind v == "undefined" | [] | print (show v)) xs
-def functions xs = map (at 1) (filter (λ x → is_function x) xs)
-def is_function x = is "%define" x ∧ is "%λ" (at 2 x)
+def functions xs = map (⌷ 1) (filter (λ x → is_function x) xs)
+def is_function x = is "%define" x ∧ is "%λ" (2⌷x)
 def to_compile file:
   def [s, e] = load_hypha file
   [get "stamp" s ++ version, e, functions (get "code" s)]
 def program for file files:
   def uses from x = let f = beside from x: cons f (get "code" (load_hypha f).head)
-  def prelude = second (closure (eval (symbol "append") base))
-  write (for base runtime uses file (second (translate file)) (cons ["", prelude, map symbol ["map", "not", "append"]] (map to_compile files)))
+  def prelude = 1⌷closure (eval (symbol "append") base)
+  write (for base runtime uses file (1⌷translate file) (cons ["", prelude, map symbol ["map", "not", "append"]] (map to_compile files)))
 def main args
-  | args.head == "--rewrite" = print_all (second (translate (second args)))
-  | args.head == "--translate" = let [s, xs] = translate (second args): print_all (cons (get "stamp" s) (cons (declarations (second args) s) xs))
-  | args.head == "--wasm" = program (eval (symbol "wasm_for") (values_of "wasm/wasm.hypha")) (second args) args.tail.tail
-  | args.head == "--js" = program (eval (symbol "js_for") (values_of "wasm/js.hypha")) (second args) args.tail.tail
-  | args.head == "--left" = program (eval (symbol "left_for") (values_of "wasm/core.hypha")) (second args) args.tail.tail
+  | args.head == "--rewrite" = print_all (1⌷translate (1⌷args))
+  | args.head == "--translate" = let [s, xs] = translate (1⌷args): print_all (cons (get "stamp" s) (cons (declarations (1⌷args) s) xs))
+  | args.head == "--wasm" = program (eval (symbol "wasm_for") (values_of "wasm/wasm.hypha")) (1⌷args) args.tail.tail
+  | args.head == "--js" = program (eval (symbol "js_for") (values_of "wasm/js.hypha")) (1⌷args) args.tail.tail
+  | args.head == "--left" = program (eval (symbol "left_for") (values_of "wasm/core.hypha")) (1⌷args) args.tail.tail
   | ⊤ = run args.head

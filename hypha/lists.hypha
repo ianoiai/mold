@@ -1,6 +1,8 @@
 use "prelude.hypha"
 
 def is_pair v = kind v == "list" ∧ ¬ (empty v)
+infixr ⌷ ~over * ~over ++
+def ⌷ n xs = if n == 0 | head xs | (n - 1)⌷(tail xs)
 def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
 def second xs = head (tail xs)
 def last xs = if empty (tail xs) | head xs | last (tail xs)

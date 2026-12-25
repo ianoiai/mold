@@ -1,4 +1,4 @@
-"292322412-1036241452"
+"824419108-653093212"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 3 def formers) (#%group 4 def how x what usual) (#%group 5 def looked_up what table usual) (#%group 6 def is_former x) (#%group 7 def named x) (#%group 8 def says xs what answer) (#%group 9 def say what answer x))
 (%use "../hypha/prelude.hypha")
 (%define formers (extend ⊥))

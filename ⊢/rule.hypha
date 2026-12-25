@@ -7,11 +7,11 @@ def rule s ts:
   [under xs (lines inside (tail xs) (tail (last ts))), []]
 def under xs c = if empty xs | c | [symbol "%λ", [head xs], under (tail xs) c]
 
-def lines s xs [g, …gs] = if empty gs | conclusion s xs g | premise s xs g (tail (tail g)) gs
+def lines s xs [g, …gs] = if empty gs | conclusion s xs g | premise s xs g g.tail.tail gs
 def premise s xs g ts more:
   def x = head ts
-  def mark = if empty (tail ts) | "" | name (head (tail ts))
-  def rest = tail (tail ts)
+  def mark = if empty (tail ts) | "" | name ts.tail.head
+  def rest = ts.tail.tail
   def bind ys zs = let _ = map (variable s) ys: under ys (lines s (append zs (without ys xs)) more)
   def by_mark
     | mark == "⇒" = [[[[symbol "infer", symbol "s"], x], if empty (tail rest) | "" | name (head rest)], bind (if empty (tail rest) | rest | tail rest) []]
@@ -20,7 +20,7 @@ def premise s xs g ts more:
     | ⊤ = let e = group s g: [bind [symbol "_"] [], e]
   by_mark
 def conclusion s xs g:
-  def ts = tail (tail g)
+  def ts = g.tail.tail
   def [e, t] = split (λ t → name t == "⇒") ts
   if empty t
   | group s g

@@ -15,7 +15,7 @@ record printed: ctx operand env yields                      // the names of Γ, 
 def operative_text short a xs
   | any (λ x → mentions x xs.yields) (take 3 xs) = "ϝ " ++ text xs.ctx ++ " (" ++ text xs.operand ++ " : " ++ a ++ ") " ++ text xs.env ++ " ⇝ " ++ text xs.yields
   | ⊤ = short ++ " ⇝ " ++ text xs.yields
-def bound_in p n = if n == 0 | [p] | (let f = at 2 (tail p): cons (head (at 1 f)) (bound_in (at 2 f) (n - 1)))
+def bound_in p n = if n == 0 | [p] | (let f = 2⌷p.tail: cons (head (1⌷f)) (bound_in (2⌷f) (n - 1)))
 def context_type = data ["□", data ["U", 0]]
 def environment_type G = [reference "$", G]
 def code_type_in G a = data ["□", data ["Π", environment_type G, lambda (symbol "_") a]]
@@ -28,10 +28,10 @@ def simple_type = rule a b:
   operative_type a (symbol "G") (symbol "c") (symbol "r") b ⇒ ["U", larger 1 (larger m n)]
 
 def operative s ts:
-  def p = if length ts < 5 | [] | words (at 1 ts)
-  length p == 2 ∧ name (at 3 ts) ∈ ["→", "⇝"] ∨ complain s "expected ϝ Γ (c : A) r →"
+  def p = if length ts < 5 | [] | words (1⌷ts)
+  length p == 2 ∧ name (3⌷ts) ∈ ["→", "⇝"] ∨ complain s "expected ϝ Γ (c : A) r →"
   def [context, _, caller, arrow, …rest] = ts
-  def a = group s (at 1 (last p))
+  def a = group s (1⌷last p)
   def m = level s a
   def G = assume s context (evaluate s context_type)
   def c = assume G.scope (head p) (evaluate G.scope (code_type_in G.own (code a)))

@@ -1,4 +1,4 @@
-"498840231-281592091"
+"588268637-118489457"
 ((#%group 1 def op fact) (#%group 2 def about facts o) (#%group 4 def pick kind now terms) (#%group 9 def targets kind fact) (#%group 11 def concat xss) (#%group 15 def edges facts) (#%group 16 def edge f) (#%group 21 def rep facts o) (#%group 26 def over es a b) (#%group 32 def assoc facts o) (#%group 36 def decide facts a b) (#%group 50 def infixed facts o) (#%group 52 def rule facts last next))
 (%define op (%λ (fact) (head (tail fact))))
 (%define about (%λ (facts) (%λ (o) ((filter (%λ (f) ((same (op f)) o))) facts))))

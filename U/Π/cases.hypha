@@ -22,13 +22,13 @@ def call_sizes f trees c = map (sizes trees) (calls f c)
 def calls f c
   | kind c ≠ "list" = (if c == f | [[]] | [])
   | ⊤ = let u = unwind c []: append (if u.called == f | [u.given] | []) (concat (map (calls f) (if u.called == f | u.given | c)))
-def unwind c args = if kind c == "list" ∧ length c == 2 | unwind (head c) (cons (at 1 c) args) | spine c args
-def sizes trees args = table (length trees) (λ i j → if j < length args | compare (at j args) (at i trees) | 0)
+def unwind c args = if kind c == "list" ∧ length c == 2 | unwind (head c) (cons (1⌷c) args) | spine c args
+def sizes trees args = table (length trees) (λ i j → if j < length args | compare (j⌷args) (i⌷trees) | 0)
 def compare a p = if a == p.whole | 1 | (if part_of a p | 2 | 0)
 def part_of a p = any (λ q → a == q.whole ∨ part_of a q) p.subtrees
 
-def terminates n tables = ¬ (any (λ t → after n t t == t ∧ ¬ (any (λ i → at i (at i t) == 2) (range n))) (combinations n tables))
-def after n a b = table n (λ i k → largest (map (λ j → through (at j (at i a)) (at k (at j b))) (range n)))
+def terminates n tables = ¬ (any (λ t → after n t t == t ∧ ¬ (any (λ i → i⌷i⌷t == 2) (range n))) (combinations n tables))
+def after n a b = table n (λ i k → largest (map (λ j → through (j⌷i⌷a) (k⌷j⌷b)) (range n)))
 def through x y = if x == 0 ∨ y == 0 | 0 | larger x y
 def combinations n ts:
   let more = add ts (concat (map (λ a → map (after n a) ts) ts)):

@@ -11,5 +11,5 @@ def late s ts:
   def now_text _ = text (quote t (value n.scope e) 0)
   def before = now_text 0
   def _ = solve_one n.scope t (evaluate n.scope n.own) (value s (number s 2))
-  parsed (before ++ ", " ++ now_text 0) (tail (tail ts))
+  parsed (before ++ ", " ++ now_text 0) ts.tail.tail
 def keywords = [["⊤", constant (typed (data ["⊤"]) ["U", 0])], ["⋆", constant (typed (data ["unit"]) ["⊤"])], ["late", late]]

@@ -1,12 +1,12 @@
-def op fact = head (tail fact)
+def op fact = fact.tail.head
 def about facts o = filter (λ f → same (op f) o) facts
 
 def pick kind now terms
   | empty terms = []
-  | == (name (head terms)) "~" = pick kind (name (head (tail terms))) (tail (tail terms))
+  | == (name (head terms)) "~" = pick kind (name terms.tail.head) terms.tail.tail
   | == kind now = cons (head terms) (pick kind now (tail terms))
   | ⊤ = pick kind now (tail terms)
-def targets kind fact = pick kind "" (tail (tail fact))
+def targets kind fact = pick kind "" fact.tail.tail
 
 def concat xss
   | empty xss = []
@@ -27,11 +27,11 @@ def over es a b:
   def out = filter (λ e → same (head e) a) es
   def rest = filter (λ e → ¬ (same (head e) a)) es
   def reaches c = if same c b | ⊤ | over rest c b
-  any (λ e → reaches (head (tail e))) out
+  any (λ e → reaches e.tail.head) out
 
 def assoc facts o:
   def mine = about facts o
-  if empty mine | "infixl" | head (head mine)
+  if empty mine | "infixl" | mine.head.head
 
 def decide facts a b:
   def node = rep facts

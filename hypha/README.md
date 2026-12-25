@@ -8,7 +8,7 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 | [`hypha.hypha`](hypha.hypha) | the command: runs, rewrites, translates and compiles files |
 | [`language.hypha`](language.hypha) | the language |
 | [`prelude.hypha`](prelude.hypha) | operators, with their precedence, and `$`, `∘`, `∧` and `∨` |
-| [`lists.hypha`](lists.hypha) | the prelude, and what most files want of lists: `at`, `last`, `take`, `split`, `zip` and others |
+| [`lists.hypha`](lists.hypha) | the prelude, and what most files want of lists: `⌷`, `last`, `take`, `split`, `zip` and others |
 | [`ops.hypha`](ops.hypha) | what `infixl`, `infixr` and `infix` mean |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, by [`litmus:`](../litmus) |
 | [`hypha-demo.hypha`](hypha-demo.hypha) | the language without operators |
@@ -58,11 +58,13 @@ From [`ops-demo.hypha`](ops-demo.hypha), with them. Names can be operators too:
 | `¬ a`, `a ∧ b`, `a ∨ b` | not, and, or. `¬` is a function, so it takes one term: `¬ (a ∧ b)`. The others look at `b` only if they need it |
 | `a ≠ b`, `a ≤ b` | `¬ (a == b)`, `¬ (b < a)` |
 | `x ∈ xs` | is something in the list equal to `x`? |
+| `n⌷xs` | what is at place `n` of the list, from 0. `(⌷ n)` is that for any list, and `1⌷0⌷xs` is `1⌷(0⌷xs)` |
 | `λ x y → a` | a function |
 
 `⊤`, `⊥` and `¬` are tokens of their own, so `¬⊤` needs no space, and they are not infix. `∈` is Peano's (1889), `∨` is from Whitehead and
-Russell (1910), `∧` and `¬` are Heyting's (1930), and `λ` is Church's (1932). In the theories, `⊤` can be a type, as in Agda (Norell 2007), and then
-hides this one: a proposition that is true, and a type with a proof.
+Russell (1910), `∧` and `¬` are Heyting's (1930), and `λ` is Church's (1932). `⌷` is Index in the APLs that came from Iverson's notation
+(1962), most of which count from 1. It is in `lists.hypha`, and binds tighter than arithmetic. In the theories, `⊤` can be a
+type, as in Agda (Norell 2007), and then hides this one: a proposition that is true, and a type with a proof.
 
 ## Fields
 

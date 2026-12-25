@@ -90,7 +90,7 @@ def by_form c w t
   | part 0 w == "U" = by_level c w t (part 1 w)
   | part 0 w == "Π" = by_product c w (part 1 w) (part 2 w) t (name_ "x")
   | ⊤ = refuse 0
-def by_name c gs t = if empty gs | refuse 0 | equals t (head (tail (head gs)))
+def by_name c gs t = if empty gs | refuse 0 | equals t gs.head.tail.head
 def by_abstraction c w t y:
   def A = unknown_ 0
   def B = unknown_ 0
@@ -127,17 +127,17 @@ def found_function c x t y A B b:
   abstraction y A B (inside c y A) b
 def found_name x t g:
   equals x (head g)
-  equals t (head (tail g))
+  equals t g.tail.head
 def found_call c x t f a:
   equals t (application c f a)
   equals x (f · a)
 
 def start = extend ⊥
-def answers n f = map (λ r → answer (head (tail r)) (head r)) (take n (reset (λ _ → let _ = enter_state start: let v = f 0: let _ = do guessed: [[state 0, v]])))
+def answers n f = map (λ r → answer r.tail.head (head r)) (take n (reset (λ _ → let _ = enter_state start: let v = f 0: let _ = do guessed: [[state 0, v]])))
 def is_type names t = check (scope 0 names) t ["U", unknown_ 0]
 def checks names x t = answers 1 λ _ → let _ = is_type names t: let _ = check (scope 0 names) x t: x
 def infers names x = answers 1 λ _ → let t = unknown_ 0: let _ = check (scope 0 names) x t: t
 def finds n names t = answers 1 λ _ → let x = unknown_ 0: let _ = is_type names t: let _ = check (scope n names) x t: let _ = do guessed: let _ = check (scope 0 names) x t: let _ = nothing_left (waiting (state 0)): x
 def nothing_left ps = every (λ p → head p.shown == "#") ps ∨ refuse 0
 def are_types names = answers 1 λ _ → each_type names []
-def each_type names before = if empty names | ⊤ | (let [x, …names] = names: let _ = is_type before (at 1 x): each_type names (append before [x]))
+def each_type names before = if empty names | ⊤ | (let [x, …names] = names: let _ = is_type before (1⌷x): each_type names (append before [x]))

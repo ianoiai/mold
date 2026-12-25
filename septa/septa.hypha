@@ -49,7 +49,7 @@ def waiting me p k xs before b
   | ⊤ = let a = the me b: waiting me p k (reverse a.unread []) before (put_actor me (actor ⊥ ⊥ [] [] a.room a.links a.traps a.children) b)
 def fits p m:
   def r = attempt (λ _ → p m) (λ _ → ⊥)
-  r == ⊤ ∨ was_stopped r ∧ attempt (λ _ → (second r) 0) (λ _ → ⊥) == ⊤
+  r == ⊤ ∨ was_stopped r ∧ attempt (λ _ → (1⌷r) 0) (λ _ → ⊥) == ⊤
 def was_stopped r = kind r == "list" ∧ ¬ (empty r) ∧ r.head == yielding
 def deliver to m b
   | kind to ≠ "list" = block b.actors b.ready b.others (cons [to, m] b.out)
@@ -68,7 +68,7 @@ def hears me who why b
   | why == "done" = unlinked me who b
   | ⊤ = dead me why b
 
-def slice me go b = if empty (the me b) | b | let r = attempt go (λ why → ends why): r.head (second r) me b
+def slice me go b = if empty (the me b) | b | let r = attempt go (λ why → ends why): r.head (1⌷r) me b
 def run b n
   | ¬ (empty b.ready) ∧ 0 < n = go_on b.ready.head (block b.actors b.ready.tail b.others b.out) n
   | ¬ (empty b.others) ∧ 0 < n = run (block b.actors (reverse b.others []) [] b.out) n

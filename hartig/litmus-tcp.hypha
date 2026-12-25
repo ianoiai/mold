@@ -6,7 +6,7 @@ keywords "../phagy/phagy.hypha"
 keywords "../litmus/litmus.hypha"
 
 def [states, steps] = diagram 0
-def figure = map (λ [a, x, b, deeds] → append [at a states, x, at b states] deeds) (filter (λ [a, x, b, _] → ¬ (a == b ∨ x == "rst" ∧ at b states == "CLOSED")) steps)
+def figure = map (λ [a, x, b, deeds] → append [a⌷states, x, b⌷states] deeds) (filter (λ [a, x, b, _] → ¬ (a == b ∨ x == "rst" ∧ b⌷states == "CLOSED")) steps)
 
 def script = [["passive"], ["segment", "SYN", 100, 0, 0], ["segment", "ACK", 101, 301, 0], ["segment", "ACK", 101, 301, 5]
   , ["segment", "ACK", 90, 301, 5], ["send", 7], ["close"], ["segment", "FIN ACK", 106, 309, 0], ["timeout"]]
@@ -23,7 +23,7 @@ def both_ends _:
       relay a b
 def relay a b = let m = receive any_mail: let _ = send (if m.head == "a" | a | b) m.tail: relay a b
 def serve b events = if empty events | [] | step_of (turn b [[first_one, events.head]] 1000) events
-def step_of r events = cons (map second (second r)) (serve r.head events.tail)
+def step_of r events = cons (map (⌷ 1) (1⌷r)) (serve r.head events.tail)
 
 litmus:
   ⊤:                                // RFC 9293, figure 5, without the RSTs that close

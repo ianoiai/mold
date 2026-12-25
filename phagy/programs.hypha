@@ -2,7 +2,7 @@ use "../菌連/菌連.hypha"
 use "../litmus/laws.hypha"
 
 // goals in an order that is chosen, depth first: in a fair search, what takes the fewest steps would win
-def any_of gs s = if empty gs | [] | (let i = choose (length gs): or_after ((at i gs) s) (λ _ → any_of (append (take i gs) (drop (i + 1) gs)) s))
+def any_of gs s = if empty gs | [] | (let i = choose (length gs): or_after ((i⌷gs) s) (λ _ → any_of (append (take i gs) (drop (i + 1) gs)) s))
 def or_after a b
   | empty a = b
   | kind a == "function" = λ _ → or_after (a 0) b
@@ -24,10 +24,10 @@ def plain d names t type s
   | choose 4 == 0 = or_after (leaf names t type s) (λ _ → deep d names t type s)
   | ⊤ = deep d names t type s
 // a type can be a function of one that isn't known yet
-def type_of g = if kind (second g) == "function" | (second g) (unknown_ 0) | second g
+def type_of g = if kind (1⌷g) == "function" | (1⌷g) (unknown_ 0) | 1⌷g
 def leaf names t type = any_of (map (λ g → applied 0 names g.head (type_of g) t type) names)
 def deep d names t type:
-  def functions = filter (λ g → kind (second g) == "function" ∨ is_to (second g)) names
+  def functions = filter (λ g → kind (1⌷g) == "function" ∨ is_to (1⌷g)) names
   any_of (append (map (λ g → applied d names g.head (type_of g) t type) functions) [branch d names t type, redex d names t type, defined d names t type, leaf names t type])
 def applied d names f has t type = either
   | has ≐ type

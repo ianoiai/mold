@@ -35,7 +35,7 @@ def foreman free jobs names wrong
   | free == cores = report (reverse names []) wrong
   | ⊤ = (let [_, who, why] = receive any_mail: foreman (free + 1) jobs names (if why == "done" | wrong | cons [who, why] wrong))
 def report names wrong:
-  def told = concat (map (λ n → map second (filter (λ w → w.head == n) wrong)) names)
+  def told = concat (map (λ n → map (⌷ 1) (filter (λ w → w.head == n) wrong)) names)
   def held = show (length names - length wrong) ++ " ok"
   send "sh" ("cat >&3 <<'the end'\n" ++ joined (append told [held]) ++ "the end")
 
@@ -44,7 +44,7 @@ def cores = size room
 def begun = begin λ _ → let _ = trap 0: foreman cores (jobs (lines (file_text file))) [] []
 def go_on b events:
   def [next, out] = turn b events 1000000
-  map (λ m → print (second m)) out
+  map (λ m → print (1⌷m)) out
   if empty (the first_one next)
   | void
   | def l = line 0

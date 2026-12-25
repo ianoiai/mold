@@ -83,7 +83,7 @@ def worth_below total a = call math "abs" [minus (a / total) (1 / 2)]
 def best_cut worth xs = cut_on worth [xs.head] xs.tail (area xs.head) [worth (area xs.head), [xs.head], xs.tail]
 def cut_on worth before after a best:
   if empty after.tail
-  | [best.head, back (second best) [], last best]
+  | [best.head, back best.tail.head [], last best]
   | def more = plus a (area after.head)
     def now_worth = worth more
     def longer = cons after.head before
@@ -93,7 +93,7 @@ def leaves c = if empty c.halves | [c] | fold (λ xs h → joined (leaves h) xs)
 def sized c
   | empty c.halves = (if is_dir c.leaf | sizes c now.column 48 | sizes c (across_of c.spans) (times (columns c.leaf) (tall c.leaf) / c.spans))
   | empty c.halves.tail = let _ = sized c.halves.head: let _ = sizes c (plus c.halves.head.plot_wide 28) (plus c.halves.head.plot_high frame): put c.leaf "room" (times c.spans (plus c.plot_high gap))
-  | ⊤ = let _ = each sized c.halves: sized_pair c c.halves.head (second c.halves)
+  | ⊤ = let _ = each sized c.halves: sized_pair c c.halves.head c.halves.tail.head
 def sized_pair c a b:
   if c.beside
   | sizes c (plus a.plot_wide (plus gap b.plot_wide)) (larger a.plot_high b.plot_high)
@@ -104,7 +104,7 @@ def sizes c w h:
 def place c x y w h
   | empty c.halves = place_at c.leaf x y w (if is_dir c.leaf | 48 | c.plot_high)
   | empty c.halves.tail = let _ = place_at c.leaf x y w h: place c.halves.head 12 44 (minus w 28) (minus h frame)
-  | ⊤ = place_pair c.beside c.halves.head (second c.halves) x y w h
+  | ⊤ = place_pair c.beside c.halves.head c.halves.tail.head x y w h
 def place_pair beside_it a b x y w h:
   def right = plus a.plot_wide gap
   def under = plus a.plot_high gap

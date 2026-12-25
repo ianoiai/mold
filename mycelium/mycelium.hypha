@@ -101,7 +101,7 @@ def plain_table = extended ⊥ [["%atom", rule atom alone], [":", rule block alo
   , [")", "end"], ["]", "end"], ["", "end"], [",", "separator"], [";", "separator"], ["`", rule (λ t _ → stray t) alone], ["\"", rule (λ t _ → stray t) alone]
   , ["|", rule all_alts (λ t c → c.left ≤ t.column)]]
 def reading = extend ⊥
-def learnt g table = match tail (tail g)
+def learnt g table = match g.tail.tail
   | [word, name] ∧ word == symbol "syntax" = eval (symbol "extend_table") (eval (symbol "load") reading (beside (eval (symbol "file") reading) name)) table
   | ⊤ = table
 def parse t table = let [gs, u] = groups (lex t 0 1 0 ⊤) (0 - 1) ⊥ (place table 0 never): if u.text == "" | gs | stray u

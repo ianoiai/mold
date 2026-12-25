@@ -13,7 +13,7 @@ former "≡":
   cast _ b _ = ["path", b.origin, b.target]
   makes s t = if equal type t.from_type t.to_type | t.from_type | complain s "both ends of a constructor must have the same type"
   respects t u f = ["≡", u t.origin, u t.target, f t.origin, f t.target]
-def end r p = at (r + 1) p
+def end r p = (r + 1)⌷p
 
 def path = rule a b:
   a ⇒ A
@@ -28,9 +28,9 @@ def path_lambda s ts:
     put codes (symbol "codes") []
     assign inside (symbol "%codes") codes
     declare inside (head ts) (constant (typed n ["I"]))
-    def r = fruit inside (tail (tail ts))
+    def r = fruit inside ts.tail.tail
     one_side r (eval (symbol "codes") codes)
-  length ts < 2 ∨ name (at 1 ts) ≠ "⟩" ∧ complain s "expected ⟨ i ⟩"
+  length ts < 2 ∨ name (1⌷ts) ≠ "⟩" ∧ complain s "expected ⟨ i ⟩"
   def a = side 0
   def b = side 1
   a.codes_found == b.codes_found ∨ complain s ("box can't use " ++ name (head ts))

@@ -9,13 +9,12 @@ def html_of escaped link x rest
   | x == "" = rest
   | ⊤ = append (escaped x) rest
 def opened link x
-  | x.form == "link" = "<a" ++ sort_of (third x.target) ++ " " ++ link ++ place x.target ++ "\">"
+  | x.form == "link" = "<a" ++ sort_of (2⌷x.target) ++ " " ++ link ++ place x.target ++ "\">"
   | x.form == "gloss" = "<span data-gloss=\"" ++ x.target ++ "\">"
   | x.form == "group" = "<span class=\"group\" id=\"" ++ place x.target ++ "\">"
   | ⊤ = "<span class=\"" ++ x.form ++ "\">"
 def place [file, line] = if line == ⊥ | file | file ++ ":" ++ show line
 def sort_of what = if what == "" | "" | " class=\"" ++ what ++ "\""
-def third xs = second xs.tail
 def all_text xs = folded (λ a b → a ++ b) "" xs
 def diagram_html [w, h, ways, labels]:
   def way [what, d] = "<path class=\"" ++ what ++ "\" d=\"" ++ d ++ "\"/>"

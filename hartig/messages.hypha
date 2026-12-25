@@ -11,7 +11,7 @@ def row s g:
   append (one "T" number called asks) (one "R" (number + 1) called gives)
 def one mark number called fields = if empty fields | [] | [[symbol (mark ++ name called), number, layout (if is_pair fields ∧ fields.head == symbol "parens" | fields.tail | [])]]
 def layout gs = text_of (if empty gs | [] | in_pairs gs.head.tail.tail)
-def in_pairs ts = if empty ts | [] | cons (width (second (second ts)).tail.tail) (in_pairs (drop 2 ts))
+def in_pairs ts = if empty ts | [] | cons (width (1⌷1⌷ts).tail.tail) (in_pairs (drop 2 ts))
 def width ts
   | kind ts.head == "number" = show ts.head
   | ¬ (empty ts.tail) = capital (name ts.head)

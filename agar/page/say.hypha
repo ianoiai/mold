@@ -10,7 +10,7 @@ def say_with t doors:
 def door d:
   def b = element "button"
   set b ["textContent", d.head]
-  on b "click" (second d)
+  on b "click" d.tail.head
   call (by_id "doors") "append" [b]
 def pressed id = same (attribute (by_id id) "aria-pressed") "true"
 def switch id:

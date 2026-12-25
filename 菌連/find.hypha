@@ -74,7 +74,7 @@ def renamed x y c = if c == x | y | (if is_pair c | cons (renamed x y (head c)) 
 def inferred s c
   | is_name c ∧ stem (name c) ≠ "" = known s c ∧ bound c typings ∧ typed c (eval c typings)
   | ¬ (is_pair c) = ⊥
-  | head c == symbol "%list" = inferred_type s (at 1 c) (tail (tail c))
+  | head c == symbol "%list" = inferred_type s (1⌷c) c.tail.tail
   | ⊤ = let [f, x] = c: inferred_call s (inferred s f) x
 def inferred_call s f arg:
   if ¬ f ∨ tag (type_of s f) ≠ "Π"
@@ -82,7 +82,7 @@ def inferred_call s f arg:
   | let a = checked s (type_of s f).domain arg: (if a | application s f a | ⊥)
 def inferred_type s f args
   | f == "U" = (universe s args).result
-  | f == "Π" = inferred_product s (inferred s (head args)) (at 1 args)
+  | f == "Π" = inferred_product s (inferred s (head args)) (1⌷args)
   | ⊤ = is_former f ∧ how f "arguments" ⊥ ∧ with_arguments s f [] args
 def inferred_product s a c
   | ¬ (is_type a ∧ is_tie c) = ⊥
@@ -90,13 +90,13 @@ def inferred_product s a c
 def product_over s a c v:
   def b = inferred v.scope (renamed (bound_by c) v.own c.under_it)
   is_type b ∧ product s v.scope [binder v.own (code a) (level s a)] b
-def is_type e = e ∧ tag (at 1 e) == "U"
+def is_type e = e ∧ tag (1⌷e) == "U"
 
 def with_arguments s f done left
   | empty left = formed s f [] done
   | ⊤ = next_argument s f done left (arguments_of s f done left)
 def next_argument s f done left args:
-  def e = length args == length done + length left ∧ argument_of s (at (length done) args).sort (head left)
+  def e = length args == length done + length left ∧ argument_of s ((length done)⌷args).sort (head left)
   if e | with_arguments s f (append done [e]) (tail left) | ⊥
 def argument_of s t c = if tag t == "U" | (let e = inferred s c: is_type e ∧ e) | checked s t c
 
@@ -106,7 +106,7 @@ def find s ts:
   def hints = map (λ x → (term s [x]).result) ts
   parsed (typed (as_constant "hole") ["hole", λ here t → found here (append (map (λ e → [code e, type_of s e]) hints) (locals here)) t]) []
 def found s types t:
-  def ctx = map (λ g → given (head g) (term_of (quote type (at 1 g) 0))) types
+  def ctx = map (λ g → given (head g) (term_of (quote type (1⌷g) 0))) types
   def goal = term_of (quote type t 0)
   def q = unknown_ 0
   def tries d = if deepest < d | no | λ now → after (proves d s ctx q goal now) (λ _ → tries (d + 1) now)

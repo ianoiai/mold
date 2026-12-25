@@ -5,7 +5,7 @@ def list_of g = if choose 4 == 0 | [] | (let x = g 0: cons x (list_of g))
 def lists _ = list_of (λ _ → choose 100)
 def pairs _ = [choose 3, choose 3]
 def rev xs = reverse xs []
-def sorted xs = empty xs ∨ empty xs.tail ∨ xs.head ≤ second xs ∧ sorted xs.tail
+def sorted xs = empty xs ∨ empty xs.tail ∨ xs.head ≤ 1⌷xs ∧ sorted xs.tail
 
 litmus:
   [] = law (random 100 1) lists λ xs → rev (rev xs) == xs

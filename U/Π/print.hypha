@@ -6,11 +6,11 @@ def text c
   | kind c == "symbol" = stem (name c)
   | kind c ≠ "list" = show c
   | name (head c) == "%λ" = let [_, [x], b] = c: "λ " ++ text x ++ " → " ++ text b
-  | name (head c) == "%from" = text (at 2 c)
+  | name (head c) == "%from" = text (2⌷c)
   | name (head c) == "%list" = data_text (tail c)
   | is_infix c = let [[op, a], b] = c: inside 1 a ++ " " ++ text op ++ " " ++ inside 1 b
   | ⊤ = let [f, x] = c: inside 1 f ++ " " ++ inside 0 x
-def is_infix c = kind (head c) == "list" ∧ kind (head (head c)) == "symbol" ∧ symbolic (stem (name (head (head c))))
+def is_infix c = kind (head c) == "list" ∧ kind c.head.head == "symbol" ∧ symbolic (stem (name c.head.head))
 def data_text d = how (head d) "text" (λ [n, …xs] → n ++ (if empty xs | "" | " " ++ show (head xs))) d
 former "Π":
   text d = let [_, a, [_, [x], b]] = d: product_text a x b
@@ -18,13 +18,13 @@ former "Π":
 def product_text a x b = (if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ")" | inside 1 a) ++ " → " ++ text b
 def mentions x c = c == x ∨ kind c == "list" ∧ any (mentions x) c
 def numeral c n
-  | kind c == "list" = (if stem (name (head c)) == "suc" | numeral (at 1 c) (n + 1) | 0)
+  | kind c == "list" = (if stem (name (head c)) == "suc" | numeral (1⌷c) (n + 1) | 0)
   | kind c == "symbol" ∧ stem (name c) == "zero" = n
   | ⊤ = 0
 def inside n c = if n < grade c | "(" ++ text c ++ ")" | text c
 def grade c
   | 0 < numeral c 1 ∨ kind c ≠ "list" ∨ name (head c) == "%from" = 0
-  | name (head c) == "%list" = (if empty (tail (tail c)) | 0 | how (at 1 c) "grade" 1)
+  | name (head c) == "%list" = (if empty c.tail.tail | 0 | how (1⌷c) "grade" 1)
   | is_infix c = 2
   | name (head c) == "%λ" = 3
   | ⊤ = 1

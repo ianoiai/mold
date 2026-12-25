@@ -20,21 +20,21 @@ def put_in x ys = if empty ys ∨ x.head ≤ ys.head.head | cons x ys | cons ys.
 def spaced xs = if empty xs.tail | xs.head | xs.head ++ " " ++ spaced xs.tail
 
 record edge: from_state to_state said
-def between a b steps = filter (λ s → s.head == a ∧ at 2 s == b) steps
-def edges_of say steps = map (λ [a, b] → edge a b (map say (between a b steps))) (once (map (λ s → [s.head, at 2 s]) steps))
+def between a b steps = filter (λ s → s.head == a ∧ 2⌷s == b) steps
+def edges_of say steps = map (λ [a, b] → edge a b (map say (between a b steps))) (once (map (λ s → [s.head, 2⌷s]) steps))
 def is_everywhere steps x:
-  def its = filter (λ s → second s == x) steps
+  def its = filter (λ s → 1⌷s == x) steps
   def busy = length (once (map head steps))
   2 < busy ∧ length its == busy ∧ length (once (map tail its)) == 1
 
-def turned edges states = second (folded (visit edges []) [[], []] states)
+def turned edges states = 1⌷folded (visit edges []) [[], []] states
 def visit edges path [seen, back] v = if one_of seen v | [seen, back] | folded (follow edges (cons v path)) [cons v seen, back] (filter (λ e → e.from_state == v) edges)
 def follow edges path [seen, back] e = if one_of path e.to_state | [seen, cons e back] | visit edges path [seen, back] e.to_state
 def ranked edges ranks:
   def rank_after [v, _] = [v, largest (map (λ e → 1 + rank_in ranks e.from_state) (filter (λ e → e.to_state == v) edges))]
   def now = map rank_after ranks
   if now == ranks | now | ranked edges now
-def rank_in ranks v = second (first (λ r → r.head == v) ranks)
+def rank_in ranks v = 1⌷first (λ r → r.head == v) ranks
 
 record node: key what lines wide high rank
 record link: above under is_back
@@ -42,13 +42,13 @@ def text_node key what lines rank = node key what lines (7 * largest (map size l
 def nodes_along e is_back n from to:
   def at_rank r = if r == (if is_back | to - 1 | from + 1) | text_node (show [n, r]) "says" e.said r | node (show [n, r]) "passes" [] 6 0 r
   map at_rank (upto_below to (from + 1))
-def links_along is_back ks = if empty ks.tail | [] | cons (link ks.head (second ks) is_back) (links_along is_back ks.tail)
+def links_along is_back ks = if empty ks.tail | [] | cons (link ks.head (1⌷ks) is_back) (links_along is_back ks.tail)
 
 def graph_nodes [states, steps]:
   def silent = length (once (map last steps)) == 1
   def say [_, x, _, deeds] = if silent ∨ empty deeds | x | x ++ " / " ++ spaced deeds
-  def [common, own] = parted (λ s → is_everywhere steps (second s)) steps
-  def [loops, moves] = parted (λ s → s.head == at 2 s) own
+  def [common, own] = parted (λ s → is_everywhere steps (1⌷s)) steps
+  def [loops, moves] = parted (λ s → s.head == 2⌷s) own
   def anywhere = map (λ s → cons "any" s.tail) (filter (λ s → s.head == common.head.head) common)
   def vs = upto_below (length states) 0
   def edges = edges_of say moves
@@ -59,7 +59,7 @@ def graph_nodes [states, steps]:
   def ranks = append own_ranks (if empty outer | [] | [["any", rank_in own_ranks outer.head.to_state - 1]])
   def rank_of v = 2 * rank_in ranks v
   def is_end v = ¬ (any (λ s → s.head == v) steps)
-  def state v = text_node (show v) (if v == 0 | "state start" | (if is_end v | "state end" | "state")) (cons (at v states) (map say (between v v loops))) (rank_of v)
+  def state v = text_node (show v) (if v == 0 | "state start" | (if is_end v | "state end" | "state")) (cons (v⌷states) (map say (between v v loops))) (rank_of v)
   def along e n:
     def is_back = one_of back e
     def [a, b] = [(down e).from_state, (down e).to_state]
@@ -68,12 +68,12 @@ def graph_nodes [states, steps]:
   def all_edges = append edges outer
   def lines_of_edges = zip along all_edges (upto_below (length all_edges) 0)
   def source = if empty outer | [] | [text_node (show "any") "any" ["any state"] (rank_of "any")]
-  [append (append (map state vs) source) (concat (map head lines_of_edges)), concat (map second lines_of_edges)]
+  [append (append (map state vs) source) (concat (map head lines_of_edges)), concat (map (⌷ 1) lines_of_edges)]
 
 def seen_at places k = eval (symbol k) places
 def apart = 14
 def packed rows least = if empty rows | [] | (let x = larger least rows.head.head: cons x (packed rows.tail (x + over rows.head.wide_of 2 + apart + (if empty rows.tail | 0 | over rows.tail.head.wide_of 2))))
-def wide_of row = (second row).wide
+def wide_of row = (1⌷row).wide
 def mirrored rows = reverse (map (λ [x, n] → [0 - x, n]) rows) []
 def settle xs near layer:
   def wish n = let ks = near n.key: [(if empty ks | seen_at xs n.key | over (sum (map (seen_at xs) ks)) (length ks)), n]
@@ -112,12 +112,12 @@ def drawn_graph g:
   def ys = tops layers 3
   def by_name = extend ⊥
   zip (λ ns y → map (λ n → let h = (if n.what == "passes" | layer_high ns | n.high): put by_name (symbol n.key) [n, y + over (layer_high ns - h) 2, h]) ns) layers ys
-  def top_of k = second (seen_at by_name k)
-  def bottom_of k = top_of k + at 2 (seen_at by_name k)
+  def top_of k = 1⌷seen_at by_name k
+  def bottom_of k = top_of k + 2⌷seen_at by_name k
   def is_state k = one_of ["state", "state start", "state end"] (seen_at by_name k).head.what
   def port k others other:
     def row = by_first (map (λ o → [seen_at xs o, o]) others)
-    def before = length (split (λ r → second r == other) row).head
+    def before = length (split (λ r → 1⌷r == other) row).head
     def w = (seen_at by_name k).head.wide
     seen_at xs k - over w 2 + over (w * (before + 1)) (length row + 1)
   def line l:

@@ -17,14 +17,14 @@ record declared: sibling its_code                           // its alternative, 
 
 def typed code t = [symbol "%typed", t, code]
 def is_typed e = kind e == "list" ∧ ¬ (empty e) ∧ name (head e) == "%typed"
-def type_of s e = if is_typed e | at 1 (forced e) | complain s "untyped expression"
-def code e = at 2 (forced e)
+def type_of s e = if is_typed e | 1⌷forced e | complain s "untyped expression"
+def code e = 2⌷forced e
 def value s e0:
   def e = forced e0
-  if length e == 4 | at 3 e s | evaluate s (code e)
+  if length e == 4 | (3⌷e) s | evaluate s (code e)
 def expect s t e
-  | is_making e ∧ tag t == "made" ∧ t.atom == (at 1 e).made_with.owner ∧ length (at 1 e).so_far == (at 1 e).wants = expect s t (made_for s t (at 1 e))
-  | tag (type_of s e) == "hole" = at 1 (type_of s e) s t
+  | is_making e ∧ tag t == "made" ∧ t.atom == (1⌷e).made_with.owner ∧ length (1⌷e).so_far == (1⌷e).wants = expect s t (made_for s t (1⌷e))
+  | tag (type_of s e) == "hole" = (1⌷type_of s e) s t
   | equal type t (type_of s e) = e
   | ⊤ = complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type_of s e))
 def must_be s what t = if tag t == what | t | complain s ("not " ++ how what "wrong" "a type" ++ ": this has type " ++ type_text t)
@@ -42,8 +42,8 @@ def shown s e = if is_typed e | text (quote (type_of s e) (value s e) 0) ++ " : 
 
 record making: making_tag made_with wants so_far spelled_out  // a constructor without its parameters yet, and if they were given
 def typed_making m = [symbol "%typed", m]
-def is_making e = is_typed e ∧ tag (at 1 e) == "making"
-def forced e = if is_making e | (at 1 e).spelled_out 0 | e
+def is_making e = is_typed e ∧ tag (1⌷e) == "making"
+def forced e = if is_making e | (1⌷e).spelled_out 0 | e
 def making_more s m a = typed_making (making "making" m.made_with m.wants (append m.so_far [a]) (lazily λ _ → application s (m.spelled_out 0) a))
 def made_for s t m:
   def params = take m.made_with.parameters t.operands
@@ -81,16 +81,16 @@ def coded s c:
 def locals s = if known s (symbol "%locals") | evaluate s (symbol "%locals") | []
 
 def words p
-  | kind p == "list" = prefixed (tail (tail (at 1 p)))
+  | kind p == "list" = prefixed (1⌷p).tail.tail
   | kind p == "number" = (if p == 0 | [symbol "zero"] | [symbol "suc", p - 1])
   | ⊤ = [p]
 def prefixed ws
-  | length ws < 3 ∨ ¬ (kind (at 1 ws) == "symbol" ∧ symbolic (name (at 1 ws))) = ws
+  | length ws < 3 ∨ ¬ (kind (1⌷ws) == "symbol" ∧ symbolic (name (1⌷ws))) = ws
   | ⊤ = let [a, op, …bs] = ws: [op, a, if length bs == 1 | head bs | [symbol "parens", append [symbol "group", 0] bs]]
 def telescope s ts done:
   if empty ts ∨ tag (last (words (head ts))) ≠ symbol "block"
   | opened s done ts
-  | let a = group s (at 1 (last (words (head ts)))):
+  | let a = group s (1⌷last (words (head ts))):
       let b = named s (words (head ts)) a (level s a) done: telescope b.scope (tail ts) b.binders
 def named s xs a n done
   | empty (tail xs) = [s, done]
@@ -127,7 +127,7 @@ def function s a b:
 
 def formed s f done left
   | empty left = let c = data (cons f (map code done)): typed c ["U", level_of (evaluate s c)]
-  | ⊤ = formed s f (append done [fitting s (at (length done) (arguments_of s f done left)).sort (head left)]) (tail left)
+  | ⊤ = formed s f (append done [fitting s ((length done)⌷arguments_of s f done left).sort (head left)]) (tail left)
 def arguments_of s f done left = arguments (evaluate s (data (cons f (append (map code done) (map (λ _ → as_constant []) left)))))
 def fitting s t e = if is_any t | (let _ = level s e: e) | (if fits t (type_of s e) | e | expect s t e)
 def is_any t = tag t == "U" ∧ t.index == "any"
@@ -137,7 +137,7 @@ def fits t u
   | ⊤ = equal type t u
 def forming f n = reading n (λ s → collected n [] (formed s f []))
 def collected n xs k = if n == 0 | k xs | λ x → collected (n - 1) (append xs [x]) k
-def application s f a = if is_making f | making_more s (at 1 f) a | how (tag (type_of s f)) "apply" call_function s f a
+def application s f a = if is_making f | making_more s (1⌷f) a | how (tag (type_of s f)) "apply" call_function s f a
 def call_function = rule f a:
   f ⇒ Π A B
   a ⇐ A
@@ -153,15 +153,15 @@ def definition s ts:
   empty b.remaining ∧ complain s "expected def x : A = a"
   def [g, …cases] = b.remaining
   def gs = split_line (tail g)
-  def r = fruit b.scope (tail (tail (head gs)))
+  def r = fruit b.scope gs.head.tail.tail
   def a = products b.binders (code r.result)
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
   def t = evaluate s a
   if ¬ (empty alts)
-  | by_cases s x a t (in_head ps) (tail (head alts))
-  | (if length gs == 2 | finish s x (unique x) t (lambdas b.binders (code (expect b.scope (value b.scope r.result) (group b.scope (at 1 gs))))) | complain s "expected def x : A = a")
-def in_head ts = if head (head ts) == symbol "parens" | append (but_last (words (head ts))) (in_head (tail ts)) | []
+  | by_cases s x a t (in_head ps) alts.head.tail
+  | (if length gs == 2 | finish s x (unique x) t (lambdas b.binders (code (expect b.scope (value b.scope r.result) (group b.scope (1⌷gs))))) | complain s "expected def x : A = a")
+def in_head ts = if ts.head.head == symbol "parens" | append (but_last (words (head ts))) (in_head (tail ts)) | []
 def split_line gs = match gs
   | [g] ∧ ¬ (empty (cut g).equals) = [(cut g).before, append (take 2 g) (tail (cut g).equals)]
   | ⊤ = gs
@@ -190,7 +190,7 @@ def by_cases s x a t given alts:
   stops (append points (map (λ c → case (c.body (evaluate s u)) c.shapes [] c.trees) (filter (λ c → ¬ (is_point c)) cases)))
   finish s x u t c
 def one_case s a given alt:
-  def parts = cut (tail (tail (at 1 alt)))
+  def parts = cut (1⌷alt).tail.tail
   empty parts.equals ∧ complain s "a case needs an ="
   def p = patterns s a (append given parts.before) [] [] []
   def here = p.scope
@@ -198,7 +198,7 @@ def one_case s a given alt:
   if empty p.respect
   | let c = side (evaluate here p.left): case c p.shapes (data [data (map pattern_code p.shapes), lambdas p.variables c]) p.trees
   | case (λ f → side (p.respect (give f (map (λ q → evaluate here q.whole) (take (length p.trees - 1) p.trees))))) p.shapes [] p.trees
-def pattern_code p = if p == "x" | p | (if p.maker == "other" | at 1 p | data [[symbol "%constant", p.maker], p.parameters, data (map pattern_code p.inner), p.view])
+def pattern_code p = if p == "x" | p | (if p.maker == "other" | 1⌷p | data [[symbol "%constant", p.maker], p.parameters, data (map pattern_code p.inner), p.view])
 
 def patterns s a ps trees shapes xs
   | empty ps = read_patterns s shapes xs trees [] a
@@ -251,7 +251,7 @@ def data_type s ts:
   def b = telescope s ps []
   empty b.remaining ∧ complain s "expected data D:"
   def [g, …cases] = b.remaining
-  def r = fruit b.scope (tail (tail (at 1 g)))
+  def r = fruit b.scope (1⌷g).tail.tail
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
   def a = products b.binders (code r.result)
@@ -259,7 +259,7 @@ def data_type s ts:
   def n = (must_be s "U" (unroll t []).end).index
   def d = unique x
   introduce s x d t (rigid t d [n])
-  def cs = map (constructor s b.scope b.binders d n) (if empty alts | [] | tail (head alts))
+  def cs = map (constructor s b.scope b.binders d n) (if empty alts | [] | alts.head.tail)
   assign s (siblings_of d) (map sibling cs)
   assign s (view_of d) (λ v → v)
   parsed (append [symbol "%begin", rigid_code d a [n], defined (view_of d) (lambda (symbol "v") (symbol "v"))] (map its_code cs)) []
@@ -269,9 +269,9 @@ def unroll t args
   | ⊤ = unrolled t args
 
 def constructor s inside ps d n alt:
-  def ts = tail (tail (at 1 alt))
+  def ts = (1⌷alt).tail.tail
   length ts == 2 ∧ tag (last ts) == symbol "block" ∨ complain s "expected c : type"
-  def e = group inside (at 1 (last ts))
+  def e = group inside (1⌷last ts)
   def a = products ps (code e)
   def t = evaluate s a
   def u = unroll t []

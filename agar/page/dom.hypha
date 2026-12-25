@@ -41,7 +41,6 @@ def count xs = fold (λ n _ → plus n 1) 0 xs
 def back xs ys = if empty xs | ys | back xs.tail (cons xs.head ys)
 def joined xs ys = back (back xs []) ys
 def last xs = if empty xs.tail | xs.head | last xs.tail
-def second xs = xs.tail.head
 def words xs = fold (λ a b → a ++ b) "" xs
 
 def one e q = call e "querySelector" [q]

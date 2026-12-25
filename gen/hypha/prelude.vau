@@ -1,4 +1,4 @@
-"569341737-807457269"
+"650784393-343893141"
 ((#%group 1 grammar "ops.hypha" infixl infixr infix) (#%group 3 infixl * ~ over +) (#%group 4 infixl + ~ over ==) (#%group 5 infixl - ~ like +) (#%group 6 infixr ++ ~ over ==) (#%group 7 infix ==) (#%group 8 infix < ~ like ==) (#%group 9 infix ≠ ~ like ==) (#%group 10 infix ≤ ~ like ==) (#%group 11 infix ∈ ~ like ==) (#%group 12 infixr ∧ ~ over ∨ ~ under ==) (#%group 13 infixr ∨ ~ under ==) (#%group 14 infixr $ ~ under ∨) (#%group 15 infixr ∘ ~ over $) (#%group 17 def $ f x) (#%group 18 def ∘ f g x) (#%group 20 macro ∧ a b) (#%group 21 macro ∨ a b) (#%group 22 macro ≠ a b) (#%group 23 macro ≤ a b) (#%group 24 def ∈ x xs))
 (%define $ (%λ (f) (%λ (x) (f x))))
 (%define ∘ (%λ (f) (%λ (g) (%λ (x) (f (g x))))))

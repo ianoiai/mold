@@ -43,7 +43,7 @@ def serve b events:
   if empty events
   | []
   | def r = uncounted_turn b [[first_one, events.head]] 20
-    cons (map (λ m → m.tail.head) (second r)) (serve r.head events.tail)
+    cons (map (λ m → m.tail.head) (1⌷r)) (serve r.head events.tail)
 def given = [1, 2, "x", 3, 4, "y", 5]
 def no_number = "expected number, got \"x\""
 def nor_this = "expected number, got \"y\""
