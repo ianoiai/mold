@@ -1,6 +1,6 @@
 use "lists.hypha"
 use "../fruiting/fruiting.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host read part size digest file_text generated compiled beside runtime started
 
 def s_list xs = cons (symbol "%list") xs

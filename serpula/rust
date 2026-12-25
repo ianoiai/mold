@@ -7,6 +7,6 @@ commit=fde4946d4a3cb367338a21493ec91ec7106a12b4
 curl -sSfL https://codeload.github.com/rust-lang/regex/tar.gz/$commit | tar -xz -C "$away"
 tests="$away/regex-$commit/testdata"
 rm "$tests/regex-lite.toml"
-find "$tests" -name '*.toml' | xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c 'node digamma/digamma.mjs gen/hypha.vau serpula/rust.hypha {} || echo "stopped: {}"' > "$away/said"
+find "$tests" -name '*.toml' | xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c 'node spore/spore.mjs gen/hypha.vau serpula/rust.hypha {} || echo "stopped: {}"' > "$away/said"
 sort "$away/said" | uniq -c | sort -rn
 ! grep -q '^("wrong"\|^stopped' "$away/said"

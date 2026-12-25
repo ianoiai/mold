@@ -3,8 +3,8 @@ set -e
 cd "$(dirname "$0")/.."
 away=$(mktemp -d) program=_rebar$$.hypha
 trap 'rm -rf "$away" $program' EXIT
-digamma() { timeout "${patience:-20}" node digamma/digamma.mjs "$@"; }
+spore() { timeout "${patience:-20}" node spore/spore.mjs "$@"; }
 cat > "$away/klv"
-digamma gen/hypha.vau serpula/rebar.hypha "$away/klv" > $program
-digamma gen/hypha.vau --wasm $program > "$away/program.wasm"
-DIGAMMA="$away/program.wasm" digamma "$away/klv"
+spore gen/hypha.vau serpula/rebar.hypha "$away/klv" > $program
+spore gen/hypha.vau --wasm $program > "$away/program.wasm"
+SPORE="$away/program.wasm" spore "$away/klv"

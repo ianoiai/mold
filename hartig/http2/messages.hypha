@@ -1,4 +1,4 @@
-use "../../digamma/text.hypha"
+use "../../spore/text.hypha"
 use "hpack.hypha"
 
 def all_bytes t i ok = i == size t or ok (byte_at t i) and all_bytes t (i + 1) ok

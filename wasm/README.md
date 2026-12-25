@@ -1,6 +1,6 @@
 # wasm
 
-Hypha programs as WebAssembly or JavaScript, the interpreter in [`digamma/`](../digamma) among them.
+Hypha programs as WebAssembly or JavaScript, the interpreter in [`spore/`](../spore) among them.
 
 | File | |
 |---|---|
@@ -12,18 +12,18 @@ Hypha programs as WebAssembly or JavaScript, the interpreter in [`digamma/`](../
 
 ## Compiled code
 
-`gen/digamma.wasm` is all that runs: the interpreter, and with it, compiled, the functions of the parser, the checkers and
-the compiler. It is WebAssembly with garbage collection and tail calls, and only needs WASI (preview 1). `digamma/digamma.mjs`
-gives it that in node. There is no other implementation: `gen/digamma.wasm` makes the next one, which takes `./build` 7 seconds,
+`gen/spore.wasm` is all that runs: the interpreter, and with it, compiled, the functions of the parser, the checkers and
+the compiler. It is WebAssembly with garbage collection and tail calls, and only needs WASI (preview 1). `spore/spore.mjs`
+gives it that in node. There is no other implementation: `gen/spore.wasm` makes the next one, which takes `./build` 7 seconds,
 and `./check` that it makes itself. `--js` writes the same as JavaScript, which runs with
-`DIGAMMA=/path/to/it.mjs`, and makes the same `gen/digamma.wasm`, so either is enough to start from. The first one
+`SPORE=/path/to/it.mjs`, and makes the same `gen/spore.wasm`, so either is enough to start from. The first one
 was made by an interpreter written in JavaScript by hand, which is in git.
 
-    node digamma/digamma.mjs gen/hypha.vau --wasm program.hypha file ...  > program.wasm
-    node digamma/digamma.mjs gen/hypha.vau --js program.hypha file ...    > program.mjs
+    node spore/spore.mjs gen/hypha.vau --wasm program.hypha file ...  > program.wasm
+    node spore/spore.mjs gen/hypha.vau --js program.hypha file ...    > program.mjs
 
 A program is hypha on `wasm/machine.hypha`, whose instructions are functions, with their code in both languages next to them.
-Only what `main` uses is in the result: printing a line takes 2 KB. If the program is an interpreter like `digamma.hypha`,
+Only what `main` uses is in the result: printing a line takes 2 KB. If the program is an interpreter like `spore.hypha`,
 its `main` gets the functions of the files.
 
 `wasm/core.hypha` compiles functions of ϝ as they are after loading, so names are looked up and macros expanded by running
@@ -33,7 +33,7 @@ so neither calls nor returns grow a stack, and `shift` gets past all of them. A 
 one made with `ϝ`, is left to the interpreter. `--left` prints which ones, as nothing else would tell but the time it takes, and `./check`
 that there are none in the files of `./build`.
 
-The definitions of a file in `gen/` are taken from `gen/digamma.wasm` if that was made from the same text, after the
+The definitions of a file in `gen/` are taken from `gen/spore.wasm` if that was made from the same text, after the
 same files. Without them everything still works, about 5 times slower. A function made by compiled code has no `closure`.
 
 ## Programs: machine.hypha
@@ -84,7 +84,7 @@ is one of
 
 **Units.** A unit `u` is a function or a global: an environment with `core`, and for a function `variables`. `unit_for x key later`
 finds or makes one, where `later u` adds what it needs, but for `core`. A function without a name in a file is written at once: if it
-can't be, nor can what calls it. `strange` says that something can't be compiled. `runtime x` is a function of `digamma.hypha`,
+can't be, nor can what calls it. `strange` says that something can't be compiled. `runtime x` is a function of `spore.hypha`,
 and `held x e` the value of `x` in `e` when the program runs.
 
 **Forms.** `own` says what names are inside: `[name, variable]`, or `[name, c, e, own]` for an argument of a macro.
@@ -104,14 +104,14 @@ and `held x e` the value of `x` in `e` when the program runs.
 
 **Calls.** `more` is for calls to a value, and `known v x gs e own` for a call to the function `v`, which is `x` in `e`. `fitted ps cs`
 has arguments for parameters `ps`, or for a variable that isn't used, if there are none. The functions behind those that ϝ has by
-name are in the table `primitives` of `digamma.hypha`.
+name are in the table `primitives` of `spore.hypha`.
 
 **Bodies.** `let_code` is for `(λ ps cs)` applied to `g`. A definition is for what comes after it, and itself. But functions that use
 no variables from around them are as good as those of a file, so they can also call each other: `is_closed` finds them.
 
 **A program.** Its definitions are not evaluated: a value is `[lazy, code]` until the program runs. `uses` finds what `use` means by a
 name in a file: `[file, its expressions, the last one first]`. `prepared` is the program in `file`, whose `main` gets the functions of
-some files, as `compiled` in `digamma.hypha` wants them. Each of those is
+some files, as `compiled` in `spore.hypha` wants them. Each of those is
 `[what says that it is this one, environment, names]`. It gives a call of `main`, after what makes the globals. `done` and `globals`
 have the units, the last one first, and `imports` what the program needs of the system.
 

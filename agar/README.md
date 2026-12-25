@@ -12,7 +12,7 @@ Mold's source, drawn by mold: a page of HTML whose text is the source.
 | [`cards.hypha`](cards.hypha), [`hand.hypha`](hand.hypha) | a file with a gloss of its own, and one that uses it |
 | [`litmus.hypha`](litmus.hypha) | examples of glosses that must hold |
 
-    node digamma/digamma.mjs gen/agar.vau file ...  > page.html
+    node spore/spore.mjs gen/agar.vau file ...  > page.html
 
 ## Glosses
 

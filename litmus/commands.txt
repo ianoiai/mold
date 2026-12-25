@@ -1,10 +1,10 @@
-$ compile wasm digamma/digamma.hypha $(printf "%s.hypha " $files) | cmp - gen/digamma.wasm
-$ hypha --left digamma/digamma.hypha $(printf "%s.hypha " $files)
+$ compile wasm spore/spore.hypha $(printf "%s.hypha " $files) | cmp - gen/spore.wasm
+$ hypha --left spore/spore.hypha $(printf "%s.hypha " $files)
 $ printf 'def same x = x\ndef quoted x = (ϝ y e -> y) x\n' > _left.hypha
-> hypha --left digamma/digamma.hypha _left.hypha
+> hypha --left spore/spore.hypha _left.hypha
 quoted: ("operative" (%ϝ (y) e y))
 $ cat > _regexes.hypha <<'end'
-> use "digamma/text.hypha"
+> use "spore/text.hypha"
 > use "serpula/regex.hypha"
 > use "serpula/bytes.hypha"
 > keywords "phagy/phagy.hypha"
@@ -34,7 +34,7 @@ no
 0 12 12 12 
 no
 $ awk 'BEGIN {
->   print "use \"digamma/text.hypha\"\ndef twice f x = f (f x)"
+>   print "use \"spore/text.hypha\"\ndef twice f x = f (f x)"
 >   for (i = 0; i < 40; i++) {
 >     names = names " a" i; sum = sum " + a" i; ones = ones " 1"; all = all (i ? " + " : "") "f" i ones " 0"
 >     print "def f" i names " = twice \\x -> x" sum
@@ -43,9 +43,9 @@ $ awk 'BEGIN {
 > }' > _types.hypha
 > ran wasm _types.hypha
 1640
-$ compile js digamma/digamma.hypha > _digamma.mjs
-> for a in digamma/demo.vau 'gen/hypha.vau --translate hypha/ops.hypha'; do
->   digamma $a > _here; DIGAMMA=_digamma.mjs digamma $a | cmp - _here
+$ compile js spore/spore.hypha > _spore.mjs
+> for a in spore/demo.vau 'gen/hypha.vau --translate hypha/ops.hypha'; do
+>   spore $a > _here; SPORE=_spore.mjs spore $a | cmp - _here
 > done
 $ cat > _wrong.hypha <<'end'
 > use "hypha/prelude.hypha"
@@ -79,7 +79,7 @@ line 2: unexpected 2
 $ echo 'def [a, _, b] = [1, 2, 3]' > _pattern.hypha; hypha --rewrite _pattern.hypha | head -1
 (%define %a%b (%list 1 2 3))
 $ for f in lists ops prelude language; do
->   mkdir _$f; cp -R digamma gen hypha mycelium fruiting _$f
+>   mkdir _$f; cp -R spore gen hypha mycelium fruiting _$f
 >   sed '1s/"/"new /' gen/hypha/$f.vau > _$f/gen/hypha/$f.vau
 >   (cd _$f; hypha hypha/inuse.hypha)
 > done
@@ -91,7 +91,7 @@ $ for f in lists ops prelude language; do
 2
 15
 2
-$ here=$PWD; cd /; node $here/digamma/digamma.mjs $here/gen/hypha.vau $here/hypha/inuse.hypha
+$ here=$PWD; cd /; node $here/spore/spore.mjs $here/gen/hypha.vau $here/hypha/inuse.hypha
 15
 2
 $ hypha --rewrite hypha/ops.hypha | grep -o '%define rule'
@@ -103,7 +103,7 @@ $ { cat hypha/start.vau; cat <<'end'; } > gen/_compiled.vau
 > (define d (load "hypha/prelude.hypha"))
 > (print (show (reset (+ 1 (car (((eval 'map d) (λ (x) (shift k (k (k x))))) '(1)))))))
 > end
-> digamma gen/_compiled.vau
+> spore gen/_compiled.vau
 (#t #t)
 3
 $ { cat hypha/start.vau; cat <<'end'; } > gen/_shift.vau
@@ -112,10 +112,10 @@ $ { cat hypha/start.vau; cat <<'end'; } > gen/_shift.vau
 > (put (of 'hypha) 'odd (λ (s) (λ (ts) (shift k ts))))
 > (print (show (((of 'expression) ((((of 'new_scope) (of 'hypha)) runtime) "x")) (cdr (cdr (car (((of 'parse) "odd") (of 'plain_table))))))))
 > end
-> digamma gen/_shift.vau
+> spore gen/_shift.vau
 ()
 $ cat > _small.hypha <<'end'
-> use "digamma/text.hypha"
+> use "spore/text.hypha"
 > def twice f x = f (f x)
 > def name = join ["ev", "en"]
 > def main _:
@@ -135,7 +135,7 @@ even
 pair
 mine
 $ cat > _bytes.hypha <<'end'
-> use "digamma/text.hypha"
+> use "spore/text.hypha"
 > keywords "phagy/phagy.hypha"
 > def sum = phagy (\t -> byte_at t 0 + byte_at t 1)
 > def main _ = print (show_number (sum "ab"))
@@ -143,7 +143,7 @@ $ cat > _bytes.hypha <<'end'
 > ran wasm _bytes.hypha
 195
 $ cat > _events.hypha <<'end'
-> use "digamma/text.hypha"
+> use "spore/text.hypha"
 > keywords "wasm/struct.hypha"
 > wasm word -> int: units "" "a.length"
 > wasm any -> none: later "" "setTimeout(()=>run(()=>a.f1(20,()=>0)))"
@@ -242,7 +242,7 @@ $ sed 's/⟨ i ⟩ n_k1 A B (stability A x @ i)/stability (B ⇒ A) (n_k1 A B x)
 stability might not terminate
 $ sed 's/  | (nf n e) = e/  | (nf n e) = refl t/' U≡/nbe.hypha > U≡/_3.hypha; hypha U≡/_3.hypha 2>&1 | grep -o 'expected embed A n ≡ t, got t ≡ t'
 expected embed A n ≡ t, got t ≡ t
-$ digamma <<'end'
+$ spore <<'end'
 > (define loop (λ (n) (if (< n 1) "done" (loop (- n 1))))) (loop 300000)
 > (define sum (λ (n) (if (< n 1) 0 (+ n (sum (- n 1)))))) (sum 100000)
 > (define up (λ (n) (if (< n 1) () (cons n (up (- n 1)))))) (car (map (λ (x) (* x 2)) (up 50000)))
@@ -318,28 +318,28 @@ $ digamma <<'end'
 ϝ> 17711
 ϝ> 
 $ # a call keeps its operative's code, but must not assume that the operator stays what it was
-> digamma <<'end'
+> spore <<'end'
 > (define g (λ (o) (o (+ 1 2)))) (list (g quote) (g list) (g quote) (g (ϝ (x) e (eval x e))))
 > end
 ϝ> ((+ 1 2) (3) (+ 1 2) 3)
 ϝ> 
-$ digamma <<'end'
+$ spore <<'end'
 > (define pick (λ (if) (if #f 1 2))) (define three (λ (a b c) (list a b c))) (list (pick if) (pick three) (pick if))
 > end
 ϝ> (2 (#f 1 2) 2)
 ϝ> 
-$ digamma <<'end'
+$ spore <<'end'
 > (define f (λ () (m 1))) (define m list) (define a (f)) (define m quote) (define b (f)) (define m (λ (x) (+ x 1))) (list a b (f))
 > end
 ϝ> ((1) 1 2)
 ϝ> 
-$ digamma <<'end'
+$ spore <<'end'
 > (define if (λ (a b c) (list a b c))) (if 1 2 3)
 > end
 ϝ> (1 2 3)
 ϝ> 
 $ # macro: rewritten in the caller's environment, once for each place
-> digamma <<'end'
+> spore <<'end'
 > (define swap (macro (ϝ (f a b) _ (list f b a)))) (define x 10) ((λ (x) (swap - 1 x)) 5)
 > (define unless (macro (ϝ (c x) _ (list if c #f x)))) (define f (λ (n) (unless (< n 3) n))) (list (f 1) (f 5))
 > (define k2 (reset ((λ (a) (shift k k) (+ a 1)) 1))) (list (k2 0) (k2 0))
@@ -348,24 +348,24 @@ $ # macro: rewritten in the caller's environment, once for each place
 ϝ> (#f 5)
 ϝ> (2 2)
 ϝ> 
-$ digamma <<'end'
+$ spore <<'end'
 > (define or (or #f 5)) or
 > end
 ϝ> 5
 ϝ> 
-$ digamma <<'end'
+$ spore <<'end'
 > (define else 1) (or #f else)
 > end
 ϝ> 1
 ϝ> 
 $ # what a function was made from
-> digamma <<'end'
+> spore <<'end'
 > (define f ((λ (y) (λ (x) (+ x y))) 5)) (list (car (car (closure f))) (eval (list (quote f) 1) (extend (cdr (closure f)))) (closure car))
 > end
 ϝ> ((x) 6 #f)
 ϝ> 
 $ # long chains of returns don't grow the stack
-> digamma <<'end'
+> spore <<'end'
 > (define f (λ (n) (if (< n 1) #t (if (f (- n 1)) #t #f)))) (f 100000)
 > (define f (λ (n) (if (< n 1) 1 ((λ () (f (- n 1)) 2))))) (f 100000)
 > end
@@ -373,7 +373,7 @@ $ # long chains of returns don't grow the stack
 ϝ> 2
 ϝ> 
 $ # faults
-> digamma <<'end'
+> spore <<'end'
 > (define caught (macro (ϝ (x) _ (list attempt (list λ () x) (list λ '(why) '(list why))))))
 > (caught (+ "a" 1))
 > (caught (string-length 3))
@@ -421,7 +421,7 @@ $ # faults
 ϝ> done
 ϝ> ("not a pair: 0")
 ϝ> 
-$ echo nope > _nope.vau; digamma _nope.vau
+$ echo nope > _nope.vau; spore _nope.vau
 unbound: nope
 [1]
 $ cat > _hpack.hypha <<'end'
@@ -451,14 +451,14 @@ $ cat > _hpack.hypha <<'end'
 88c16196d07abe941054d444a8200595040b8166e084a62d1bffc05a839bd9ab
 :status 200; cache-control private; date Mon, 21 Oct 2013 20:13:22 GMT; location https://www.example.com; content-encoding gzip; 
 $ compile js hartig/http2/server.hypha > _server.mjs; compile wasm hartig/http2/client.hypha > _client.wasm; mkfifo _wire
-> DIGAMMA=_client.wasm digamma localhost / /nope /bytes/200000 < _wire | DIGAMMA=_server.mjs digamma > _wire
+> SPORE=_client.wasm spore localhost / /nope /bytes/200000 < _wire | SPORE=_server.mjs spore > _wire
 / 200 17
 /nope 404 22
 /bytes/200000 200 200000
 $ compile wasm hartig/9p/server.hypha > _files.wasm; compile js hartig/9p/client.hypha > _asks.mjs; mkfifo _files
-> DIGAMMA=_asks.mjs digamma glenda list / make / a write a "aaa
+> SPORE=_asks.mjs spore glenda list / make / a write a "aaa
 > " read a folder / d make d x list d remove d also wait pipe also write pipe "through
-> " < _files | DIGAMMA=_files.wasm digamma > _files
+> " < _files | SPORE=_files.wasm spore > _files
 through
 hello 17
 pipe 0

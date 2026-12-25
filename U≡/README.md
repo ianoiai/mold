@@ -24,7 +24,7 @@ A constructor of a data type can be a path, `p : ... → c a ≡ c b`, which mak
 | [`nbe.hypha`](nbe.hypha) | a normalizer, proved correct |
 | [`interval.hypha`](interval.hypha) | the rules |
 
-    node digamma/digamma.mjs gen/hypha.vau U≡/nbe.hypha
+    node spore/spore.mjs gen/hypha.vau U≡/nbe.hypha
 
 ## Examples
 

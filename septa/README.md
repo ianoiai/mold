@@ -13,7 +13,7 @@ the others live on.
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
 | [`litmus-phagy.hypha`](litmus-phagy.hypha) | actors that `phagy` leaves only loops of |
 
-    node digamma/digamma.mjs gen/hypha.vau septa/demo.hypha
+    node spore/spore.mjs gen/hypha.vau septa/demo.hypha
 
 ## Actors
 

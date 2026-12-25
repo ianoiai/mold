@@ -1,7 +1,7 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
 use "notation.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host arguments print show file_text part size char
 
 def value name t i:

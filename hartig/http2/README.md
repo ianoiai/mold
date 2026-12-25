@@ -15,10 +15,10 @@ HTTP/2 (RFC 9113, 2022) with HPACK (RFC 7541, 2015), for servers and clients, as
 A program speaks on its input and output, so one process is one connection, and something else has to listen, as `inetd` does (4.3BSD, 1986).
 With a fifo, two of them can talk to each other, which is how they are tested in [`litmus/commands.txt`](../../litmus/commands.txt):
 
-    node digamma/digamma.mjs gen/hypha.vau --wasm hartig/http2/server.hypha > server.wasm
-    node digamma/digamma.mjs gen/hypha.vau --wasm hartig/http2/client.hypha > client.wasm
+    node spore/spore.mjs gen/hypha.vau --wasm hartig/http2/server.hypha > server.wasm
+    node spore/spore.mjs gen/hypha.vau --wasm hartig/http2/client.hypha > client.wasm
     mkfifo wire
-    DIGAMMA=client.wasm node digamma/digamma.mjs localhost / < wire | DIGAMMA=server.wasm node digamma/digamma.mjs > wire
+    SPORE=client.wasm node spore/spore.mjs localhost / < wire | SPORE=server.wasm node spore/spore.mjs > wire
 
 ## Use
 
@@ -63,7 +63,7 @@ goes to the end of the queue after each frame.
 **Errors** are thrown: `broken code` ends the connection, and `refuse s code` a stream. The numbers are those of RFC 9113, section 7.
 
 **Windows.** What a connection takes is given back at once, and what a stream takes when it is heard. Sizes can be over 2^30, so they are added and compared with the
-functions of [`digamma/text.hypha`](../../digamma/text.hypha), and `largest` is computed, as a number that large can't be written in a program.
+functions of [`spore/text.hypha`](../../spore/text.hypha), and `largest` is computed, as a number that large can't be written in a program.
 
 **Closed streams** are in `gone`, the last 200 of them, each with whether it was this side that reset it: then what still comes is no error.
 

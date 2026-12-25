@@ -16,9 +16,9 @@ All of mold on one wall, in a browser: to zoom, to follow names, and to change. 
 | [`dom.hypha`](dom.hypha) | the browser, as instructions |
 | [`page.html`](page.html), [`page.css`](page.css) | what is there before the program |
 | [`iosevka/`](iosevka) | the font: Iosevka 5.3.1 (Renzhi Li 2015), half as wide as it is high, cut down to what mold's source needs |
-| [`host.js`](host.js) | runs `gen/digamma.wasm` in a worker, with files from memory |
+| [`host.js`](host.js) | runs `gen/spore.wasm` in a worker, with files from memory |
 
-`host.js` is JavaScript by hand: WASI, as `digamma/digamma.mjs` gets it from node.
+`host.js` is JavaScript by hand: WASI, as `spore/spore.mjs` gets it from node.
 
 The page changes files, not the mold that draws them: an edit is kept in the browser, and drawn by `gen/agar.vau` with the changed files.
 So a change to `gloss.hypha` changes how all is drawn, but one to `agar.hypha` needs `./build`.

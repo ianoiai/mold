@@ -1,5 +1,5 @@
 use "../hypha/lists.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host char size part read byte
 
 def value t i0:

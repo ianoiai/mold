@@ -3,7 +3,7 @@ use "regex.hypha"
 use "looks.hypha"
 use "../phagy/left.hypha"
 keywords "../phagy/both.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 keywords "../litmus/litmus.hypha"
 host size part
 

@@ -23,7 +23,7 @@ type theory (Hu and Pientka 2024), built on an older idea, ϝ's: an operative ge
 | [`code.hypha`](code.hypha) | the rules for `□`, `box` and `$` |
 | [`compare.hypha`](compare.hypha) | the rule for `same` |
 
-    node digamma/digamma.mjs gen/hypha.vau U□/demo.hypha
+    node spore/spore.mjs gen/hypha.vau U□/demo.hypha
 
 ## What a box may use
 

@@ -1,4 +1,4 @@
-use "../digamma/text.hypha"
+use "../spore/text.hypha"
 
 struct wire: unread unsent longest
 def new_wire longest = wire "" [] longest

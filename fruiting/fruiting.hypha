@@ -1,6 +1,6 @@
 use "../hypha/lists.hypha"
 use "../mycelium/mycelium.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host file_text identical
 
 def file_of s = eval (symbol "%file") s

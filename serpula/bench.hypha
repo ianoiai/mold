@@ -1,4 +1,4 @@
-use "../digamma/text.hypha"
+use "../spore/text.hypha"
 wasm int long int -> int: clock_time_get ["import", "clock_time_get"]
 
 struct task: model iters warmups time warmup_time haystack whole        // times in ns. whole: no match in the middle of a character

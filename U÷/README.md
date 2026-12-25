@@ -15,7 +15,7 @@
 | [`demo.hypha`](demo.hypha) | examples |
 | [`irrelevant.hypha`](irrelevant.hypha) | the rules |
 
-    node digamma/digamma.mjs gen/hypha.vau U÷/demo.hypha
+    node spore/spore.mjs gen/hypha.vau U÷/demo.hypha
 
 ## Irrelevant proofs
 

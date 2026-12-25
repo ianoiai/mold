@@ -14,7 +14,7 @@
 
 As in [`http2/`](../http2), a program speaks on its input and output, and one process is one connection. In a shell where `wire` is a fifo:
 
-    DIGAMMA=client.wasm node digamma/digamma.mjs glenda list / read hello < wire | DIGAMMA=server.wasm node digamma/digamma.mjs > wire
+    SPORE=client.wasm node spore/spore.mjs glenda list / read hello < wire | SPORE=server.wasm node spore/spore.mjs > wire
 
 `also` between words starts something that happens at the same time. `9pserve` of plan9port lets many clients share one server.
 

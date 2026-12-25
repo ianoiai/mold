@@ -27,7 +27,7 @@ strands from one piece of wood to the next.
 `serpula/regex.hypha` matches regexes with groups. It tries all ways to match at once, so there is no backtracking, and a form
 of regex is a line in a table. `phagy` turns it into an automaton for one regex, made of the program's own instructions:
 
-    use "digamma/text.hypha"
+    use "spore/text.hypha"
     use "serpula/regex.hypha"
     use "serpula/bytes.hypha"
     keywords "phagy/phagy.hypha"

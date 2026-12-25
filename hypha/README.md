@@ -16,12 +16,12 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 | [`inuse.hypha`](inuse.hypha) | the notation, extended for a file or a block |
 | [`litmus-elsewhere.hypha`](litmus-elsewhere.hypha) | those about records of another file |
 
-    node digamma/digamma.mjs gen/hypha.vau file.hypha                run it
-    node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha      print it as S-expressions of ϝ
-    node digamma/digamma.mjs gen/hypha.vau --translate file.hypha    print what gen/ keeps of it
-    node digamma/digamma.mjs gen/hypha.vau --wasm file.hypha f ...   print a program as WebAssembly
-    node digamma/digamma.mjs gen/hypha.vau --js file.hypha f ...     the same, as JavaScript
-    node digamma/digamma.mjs gen/hypha.vau --left file.hypha f ...   print what of f ... can't be compiled for it, and why
+    node spore/spore.mjs gen/hypha.vau file.hypha                run it
+    node spore/spore.mjs gen/hypha.vau --rewrite file.hypha      print it as S-expressions of ϝ
+    node spore/spore.mjs gen/hypha.vau --translate file.hypha    print what gen/ keeps of it
+    node spore/spore.mjs gen/hypha.vau --wasm file.hypha f ...   print a program as WebAssembly
+    node spore/spore.mjs gen/hypha.vau --js file.hypha f ...     the same, as JavaScript
+    node spore/spore.mjs gen/hypha.vau --left file.hypha f ...   print what of f ... can't be compiled for it, and why
 
 The `main` of a program gets the functions of the files `f ...`, which are loaded for that or have a translation.
 
@@ -179,7 +179,7 @@ compiler reads `reference` and `module` from their `closure`, and what compiled 
 
 **What rewritten programs can use.** `start.vau` puts most of it in `runtime`, where `two` and `three` make a function take its
 arguments one at a time, and `language.hypha` the rest. A program sees only the names that `hypha` has as variables. The others
-are for files that say so, as in `host char part`, a keyword from [`digamma/host.hypha`](../digamma/host.hypha). Names with `%`
+are for files that say so, as in `host char part`, a keyword from [`spore/host.hypha`](../spore/host.hypha). Names with `%`
 are for what fruiting and keywords write:
 
 | | |

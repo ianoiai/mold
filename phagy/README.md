@@ -14,7 +14,7 @@ Partial evaluation: `phagy e` is `e`, run as far as it can be before the program
 | [`litmus-programs.hypha`](litmus-programs.hypha) | those, tried |
 | [`litmus-names.hypha`](litmus-names.hypha) | those where a name of hypha means something else |
 
-    node digamma/digamma.mjs gen/hypha.vau phagy/demo.hypha
+    node spore/spore.mjs gen/hypha.vau phagy/demo.hypha
 
 ## Partial evaluation
 

@@ -2,7 +2,7 @@ use "../hypha/lists.hypha"
 use "regex.hypha"
 use "notation.hypha"
 use "toml.hypha"
-keywords "../digamma/host.hypha"
+keywords "../spore/host.hypha"
 host arguments print show file_text part size char byte
 
 def got x test default = (let e = first (\e -> e.head == x) test: if e | second e | default)
