@@ -2,7 +2,9 @@ use "dom.hypha"
 
 def say t = say_with t []
 def say_with t doors:
+  class (by_id "below") "empty" (same t "")
   set (by_id "said") ["textContent", t]
+  attributes (by_id "inner") ["aria-pressed", false]
   call (by_id "doors") "replaceChildren" []
   each door doors
 def door d:
