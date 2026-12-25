@@ -98,6 +98,9 @@ litmus:
   [1, 5] = phagy (λ x → let n = eval (symbol "n") changing: let _ = put changing (symbol "n") x: [n, eval (symbol "n") changing]) 5
   // n is captured, though not in the first line
   [[1, 0], [2, 1], [3, 2]] = phagy (λ events → fed events (other 0)) [1, 2, 3]
+  // what runs ahead can use tables, and if it isn't all known, it runs later
+  [1, [⊥, ⊤]] = [phagy (λ x → if has_b ["a", "b"] | x | error "no b") 1, map (phagy (λ x → has_b [x, "c"])) ["a", "b"]]
+  "(%λ (%1) %1)" = show $ rewritten phagy (λ x → if has_b ["a", "b"] | x | error "no b")
   // an unknown can start as ⊥
   [[⊤, [⊤]], [⊥, [⊥]]] = map (phagy (λ x → grow ⊤ [] x)) [[1, 1, 1, 1], [1, 1, 1, 1, 1]]
   // n is a loop's, until it grows

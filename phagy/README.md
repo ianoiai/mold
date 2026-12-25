@@ -49,6 +49,11 @@ the same known arguments. Nothing is evaluated first to find out that it comes b
 arguments may only take finitely many values. `serpula/` writes a state of an automaton like that. These are the marked calls of Mix
 (Jones, Sestoft and Søndergaard 1985).
 
+A definition whose body is `ahead e`, in a file that the program uses, says that its calls run ahead: if all of the arguments are known, the file's
+own function is called, once and as it is, and what it gives is known. So it can use what is unknown here, like tables made with `put`, or
+a whole search in [菌連](../菌連). It has to give data, always the same for the same arguments, and leave nothing changed that others see.
+`serpula/` finds the states of an automaton like that.
+
 But:
 
 - A loop that uses only known values and never ends doesn't end here either, even where the program wouldn't
@@ -176,6 +181,7 @@ and the definition is evaluated here from then on: `not_plain` has those that fa
 | | |
 |---|---|
 | `call_apart d args` | a call that has to be evaluated with what is unknown in mind |
+| `done_ahead d args` | what a definition that is `ahead` gives, from the program's own files, or ⊥ |
 | `done_plainly d args` | `[what the call gives]`, or ⊥ |
 | `known_in x d args` | what is said about this call in the field `x` |
 | `noticed d args before v` | `v`, for a call that made more than a hundred variables if the count was `before` |

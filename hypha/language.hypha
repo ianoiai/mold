@@ -192,6 +192,10 @@ def declarations file s:
   map head_of (filter (λ g → is_declaration (at 2 g) s ∨ is_declaration (at 2 g) hypha) (parse_file file))
 
 def from_file e names = if empty names.tail | eval names.head e | from_file (values_of (beside (eval (symbol "%here") e) names.head)) names.tail
+def evaluate s x:
+  def e = eval (symbol "%values") s
+  put e (symbol "%here") (get "name" s)
+  eval x e
 def values_of file = second (load_hypha file)
 def entered s:
   def inside = extend s
@@ -209,7 +213,7 @@ def fresh _:
   eval (symbol "n") counted
 map (λ [x, f] → put runtime (symbol x) f) [["values_of", values_of], ["module_of", λ file s x → inside_of (load_hypha (beside file x)) s], ["filter", filter], ["any", any], ["fresh", fresh], ["fruit", fruit], ["term", term], ["expression", expression], ["group", group]
   , ["block", λ s t → scoped s t.tail], ["enter", entered], ["variable", variable], ["declare", declare], ["agree", agree], ["complain", complain], ["same", same]
-  , ["assign", λ s x v → put (eval (symbol "%values") s) x v], ["evaluate", λ s x → eval x (eval (symbol "%values") s)], ["known", λ s x → bound x (eval (symbol "%values") s)]
+  , ["assign", λ s x v → put (eval (symbol "%values") s) x v], ["evaluate", evaluate], ["known", λ s x → bound x (eval (symbol "%values") s)]
   , ["top", get "exports"], ["used", λ s x → (load_hypha (beside (get "name" s) x)).head], ["expressions", get "code"]
   , ["symbolic", symbolic], ["stem", λ t → part t 0 (past (λ c → c ≠ "%") t 0)]]
 map (λ x → variable hypha (symbol x)) ["⊤", "⊥", "¬", "empty", "head", "tail", "name", "symbol", "stem", "kind", "show", "symbolic", "+", "-", "*", "<", "==", "++"

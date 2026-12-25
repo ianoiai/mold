@@ -115,13 +115,13 @@ def attempted_in go k:
 
 def arity x = if is_pair x ∧ is_form "%λ" x ∧ length (at 1 x) == 1 | 1 + arity (at 2 x) | 0
 def definition x f name plainly:
-  def d = [x, f, name, symbol (show (fresh 0)), plainly, stays x]
+  def d = [x, f, name, symbol (show (fresh 0)), plainly, has_mark "stay" x]
   def g = awaiting d (arity x) []
   if name | noted g [name, ⊥, d, []] | g
 def awaiting d n args:
   noted (λ a → let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all) [⊥, ⊥, d, args]
 def call d args:
-  def r = done_plainly d args
+  def r = done_ahead d args ∨ done_plainly d args
   def shape = ¬ r ∧ at 2 d ∧ at 5 d ∧ laid args
 | r = head r
 | shape ∧ (shared_before d (numbered shape) ∨ ¬ (some is_open shape)) = residual (applied (shared_function d args shape) (holes shape))
@@ -146,6 +146,12 @@ def call_apart d args:
     | at 2 d ∧ ¬ (some is_open shape) = residual (applied (shared_function d args shape) (holes shape))
     | ⊤ = let f = variable 0: residual [[symbol "%λ", [], function_for d f args shape written_apart, applied f (holes shape)]]
   answer
+
+// what is marked `ahead` is run by the program's own files, if all that it gets is known
+def done_ahead d args
+  | ¬ (has_mark "ahead" (at 0 d) ∧ is_elsewhere (at 2 d)) ∨ some is_unknown args = ⊥
+  | ⊤ = [apply (evaluate (at 1 (eval about (second (closure (at 1 d))))) (at 2 d)) args]
+def is_elsewhere c = is_pair c ∧ is_form "%of" c ∧ is_pair (tail (tail c))
 
 def not_plain = extend ⊥
 def done_plainly d args
@@ -336,7 +342,7 @@ def defining [x, v] e:
     | ⊤ = eval v e
   put e x value
   if name | put (plain_for e) x (plainly ∨ (if has_function value | unknown name | value)) | ⊥
-def stays c = is_pair c ∧ (is_form "stay" c ∨ is_form "%λ" c ∧ stays (last c))
+def has_mark x c = is_pair c ∧ (is_form x c ∨ is_form "%λ" c ∧ has_mark x (last c))
 def is_instruction x = is_pair x ∧ is_form "%constant" x ∧ kind (at 1 x) == "function" ∧ is_pair (note (at 1 x))
 def instruction f name
   | empty (at 1 (note f)) = unknown name

@@ -1,4 +1,4 @@
-"288903788-974580728"
+"410617639-236110347"
 ((#%group 1 use "../hypha/lists.hypha") (#%group 3 def struct s ts) (#%group 6 def equals) (#%group 7 def with_first s p given lines) (#%group 15 def over xs b) (#%group 16 def calls f xs) (#%group 17 def line g) (#%group 18 def fields_of p fields) (#%group 23 def instructions s ts) (#%group 27 def listed t) (#%group 28 def defined s rs) (#%group 33 def nothing _) (#%group 35 def keywords))
 (%use "../hypha/lists.hypha")
 (%define struct (%λ (s) (%λ (ts) ((%λ () (%define lines (tail (last ts))) (%if ((∈ equals) (line (head lines))) ((((with_first s) (head ts)) (but_last (tail ts))) ((map (%λ (g) ((cons (head (tail g))) ((split (== equals)) (line g))))) lines)) ((defined s) ((fields_of (name (head ts))) ((map name) (line (head lines)))))))))))
