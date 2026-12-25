@@ -1,10 +1,10 @@
 use "prelude.hypha"
-syntax "../mycelium/operator-lines.myc"
+syntax "../mycelium/operator-lines.hypha"
 def total = 1 + 2
   + 3 * 4
 total
 def f x:
-  syntax "../mycelium/operator-lines.myc"
+  syntax "../mycelium/operator-lines.hypha"
   x
     + 1
 f 1

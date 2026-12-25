@@ -1,0 +1,217 @@
+use "lists.hypha"
+use "../fruiting/fruiting.hypha"
+keywords "../digamma/host.hypha"
+host read part size digest file_text generated compiled beside runtime started own
+
+def s_list xs = cons (symbol "%list") xs
+def it = symbol "%it"
+def lambda x b = [symbol "%λ", [x], b]
+def when c a rest = append [symbol "%if", c, a] rest
+def body s ts
+  | empty ts = oops s "missing body"
+  | is "block" ts.head = scoped s (append (tail ts.head) (if empty ts.tail | [] | [[symbol "#%group", get "line" s, symbol "%guards", second ts]]))
+  | is "alts" ts.head = guards s (tail ts.head)
+  | otherwise = expression s ts.tail
+def guards s alts:
+  def g = second alts.head
+  set "line" (second g) s
+  def [test, rest] = split_at "=" g.tail.tail
+  def others = \_ -> if empty alts.tail | [] | [guards s alts.tail]
+  if not (empty test) and is "brackets" test.head
+  | def parts = parts_of s test.head it
+    def inside = with_parts parts (extend s)
+    def given = (if empty test.tail | [] | [taking parts (expression inside test.tail.tail)])
+    def checks = append (checks_of test.head it) given
+    when (both checks) (taking parts (body inside rest)) (others 0)
+  | def c = expression s test
+    def b = body s rest
+    when c b (others 0)
+def both cs = if empty cs.tail | cs.head | when cs.head (both cs.tail) [false]
+def of f x = [[symbol "%runtime", symbol f], x]
+def terms_in g = if is_one g.tail.tail | at 2 g | g.tail.tail
+def parts_of s p x
+  | is "brackets" p = parts_along s (map terms_in p.tail) x
+  | kind p == "symbol" = (if p == symbol "_" | [] | [[p, x]])
+  | is_pair p = oops s "a pattern has names, texts, numbers and lists of them"
+  | otherwise = []
+def parts_along s ps x = if empty ps | [] | append (parts_of s ps.head (of "head" x)) (parts_along s ps.tail (of "tail" x))
+def checks_of p x
+  | is "brackets" p = cons [of "==" (of "kind" x), "list"] (checks_along (map terms_in p.tail) x)
+  | kind p == "symbol" = []
+  | otherwise = [[of "==" x, p]]
+def checks_along ps x
+  | empty ps = [of "empty" x]
+  | otherwise = cons (of "not" (of "empty" x)) (append (checks_of ps.head (of "head" x)) (checks_along ps.tail (of "tail" x)))
+def with_parts parts s:
+  map (\p -> variable s p.head) parts
+  s
+def taking parts x = if empty parts | x | let [name_of, value] = parts.head: [lambda name_of (taking parts.tail x), value]
+def curried ps x = if empty ps | x | lambda ps.head (curried ps.tail x)
+def function_with finish s ps rest:
+  def inside = extend s
+  def named i p = if kind p == "symbol" | [p, []] | (let n = symbol ("%in" ++ show i): [n, parts_of s p n])
+  def xs = numbered named ps
+  map (\p -> if kind p == "symbol" | variable inside p | false) ps
+  def parts = concat (map second xs)
+  with_parts parts inside
+  curried (map head xs) (finish (taking parts (body inside rest)))
+def numbered f ps = if empty ps | [] | cons (f (length ps.tail) ps.head) (numbered f ps.tail)
+def function s ps rest:
+  def f = hook "first" (file_of s)
+  function_with (\x -> if empty ps or not f | x | [lambda (symbol "_") x, f]) s ps rest
+
+def hypha = extend false
+def keyword x f = put hypha (symbol x) f
+def declaration x f = announces hypha (symbol x) f
+keyword "\\" \s ts -> let [ps, rest] = split_at "->" ts: [function s ps rest, []]
+keyword "%guards" \s ts -> [guards s (tail ts.head), ts.tail]
+keyword "let" \s ts:
+  def [ps, rest] = split_at "=" ts
+  def [x, more] = fruit s rest.tail
+  [[function_with (\x -> x) s ps more, x], []]
+keyword "match" \s ts:
+  def [x, more] = fruit s ts
+  if empty more or not (is "alts" more.head) | oops s "match needs alternatives" | [[lambda it (guards s (tail more.head)), x], more.tail]
+keyword "ϝ" \s ts:
+  def [ps, rest] = split_at "->" ts
+  def inside = extend s
+  map (variable inside) ps
+  [operative_of ps (body inside rest), []]
+def operative_of ps x = if empty ps.tail.tail | [symbol "%ϝ", [ps.head], second ps, x] | [symbol "%ϝ", [ps.head], symbol "_", operative_of ps.tail x]
+keyword "if" \s ts:
+  def [c, more] = fruit s ts
+  if empty more or not (is "alts" more.head and length more.head == 3)
+  | oops s "if needs two alternatives"
+  | def [_, a, b] = more.head
+    [[symbol "%if", c, scoped s a.tail, scoped s b.tail], more.tail]
+declaration "def" \s ts:
+  def x = ts.head
+  if kind x == "symbol"
+  | variable s x
+    \_ -> let [ps, rest] = split_at "=" ts.tail: [[symbol "%define", x, function s ps rest]]
+  | def whole = symbol (joined "" (map (\p -> "%" ++ name p.head) (parts_of s x it)))
+    def parts = parts_of s x whole
+    with_parts parts s
+    \_ -> cons [symbol "%define", whole, body s ts.tail] (map (cons (symbol "%define")) parts)
+def joined before xs = if empty xs | before | joined (before ++ xs.head) xs.tail
+declaration "macro" \s ts:
+  def [ps, rest] = split_at "=" ts.tail
+  def f = symbol ("%macro-" ++ name ts.head)
+  put s ts.head \here us -> let [xs, more] = delayed ps here us: [cons f xs, more]
+  \_ -> let inside = extend s:
+    map (\p -> put inside p \_ us -> [[p], us]) ps
+    [[symbol "%define", f, [symbol "%λ", ps, body inside rest]]]
+def delayed ps here ts:
+  if empty ps
+  | [[], ts]
+  | def [x, _] = term here (take 1 ts)
+    def [xs, more] = delayed ps.tail here ts.tail
+    [cons [symbol "%λ", [], x] xs, more]
+declaration "record" \s ts:
+  def fields = if length ts == 2 and is "block" (second ts) | concat (map (drop 2) (tail (second ts))) | []
+  if empty fields or not (every (\x -> kind x == "symbol") fields) | oops s "expected record name: field ..." | variable s ts.head
+  put_fields s fields 0
+  \_ -> cons [symbol "%define", ts.head, curried fields (s_list fields)] (readers fields (symbol "%record"))
+def put_fields s fields i:
+  if empty fields
+  | []
+  | def m = meaning fields.head s
+    match i
+    | not (is "variable" m and not (empty m.tail)) = put s fields.head [symbol "variable", i]
+    | not (second m == i) = oops s (name fields.head ++ " is already a field, in another place")
+    put_fields s fields.tail (i + 1)
+def readers fields rest = if empty fields | [] | cons [symbol "%define", fields.head, lambda (symbol "%record") (of "head" rest)] (readers fields.tail (of "tail" rest))
+
+def nothing _ = []
+declaration "syntax" \s ts:
+  depend s (digest (file_text (beside (get "name" s) ts.head)))
+  nothing
+declaration "use" \s ts:
+  def [theirs, _] = load_for s ts.head
+  import (get "exports" theirs) s
+  import (eval (symbol "%values") theirs) (eval (symbol "%values") s)
+  add_facts s (get "facts" theirs)
+  if get "rule" theirs | set "rule" (get "rule" theirs) s | false
+  \_ -> [[symbol "%use", ts.head]]
+declaration "grammar" \s ts:
+  set "rule" (eval (symbol "rule") (second (load_for s ts.head))) s
+  map (\k -> announces s k (recorder k)) ts.tail
+  nothing
+declaration "keywords" \s ts:
+  map (\[x, f] -> put s (symbol x) f) (eval (symbol "keywords") (second (load_for s ts.head)))
+  nothing
+def recorder k s ts:
+  add_facts s [cons (name k) (map (\x -> if kind x == "symbol" | id x s | x) ts)]
+  nothing
+
+def loaded = extend false
+def inside_of [theirs, values] s:
+  def inside = extend theirs
+  put inside (symbol "%values") (extend values)
+  put inside (symbol "%file") (extend (file_of theirs))
+  set "name" (get "name" s) inside
+  set "line" (get "line" s) inside
+  inside
+def depend s stamp = set "uses" (get "uses" s ++ stamp) s
+def load_for s x:
+  def module = load_hypha (beside (get "name" s) x)
+  depend s (get "stamp" module.head)
+  module
+def load_hypha file:
+  def key = symbol file
+  if bound key loaded
+  | eval key loaded
+  | def before = kept file
+    def [s, xs] = before or translate file
+    def e = (if before and bound key started | eval key started | evaluated s xs (own file))
+    put loaded key [s, e]
+    [s, e]
+def evaluated s xs e:
+  map (\x -> eval x e) (compiled (get "stamp" s) xs e)
+  e
+def stamped file s:
+  set "stamp" (digest (get "uses" s ++ file_text file)) s
+  get "stamp" s
+def translate file:
+  def s = new_scope hypha runtime file
+  def xs = stage s (parse_file file)
+  stamped file s
+  [s, xs]
+def kept file:
+  def t = generated file
+  if not t
+  | false
+  | def r = read t
+    def s = new_scope hypha runtime file
+    map (announce s) (second r)
+    map (record_code s) r.tail.tail
+    r.head == stamped file s and [s, r.tail.tail]
+def declarations file s:
+  def head_of g = if any (== (at 2 g)) [symbol "def", symbol "macro"] | append (take 2 g) (split_at "=" g.tail.tail).head | g
+  map head_of (filter (\g -> is_declaration (at 2 g) s or is_declaration (at 2 g) hypha) (parse_file file))
+
+def from_file e names = if empty names.tail | eval names.head e | from_file (values_of (beside (eval (symbol "%here") e) names.head)) names.tail
+def values_of file = second (load_hypha file)
+def entered s:
+  def inside = extend s
+  put inside (symbol "%values") (extend (eval (symbol "%values") s))
+  inside
+def filter p xs
+  | empty xs = []
+  | p xs.head = cons xs.head (filter p xs.tail)
+  | otherwise = filter p xs.tail
+def any p xs = not (empty xs) and (p xs.head or any p xs.tail)
+def counted = extend false
+put counted (symbol "n") 0
+def fresh _:
+  put counted (symbol "n") (eval (symbol "n") counted + 1)
+  eval (symbol "n") counted
+map (\[x, f] -> put runtime (symbol x) f) [["values_of", values_of], ["module_of", \file s x -> inside_of (load_hypha (beside file x)) s], ["filter", filter], ["any", any], ["fresh", fresh], ["fruit", fruit], ["term", term], ["expression", expression], ["group", group]
+  , ["block", \s t -> scoped s t.tail], ["enter", entered], ["variable", variable], ["declare", declare], ["agree", agree], ["complain", complain], ["same", same]
+  , ["assign", \s x v -> put (eval (symbol "%values") s) x v], ["evaluate", \s x -> eval x (eval (symbol "%values") s)], ["known", \s x -> bound x (eval (symbol "%values") s)]
+  , ["top", get "exports"], ["used", \s x -> (load_hypha (beside (get "name" s) x)).head], ["expressions", get "code"]
+  , ["symbolic", symbolic], ["stem", \t -> part t 0 (past (\c -> not (c == "%")) t 0)]]
+map (\x -> variable hypha (symbol x)) ["true", "false", "otherwise", "not", "empty", "head", "tail", "name", "symbol", "stem", "kind", "show", "symbolic", "+", "-", "*", "<", "==", "++"
+  , "cons", "eval", "bound", "append", "map", "filter", "any", "same", "extend", "put", "import", "operative", "noted", "note", "closure", "reset", "shift", "error", "attempt", "fruit", "term"
+  , "expression", "group", "block", "enter", "variable", "declare", "assign", "evaluate", "known", "top", "used", "expressions", "agree", "complain", "fresh", "reference", "module"]
+put reading (symbol "load") values_of

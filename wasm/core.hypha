@@ -96,8 +96,7 @@ def core c0 e own:
 | is "or" = (let t = new_name 0: ["let", t, go (at 1 c), ["if", t, t, go (at 2 c)]])
 | named "%typed" = go (at 2 c)
 | named "%begin" = body (tail c) e own
-| is_named_elsewhere c and kind (eval c e) == "function" = function_value (eval c e) (last c) e
-| is_named_elsewhere c = call "once" [["global", global_unit (symbol "%once") [c, e] (call "cell" [["constant", []]])], constant c]
+| is_named_elsewhere c = global_value (eval c e) (last c) e
 | otherwise = strange ["operative", c]
 def is_named_elsewhere c = is_pair c and any (== (head c)) [symbol "%from", symbol "%of", symbol "%runtime"]
 def void_constant = ["constant", symbol "void"]
