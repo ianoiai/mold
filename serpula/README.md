@@ -11,6 +11,8 @@ strands from one piece of wood to the next.
 | [`regex.hypha`](regex.hypha) | the matcher, and ways to write regexes |
 | [`looks.hypha`](looks.hypha) | what a regex can ask of the characters around a place: ends of the text, of lines and of words |
 | [`notation.hypha`](notation.hypha) | regexes from the usual notation, as in `[a-z]+@` |
+| [`unicode`](unicode) | makes `gen/serpula/unicode.txt` from Unicode's own tables, which it downloads |
+| [`unicode.hypha`](unicode.hypha) | sets of characters by name, from that file |
 | [`bytes.hypha`](bytes.hypha) | what `automaton` and `matcher` have to know of texts, for programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
 | [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
@@ -110,6 +112,11 @@ The matcher only sees bytes. `utf8` writes a range of characters as ranges of by
 (Cox 2010). `[^a]` is ten of them, so its automaton has many states.
 
 A loop around something that can match nothing, `r*`, is read as `(r r*)?`, as in Rust. So its groups are those of the first time around.
+
+**Unicode.** With `"u"`, `\w`, `\d`, `\s`, `\p{...}` and `(?i)` are Unicode's. `serpula/unicode` makes the sets from `ppucd.txt`, all of Unicode's
+properties in one file, of ICU 79, for Unicode 18. It is 150 KB and not in the repository, so `./check` runs the script
+the first time. All but the age of characters, script extensions and `InCB` are there. Names are matched as Unicode says, without regard to case, `_`, `-`
+and spaces, also with `gc=`, `sc:` or `is`. Each line has its length in front, so that finding one doesn't mean reading all.
 
 **Tests.** `serpula/rust` runs those of Rust's crate, 345 of which go back to Fowler's for POSIX. It takes half a minute and says how many
 held, how many need what is missing, and each that is wrong. It isn't in `./check`, as it needs the network. The tests are for the

@@ -2,6 +2,7 @@
 mold=$(cd "$(dirname "$0")" && pwd) away=$(mktemp -d) cores=$(getconf _NPROCESSORS_ONLN)
 trap 'rm -rf "$away"' EXIT
 ulimit -t 180
+[ -f "$mold/gen/serpula/unicode.txt" ] || "$mold/serpula/unicode" || exit 1
 cp -R "$mold"/* "$away" && cd "$away" && mkdir said && mkfifo events
 timed=$(command -v timeout > /dev/null && echo timeout 180)
 commands="timed='$timed'"'
