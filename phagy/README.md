@@ -231,4 +231,4 @@ Longer runs of these found three faults, each with an example in [`litmus.hypha`
 three others, made on purpose: what comes after a `shift` lost, operands in the wrong order, and a reason given instead of what handles
 it.
 
-`random 12 66` was chosen as it finds the fault that `phagy` had until 9ef395a: it never ended if a list of zeroes grew.
+`random 12 66` was chosen as it finds the fault that `phagy` had until de70919: it never ended if a list of zeroes grew.
