@@ -22,9 +22,11 @@ wrong, whether it can't be read or goes wrong when it runs. File and line can be
         def f x = x + 2
         f 10
 
-This is `"ok"`, or a list of what was wrong: `[line, "want", ..., "got", ...]`. The code is the program's own, so it can use what is
+This is `"3 ok"`, or a list of what was wrong: `[line, "want", ..., "got", ...]`. The code is the program's own, so it can use what is
 defined above it, and what it defines in a block stays there. Text that can't be parsed stops the whole file, and
 something that never ends does too, so each file of these should have its own process.
+
+`check.mjs` counts the examples in the text of each file itself, so if mold left one out, the numbers would differ.
 
 In a type theory, a text is compared with what a line prints, so both the value and its type:
 
