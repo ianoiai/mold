@@ -46,13 +46,13 @@ def equals (A : Ty) (t : Tm A) : Π (p : Nf A t) → embed A (form A t p) ≡ t
 
 def nf_k1 (A B : Ty) (x : Tm A) (p : Nf A x):
   Nf (B ⇒ A) (k1 A B x)
-  nf (B ⇒ A) (k1 A B x) (n_k1 A B (form A x p)) (⟨ i ⟩ k1 A B (equals A x p @ i))
+  nf (n_k1 A B (form A x p)) (⟨ i ⟩ k1 A B (equals A x p @ i))
 def nf_s1 (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (p : Nf (A ⇒ B ⇒ C) f):
   Nf ((A ⇒ B) ⇒ A ⇒ C) (s1 A B C f)
-  nf ((A ⇒ B) ⇒ A ⇒ C) (s1 A B C f) (n_s1 A B C (form (A ⇒ B ⇒ C) f p)) (⟨ i ⟩ s1 A B C (equals (A ⇒ B ⇒ C) f p @ i))
+  nf (n_s1 A B C (form (A ⇒ B ⇒ C) f p)) (⟨ i ⟩ s1 A B C (equals (A ⇒ B ⇒ C) f p @ i))
 def nf_s2 (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (p : Nf (A ⇒ B ⇒ C) f) (q : Nf (A ⇒ B) g):
   Nf (A ⇒ C) (s2 A B C f g)
-  nf (A ⇒ C) (s2 A B C f g) (n_s2 A B C (form (A ⇒ B ⇒ C) f p) (form (A ⇒ B) g q)) (⟨ i ⟩ s2 A B C (equals (A ⇒ B ⇒ C) f p @ i) (equals (A ⇒ B) g q @ i))
+  nf (n_s2 A B C (form (A ⇒ B ⇒ C) f p) (form (A ⇒ B) g q)) (⟨ i ⟩ s2 A B C (equals (A ⇒ B ⇒ C) f p @ i) (equals (A ⇒ B) g q @ i))
 
 data Both (X Y : U 0):
   U 0
@@ -62,7 +62,7 @@ def P : Π (A : Ty) → Tm A → U 0
   | (A ⇒ B) f = Both (Nf (A ⇒ B) f) (Π (x : Tm A) → P A x → P B (app A B f x))
 def pack (A B : Ty) (f : Tm (A ⇒ B)) (n : Nf (A ⇒ B) f) (g : Π (x : Tm A) → P A x → P B (app A B f x)):
   P (A ⇒ B) f
-  both (Nf (A ⇒ B) f) (Π (x : Tm A) → P A x → P B (app A B f x)) n g
+  both n g
 def quote : Π (A : Ty) (t : Tm A) → P A t → Nf A t
   | 𝔹 t p = p
   | (A ⇒ B) t (both n g) = n
@@ -71,17 +71,17 @@ def apply (A B : Ty) (f : Tm (A ⇒ B)) : P (A ⇒ B) f → Π (x : Tm A) → P 
 
 def eval_k (A B : Ty):
   P (A ⇒ B ⇒ A) (k A B)
-  pack A (B ⇒ A) (k A B) (nf (A ⇒ B ⇒ A) (k A B) (n_k0 A B) (refl (k A B))) (λ (x : Tm A) (p : P A x) → pack B A (k1 A B x) (nf_k1 A B x (quote A x p)) (λ (y : Tm B) (_ : P B y) → coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 1 p))
+  pack A (B ⇒ A) (k A B) (nf (n_k0 A B) (refl (k A B))) (λ (x : Tm A) (p : P A x) → pack B A (k1 A B x) (nf_k1 A B x (quote A x p)) (λ (y : Tm B) (_ : P B y) → coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 1 p))
 def s_result (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) (p : P (A ⇒ B ⇒ C) f) (q : P (A ⇒ B) g) (r : P A x):
   P C (app B C (app A (B ⇒ C) f x) (app A B g x))
   apply B C (app A (B ⇒ C) f x) (apply A (B ⇒ C) f p x r) (app A B g x) (apply A B g q x r)
 def eval_s (A B C : Ty):
   P ((A ⇒ B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C) (s A B C)
-  pack (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) (nf ((A ⇒ B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C) (s A B C) (n_s0 A B C) (refl (s A B C))) (λ (f : Tm (A ⇒ B ⇒ C)) (p : P (A ⇒ B ⇒ C) f) → pack (A ⇒ B) (A ⇒ C) (s1 A B C f) (nf_s1 A B C f (quote (A ⇒ B ⇒ C) f p)) (λ (g : Tm (A ⇒ B)) (q : P (A ⇒ B) g) → pack A C (s2 A B C f g) (nf_s2 A B C f g (quote (A ⇒ B ⇒ C) f p) (quote (A ⇒ B) g q)) (λ (x : Tm A) (r : P A x) → coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 1 (s_result A B C f g x p q r))))
+  pack (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) (nf (n_s0 A B C) (refl (s A B C))) (λ (f : Tm (A ⇒ B ⇒ C)) (p : P (A ⇒ B ⇒ C) f) → pack (A ⇒ B) (A ⇒ C) (s1 A B C f) (nf_s1 A B C f (quote (A ⇒ B ⇒ C) f p)) (λ (g : Tm (A ⇒ B)) (q : P (A ⇒ B) g) → pack A C (s2 A B C f g) (nf_s2 A B C f g (quote (A ⇒ B ⇒ C) f p) (quote (A ⇒ B) g q)) (λ (x : Tm A) (r : P A x) → coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 1 (s_result A B C f g x p q r))))
 
 def eval (A : Ty) : Π (t : Tm A) → P A t
-  | tt = nf 𝔹 tt n_tt (refl tt)
-  | ff = nf 𝔹 ff n_ff (refl ff)
+  | tt = nf n_tt (refl tt)
+  | ff = nf n_ff (refl ff)
   | (app A B f x) = apply A B f (eval (A ⇒ B) f) x (eval A x)
   | (k A B) = eval_k A B
   | (s A B C) = eval_s A B C
@@ -106,12 +106,7 @@ def stability (A : Ty) : Π (n : NF A) → norm A (embed A n) ≡ n
 data Empty : U 0
 def is_tt (A : Ty) : NF A → U 0
   | n_tt = ℕ
-  | n_ff = Empty
-  | (n_k0 A B) = Empty
-  | (n_k1 A B x) = Empty
-  | (n_s0 A B C) = Empty
-  | (n_s1 A B C f) = Empty
-  | (n_s2 A B C f g) = Empty
+  | n = Empty
 def tt_is_not_ff (p : tt ≡ ff) : Empty = coe (⟨ i ⟩ is_tt 𝔹 (norm 𝔹 (p @ i))) 0 1 0
 
 def identity (A : Ty) : Tm (A ⇒ A) = s2 A (A ⇒ A) A (k A (A ⇒ A)) (k A A)

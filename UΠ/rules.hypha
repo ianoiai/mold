@@ -17,10 +17,13 @@ record declared: sibling its_code                           // its alternative, 
 
 def typed code t = [symbol "%typed", t, code]
 def is_typed e = kind e == "list" and not (empty e) and name (head e) == "%typed"
-def type_of s e = if is_typed e | at 1 e | complain s "untyped expression"
-def code e = at 2 e
-def value s e = if length e == 4 | at 3 e s | evaluate s (code e)
+def type_of s e = if is_typed e | at 1 (forced e) | complain s "untyped expression"
+def code e = at 2 (forced e)
+def value s e0:
+  def e = forced e0
+  if length e == 4 | at 3 e s | evaluate s (code e)
 def expect s t e
+  | is_making e and tag t == "made" and t.atom == (at 1 e).made_with.owner and length (at 1 e).so_far == (at 1 e).wants = expect s t (made_for s t (at 1 e))
   | tag (type_of s e) == "hole" = at 1 (type_of s e) s t
   | equal type t (type_of s e) = e
   | otherwise = complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type_of s e))
@@ -35,7 +38,21 @@ def level_in t v
   | tag t == "U" = level_of v
   | tag t == "Π" = let y = someone t.domain: level_in (t.family y) (v y)
   | otherwise = 0
-def shown s e = if is_typed e | text (quote (at 1 e) (value s e) 0) ++ " : " ++ type_text (at 1 e) | e
+def shown s e = if is_typed e | text (quote (type_of s e) (value s e) 0) ++ " : " ++ type_text (type_of s e) | e
+
+record making: making_tag made_with wants so_far spelled_out  // a constructor without its parameters yet, and if they were given
+def typed_making m = [symbol "%typed", m]
+def is_making e = is_typed e and tag (at 1 e) == "making"
+def forced e = if is_making e | (at 1 e).spelled_out 0 | e
+def making_more s m a = typed_making (making "making" m.made_with m.wants (append m.so_far [a]) (lazily \_ -> application s (m.spelled_out 0) a))
+def made_for s t m:
+  def params = take m.made_with.parameters t.operands
+  given_each s (typed (call m.made_with.maker params 0) (instance m.made_with.signature (map worth params))) m.so_far
+def given_each s e xs = if empty xs | e | given_each s (application s e (head xs)) (tail xs)
+def lazily make:
+  def cell = extend false
+  def v = symbol "v"
+  \_ -> let _ = (if bound v cell | false | put cell v (make 0)): eval v cell
 
 def as_code e = if is_typed e | code e | e
 def as_value s e = if is_typed e | value s e | e
@@ -87,12 +104,8 @@ def call_of s f a B:
   append (typed c (B v)) [kept s c \_ -> value s f v]
 def kept s c make:
   def before = decided 0
-  def cell = extend false
-  def v = symbol "v"
-  def worth_in t
-    | not (t == s and decided 0 == before) = evaluate t c
-    | otherwise = let _ = (if bound v cell | false | put cell v (make 0)): eval v cell
-  worth_in
+  def first_time = lazily make
+  \t -> if t == s and decided 0 == before | first_time 0 | evaluate t c
 def decisions = extend false
 put decisions (symbol "n") 0
 def decided _ = eval (symbol "n") decisions
@@ -124,7 +137,7 @@ def fits t u
   | otherwise = equal type t u
 def forming f n = reading n (\s -> collected n [] (formed s f []))
 def collected n xs k = if n == 0 | k xs | \x -> collected (n - 1) (append xs [x]) k
-def application s f a = how (tag (type_of s f)) "apply" call_function s f a
+def application s f a = if is_making f | making_more s (at 1 f) a | how (tag (type_of s f)) "apply" call_function s f a
 def call_function = rule f a:
   f ⇒ Π A B
   a ⇐ A
@@ -265,8 +278,10 @@ def constructor s inside ps d n alt:
   any (\x -> not (positive d x.sort)) args and complain s "a constructor can't take functions from its own data type"
   tag made == "made" and made.atom == d and params made.operands == params u.inputs or complain s ("a constructor must make its own data type, not " ++ type_text made)
   def c = unique (head ts)
+  def about = facts c (length ps) t d
   introduce s (head ts) c t (rigid t c [length ps, t])
-  assign s (facts_of (head ts)) (facts c (length ps) t d)
+  assign s (facts_of (head ts)) about
+  empty ps or declare s (head ts) (constant (typed_making (making "making" about (length args) [] (\_ -> typed c t))))
   declared (alternative c (length args)) (rigid_code c a [length ps, a])
 def positive d t
   | tag t == "Π" = not (mentions d (quote type t.domain 0)) and positive d (t.family (someone t.domain))
