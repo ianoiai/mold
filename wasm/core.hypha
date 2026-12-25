@@ -43,7 +43,7 @@ def write_unit u:
   set "done" (cons u (now "done"))
   if is_strange c and e == now "runtime" | base "error" ("can't compile " ++ name (its "name" u) ++ ": " ++ base "show" (second c)) | false
   put_its "variables" u xs
-  put_its "strange" u (is_strange c)
+  put_its "strange" u (is_strange c and second c)
   put_its "core" u (if is_strange c | call "call_each" [(if its "home" u | held (its "name" u) (its "home" u) | void_constant), listed (if is_curried (its "groups" u) | map (\x -> listed [x]) xs | [list_for ps xs])] | c)
 def list_for ps xs = if is_pair ps | call "cons" [head xs, list_for (tail ps) (tail xs)] | (if empty ps | ["constant", []] | head xs)
 def runtime x = function_unit (eval (symbol x) (now "runtime")) (symbol x)
@@ -251,6 +251,7 @@ def prepared base scope uses file xs files:
   map (\g -> put_its "core" g (core (at 1 (eval (its "name" g) (now "runtime"))) (now "runtime") [])) (now "globals")
   def functions = map compiled_file (if has_ϝ 0 | files | [])
   written 0
+  set "compiled" functions
   def start = call "main" [listed (map record_of functions)]
   set "caught" (runtime "caught")
   written 0
@@ -262,6 +263,11 @@ def compiled_file [stamp, e, names]:
   [stamp, e, joined (cons [] (map own names))]
 def record_of [stamp, e, units] = listed [["constant", stamp], home e, listed (map entry_for (filter (\[_, u] -> not (its "strange" u)) units))]
 def entry_for [x, u] = call "cons" [constant x, eta (its "groups" u) \xs -> ["call", u, xs]]
+
+def left_for base scope uses file xs files:
+  prepared base scope uses file xs files
+  def told [x, u] = if its "strange" u | [name x, ": ", show (its "strange" u), "\n"] | []
+  glue (map (\[_, _, units] -> map told units) (now "compiled"))
 
 def is n c = is_pair c and head c == n
 def simple c = match c

@@ -15,10 +15,11 @@ def to_compile file:
 def program for file files:
   def uses from x = let f = beside from x: cons f (get "code" (load_hypha f).head)
   def prelude = second (closure (eval (symbol "append") base))
-  write (for base runtime uses file (second (translate file)) (cons ["", prelude, map symbol ["map", "not", "append", "apply"]] (map to_compile files)))
+  write (for base runtime uses file (second (translate file)) (cons ["", prelude, map symbol ["map", "not", "append"]] (map to_compile files)))
 def main args
   | args.head == "--rewrite" = print_all (second (translate (second args)))
   | args.head == "--translate" = let [s, xs] = translate (second args): print_all (cons (get "stamp" s) (cons (declarations (second args) s) xs))
   | args.head == "--wasm" = program (eval (symbol "wasm_for") (values_of "wasm/wasm.hypha")) (second args) args.tail.tail
   | args.head == "--js" = program (eval (symbol "js_for") (values_of "wasm/js.hypha")) (second args) args.tail.tail
+  | args.head == "--left" = program (eval (symbol "left_for") (values_of "wasm/core.hypha")) (second args) args.tail.tail
   | otherwise = run args.head

@@ -1,4 +1,8 @@
 $ compile wasm digamma/digamma.hypha $(printf "%s.hypha " $files) | cmp - gen/digamma.wasm
+$ hypha --left digamma/digamma.hypha $(printf "%s.hypha " $files)
+$ printf 'def same x = x\ndef quoted x = (ϝ y e -> y) x\n' > _left.hypha
+> hypha --left digamma/digamma.hypha _left.hypha
+quoted: ("operative" (%ϝ (y) e y))
 $ cat > _regexes.hypha <<'end'
 > use "digamma/text.hypha"
 > use "regex/regex.hypha"
