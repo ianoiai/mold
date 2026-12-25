@@ -163,6 +163,12 @@ matches the same is then more often written the same, and makes one state and no
 the same as one before can't win, and none can after one that has nothing left. `after c ts seen` has the threads that `c` leaves,
 without what they repeat.
 
+**States.** `matcher` is that simulation. `automaton` leaves one function for each state instead, with the code of its `row`: `[what
+it has won, what it has won if the text ends here, tree]`. The tree is of comparisons of the next letter, `[from, below it, not below it]`,
+down to `[next state, its registers, what to do, what is won]`. Registers are written as `[thread, register]` of the state before,
+or `"here"`, so `with_marks` opens threads that have those. A row is made of known things only, so ϝ makes it as it is,
+and all that phagy evaluates is `state`, `from_row` and `step`. As `state` is `stay`, it doesn't look for loops. That is most of the time it took.
+
 **Looks.** What comes before is known when a look is opened, so `open` has it as `last`, and drops a thread whose look doesn't want it.
 What comes after isn't known yet: `next` is what a thread asks of it, `[]` or `[ranges]`. A thread is dropped if one
 before it has the same left and asks for no more, which also ends a loop that has gone around on nothing. `met` leaves of the next letter only what

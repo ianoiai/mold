@@ -121,12 +121,39 @@ def matcher source forms yes r regs i s:
 def after_what source looks go left i s = if empty looks | go false | among (at 2 source) looks go left (at 2 looks) (at 6 source s i)
 def among less looks go left cs c = if empty (tail cs) | go (seen_as looks [left] (head cs)) | (if less c (second cs) | go (seen_as looks [left] (head cs)) | among less looks go left (tail cs) c)
 
+def with_marks lefts n width = if empty lefts | [] | cons [lefts.head, map (\r -> [n, r]) (below width 0)] (with_marks lefts.tail (n + 1) width)
+def below n i = if i == n | [] | cons i (below n (i + 1))
+def row how width state:
+  def looks = at 4 how
+  def ts = open how.head (with_marks state.tail 0 width) (seen looks state.head) "here" []
+  def live = filter (\t -> not (accepts t)) ts
+  def won = filter accepts ts
+  def now = if empty won | false | second won.head
+| empty live or second how and not (empty won) = [now, now, []]
+| otherwise = [now, won_or (won_at (0 - 1) live) now, planned how (tree false looks live 0 (needed looks (from_where (second how) live) (filter (\c -> 0 < c and c < 256) (cuts_for looks live))))]
+def planned how t
+  | not (empty t.tail) = [t.head, planned how (at 1 t), planned how (at 2 t)]
+  | otherwise = next_row (if second how | (if empty (at 2 t.head) | sorted t.head.head | []) | t.head.head) t.head
+def next_row ts l = [(if empty ts | [] | cons (at 3 l) (map head ts)), map second ts, second l, won_or (at 2 l) false]
+
+def with_places m regs i = map (\x -> if x == false | false | (if x == "here" | i | at (second x) (at (head x) regs))) m
+def won_in m regs i best = if m == false | best | with_places m regs i
+def state lefts regs best i s source how = stay (from_row (row how (length regs.head) lefts) regs best i s source how)
+def from_row r regs best i s source how
+  | empty (at 2 r) = won_in r.head regs i best
+  | at 0 source s i = won_in (at 1 r) regs i best
+  | otherwise = step (at 2 r) (at 1 source s i) regs (won_in r.head regs i best) i s source how
+def step t c regs best i s source how
+  | empty (drop 3 t) = (if at 2 source c (head t) | step (at 1 t) c regs best i s source how | step (at 2 t) c regs best i s source how)
+  | empty t.head = won_in (at 3 t) regs i best
+  | otherwise = state t.head (map (\m -> with_places m regs i) (at 1 t)) (won_in (at 3 t) regs i best) (if empty (at 2 t) | at 3 source i | at 5 source (at 2 t) i) s source how
+
 def most_states = 100
 def automaton source forms yes r regs i s:
   def how = how_for forms yes false r regs
   def start = flat [r]
   if few_states how most_states (first_states how start) []
-  | matcher (append (take 5 source) (if empty (at 4 how) | [] | [false, at 6 source])) forms yes r regs i s
+  | after_what source (at 4 how) (\last -> state [last, start] [regs] false i s (append (take 5 source) (if empty (at 4 how) | [] | [false, at 6 source])) how) start i s
   | after_what source (at 4 how) (\last -> at 5 source (rows how (derivatives how [[last, start]] [])) yes regs i s) start i s
 def first_states how left = if empty (at 4 how) | [[false, left]] | once (map (\c -> [seen_as (at 4 how) [left] c, left]) (at 2 (at 4 how)))
 def few_states how room todo known
