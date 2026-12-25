@@ -1,0 +1,17 @@
+use "../hypha/lists.hypha"
+use "regex.hypha"
+
+def live ts = filter (\t -> not (accepts t)) ts
+def around f ts = map (\t -> [cons t.head.head (f t.head.tail), second t]) (live ts)
+def beside a b = if empty a | b | (if empty b | a | [["both", a, b]])
+def both_ways open r:
+  def [a, b] = r.tail
+  def [xs, ys] = [open a, open b]
+  [append (around (\l -> beside l b) xs) (around (\l -> beside a l) ys), any accepts xs and any accepts ys]
+def cut_short open r:
+  def [a, b] = r.tail
+  def xs = open a
+  [append (around (\l -> if empty l | [] | [["unless", l, b]]) xs) (live (open b)), any accepts xs]
+def both_of r s = ["both", flat [r], flat [s]]
+def unless s r = ["unless", flat [r], flat [s]]
+def protocol = append [["both", false, both_ways], ["unless", false, cut_short]] plain

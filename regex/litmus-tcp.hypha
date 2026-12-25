@@ -1,0 +1,54 @@
+use "../hypha/lists.hypha"
+use "../actors/actors.hypha"
+use "regex.hypha"
+use "protocols.hypha"
+use "tcp.hypha"
+keywords "../phagy/phagy.hypha"
+keywords "../litmus/litmus.hypha"
+
+// the states and steps of the automaton
+def opened_of lefts = open protocol (map (\l -> [l, []]) lefts) 0 []
+def step_with x ts = opened_of (map head (after (code x) (live ts) []))
+def steps_of ts = filter (\m -> not (empty (second m))) (map (\x -> [x, step_with x ts, concat (deeds (code x) (live ts))]) names)
+def all_states todo known
+  | empty todo = known
+  | member todo.head known = all_states todo.tail known
+  | otherwise = all_states (append todo.tail (map second (steps_of todo.head))) (append known [todo.head])
+def found = all_states [opened_of [flat [connection]]] []
+def called = ["CLOSED", "LISTEN", "SYN-SENT", "SYN-RCVD", "ESTAB", "FINWAIT-1", "CLOSE-WAIT", "FINWAIT-2", "CLOSING", "LAST-ACK", "TIME-WAIT"]
+def steps = concat (zip (\ts x -> map (\m -> append [x, m.head, at (index (second m) found 0) called] (at 2 m)) (steps_of ts)) found called)
+def figure = filter (\e -> not (e.head == at 2 e or second e == "rst")) steps
+
+def script = [["passive"], ["segment", "SYN", 100, 0, 0], ["segment", "ACK", 101, 301, 0], ["segment", "ACK", 101, 301, 5]
+  , ["segment", "ACK", 90, 301, 5], ["send", 7], ["close"], ["segment", "FIN ACK", 106, 309, 0], ["timeout"]]
+def control = phagy (\ended letter next act i -> machine [ended, letter, \a b -> a < b, next, 256, act] protocol connection i 0)
+def compiled [ended, letter, _, next, _, act] i = control ended letter next act i
+
+// two that are actors: each tells the other, and the wire
+def any_mail _ = true
+def end first peer = tcp plainly (\_ -> [receive any_mail, 0]) (\m _ -> let _ = send peer m: send "wire" [first, m.tail]) first 0
+def both_ends _:
+  let b = spawn (\_ -> end 300 (receive any_mail)):
+    let a = spawn (\_ -> end 100 b):
+      send b a
+      relay a b
+def relay a b = let m = receive any_mail: let _ = send (if m.head == "a" | a | b) m.tail: relay a b
+def serve b events = if empty events | [] | step_of (turn b [[first_one, events.head]] 1000) events
+def step_of r events = cons (map second (second r)) (serve r.head events.tail)
+
+litmus:
+  11 = length found
+  true:                                // RFC 9293, figure 5, but that SYN-RCVD goes back to LISTEN after a RST
+    def edges = [["CLOSED", "passive", "LISTEN"], ["CLOSED", "active", "SYN-SENT", "syn"], ["LISTEN", "send", "SYN-SENT", "syn"], ["LISTEN", "close", "CLOSED"], ["LISTEN", "syn", "SYN-RCVD", "synack"]
+      , ["SYN-SENT", "close", "CLOSED"], ["SYN-SENT", "syn", "SYN-RCVD", "synack"], ["SYN-SENT", "synack", "ESTAB", "ack"], ["SYN-RCVD", "close", "FINWAIT-1", "fin"], ["SYN-RCVD", "acked", "ESTAB"]
+      , ["ESTAB", "close", "FINWAIT-1", "fin"], ["ESTAB", "fin", "CLOSE-WAIT", "ack"], ["FINWAIT-1", "acked", "FINWAIT-2"], ["FINWAIT-1", "fin", "CLOSING", "ack"], ["CLOSE-WAIT", "close", "LAST-ACK", "fin"]
+      , ["FINWAIT-2", "fin", "TIME-WAIT", "ack"], ["CLOSING", "acked", "TIME-WAIT"], ["LAST-ACK", "acked", "CLOSED"], ["TIME-WAIT", "timeout", "CLOSED"]]
+    every (\e -> member e edges) figure and every (\e -> member e figure) edges
+  // SYN, data, some that is out of order, data back, and a FIN that has the ACK of ours with it
+  [["segment", "SYN ACK", 300, 101, 0], ["segment", "ACK", 301, 106, 0], ["segment", "ACK", 301, 106, 7], ["segment", "FIN ACK", 308, 106, 0], ["segment", "ACK", 309, 107, 0]] = answers plainly 300 script
+  true = answers compiled 300 script == answers plainly 300 script
+  [[], [[100, ["SYN", 100, 0, 0]], [300, ["SYN ACK", 300, 101, 0]], [100, ["ACK", 101, 301, 0]]]
+   , [[100, ["ACK", 101, 301, 5]], [300, ["ACK", 301, 106, 0]]]
+   , [[100, ["FIN ACK", 106, 301, 0]], [300, ["ACK", 301, 107, 0]]]
+   , [[300, ["FIN ACK", 301, 107, 0]], [100, ["ACK", 107, 302, 0]]], []]:
+    serve (begin both_ends) [["b", "passive"], ["a", "active"], ["a", "send", 5], ["a", "close"], ["b", "close"], ["a", "timeout"]]
