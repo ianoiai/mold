@@ -1,0 +1,23 @@
+use "U÷.hypha"
+keywords "../litmus/litmus.hypha"
+
+def plus : ℕ → ℕ → ℕ
+  | 0 n = n
+  | (suc m) n = suc (plus m n)
+
+litmus:
+  fails "since is only for what is irrelevant itself, not ℕ":
+    def bad : ÷ ℕ → ℕ = λ (p : ÷ ℕ) → since p (λ (n : ℕ) → n)
+
+data Empty : U 0
+
+litmus:
+  // what isn't evaluated still counts
+  fails "bad might not terminate":
+    def bad : ℕ → ÷ Empty
+      | n = since (bad n) (λ (e : Empty) → irr e)
+  fails "bad might not terminate":
+    def bad : ℕ → ÷ Empty
+      | n = since (irr 0) (λ (m : ℕ) → bad m)
+  fails "expected ÷ Empty, got ÷ ℕ":
+    def bad : ÷ Empty = irr 0

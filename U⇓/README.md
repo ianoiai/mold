@@ -6,6 +6,8 @@
 |---|---|
 | `run a` | `a`'s value when running |
 | `repr x e` | when running, `x` is `e`, which is hypha |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`litmus-together.hypha`](litmus-together.hypha) | those of all theories at once |
 
 | File | |
 |---|---|

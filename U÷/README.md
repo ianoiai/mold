@@ -7,6 +7,7 @@
 | `÷ A` | that there is an `A`, no matter which: all its values are equal |
 | `irr a` | there is one, as `a` is one |
 | `since p f` | for `p : ÷ A` and `f : A → B`, if `B` is irrelevant too, as its former says with `irrelevant = true` |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold |
 
 | File | |
 |---|---|

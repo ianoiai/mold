@@ -1,0 +1,14 @@
+use "calling.hypha"
+keywords "../litmus/litmus.hypha"
+
+litmus:
+  // ≐ is up to β and η, and unknown functions of variables have one best answer
+  "((%λ (y0) (f1 (y0 y0))))":
+    show $ solve_calls 9 \q -> new x f:
+      x # q
+      q · x ≐ f · (x · x)
+  "((%λ (y0) (suc1 y0)) (%λ (y0) (suc1 m2)))" = show (solve_calls 9 \q -> new suc m: q · m ≐ suc · m)
+  "(_0)" = show (solve_calls 9 \q -> new f x: (x ↦ f · x) ≐ f)
+  [] = solve_calls 9 \q -> new f g: (g ↦ f · g) ≐ g
+  "((%λ (y0) ((g1 y0) y0)))" = show (solve_calls 9 \q -> new x n m g: with x q (n ↦ x · n) ≐ (m ↦ g · m · m))
+  [] = solve_calls 9 \q -> new x n: with x q (n ↦ x) ≐ (n ↦ n)

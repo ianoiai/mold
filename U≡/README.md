@@ -12,6 +12,7 @@
 | `~ p`, `p ∙ q` | the path `p` backwards, and `p`, then `q` |
 | `under f p` | what `f` makes of the path `p` |
 | `coe L r r' a` | `a`, taken along `L` from `r` to `r'` |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold |
 
 A constructor of a data type can be a path, `p : ... → c a ≡ c b`, which makes it a quotient.
 

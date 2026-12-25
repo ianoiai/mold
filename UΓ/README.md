@@ -12,6 +12,8 @@ Code with variables, in a context, as a library on [`U□/`](../U□); and ϝ wi
 | [`solver-demo.hypha`](solver-demo.hypha) | (x + y) (x + y) = x x + 2 x y + y y |
 | [`bag.hypha`](bag.hypha) | lists of things to combine in any order |
 | [`arithmetic.hypha`](arithmetic.hypha) | sums and products of numbers, and the laws of them that the solver needs |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`litmus-solver.hypha`](litmus-solver.hypha) | those of the solver |
 
     node digamma/digamma.mjs gen/hypha.vau UΓ/demo.hypha
 

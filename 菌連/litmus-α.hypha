@@ -1,0 +1,27 @@
+use "α菌連.hypha"
+keywords "../litmus/litmus.hypha"
+
+litmus:
+  // x ↦ b is the same for any name
+  "(_0)" = show (solve 9 \q -> new a b: (a ↦ b ↦ [a, b]) ≐ (b ↦ a ↦ [b, a]))
+  [] = solve 9 \q -> new a b: (a ↦ b ↦ a) ≐ (a ↦ b ↦ b)
+  []:
+    solve 9 \q -> new a:
+      a # q
+      q ≐ [1, a]
+  "((%λ (a0) (1 a0)))":
+    show $ solve 9 \q -> new a:
+      a # q
+      q ≐ (a ↦ [1, a])
+  [] = solve 9 \q -> new a b: (a ↦ q) ≐ (b ↦ a)
+  "(b0)" = show (solve 9 \q -> new a b: (a ↦ q) ≐ (a ↦ b))
+  "(((a0 _1) \"if\" (\"#\" a0 _1)))":
+    show $ solve 9 \q -> fresh t:
+      new a:
+        a # t
+        q ≐ [a, t]
+  []:
+    solve 9 \q -> fresh t:
+      new a:
+        a # t
+        [t, q] ≐ [q, a]

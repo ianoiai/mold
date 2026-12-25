@@ -1,0 +1,63 @@
+use "../U□/same.hypha"
+use "../U÷/U÷.hypha"
+keywords "find.hypha"
+keywords "../litmus/litmus.hypha"
+
+litmus:
+  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x3 x5 (x4 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1 → x2) → (x0 → x1) → x0 → x2":
+    def s : Π (A B C : U 0) → (A → B → C) → (A → B) → A → C = find
+    s
+  fails "found nothing for (x0 : U 0) → (x1 : U 0) → ((x0 → x1) → x0) → x0":
+    def peirce : Π (A B : U 0) → ((A → B) → A) → A = find
+  fails "found nothing for (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1":
+    def same : Π (m n : ℕ) → m ≡ n = find
+
+// types that can only be computed once something else is found: a goal's, and a variable's
+data T : ℕ → U 0
+  | t : Π (n : ℕ) → T n
+data Is : ℕ → U 0
+  | three : Is 3
+data D : ℕ → U 0
+  | five : D 5
+data Both (A B : U 0) : U 0
+  | both : A → B → Both A B
+data Done : U 0
+  | done : Done
+
+litmus:
+  "done : Done":
+    def skip : Π (n : ℕ) → T n → ℕ → ℕ
+      | 0 v m = m
+      | (suc n) v m = m
+    def start : Π (k : ℕ) → (Π (v : T k) → Both (D (skip k v 5)) (Is k)) → Done = λ (k : ℕ) (f : Π (v : T k) → Both (D (skip k v 5)) (Is k)) → done
+    def found : Done = find start both five three
+    found
+  "done : Done":
+    def pick : ℕ → ℕ → ℕ
+      | 0 m = m
+      | (suc n) m = m
+    def start : Π (k : ℕ) → (D (pick k 5) → Both (D 5) (Is k)) → Done = λ (k : ℕ) (f : D (pick k 5) → Both (D 5) (Is k)) → done
+    def found : Done = find start both three
+    found
+
+// types as arguments, each by the rule of its former
+data Wrap (A : U 0) : U 0
+  | wrap : A → Wrap A
+
+litmus:
+  "wrap (□ ℕ) (box 0) : Wrap (□ ℕ)":
+    def t : Π (c : □ ℕ) → Wrap (□ ℕ) = find wrap
+    def c : □ ℕ = box 0
+    def u : Wrap (□ ℕ) = find wrap c
+    u
+  "λ x0 → wrap ((x1 : ℕ) → x1 ≡ x1) (λ x1 → refl) : ((x0 : ℕ) → x0 ≡ x0) → Wrap ((x1 : ℕ) → x1 ≡ x1)":
+    def t : Π (p : Π (n : ℕ) → n ≡ n) → Wrap (Π (n : ℕ) → n ≡ n) = find wrap
+    t
+  fails "n is not code, so box can't use it":
+    def f : ℕ → □ ℕ = λ (n : ℕ) → box ((λ (x : ℕ) → x) (find))
+  fails "f might not terminate":
+    def f : Π (n : ℕ) → n ≡ suc n
+      | n = find f
+  "λ x0 → wrap (÷ ℕ) irr : ÷ ℕ → Wrap (÷ ℕ)":
+    def t : ÷ ℕ → Wrap (÷ ℕ) = find wrap
+    t

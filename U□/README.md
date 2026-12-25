@@ -11,6 +11,9 @@ type theory (Hu and Pientka 2024), built on an older idea, ϝ's: an operative ge
 | `$ c` | what the code `c` means; inside a box, `c`'s code goes in this place |
 | `(box p)` | a pattern: `p` is code too, where names that aren't defined at the top stand for any code. Under a `λ`, that is code of a function of its variables |
 | `same a b` | for code `a` and `b`: `some` of a path between them if they are written the same, or else `none` |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold, with the other theories |
+| [`litmus-alone.hypha`](litmus-alone.hypha) | by itself |
+| [`litmus-elsewhere.hypha`](litmus-elsewhere.hypha) | running definitions of a file that knows nothing of it |
 
 | File | |
 |---|---|
