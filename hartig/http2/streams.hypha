@@ -1,6 +1,7 @@
 use "../../hypha/lists.hypha"
 use "../../serpula/regex.hypha"
 use "../../serpula/protocols.hypha"
+use "../../serpula/graph.hypha"
 
 def names = ["info", "head", "head_last", "data", "data_last", "say_info", "say_head", "say_head_last", "say_data", "say_data_last", "reset"]
 def letter_of x = index x names 0
@@ -9,3 +10,6 @@ def on x = ["in", letter_of x, letter_of x + 1, "do"]
 def half info head head_last data data_last = seq [many (on info), either [on head_last, seq [on head, many (on data), either [on data_last, on head_last]]]]
 def stream_life _ = unless (on "reset") (both_of (half "info" "head" "head_last" "data" "data_last") (half "say_info" "say_head" "say_head_last" "say_data" "say_data_last"))
 def live_stream ended letter before next act i = machine [ended, letter, before, next, 256, act] (protocol 0) (stream_life 0) i 0
+
+def state_names = ["idle", "open", "half-closed (remote)", "open", "half-closed (local)", "closed", "open", "half-closed (local)", "half-closed (remote)"]
+def diagram _ = graph (protocol 0) names state_names (stream_life 0)

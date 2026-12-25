@@ -17,6 +17,7 @@ strands from one piece of wood to the next.
 | [`bytes.hypha`](bytes.hypha) | what `automaton` and `matcher` have to know of texts, for programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
 | [`characters.hypha`](characters.hypha) | the same for regexes over classes of characters |
 | [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
+| [`graph.hypha`](graph.hypha) | the states and steps of an automaton, which [`agar/`](../agar) draws |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
 | [`litmus-notation.hypha`](litmus-notation.hypha) | examples of the notation |
 | [`rust`](rust) | runs the tests of Rust's regex crate, which it downloads |
@@ -73,6 +74,10 @@ the functions below, or phagy never ends.
 | `find r` | `r` here or further on |
 | `matcher source forms yes r regs i s` | the registers, or `[]` if there are none, of the match at `i` in `s` that is preferred; false if there is none |
 | `automaton source forms yes r regs i s` | the same, for use under phagy with a known regex, with a limit on the states. `source` needs a sixth entry |
+
+**Graphs.** `graph forms letters names r` is what the automaton of `r` can do: `[names, steps]`, where a step is `[state, letter, state after it, deeds]`,
+and states are numbers. `letters` has a name for each letter, from 0 on. `names` are for the states, in the order in which they are found, breadth first. If there are more or
+fewer of them than states, those are called by their numbers. `graph` stops at `most_states`.
 
 **Looks.** `["look", before, after]` matches nothing, but only between two characters that are in these ranges. Each is a list of
 `[from, below]`, where `[]` is for any character, and -1 is what is outside the text. `looks.hypha` has names for the usual ones.

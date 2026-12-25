@@ -52,7 +52,7 @@ only once `hear` has given what came before, so what isn't heard yet is never mo
 ## How it works
 
 **A stream's life** is what one side says and what the other side says, side by side, unless it is reset: `both_of` and `unless` of
-[`serpula/`](../../serpula). So the half-closed states aren't written down. Each letter has the same deed, `s.deed`: the automaton only knows
+[`serpula/`](../../serpula). So the half-closed states aren't written down, but [`agar/`](../../agar) draws them, from `diagram`. Each letter has the same deed, `s.deed`: the automaton only knows
 whether something may happen now. What it doesn't want goes to `next` of the source, and here that is `unwanted`, an error. `phagy` compiles it, and it
 waits for the next letter by `shift`, so the state of a stream is a continuation, in `s.go`. If the deed goes wrong, that one is still there, and
 is given `"reset"`.

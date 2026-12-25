@@ -21,5 +21,7 @@ In HTTP/2 and TCP, what may happen when is an automaton of [`serpula/`](../serpu
 SYN-RCVD should be listening again. The two sides close side by side, so FIN-WAIT-1, FIN-WAIT-2, CLOSING and TIME-WAIT aren't written
 down, but follow from `both_of`. A segment can be more than one letter: an ACK of our FIN, and then a FIN.
 
+`diagram` is that automaton as a graph, which [`agar/`](../agar) draws below it, and which is tested against the figure.
+
 `tcp run hear say` has the numbers. `hear` waits for an event and `say` sends a segment, so with `receive` and `send` it is an actor. It
 is no more than a sketch: there are no windows, no sending again, and no checksums, and timers are events from elsewhere.

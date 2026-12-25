@@ -1,0 +1,17 @@
+use "../hypha/lists.hypha"
+use "regex.hypha"
+use "protocols.hypha"
+
+def graph forms letters called r:
+  def states = all_states forms (length letters) [opened_by forms [flat [r]]] []
+  def told i ts = map (\[c, to, deeds] -> [i, at c letters, index to states 0, deeds]) (steps_by forms (length letters) ts)
+  [(if length called == length states | called | map show (below (length states) 0)), concat (zip told (below (length states) 0) states)]
+def all_states forms n todo known
+  | empty todo = known
+  | member todo.head known = all_states forms n todo.tail known
+  | length known == most_states = error ("a graph with more than " ++ show most_states ++ " states")
+  | otherwise = all_states forms n (append todo.tail (map second (steps_by forms n todo.head))) (append known [todo.head])
+def opened_by forms lefts = open forms (map (\l -> [l, []]) lefts) false 0 []
+def steps_by forms n ts:
+  def step_by c = let new = after c (live ts) []: if empty new | [] | [[c, opened_by forms (map head new), concat (deeds c (live ts))]]
+  concat (map step_by (below n 0))

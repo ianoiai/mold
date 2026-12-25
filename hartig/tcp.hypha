@@ -1,6 +1,7 @@
 use "../hypha/lists.hypha"
 use "../serpula/regex.hypha"
 use "../serpula/protocols.hypha"
+use "../serpula/graph.hypha"
 
 def names = ["passive", "active", "send", "close", "timeout", "rst", "syn", "synack", "acked", "data", "fin"]
 def code x = index x names 0
@@ -16,6 +17,8 @@ def received = either [seq [on "acked", open_now], closes]
 def calling = either [on "close", seq [then "synack" ["ack"], open_now], seq [then "syn" ["synack"], received]]
 def listening = either [on "close", seq [then "syn" ["synack"], received], seq [then "send" ["syn"], calling]]
 def connection = many (unless (on "rst") (either [seq [on "passive", listening], seq [then "active" ["syn"], calling]]))
+def state_names = ["CLOSED", "LISTEN", "SYN-SENT", "SYN-RCVD", "ESTAB", "FINWAIT-1", "CLOSE-WAIT", "FINWAIT-2", "CLOSING", "LAST-ACK", "TIME-WAIT"]
+def diagram _ = graph (protocol 0) names state_names connection
 
 def is_segment e = e.head == "segment"
 def flags e = second e
