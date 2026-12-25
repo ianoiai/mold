@@ -98,6 +98,5 @@ In [`solver.hypha`](solver.hypha):
 | `Each Γ a l k` | `a` times every term of `l`, and `k` |
 | `Answer Γ` | what there is to say about an equation in `Γ`: a proof for every environment, or nothing |
 
-In [`arithmetic.hypha`](arithmetic.hypha), `under`, `back`, `trans` and `between` are there because `⟨ i ⟩` writes its body twice, so
-a proof used in it is run twice. These are given the proof, and run it once. `times_sum` is for (a + b) c, and `sum_times` for
+In [`arithmetic.hypha`](arithmetic.hypha), `times_sum` is for (a + b) c, and `sum_times` for
 a (b + c). `suc_law`, `plus_law`, `each_law` and `times_law`, at the end, are what turning code into a polynomial comes to.

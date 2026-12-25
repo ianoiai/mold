@@ -30,7 +30,7 @@
 (define then-more (λ (x t c) (if (field? t) (then-more (list (quote parens) (list (quote #%group) (line t) (car (read (text (next t)))) x)) (next (next t)) c) (let (((ts . u) (more t c))) (cons (cons x ts) u)))))
 (define field? (λ (t) (and (and (eq? (text t) ".") (touching? t)) (and (touching? (next t)) (letter? (char (text (next t)) 0))))))
 (define atom (λ (t c) (then-more (car (read (text t))) (next t) c)))
-(define block (λ (t c) (let (((gs . u) (groups (next t) (second c) #f c))) (cons (list (cons (quote block) gs)) u))))
+(define block (λ (t c) (let (((gs . u) (groups (next t) (second c) #f c))) (let (((ts . v) (if (bar? u) (more u c) (cons () u)))) (cons (cons (cons (quote block) gs) ts) v)))))
 (define nest (λ (kind close) (λ (t c) (let (((gs . u) (groups (next t) -1 #f (list (car c) 0 never)))) (if (eq? (text u) close) (then-more (cons kind gs) (next u) c) (stray (if (eq? (text u) "") t u)))))))
 (define bar? (λ (t) (eq? (text t) "|")))
 (define alts (λ (t at c) (if (and (bar? t) (or (not (fresh? t)) (eq? (col t) at))) (let (((gs . u) (groups (next t) at #f (list (car c) at (outer at (second (cdr c))))))) (let (((bs . v) (alts u at c))) (cons (cons (cons (quote block) gs) bs) v))) (cons () t))))

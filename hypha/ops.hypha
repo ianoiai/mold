@@ -39,15 +39,13 @@ def decide facts a b:
   def up = over links (node b) (node a)
   def down = over links (node a) (node b)
   def mixed = not (== (assoc facts a) (assoc facts b))
-  def verdict
-    | (if up | down | false) = "precedence cycle between"
-    | up = "take"
-    | down = "stop"
-    | not (same (node a) (node b)) = "no precedence between"
-    | (if mixed | true | == (assoc facts a) "infix") = "no common associativity for"
-    | == (assoc facts a) "infixr" = "take"
-    | otherwise = "stop"
-  verdict
+| (if up | down | false) = "precedence cycle between"
+| up = "take"
+| down = "stop"
+| not (same (node a) (node b)) = "no precedence between"
+| (if mixed | true | == (assoc facts a) "infix") = "no common associativity for"
+| == (assoc facts a) "infixr" = "take"
+| otherwise = "stop"
 
 def infixed facts o = if empty (about facts o) | symbolic (name o) | true
 
