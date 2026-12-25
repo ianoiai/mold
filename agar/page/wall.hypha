@@ -1,0 +1,148 @@
+use "say.hypha"
+
+struct view: z wide high column stale shrunk
+def now = view 1 0 0 760 true 1
+def wall = by_id "wall"
+def sheet = by_id "size"
+def everything = by_id "all"
+def map_of_all = by_id "map"
+def strings = by_id "strings"
+def articles = all page "article"
+def width _ = get wall "clientWidth"
+def height _ = get wall "clientHeight"
+def is_phone _ = below (width 0) 700
+
+def file_of a = attribute a "data-file"
+def article f = one page ("article[data-file=\"" ++ f ++ "\"]")
+def title_of a = get a "firstElementChild"
+def source_of a = get a "lastElementChild"
+def tall a = get a "tall"
+def is_small a = classed a "small"
+
+def measure as:
+  class everything "measuring" true
+  each (\a -> put a "tall" (get a "offsetHeight")) as
+  class everything "measuring" false
+  each (\a -> style a "contain-intrinsic-size" (words ["auto ", tall a, "px"])) as
+def arrange _:
+  def step = plus now.column 26
+  def area = times step (fold (\n a -> plus n (tall a)) 0 articles)
+  def even = call math "sqrt" [times area (height 0) / larger (width 0) 700]
+  def most = fold larger (larger 1500 even) (map tall articles)
+  def cols = columns most articles [] 0
+  fill cols (all everything ".col")
+  set_wide now (plus 20 (times step (count cols)))
+  set_high now (plus 30 most)
+  set_stale now true
+def columns most as col h
+  | empty as = [back col []]
+  | not (empty col) and below most (plus h (tall as.head)) = cons (back col []) (columns most as [] 0)
+  | otherwise = columns most as.tail (cons as.head col) (plus h (tall as.head))
+def fill cols there
+  | empty cols = each (\e -> call e "remove" []) there
+  | empty there = let e = new_column 0: let _ = fill_one cols.head e: fill cols.tail []
+  | otherwise = let _ = fill_one cols.head there.head: fill cols.tail there.tail
+def new_column _:
+  def e = element "div"
+  class e "col" true
+  call everything "append" [e]
+  e
+def fill_one as e = if all_same as (list_of (get e "children")) | void | call e "replaceChildren" as
+def all_same xs ys = if empty xs or empty ys | empty xs and empty ys | xs.head == ys.head and all_same xs.tail ys.tail
+
+def least _ = smaller (width 0 / now.wide) (height 0 / now.high)
+def bounded to = smaller 3 (larger (least 0) to)
+def is_far z = below z (4 / 10)
+def zoom_at to x y:
+  def across = plus (get wall "scrollLeft") x / now.z
+  def down = plus (get wall "scrollTop") y / now.z
+  set_z now (bounded to)
+  looks_far (is_far now.z)
+  show_zoom 0
+  scroll_to (minus (times across now.z) x) (minus (times down now.z) y)
+def zoom to = zoom_at to (width 0 / 2) (height 0 / 2)
+def looks_far yes:
+  if yes | paint 0 | void
+  class sheet "map" yes
+def scroll_to x y = set wall ["scrollLeft", x, "scrollTop", y]
+def scroll_by x y = scroll_to (plus (get wall "scrollLeft") x) (plus (get wall "scrollTop") y)
+def scaled k = words ["scale(", k, ")"]
+def show_zoom _:
+  style strings "--k" (call math "pow" [now.z, minus 0 (3 / 4)])
+  style strings "--one" (1 / now.z)
+  style strings "transform" (scaled now.z)
+  style everything "transform" (scaled now.z)
+  style map_of_all "transform" (scaled (now.z / now.shrunk))
+  style sheet "width" (times now.wide now.z ++ "px")
+  style sheet "height" (times now.high now.z ++ "px")
+def reading_size _ = if is_phone 0 | smaller 1 (width 0 / 496) | 1
+
+def paint _ = if now.stale | paint_all 0 | void
+def paint_all _:
+  set_stale now false
+  set_shrunk now (smaller (35 / 100) (2200 / larger now.wide now.high))
+  set map_of_all ["width", call math "ceil" [times now.wide now.shrunk], "height", call math "ceil" [times now.high now.shrunk]]
+  def pen = call map_of_all "getContext" ["2d"]
+  def from = box_of everything
+  def k = now.shrunk / now.z
+  each (paint_article pen (get from "left") (get from "top") k) articles
+def paint_article pen x y k a:
+  blocks pen "#0c0c0c" x y k (3 / 10) [title_of a]
+  if is_small a | void | paint_source (\q colour part -> blocks pen colour x y k part (all (source_of a) q))
+  if is_small a or not (empty (all a ".group")) | void | blocks pen "#74776a" x y k (1 / 2) [ranged (source_of a)]
+def paint_source parts:
+  parts ".rule,.record,.card,.table>.row" "#e9e7dc" 1
+  parts ".local,.name" "#5d6054" (7 / 10)
+  parts "a" "#0c0c0c" (7 / 10)
+  parts ".string" "#a8200d" (7 / 10)
+def ranged e:
+  def r = call page "createRange" []
+  call r "selectNodeContents" [e]
+  r
+wasm any any float float float -> none: block "" "for(const r of b.getClientRects())if(r.width)a.fillRect((r.left-c)*e,(r.top-d+r.height*(1-a.part)/2)*e,Math.max(1,r.width*e),Math.max(.8,r.height*a.part*e))"
+def blocks pen colour x y k part es:
+  set pen ["fillStyle", colour, "part", part]
+  each (\e -> block pen e x y k) es
+
+struct gesture: held grown moved_x moved_y from_x from_y waiting
+def hand = gesture false 1 0 0 0 0 false
+def move ratio x y dx dy:
+  if hand.held | void | hold 0
+  def to = bounded (times now.z (times hand.grown ratio)) / now.z
+  def q = to / hand.grown
+  def there from at = minus at (times (minus at from) q)
+  set_moved_x hand (plus dx (there hand.moved_x (plus x hand.from_x)))
+  set_moved_y hand (plus dy (there hand.moved_y (plus y hand.from_y)))
+  set_grown hand to
+  if hand.waiting | void | (let _ = set_waiting hand true: next_frame follow)
+def hold _:
+  set_held hand true
+  set_grown hand 1
+  set_moved_x hand 0
+  set_moved_y hand 0
+  set_from_x hand (get wall "scrollLeft")
+  set_from_y hand (get wall "scrollTop")
+  class sheet "moving" true
+def follow _:
+  set_waiting hand false
+  if hand.held | follow_to (times now.z hand.grown) | void
+def follow_to z:
+  if below z (48 / 100) and not (classed sheet "map") | looks_far true | void
+  if below (64 / 100) z and classed sheet "map" | looks_far false | void
+  style sheet "transform" (words ["translate(", hand.moved_x, "px,", hand.moved_y, "px) ", scaled hand.grown])
+def drop _ = if hand.held | dropped 0 | void
+def dropped _:
+  set_held hand false
+  class sheet "moving" false
+  style sheet "transform" ""
+  set_z now (times now.z hand.grown)
+  zoom_at now.z 0 0
+  scroll_to (minus hand.from_x hand.moved_x) (minus hand.from_y hand.moved_y)
+
+def show_at e:
+  if below now.z (45 / 100) | zoom (reading_size 0) | void
+  def r = first_box e
+  if empty r | void | show_box r (box_of wall)
+def show_box r w:
+  def margin = larger 8 (minus (width 0) (times now.column now.z) / 2)
+  scroll_by (minus (minus (get r "left") (get w "left")) margin) (minus (minus (get r "top") (get w "top")) 60)

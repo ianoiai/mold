@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+to=$(mkdir -p "$1" && cd "$1" && pwd)
+cd "$(dirname "$0")/../.."
+in_order() {
+	for d in README.md agar digamma mycelium fruiting hypha phagy regex wasm actors ⊢ 菌連 UΠ U≡ U□ UΓ U⇓ U÷ LICENSE build check.mjs; do
+		git -c core.quotepath=off ls-files "$d" | grep 'README' || true
+		git -c core.quotepath=off ls-files "$d" | grep -v 'README' || true
+	done
+	git -c core.quotepath=off ls-files gen | grep 'vau$'
+}
+digamma() { node digamma/digamma.mjs "$@"; }
+digamma gen/hypha.vau --js agar/page/page.hypha > "$to/page.js" &
+digamma gen/agar.vau --page $(in_order) > "$to/index.html"
+wait
+cp agar/page/host.js gen/digamma.wasm "$to"

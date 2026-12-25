@@ -1,0 +1,133 @@
+use "inspect.hypha"
+
+def press e = if not (empty (around (get e "target") ".plain")) | void | (if below now.z (45 / 100) | press_far e | press_near e (get e "target"))
+def press_far e:
+  def w = box_of wall
+  stop e
+  zoom_at (reading_size 0) (minus (get e "clientX") (get w "left")) (minus (get e "clientY") (get w "top"))
+def press_near e x:
+  def a = around x "article"
+  def word = around x "a,.local,.name"
+  if empty word | void | stop e
+  if empty a | void | (if empty (around x "h2") | press_source a (group_in x) word | press_title a)
+def press_title a:
+  def before = box_of (title_of a)
+  minimize a (not (is_small a))
+  pick a []
+  settle [a]
+  def after_it = box_of (title_of a)
+  scroll_by (minus (get after_it "left") (get before "left")) (minus (get after_it "top") (get before "top"))
+def press_source a g word:
+  pick a g
+  light word
+  draw_strings 0
+  explain 0
+def explain _ = if pressed "inspect" | inspect chosen.group | about_lit go_to
+
+struct pull: thing started value
+def pulled = pull [] 0 0
+def pull_down e:
+  def x = around (get e "target") ".number,.card"
+  if empty x or below now.z (1 / 2) or not (empty (around x ".plain")) | void | pull_from e x
+def pull_from e x:
+  set_thing pulled x
+  set_started pulled (get e "clientY")
+  set_value pulled (number (text_of x))
+  stop e
+def pull_on e = if empty pulled.thing or matches pulled.thing ".card" | void | put pulled.thing "textContent" (larger 0 (plus pulled.value (round (minus pulled.started (get e "clientY") / 6))))
+def let_go e:
+  def x = pulled.thing
+  set_thing pulled []
+  if empty x | void | (if matches x ".card" | drop_card x (call page "elementFromPoint" [get e "clientX", get e "clientY"]) | commit (around x "article"))
+def drop_card x there = if missing there | void | swap_cards x (around there ".card")
+def swap_cards x y = if empty y or x == y | void | swapped x y (around x "article") (around y "article")
+def swapped x y a b:
+  def inside = get y "innerHTML"
+  put y "innerHTML" (get x "innerHTML")
+  put x "innerHTML" inside
+  commit b
+  if a == b | void | commit a
+
+struct pinching: apart mid_x mid_y going
+def pinch = pinching 1 0 0 false
+def two e:
+  def a = get (get e "touches") "0"
+  def b = get (get e "touches") "1"
+  def w = box_of wall
+  def between x = minus (get a x) (get b x)
+  def middle_of x = plus (get a x) (get b x) / 2
+  set_apart pinch (call math "hypot" [between "clientX", between "clientY"])
+  set_mid_x pinch (minus (middle_of "clientX") (get w "left"))
+  set_mid_y pinch (minus (middle_of "clientY") (get w "top"))
+def has_two e = same (get (get e "touches") "length") 2
+def pinch_down e = if has_two e | pinch_from e | void
+def pinch_from e:
+  stop e
+  set_thing pulled []
+  set_going pinch true
+  two e
+def pinch_on e = if has_two e and pinch.going | pinch_to e pinch.apart pinch.mid_x pinch.mid_y | void
+def pinch_to e before x y:
+  stop e
+  two e
+  move (pinch.apart / before) x y (minus pinch.mid_x x) (minus pinch.mid_y y)
+def pinch_up e:
+  if has_two e or not pinch.going | void | (let _ = set_going pinch false: drop 0)
+def wheel e = if get e "ctrlKey" or get e "metaKey" | wheel_to e (box_of wall) | void
+def wheel_to e w:
+  stop e
+  move (call math "exp" [get e "deltaY" / minus 0 200]) (minus (get e "clientX") (get w "left")) (minus (get e "clientY") (get w "top")) 0 0
+  call world "clearTimeout" [get wall "resting"]
+  put wall "resting" (later drop 140)
+
+def on_press id f = on (by_id id) "click" f
+def minimize_all _:
+  def yes = switch "small"
+  put (by_id "small") "textContent" (if yes | "Open all" | "Minimize all")
+  each (\a -> class a "small" yes) articles
+  minimize articles.head yes
+  settle articles
+def strings_or_not _:
+  def yes = switch "lines"
+  draw_strings 0
+  if yes and empty lights.places | say "Press a name to see its strings." | void
+
+def main _ = safely start 0
+def start _:
+  set_column now (if is_phone 0 | 480 | 760)
+  style everything "--col" (now.column ++ "px")
+  def small = remembered "mold-small"
+  if empty small | void | each (\a -> class a "small" (call small "includes" [file_of a])) articles
+  each (\a -> call (by_id "go") "add" [new "Option" [file_of a]]) articles
+  each note_text articles
+  fill [articles] []
+  settle articles
+  zoom (reading_size 0)
+  on sheet "click" press
+  on everything "pointerdown" pull_down
+  on world "pointermove" pull_on
+  on world "pointerup" let_go
+  on wall "touchstart" pinch_down
+  on wall "touchmove" pinch_on
+  each (\what -> on wall what pinch_up) ["touchend", "touchcancel"]
+  on wall "gesturestart" stop
+  on wall "wheel" wheel
+  on_press "whole" (\_ -> zoom 0)
+  on_press "in" (\_ -> zoom (times now.z 16 / 10))
+  on_press "out" (\_ -> zoom (times now.z 10 / 16))
+  on (by_id "go") "change" (\e -> go_to (title_of (article (get (get e "target") "value"))))
+  on_press "edit" (\_ -> edit chosen.file chosen.group)
+  on_press "run" (\_ -> run [])
+  on_press "inner" (\_ -> run ["--rewrite"])
+  on_press "inspect" (\_ -> let _ = switch "inspect": explain 0)
+  on_press "lines" strings_or_not
+  on_press "small" minimize_all
+  on_press "back" undo
+  open_first (one page "[data-file=\"UΠ/rules.hypha\"] .rule")
+  say "Press a name to light up its places, a file's title to minimize it. Pinch, or Ctrl and wheel, to zoom."
+  later (\_ -> paint 0) 300
+  start_mold 0
+  def before = remembered "mold-changes"
+  if empty before | void | each (change_kept before) articles
+  put page "ready" true
+def open_first e = if empty e | void | go_to e
