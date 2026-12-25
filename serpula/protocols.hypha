@@ -14,4 +14,4 @@ def cut_short open r:
   [append (around (\l -> if empty l | [] | [["unless", l, b]]) xs) (live (open b)), any accepts xs]
 def both_of r s = ["both", flat [r], flat [s]]
 def unless s r = ["unless", flat [r], flat [s]]
-def protocol = append [["both", false, both_ways], ["unless", false, cut_short]] plain
+def protocol _ = append [["both", false, both_ways], ["unless", false, cut_short]] plain
