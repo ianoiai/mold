@@ -101,15 +101,15 @@ def branch_on c yes no:
   def a = branch yes
   def b = if is_stopped a | a | branch no
   if is_stopped b | b | [symbol "%if", c, a, b]
-def attempted go bad = shift (attempted_in go bad)
-def attempted_in go bad k:
+def attempted go = shift (attempted_in go)
+def attempted_in go k:
   def fields = ["active", "floor", "handler"]
   def before = map now fields
   def [_, _, handler] = before
-  set "handler" (\why -> let _ = zip set fields before: k (bad why))
+  set "handler" (\why -> let _ = zip set fields before: k [false, why])
   def v = if may_shift go | called [go, 0] unchanged | go 0
   set "handler" handler
-  k v
+  k [true, v]
 
 def arity x = if is_pair x and is_form "%λ" x and length (at 1 x) == 1 | 1 + arity (at 2 x) | 0
 def definition x f name plainly:
@@ -383,7 +383,9 @@ map later ["same", "put", "import", "operative", "noted", "note", "closure", "sh
 put primitives (host "attempt") [2, false, symbol "attempt"]
 put primitives (host "reset") [1, false, symbol "reset"]
 meaning "reset" (known (\go -> if may_shift go | called [go, 0] unchanged | residual [host "reset", lift go]) (host "reset"))
-meaning "attempt" (known (\go -> \bad -> attempted go bad) (host "attempt"))
+def handling = extend root
+put handling (symbol "attempted") (known attempted (host "attempted"))
+meaning "attempt" (known (eval (quote (\go bad -> (\r -> if head r | head (tail r) | bad (head (tail r))) (attempted go))) handling) (host "attempt"))
 
 def shifting = eval (symbol "shift") root
 def may_shift v = may v []
