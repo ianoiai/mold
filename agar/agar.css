@@ -1,5 +1,6 @@
 .gap,.string,.sign,.number{display:inline}
 .quote,.sign{color:#6d6f63}
+.bracket,.comment{color:#6d6f63}.comment{font-style:italic}
 .keyword{font-weight:700}
 .constant{color:#0a2c44;font-style:italic}
 .local{color:#4a1038}
@@ -29,7 +30,3 @@ a:hover,.local:hover{background:#ff5fd7}
 .card{display:inline-block;border:2px solid #0c0c0c;background:#fff;color:#fff;width:34px;height:46px;overflow:hidden;font-size:0;line-height:0;text-align:center;vertical-align:middle;cursor:grab}
 .card .string{font-size:19px;line-height:21px;color:#a8200d;display:block}
 .card .quote{display:none}
-.far a{background:#0c0c0c}
-.far .string{background:#a8200d}
-.far .number{background:#ff5fd7}
-.far .aside{background:#6d6f63}

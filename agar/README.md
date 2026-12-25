@@ -35,6 +35,9 @@ keywords and operators are coloured like those of hypha, and a parameter named `
     former "true" "false":
       word w = boxed "constant" w
 
+Comments and brackets have boxes too. In a readme, what is indented or in backticks is drawn as `code`, and so is a file in ϝ. There
+names mean what they do in hypha, `anywhere`, and nothing is known of groups or local names.
+
 The boxes come after small views in Pharo's inspector (Chis and others 2015), and representations over text in Lorgnette (Gobert and
 Beaudouin-Lafon 2023), where each needs a way back.
 
@@ -42,7 +45,7 @@ Beaudouin-Lafon 2023), where each needs a way back.
 
 `placed` is mycelium's table with another rule for atoms, which gives `[%at, line, text]`. So the parser is the same, and trees have
 positions. `pieces` is all text in order: `[what is before it, the token, its line, is it the first there?]`, where a string is a list
-of its parts.
+of its parts, and so is a gap with a comment.
 
 `names_in` is a table of `[file, line, sort]` for names, by what fruiting's scopes say: `use` keeps what a name means the same object, so a
 name is from the file that has the same. For most of what comes with hypha the line is `false`. The third is what `sort_of` says it is,
