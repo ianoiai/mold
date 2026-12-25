@@ -1,0 +1,7 @@
+use "gloss.hypha"
+keywords "../litmus/litmus.hypha"
+
+litmus:
+  ["a"] = text_in (made_by "x" ["a", ""] (boxed "b" "a")) []
+  fails "x: a gloss can't change text" = made_by "x" ["a"] []
+  fails "x: a gloss can't change text" = made_by "x" ["a", "b"] ["b", "a"]

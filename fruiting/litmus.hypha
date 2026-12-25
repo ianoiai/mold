@@ -1,0 +1,12 @@
+use "fruiting.hypha"
+keywords "../litmus/litmus.hypha"
+
+def tiny = extend false
+def names = map (\x -> variable tiny (symbol x)) ["f", "x"]
+put tiny (symbol "twice") \s ts -> let [x, rest] = term s ts: [[symbol "+", x, x], rest]
+announces tiny (symbol "let") \s ts:
+  variable s ts.head
+  \_ -> [[symbol "define", ts.head, expression s ts.tail.tail]]
+
+litmus:          // another language on the same pass
+  "((define y (f (%list x (+ (f x) (f x))))) (f y))" = show $ stage (new_scope tiny (extend false) "tiny") (parse "let y = f [x, twice (f x)]\nf y" plain_table)

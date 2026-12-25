@@ -9,6 +9,8 @@ A type checker as hypha keywords: Martin-Löf type theory, with data types, and 
 | `def x : A = a` | a definition; see [below](#definitions) |
 | `data D: ...` | a data type; see [below](#data-types) |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`added.hypha`](added.hypha) | a unit type and a keyword from outside, for examples |
+| [`litmus-added.hypha`](litmus-added.hypha) | examples of what other files add |
 
 A line that is just an expression shows its normal form and its type.
 

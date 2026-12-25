@@ -1,7 +1,7 @@
 # fruiting
 
 Rewrites trees once into S-expressions, for any language described by a scope. [`fruiting.hypha`](fruiting.hypha) is all there is, and
-[`hypha/language.hypha`](../hypha/language.hypha) shows how a language supplies its keywords.
+[`hypha/language.hypha`](../hypha/language.hypha) shows how a language supplies its keywords. [`litmus.hypha`](litmus.hypha) has a tiny one.
 
 ## Scopes
 

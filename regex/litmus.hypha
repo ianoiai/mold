@@ -1,0 +1,39 @@
+use "../hypha/lists.hypha"
+use "regex.hypha"
+use "../phagy/left.hypha"
+keywords "../phagy/both.hypha"
+keywords "../digamma/host.hypha"
+keywords "../litmus/litmus.hypha"
+host size part
+
+def ascii = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz"
+def letters t n = if n == size t | [] | cons (part t n (n + 1)) (letters t (n + 1))
+def codes t = map (\c -> 32 + index c (letters ascii 0) 0) (letters t 0)
+def start t = [0, codes t]
+def places m = if m == false or m == [] | m | map (\i -> if i == false | i | i.head) m
+
+// a place in a text is how far it is and what comes after
+def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail], 256]
+def word = either [["in", 97, 123], ["in", 48, 58], character 95]
+def email = seq [group 1 (some_of word), character 64, group 2 (seq [some_of word, some_of (seq [character 46, some_of word])])]
+def ab = either [character 97, character 98]
+def lazily = seq [group 0 (many ab), group 1 ["*?", ab], group 2 (maybe (character 98)), character 99]
+def after_a r = find (seq [many ab, character 97, r])
+def ten r = seq [r, r, r, r, r, r, r, r, r, r]
+def many_states = after_a (ten ab)
+
+def on [f, g] t = let [a, b] = [places (f (start t)), places (g (start t))]: if a == b | a | ["differ", a, b]
+
+litmus:          // the matcher as it is, and the automaton that phagy makes of it
+  [[4, 15, 4, 6, 7, 15], false, false]:
+    map (on (both (\i -> matcher listed all_forms false (find (group 0 email)) (no_groups 3) i 0))) ["to: me@host.org, a@b", "host.org, a@b", ""]
+  [false, [false, false, 0, 1, 2, 5]]:
+    map (on (both (\i -> matcher listed all_forms true (find email) (no_groups 3) i 0))) ["a@b", "a@b.c"]
+  // the first takes all it can, and the second as little as it can
+  [[0, 3, 3, 3, 3, 3], [0, 0, 0, 0, 0, 0], false]:
+    map (on (both (\i -> matcher listed all_forms false lazily (no_groups 3) i 0))) ["abbc", "c", "abb"]
+  [[], false]:
+    map (on (both (\i -> automaton listed all_forms true (after_a (seq [ab, ab])) (no_groups 0) i 0))) ["cbabb", "cbbab"]
+  true = few_states [all_forms, true] [] most_states [[[after_a (seq [ab, ab])]]] []
+  false = few_states [all_forms, true] [] most_states [[[many_states]]] []
+  [[], false] = map (\t -> matcher listed all_forms true many_states (no_groups 0) (start t) 0) ["cabbbbbbbbbbb", "cabbbbbbbbb"]

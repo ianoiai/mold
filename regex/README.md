@@ -6,6 +6,7 @@ Regexes with groups, in time linear in the text, which [`phagy/`](../phagy) make
 |---|---|
 | [`regex.hypha`](regex.hypha) | the matcher, and ways to write regexes |
 | [`bytes.hypha`](bytes.hypha) | what `automaton` and `matcher` have to know of texts, for programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
 
 ## Regexes
 
