@@ -286,6 +286,11 @@ ends('f might not terminate', 'def ap : (ℕ → ℕ) → ℕ → ℕ = λ (g : 
 ends("f doesn't cover every case", d('ℕ → ℕ', '0 = 0')); ends("f doesn't cover every case", d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = m', '(suc m) (suc (suc n)) = n'))
 m('"4 : ℕ"', d('ℕ → ℕ', '0 = 0', 'n.suc = n') + '4.f.suc'); ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('not a pattern for U 0', d('U 0 → ℕ', '0 = 0')); ends('every case needs the same number of patterns', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) = suc'))
 wrong(d('Π (n : ℕ) → n ≡ 0', '0 = refl 0', '(suc n) = refl 0'))
+// what stands before the colon is there in every case, and is no pattern
+m('"3 : ℕ"|"λ x0 → λ x1 → λ x2 → x1 : (x0 : U 0) → x0 → ℕ → x0"'.replace('|', '\n'), 'def add (n : ℕ) : ℕ → ℕ\n  | 0 = n\n  | (suc m) = suc (add n m)\nadd 2 1\ndef k (A : U 0) (x : A) : ℕ → A = λ (_ : ℕ) → x\nk')
+m('"λ x0 → λ x1 → add (suc x0) x1 : ℕ → ℕ → ℕ"', 'def add (n : ℕ) : ℕ → ℕ\n  | 0 = n\n  | (suc m) = add (suc n) m\nλ (m n : ℕ) → add (suc m) n')     // it can change
+ends('too many patterns for ℕ', 'def f (n : ℕ) : ℕ\n  | 0 = 0\n  | (suc m) = 0'); ends('f might not terminate', 'def f (n : ℕ) : ℕ → ℕ\n  | 0 = 0\n  | (suc m) = f m (suc m)')
+ends('expected def x : A = a', 'def x'); ends('expected def x : A = a', 'def x : ℕ'); ends('expected U 0, got U 1', 'def f (A : U 0) : U 0 = U 0')
 
 // paths and quotients
 is('paths', node('gen/hypha.vau', 'U≡/paths.hypha'), '"5 : ℕ"')

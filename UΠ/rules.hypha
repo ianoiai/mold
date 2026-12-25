@@ -136,16 +136,21 @@ def number s n
   | otherwise = application s (term s [symbol "suc"]).result (number s (n - 1))
 
 def definition s ts:
-  def gs = split_line (tail (last ts))
-  def a = fruit s (tail (tail (head gs)))
-  level s a.result
-  def t = value s a.result
-  if not (empty a.unused)
-  | by_cases s (head ts) (code a.result) t (tail (head a.unused))
-  | (if length gs == 2 | finish s (head ts) (unique (head ts)) t (code (expect s t (group s (at 1 gs)))) | complain s "expected def x : A = a")
+  def b = telescope s (tail ts) []
+  empty b.remaining and complain s "expected def x : A = a"
+  def gs = split_line (tail (head b.remaining))
+  def r = fruit b.scope (tail (tail (head gs)))
+  def a = products b.binders (code r.result)
+  def alts = if empty (tail b.remaining) | r.unused | tail b.remaining
+  level b.scope r.result
+  def t = evaluate s a
+  if not (empty alts)
+  | by_cases s (head ts) a t (in_head (tail ts)) (tail (head alts))
+  | (if length gs == 2 | finish s (head ts) (unique (head ts)) t (lambdas b.binders (code (expect b.scope (value b.scope r.result) (group b.scope (at 1 gs))))) | complain s "expected def x : A = a")
+def in_head ts = if head (head ts) == symbol "parens" | append (take (length (words (head ts)) - 1) (words (head ts))) (in_head (tail ts)) | []
 def split_line gs
-  | empty (tail gs) and not (empty (cut (head gs)).equals) = [(cut (head gs)).before, append (take 2 (head gs)) (tail (cut (head gs)).equals)]
-  | otherwise = gs
+  | empty gs or not (empty (tail gs)) or empty (cut (head gs)).equals = gs
+  | otherwise = [(cut (head gs)).before, append (take 2 (head gs)) (tail (cut (head gs)).equals)]
 def cut ts
   | empty ts or name (head ts) == "=" = halves [] ts
   | otherwise = let r = cut (tail ts): halves (cons (head ts) r.before) r.equals
@@ -155,11 +160,11 @@ def finish s x u t c:
 def program = extend false
 def defined x c = let _ = put program x c: [symbol "%define", x, c]
 
-def by_cases s x a t alts:
+def by_cases s x a t given alts:
   def u = unique x
   def inside = enter s
   introduce inside x u t (variable_of t u)
-  def cases = map (one_case inside a) alts
+  def cases = map (one_case inside a given) alts
   def is_point c = not (kind c.body == "function")
   def size = length (head cases).trees
   def stops cs = terminates size (concat (map (\c -> call_sizes u c.trees c.body) cs)) or complain s (name x ++ " might not terminate")
@@ -172,10 +177,10 @@ def by_cases s x a t alts:
   assign s u (evaluate s c)
   stops (append points (map (\c -> case (c.body (evaluate s u)) c.shapes [] c.trees) (filter (\c -> not (is_point c)) cases)))
   finish s x u t c
-def one_case s a alt:
+def one_case s a given alt:
   def parts = cut (tail (tail (at 1 alt)))
   empty parts.equals and complain s "a case needs an ="
-  def p = patterns s a parts.before [] [] []
+  def p = patterns s a (append given parts.before) [] [] []
   def here = p.scope
   def side t = code (expect here t (expression here (tail parts.equals)))
   if empty p.respect
@@ -233,13 +238,14 @@ def data_type s ts:
   def b = telescope s (tail ts) []
   empty b.remaining and complain s "expected data D:"
   def r = fruit b.scope (tail (tail (at 1 (head b.remaining))))
+  def alts = if empty (tail b.remaining) | r.unused | tail b.remaining
   level b.scope r.result
   def a = products b.binders (code r.result)
   def t = evaluate s a
   def n = (must_be s "U" (unroll t []).end).index
   def d = unique (head ts)
   introduce s (head ts) d t (rigid t d [n])
-  def cs = map (constructor s b.scope b.binders d n) (if empty r.unused | [] | tail (head r.unused))
+  def cs = map (constructor s b.scope b.binders d n) (if empty alts | [] | tail (head alts))
   assign s (siblings_of d) (map sibling cs)
   assign s (view_of d) (\v -> v)
   parsed (append [symbol "%begin", rigid_code d a [n], defined (view_of d) (lambda (symbol "v") (symbol "v"))] (map its_code cs)) []
