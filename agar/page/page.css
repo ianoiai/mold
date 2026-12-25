@@ -1,6 +1,6 @@
 @font-face{font-family:Iosevka;src:url(iosevka.woff2) format("woff2");font-display:block}
 html{color-scheme:light}*{box-sizing:border-box}
-body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#8f9287;color:#0c0c0c;font:17px/1.35 "Times New Roman",Times,serif}
+body{margin:0;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);height:100dvh;display:flex;flex-direction:column;background:#8f9287;color:#0c0c0c;font:17px/1.35 "Times New Roman",Times,serif}
 header{display:flex;overflow-x:auto;flex:none;gap:6px 8px;align-items:center;padding:6px 10px;border-bottom:2px solid #0c0c0c}
 button,select{font:inherit;min-height:44px;padding:2px 12px;background:#e9e7dc;color:#0c0c0c;border:2px solid #0c0c0c;border-radius:0;cursor:pointer;max-width:60vw;flex:none;white-space:nowrap}
 button[aria-pressed=true]{background:#0c0c0c;color:#e9e7dc}
@@ -49,3 +49,8 @@ header>*{flex:1 1 auto}header button{padding:2px 8px}header select{flex:1 0 100%
 @media(orientation:landscape) and (max-height:500px){body{grid-template-columns:150px minmax(0,1fr);font-size:15px}#below{max-height:26dvh}}
 body.bare{grid-template-columns:minmax(0,1fr)}
 .bare header{position:absolute;left:0;top:0;z-index:1;padding:0;border:0;overflow:visible}.bare header>:not(#menu){display:none}
+@media(orientation:portrait) and (max-width:700px){
+header{order:2;border-bottom:0;border-top:2px solid #0c0c0c;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#below{order:1}
+.bare header{position:relative;order:1;top:auto;height:0}.bare #menu{position:absolute;left:0;bottom:0}.bare #below{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+}

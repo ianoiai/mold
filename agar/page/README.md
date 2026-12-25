@@ -68,6 +68,8 @@ as the end of strings. Going to something in it opens it.
 The painted picture is made anew after each `settle`, or at once if it is needed first, also during a pinch. So `paint_all` asks the browser
 how large things look, as `z` only changes when the fingers let go.
 
+**The header** is at the left in landscape, at the bottom on a phone held upright, where thumbs are, and at the top otherwise.
+
 **What gets out of the way.** The line below is only there while it says something: about the name that is selected, or what a program
 gave. `say ""` closes it, which a press on no name does, `×`, and `As ϝ` once more. `≡` leaves only itself of the header, and `steady` keeps the
 files where they are on the screen.
