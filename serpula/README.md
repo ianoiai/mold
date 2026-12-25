@@ -18,6 +18,8 @@ strands from one piece of wood to the next.
 | [`characters.hypha`](characters.hypha) | the same for regexes over classes of characters |
 | [`utf8.hypha`](utf8.hypha) | reads characters and their classes from the bytes of a text |
 | [`lazy.hypha`](lazy.hypha) | automata with too many states, made while they match |
+| [`skip.hypha`](skip.hypha) | which characters a search for a regex can pass over |
+| [`leap.hypha`](leap.hypha) | passes over them, in programs for wasm |
 | [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
 | [`protocol.hypha`](protocol.hypha) | the keyword `protocol`, for what may happen when |
 | [`steps.hypha`](steps.hypha) | its operators, and what a protocol says of itself |
@@ -247,6 +249,16 @@ down to `[next state, its registers, what to do, what is won]`. Registers are wr
 or `"here"`, so `with_marks` opens threads that have those. A row is made of known things only, so ϝ makes it as it is,
 and all that phagy evaluates is `state`, `from_row` and `step`. As `state` is `stay`, it doesn't look for loops. That is most of the time it took.
 
+**Leaps.** While a search is where it started, most characters can't begin a match, and those needn't be read. `beginnings` has the characters that can be first in a
+match, second, and so on up to 16, or to where a match can end. `skip_for` makes a table of these: how far a search can go on if a character, or two in turn,
+stand where the match would have its last one of those. That is Boyer and Moore's idea (1977) in Horspool's form (1980), with sets in place of the letters of one word,
+and pairs as Wu and Manber have them for many words (1994). V8's regexes look ahead by sets too. `quicker` picks the number of characters and the table
+that should be fastest in English text, and `[]` says that reading every character is. So literals aren't looked for: `(?i)holmes|watson` or a date gain as well.
+
+A plan is `[characters looked at, how far at most, table, table of what fits at the first places, how many of those]`, with numbers as letters from `#` on. `leap`
+goes to the next place that fits, and the automaton starts there; when it is back at the start, that is one more leap. So the time stays linear.
+It needs a `source` with a seventh entry that does it, which `bytes` has and `characters` doesn't.
+
 **Many matches.** `every` puts the registers of a match before what the rest of the search gives: `and_then how won rest`. A list
 of them in the arguments would grow, and phagy would write a state again for each length. `all_ways` has a form named `""`, for
 when nothing is left: `open` goes on after a thread like that if the table `goes_on`.
@@ -283,7 +295,7 @@ states in `todo` until there are none left, or more than `room`.
 each thread that `open` makes, in order of preference, `[from, below, row after it, the registers it notes]`. The row is -1 where
 nothing is left, and `[]` stands for no registers. If such a way has a range, that is what a look asks of what comes next. `pieces`
 parts a range where a look afterwards could tell its characters apart. This is Thompson's simulation (1968), with a register list per thread as in
-Pike's: `rows wanted k regs i s`, the sixth entry of `source`, has to be a function that phagy leaves alone. It starts in row `k`. `wanted` is 1 to stop
+Pike's: `rows wanted plan k regs i s`, the sixth entry of `source`, has to be a function that phagy leaves alone. It starts in row `k`, and leaps by `plan` if that isn't `[]`. `wanted` is 1 to stop
 at the first match, 2 for every one, and 0 for the one that is preferred. With `all_ways` the row is -2 in place of -1, so what is less
 preferred goes on.
 

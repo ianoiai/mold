@@ -1,12 +1,13 @@
 use "../wasm/machine.hypha"
 use "lazy.hypha"
+use "leap.hypha"
 
-def ended t i = i == size t
+def ended t i = not (i < size t)
 def before a b = a < b
 def next i = i + 1
 def character_before t i = if i == 0 | 0 - 1 | byte_at t (i - 1)
 
-def simulate rows wanted k regs i t = if wanted == 2 | every_by byte_or_end one_on rows k regs i t | match_lazily "" 256 rows wanted k regs i t
+def simulate rows wanted jump k regs i t = if wanted == 2 | every_by byte_or_end one_on rows k regs i t | match_lazily "" 256 rows wanted jump k regs i t
 def every_by read on rows k regs i t = follow read on rows regs (element rows k) [] [] [] (read t i) i t
 def byte_or_end t i = if i < size t | byte_at t i | 0 - 1
 def one_on t i = i + 1
@@ -23,4 +24,5 @@ def turned xs ys = if empty xs | ys | turned xs.tail (cons xs.head ys)
 def noted_at regs notes i = if empty notes | regs | turned (noted_by regs notes i []) []
 def noted_by regs notes i done = if empty notes | done | noted_by regs.tail notes.tail i (cons (if notes.head | i | regs.head) done)
 def simulated = (cell simulate).inside
-def bytes = [ended, byte_at, before, next, 256, simulated, character_before]
+def skipped = (cell skip_to).inside
+def bytes = [ended, byte_at, before, next, 256, simulated, character_before, \width n far fits most i t -> skipped width n far fits most i t]

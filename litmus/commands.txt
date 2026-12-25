@@ -16,6 +16,7 @@ $ cat > _regexes.hypha <<'end'
 > def ten r = seq [r, r, r, r, r, r, r, r, r, r]
 > def many_states = seq [group 0 (after_a (ten ab)), group 1 (maybe (character 99))]
 > def too_many = phagy (\t i -> automaton bytes all_forms false many_states (no_groups 2) i t)
+> def name = phagy (\t i -> automaton bytes all_forms false (find (seq [group 0 (either [seq [character 74, character 111], character 77]), group 1 (seq [character 104, character 110])])) (no_groups 2) i t)
 > def every_end = phagy (\t i -> automaton bytes all_ways "every" many_states (no_groups 2) i t)
 > def told xs = if empty xs | "" | join [(if xs.head == false | "-" | show_number xs.head), " ", told xs.tail]
 > def map_list f xs = if empty xs | void | (let _ = f xs.head: map_list f xs.tail)
@@ -26,6 +27,9 @@ $ cat > _regexes.hypha <<'end'
 >   tell (too_many "cabbbbbbbbbbbc" 0)
 >   tell (too_many "cabbbbbbbbbc" 0)
 >   tell (too_many (join [new_text 300000, "cabbbbbbbbbbbc"]) 0)
+>   tell (name "John, Jon, MJohMhn" 0)
+>   tell (name "John, Jon, MJohMhn" 1)
+>   tell (name "John, Jon, MJohMhn" 17)
 >   map_list tell (every_end "caabbbbbbbbbbc" 0)
 > end
 > ran wasm _regexes.hypha; ran js _regexes.hypha
@@ -34,6 +38,9 @@ no
 0 12 12 12 
 no
 0 300012 300012 300012 
+0 2 2 4 
+15 16 16 18 
+no
 0 12 12 12 
 0 13 13 13 
 0 13 13 14 
@@ -42,6 +49,9 @@ no
 0 12 12 12 
 no
 0 300012 300012 300012 
+0 2 2 4 
+15 16 16 18 
+no
 0 12 12 12 
 0 13 13 13 
 0 13 13 14 

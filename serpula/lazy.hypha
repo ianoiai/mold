@@ -1,6 +1,7 @@
 use "utf8.hypha"
+use "leap.hypha"
 
-struct dictionary: known_rows wanted steps quick classes letters ends stride marks found noted heads need rooms spare until free stamp
+struct dictionary: jump begins known_rows wanted steps quick classes letters ends stride marks found noted heads need rooms spare until free stamp
 
 def room = 262144
 def most_rooms = 32
@@ -80,7 +81,7 @@ def write_quick table quick classes b:
   | set_word (quick + 4 * b) (word_at (classes + 4 * digit_at table b))
     write_quick table quick classes (b + 1)
 
-def new_lazy table limit rows wanted regs:
+def new_lazy table limit rows wanted jump k regs:
   def n = how_many rows 0
   def steps = new_region (room_for_rows rows 0 + 8 * n + 8 * limit + 8 + 1024 + 8 * n + 4 * how_many regs 0 + 4 * heads_count)
   def classes = write_rows rows steps (steps + 8 * n)
@@ -96,7 +97,7 @@ def new_lazy table limit rows wanted regs:
   def noted = found + 4 * n
   def heads = noted + 4 * how_many regs 0
   def need = 12 * n + 8 * count + 64
-  dictionary rows wanted steps (if size table == 0 | classes | quick) classes letters (4 + 4 * count) (4 * count) marks found noted heads need [] [] 0 1 0
+  dictionary jump (if empty jump | 0 - 1 | k) rows wanted steps (if size table == 0 | classes | quick) classes letters (4 + 4 * count) (4 * count) marks found noted heads need [] [] 0 1 0
 
 def clear i end:
   if i == end
@@ -185,7 +186,7 @@ def new_step m s e:
   def next = if n == 0 or won and m.wanted == 1 | 0 | state_of m n
   set_word r next
   set_word (e + m.stride) r
-  set_word e (if next == 0 | 0 - r | (if won | next + 1 | next))
+  set_word e (if next == 0 or n == 1 and word_at m.found == m.begins | 0 - r | (if won | next + 1 | next))
 
 def run_on log quick classes ends table t stop i s:
   def c = if i < stop | word_at (quick + 4 * byte_at t i) | ends
@@ -255,9 +256,21 @@ def go_on m log table t from bases regs best i s:
       | new_step m state e
         go_on m log table t from bases regs best here state
       | def r = 0 - word_at e
-        if word_at (r + 4) < 0
-        | best_so_far m log from bases regs best
-        | places m log from bases regs here (word_at (r + 4)) (word_at (r + 8))
+        if not (word_at r == 0)
+        | land m table t regs (here + 1)
+        | if word_at (r + 4) < 0
+          | best_so_far m log from bases regs best
+          | places m log from bases regs here (word_at (r + 4)) (word_at (r + 8))
+def land m table t regs i:
+  def j = jump_on m.jump t i
+  if j < 0
+  | false
+  | (if is_full m | begin_again m | void)
+    set_word 136 (0 - 1)
+    go_on m (logs.inside - 4 * j) table t j [regs] regs false j (state_with m m.begins)
+def jump_on plan t i:
+  def [width, n, far, fits, most] = plan
+  skip_to width n far fits most i t
 def from_here m log table t from bases regs best i s:
   def new_best = best_so_far m log from bases regs best
   def n = word_at (word_at s)
@@ -270,13 +283,15 @@ def bases_of m log from bases regs i j n = if j == n | [] | (let b = places m lo
 
 def logs = cell 0
 def machines = cell []
-def machine_for ms table limit rows sort regs
-  | empty ms = (let m = new_lazy table limit rows sort regs: let _ = set_inside machines (cons m machines.inside): m)
+def machine_for ms table limit rows sort jump k regs
+  | empty ms = (let m = new_lazy table limit rows sort jump k regs: let _ = set_inside machines (cons m machines.inside): m)
   | ms.head.known_rows == rows and ms.head.wanted == sort = ms.head
-  | otherwise = machine_for ms.tail table limit rows sort regs
-def match_lazily table limit rows sort k regs i t:
-  def m = machine_for machines.inside table limit rows sort regs
+  | otherwise = machine_for ms.tail table limit rows sort jump k regs
+def match_lazily table limit rows sort jump k regs i t:
+  def m = machine_for machines.inside table limit rows sort jump k regs
   (if logs.inside == 0 | set_inside logs (new_region (4 * log_room + 16)) | void)
-  (if is_full m | begin_again m | void)
-  set_word 136 (0 - 1)
-  go_on m (logs.inside - 4 * i) table t i [regs] regs false i (state_with m k)
+  if empty jump
+  | (if is_full m | begin_again m | void)
+    set_word 136 (0 - 1)
+    go_on m (logs.inside - 4 * i) table t i [regs] regs false i (state_with m k)
+  | land m table t regs i

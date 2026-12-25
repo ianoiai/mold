@@ -1,0 +1,40 @@
+use "../hypha/lists.hypha"
+
+def shares = [[32, 180], [101, 100], [116, 75], [97, 65], [111, 60], [105, 57], [110, 55], [115, 52], [104, 50], [114, 48], [100, 35], [108, 33], [117, 23], [99, 22], [109, 20], [102, 18], [119, 19], [121, 16], [112, 16], [118, 8], [98, 12], [103, 16], [107, 6]]
+
+def most_ahead = 16
+def is_wide b = 205 < b
+def share_of sets b = if 127 < b | (if is_wide b and any (\rs -> within b rs and width_of rs 0 < 64) sets | 200 | 1) | (let r = first (\r -> r.head == b) shares: if r | second r | 1)
+def within b rs = any (\r -> not (b < r.head) and b < second r) rs
+
+def low_byte n = if n < 256 | n | low_byte (n - (if n < 4096 | 256 | 4096))
+def from_to a b = if a < b | cons a (from_to (a + 1) b) | []
+def any_byte = from_to 0 256
+def bytes_in rs = concat (map (\r -> from_to r.head (smaller_of 256 (second r))) rs)
+def width_of rs n = if empty rs | n | width_of rs.tail (n + second rs.head - rs.head.head)
+def most_pairs = 60
+def pairs_of xs ys
+  | most_pairs < width_of xs 0 * length ys = [[0, 256]]
+  | otherwise = concat (map (\x -> concat (map (\r -> around (low_byte (37 * x + r.head)) (second r - r.head)) ys)) (bytes_in xs))
+def around a n = if a + n < 257 | [[a, a + n]] | (if 255 < n | [[0, 256]] | [[a, 256], [0, a + n - 256]])
+def in_twos sets = if empty sets.tail | [] | cons (pairs_of sets.head (second sets)) (in_twos sets.tail)
+
+def steps_for sets before = if empty sets | [] | (let now = zip (\b n -> if within b sets.head | 0 | n + 1) any_byte before: cons now (steps_for sets.tail now))
+def ways_of width sets each = nth_ways width (steps_for sets (map (\_ -> 0) any_byte)) each 1
+def nth_ways width tables each n = if empty tables | [] | cons (way_of width tables.head each n) (nth_ways width tables.tail each (n + 1))
+def way_of width far each most:
+  def weighed f = summed (zip (\d s -> f d * s) far each)
+  [width, far, (2 + width) * summed each + 8 * weighed (\d -> if d < most | 1 | 0) + 20 * weighed (\d -> if d == 0 | 1 | 0), weighed (\d -> d), most + width - 1]
+def summed ns = if empty ns | 0 | ns.head + summed ns.tail
+def quicker a b = if at 2 b * at 3 a < at 2 a * at 3 b | b | a
+def quickest ws = if empty ws.tail | ws.head | quicker ws.head (quickest ws.tail)
+
+def marks_of = ["#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ":", ";", "<", "=", ">", "?", "@", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "[", "\\", "]", "^", "_", "`", "a", "b"]
+def marked ns = if empty ns | "" | at ns.head marks_of ++ marked ns.tail
+def bits_at b sets bit = if empty sets | 0 | (if within b sets.head | bit | 0) + bits_at b sets.tail (2 * bit)
+def skip_for sets:
+  if empty sets | [] | plan_of sets (quickest (append (ways_of 1 sets (map (share_of sets) any_byte)) (ways_of 2 (in_twos sets) (map (\_ -> 4) any_byte))))
+def plan_of sets w:
+  def looked = take (smaller_of (at 4 w) 6) sets
+  if 7 * at 3 w < 2 * at 2 w | [] | [w.head, at 4 w, marked (at 1 w), marked (map (\b -> bits_at b looked 1) any_byte), length looked]
+def smaller_of a b = if a < b | a | b

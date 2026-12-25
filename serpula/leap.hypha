@@ -1,0 +1,15 @@
+use "../wasm/machine.hypha"
+
+def skip_to width n far fits most i t = if width == 1 | by_ones n far fits most (i + n - 1) t | by_twos (n - 1) far fits most (i + n - 1) t
+def by_ones n far fits most end t:
+  if end < size t
+  | (let d = byte_at far (byte_at t end) - 35: if d == n | by_ones n far fits most (end + n) t | (if 0 < d | by_ones n far fits most (end + d) t | (if is_fit fits most (end - n + 1) t 1 | end - n + 1 | by_ones n far fits most (end + 1) t)))
+  | 0 - 1
+def by_twos n far fits most end t:
+  if end < size t
+  | (let d = byte_at far (bits_and (37 * byte_at t (end - 1) + byte_at t end) 255) - 35: if d == n | by_twos n far fits most (end + n) t | (if 0 < d | by_twos n far fits most (end + d) t | (if is_fit fits most (end - n) t 1 | end - n | by_twos n far fits most (end + 1) t)))
+  | 0 - 1
+def is_fit fits most i t bit:
+  if most == 0
+  | true
+  | not (bits_and (byte_at fits (byte_at t i) - 35) bit == 0) and is_fit fits (most - 1) (i + 1) t (bit + bit)
