@@ -1,4 +1,4 @@
-"404106270-31663750"
+"64496414-316934470"
 ((#%group 1 use "../hypha/lists.hypha") (#%group 3 def rule s ts) (#%group 8 def under xs c) (#%group 10 def lines s xs gs) (#%group 11 def premise s xs g ts more) (#%group 22 def conclusion s xs g) (#%group 28 def without ys xs) (#%group 30 def as_type xs t) (#%group 31 def meaning xs how c) (#%group 35 def mentions x c) (#%group 37 def keywords))
 (%use "../hypha/lists.hypha")
 (%define rule (%λ (s) (%λ (ts) ((%λ () (%define xs ((cons (symbol "s")) (but_last ts))) (%define inside (enter s)) ((map (variable inside)) xs) (%list ((under xs) (((lines inside) (tail xs)) (tail (last ts)))) (%list)))))))

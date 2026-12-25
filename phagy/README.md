@@ -42,7 +42,14 @@ ones before, or, if nothing else is known, longer lists. Such a continuation is 
 function, and not at every way out of the recursion. A function is known by its code and what it has captured, so one that is
 made again and again, like the next step of an automaton, is still the same. Of what is known otherwise, only what grows is given up: a program stays
 known to its interpreter, however long it is. What is left gives the same results, fails in the same way, and does
-nothing twice that was done once. But:
+nothing twice that was done once.
+
+A definition whose body is `stay e` says that its calls stay: `e`, but each call becomes a call of a function that is written once for
+the same known arguments. Nothing is evaluated first to find out that it comes back, and nothing is given up, so the known
+arguments may only take finitely many values. `serpula/` writes a state of an automaton like that. These are the marked calls of Mix
+(Jones, Sestoft and Søndergaard 1985).
+
+But:
 
 - A loop that uses only known values and never ends doesn't end here either, even where the program wouldn't
   reach it. The same goes for calling something known that isn't a function.
@@ -146,8 +153,8 @@ that is `\%got -> going (def m = %got; send to m) %rest`, where `%going` is `ste
 | `called vs k` | the first of `vs`, called with the others |
 | `twin f k`, `twin_of d` | the same function, or definition, but giving `k` its value. A twin of a definition gets `k` as its last argument |
 
-**Calls.** A definition is `[code, function, name or false, id, plainly]`: its λs, their value, code for it if it is at the top of a
-file, and what it is in `plain`. A call is evaluated, unless it comes back while it is. Then evaluation starts over, and a function
+**Calls.** A definition is `[code, function, name or false, id, plainly, stays]`: its λs, their value, code for it if it is at the top of a
+file, what it is in `plain`, and if its body is `stay`. A call is evaluated, unless it comes back while it is. Then evaluation starts over, and a function
 of what is unknown in its arguments is written for it. So it is for a large call that is met again elsewhere: many ways can lead to
 one, and it is written at most twice. These are the program points of Bulyonkov (1984), but for the first copy.
 

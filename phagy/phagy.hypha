@@ -113,12 +113,17 @@ def attempted_in go k:
 
 def arity x = if is_pair x and is_form "%λ" x and length (at 1 x) == 1 | 1 + arity (at 2 x) | 0
 def definition x f name plainly:
-  def d = [x, f, name, symbol (show (fresh 0)), plainly]
+  def d = [x, f, name, symbol (show (fresh 0)), plainly, stays x]
   def g = awaiting d (arity x) []
   if name | noted g [name, false, d, []] | g
 def awaiting d n args:
   noted (\a -> let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all) [false, false, d, args]
-def call d args = let r = done_plainly d args: if r | head r | call_apart d args
+def call d args:
+  def r = done_plainly d args
+  def shape = not r and at 2 d and at 5 d and laid args
+| r = head r
+| shape and (shared_before d (numbered shape) or not (some is_open shape)) = residual (applied (shared_function d args shape) (holes shape))
+| otherwise = call_apart d args
 def call_apart d args:
   def shape = laid args
   def outer = calls_of d
@@ -175,17 +180,19 @@ def function_for d f args shape write:
   def c = write \_ -> (let given_up = known_in "loops" d shape: if given_up and at 2 given_up | call d inside | within d inside [laid inside, f, now "guard"])
   def ps = map (\p -> head (note (at 1 p))) new
   [symbol "%define", f, if empty ps | [symbol "%λ", [], c] | functions ps c]
+def shared_before d o = first (\e -> head e == [at 0 d, o]) (now "shared")
 def shared_function d args shape:
   def o = numbered shape
-  match first (\e -> head e == [at 0 d, o]) (now "shared")
+  match shared_before d o
   | [_, f] = f
   | otherwise = written_once d args shape o (symbol ("%f" ++ show (length (now "shared"))))
 def written_once d args shape o f:
   set "shared" (cons [[at 0 d, o], f] (now "shared"))
-  def c = function_for d f args shape alone
+  def c = function_for d f args shape (if at 5 d | afresh | alone)
   set "written" (cons c (now "written"))
   f
 def alone go = keeping ["floor"] \_ -> let _ = set "floor" (now "guard" + 1): inside_that \_ -> lift (go 0)
+def afresh go = keeping ["active"] \_ -> let _ = set "active" (extend false): alone go
 
 def related p a b
   | a == b = true
@@ -231,7 +238,7 @@ def remade_function hows v seen:
   def args = zip (\x how -> remade how x seen_now) (given v) all
   if before | false | zip (\x how -> put e x (remade how (eval x (at 1 (closure f))) seen_now)) (locals f) (drop (length args) all)
   if note v | given_again (with_code g (at 2 (note v))) args | g
-def with_code g d = if g == at 1 d | d | [at 0 d, g, at 2 d, at 3 d, false]
+def with_code g d = if g == at 1 d | d | [at 0 d, g, at 2 d, at 3 d, false, at 5 d]
 
 def made = extend false
 def is_made v = is_pair v and head v == made
@@ -327,6 +334,7 @@ def defining [x, v] e:
     | otherwise = eval v e
   put e x value
   if name | put (plain_for e) x (plainly or (if has_function value | unknown name | value)) | false
+def stays c = is_pair c and (is_form "stay" c or is_form "%λ" c and stays (last c))
 def is_instruction x = is_pair x and is_form "%constant" x and kind (at 1 x) == "function" and is_pair (note (at 1 x))
 def instruction f name
   | empty (at 1 (note f)) = unknown name
@@ -353,7 +361,7 @@ def primitive x n total ready f:
   def run args = if ready args | apply f args | residual (calls (host x) (map lift args))
   put primitives (host x) [n, total, symbol x]
   def two a b = run [a, b]
-  def d = [two_λs, two, false, symbol (show (fresh 0)), false]
+  def d = [two_λs, two, false, symbol (show (fresh 0)), false, false]
   meaning x (known (if n == 1 | \a -> run [a] | \a -> noted (two a) [false, false, d, [a]]) (host x))
 def two_λs = [symbol "%λ", [symbol "a"], [symbol "%λ", [symbol "b"], symbol "a"]]
 def needing total ps xs = map (\x -> primitive x (length ps) total (\args -> every (== true) (zip (\p a -> p a) ps args)) (eval (symbol x) here)) xs
@@ -447,7 +455,7 @@ def applied_to vs = let e = extend false: eval (placed vs e 0) e
 def twin f k = let [code, e] = closure f: eval (cons (symbol "%λ") [head code, on (cons (symbol "%begin") (tail code))]) (with_rest e k)
 def twin_of d:
   def c = with_last (at 0 d)
-  [c, eval c (at 1 (closure (at 1 d))), false, symbol (name (at 3 d) ++ "rest"), false]
+  [c, eval c (at 1 (closure (at 1 d))), false, symbol (name (at 3 d) ++ "rest"), false, false]
 def with_last c = if arity c == 0 | [symbol "%λ", [rest], on c] | [head c, at 1 c, with_last (at 2 c)]
 meaning "%going" (operative \xs e -> step (head xs) e (eval (at 1 xs) e))
 

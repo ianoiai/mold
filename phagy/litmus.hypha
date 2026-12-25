@@ -13,6 +13,7 @@ def matched a:
   | ["-", x, y] = x - y
   | ["+", x, y] = x + y
 record point: x y
+def hand n c = stay (if c == 0 | n | hand (if n == 3 | 1 | n + 1) (c - 1))
 
 litmus:
   "(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))" = show $ rewritten phagy (\x -> pow x 3)
@@ -51,6 +52,8 @@ litmus:
   fails "fact means something else here":
     def g fact = phagy (fact_of fact)
   // it stops when arguments grow
+  // a call that stays is a function for each of what is known
+  "((%λ () (%define %f2 (%λ (%8) (%if ((== %8) 0) 3 (%f0 ((- %8) 1))))) (%define %f1 (%λ (%5) (%if ((== %5) 0) 2 (%f2 ((- %5) 1))))) (%define %f0 (%λ (%2) (%if ((== %2) 0) 1 (%f1 ((- %2) 1))))) (%λ (%1) (%f0 %1))))" = show $ rewritten phagy (\c -> hand 1 c)
   "(%λ (%1) (%if ((== %1) 0) 0 ((up_to 1) %1)))" = show $ rewritten phagy (\x -> up_to 0 x)
   // or continuations do
   15 = phagy (\t -> walk t (\x -> x)) [[1, 2], [3, [4, 5]]]
