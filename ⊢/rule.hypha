@@ -1,12 +1,10 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 
 def rule s ts:
   def xs = cons (symbol "s") (but_last ts)
   def inside = enter s
   map (variable inside) xs
   [under xs (lines inside (tail xs) (tail (last ts))), []]
-def last xs = if empty (tail xs) | head xs | last (tail xs)
-def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
 def under xs c = if empty xs | c | [symbol "%λ", [head xs], under (tail xs) c]
 
 def lines s xs gs = if empty (tail gs) | conclusion s xs (head gs) | premise s xs (head gs) (tail (tail (head gs))) (tail gs)
@@ -23,13 +21,10 @@ def premise s xs g ts more:
   by_mark
 def conclusion s xs g:
   def ts = tail (tail g)
-  def c = until_arrow ts
-  if length c == length ts
+  def c = split (\t -> name t == "⇒") ts
+  if empty (second c)
   | group s g
-  | [[symbol "typed", meaning xs (symbol "as_code") (expression s c)], as_type xs (expression s (after (cons "⇒" c) ts))]
-def until_arrow ts = if empty ts or name (head ts) == "⇒" | [] | cons (head ts) (until_arrow (tail ts))
-def after xs ts = if empty xs | ts | after (tail xs) (tail ts)
-def length xs = if empty xs | 0 | 1 + length (tail xs)
+  | [[symbol "typed", meaning xs (symbol "as_code") (expression s (head c))], as_type xs (expression s (tail (second c)))]
 def without ys xs = filter (\x -> not (any (== x) ys)) xs
 
 def as_type xs t = meaning xs [symbol "as_value", symbol "s"] t

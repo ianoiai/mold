@@ -1,5 +1,5 @@
-"910125753-124789557"
-((#%group 1 grammar "ops.hypha" infixl infixr infix) (#%group 2 keywords "let.hypha") (#%group 4 infixl * ~ over +) (#%group 5 infixl + ~ over ==) (#%group 6 infixl - ~ like +) (#%group 7 infixr ++ ~ over ==) (#%group 8 infix ==) (#%group 9 infix < ~ like ==) (#%group 10 infixr and ~ over or ~ under ==) (#%group 11 infixr or ~ under ==) (#%group 12 infixr $ ~ under or) (#%group 13 infixr ∘ ~ over $) (#%group 15 def $ f x) (#%group 16 def ∘ f g x) (#%group 18 macro and a b) (#%group 19 macro or a b))
+"84192116-721910784"
+((#%group 1 grammar "ops.hypha" infixl infixr infix) (#%group 3 infixl * ~ over +) (#%group 4 infixl + ~ over ==) (#%group 5 infixl - ~ like +) (#%group 6 infixr ++ ~ over ==) (#%group 7 infix ==) (#%group 8 infix < ~ like ==) (#%group 9 infixr and ~ over or ~ under ==) (#%group 10 infixr or ~ under ==) (#%group 11 infixr $ ~ under or) (#%group 12 infixr ∘ ~ over $) (#%group 14 def $ f x) (#%group 15 def ∘ f g x) (#%group 17 macro and a b) (#%group 18 macro or a b))
 (%define $ (%λ (f) (%λ (x) (f x))))
 (%define ∘ (%λ (f) (%λ (g) (%λ (x) (f (g x))))))
 (%define %macro-and (%λ (a b) (%if (a) (b) false)))

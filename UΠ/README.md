@@ -23,19 +23,24 @@ A line that is just an expression shows its normal form and its type.
 
 ## Definitions
 
-    def x : A = a        def x:        def x:
-                           A             A
-                           a             | patterns = a
-                                         | ...
+    def x : A = a        def x:        def x : A
+                           A             | patterns = a
+                           a             | ...
+
+What a definition always takes can stand before the colon: `def f (x : A) : B = b` is `def f : Π (x : A) → B = λ (x : A) → b`. In
+cases such an `x` is there by name, and only what comes after the colon has patterns, as in Agda (Norell 2007).
 
 A pattern is a variable, a number or `(c p ...)` for a constructor `c`, whose parameters are left out. A later pattern can
 decide what an earlier variable is: in `| _ (app A B f x) = ...` the first is `B`.
 
 ## Data types
 
-    data D (x : A) ...:             parameters, then the type of what is left: indices, ending in a universe
-      B → U 0
+    data D (x : A) ... : B → U 0    parameters, then the type of what is left: indices, ending in a universe
       | c : A → D x b               a constructor
+
+A constructor can be written as in its pattern, without parameters, where a `D x b` is expected, as they stand in that type:
+`def v : Vec ℕ 1 = cons 0 7 nil`. Agda (Norell 2007) does this always, after Pierce and Turner's local type inference (1998). Here
+`cons ℕ 0 7 (nil ℕ)` works too, and is what has a type by itself: so far, that includes what follows `λ`.
 
 ## Adding to the type theory
 
@@ -110,7 +115,9 @@ After Turnstile (Chang, Knauth and Greenman 2017), a rule rewrites its terms to 
 are compared by running code while rewriting, with variables standing for themselves. The records say what functions here
 give each other.
 
-**Expressions with types.** `expect s t e` is `e`, if its type is `t`; a hole decides what it is. `level s e` is for an `e` that must
+**Expressions with types.** `expect s t e` is `e`, if its type is `t`; a hole decides what it is. A constructor of a data type with
+parameters is a `making`, which gathers its arguments: `expect` gives it the parameters of `t`, and `type_of`, `code` and `value` take it as
+`spelled_out`, with parameters. `level s e` is for an `e` that must
 be a type: which universe is it in? `level_of t` is the same for a type we only have as a value, and `level_in t v` for an argument
 `v : t`: 0 if it isn't a type or a family of them. `as_code`, `as_value`, `infer` and `expect` are what the premises and
 conclusions of a `rule` are written as.
@@ -148,7 +155,8 @@ what type that has, for a function `f` of the last argument. `pattern` reads one
 a constructor, whose facts are `c`. `solve` makes `as` equal to `bs` by deciding what variables are.
 
 **Data types.** `view_of d` names a function that makes `["made", ...]` of a value of `d`, which here it is already. `unroll t` gives
-the end of a type and variables for its arguments. `split_line` reads `A = a` as two lines.
+the end of a type and variables for its arguments. `split_line` reads `A = a` as two lines, and
+`in_head` gives the names before the colon.
 
 ## How it works: cases.hypha
 
