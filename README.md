@@ -7,7 +7,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 |---|---|
 | [`digamma/`](digamma) | the ϝ interpreter, in hypha |
 | [`wasm/`](wasm) | hypha programs as WebAssembly or JavaScript, the interpreter among them |
-| [`mycelium/`](mycelium) | the notation: text to trees, and trees to S-expressions |
+| [`mycelium/`](mycelium) | the notation: text to trees |
 | [`fruiting/`](fruiting) | trees to S-expressions of ϝ, for any language given as a scope |
 | [`hypha/`](hypha) | a language on fruiting, with its operators and examples |
 | [`phagy/`](phagy) | `phagy e`, a hypha keyword: e, run as far as it can be before the program is |
@@ -42,9 +42,10 @@ and what a test is for.
 
 ## Building
 
-`./build` makes `gen/` again: every `.myc` file as S-expressions, and the hypha modules already translated,
-so that programs using them start at once, and `gen/digamma.wasm`. A module from `gen/` is only used if neither its source nor
+`./build` makes `gen/` again: the hypha modules already translated, those of hypha itself among them, so that programs using
+them start at once, and `gen/digamma.wasm`. A module from `gen/` is only used if neither its source nor
 anything it uses has changed; otherwise it is translated on the spot.
 
-`./build` runs on `gen/digamma.wasm`, which comes last and makes itself. `mycelium.myc` is made twice, as it rewrites itself.
+`./build` runs on `gen/digamma.wasm`, which comes last and makes itself. So hypha, its parser and ϝ
+are all made by the ones before them, and only [`hypha/start.vau`](hypha/start.vau) is written in ϝ.
 After a change to the compiler, build twice. If a change breaks one of them, `git checkout gen` gets a working one back.

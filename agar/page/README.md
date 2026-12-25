@@ -19,7 +19,7 @@ All of mold on one wall, in a browser: to zoom, to follow names, and to change. 
 `host.js` is JavaScript by hand: WASI, as `digamma/digamma.mjs` gets it from node.
 
 The page changes files, not the mold that draws them: an edit is kept in the browser, and drawn by `gen/agar.vau` with the changed files.
-So a change to `gloss.hypha` changes how all is drawn, but one to `agar.myc` needs `./build`.
+So a change to `gloss.hypha` changes how all is drawn, but one to `agar.hypha` needs `./build`.
 
 ## How it works
 
