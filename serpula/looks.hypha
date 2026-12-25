@@ -11,8 +11,8 @@ def line_start = look [outside, newline] []
 def line_end = look [] [outside, newline]
 def edge word = either [look word (all_but word), look (all_but word) word]
 def no_edge word = either [look word word, look (all_but word) (all_but word)]
-def all_but ranges = gaps (0 - 1) (ends_of ranges) ranges
-def gaps from xs ranges
-  | empty xs = (if any (\r -> is_in r from) ranges | [] | [[from, 1114112]])
-  | from < head xs = (if any (\r -> is_in r from) ranges | gaps (head xs) (tail xs) ranges | cons [from, head xs] (gaps (head xs) (tail xs) ranges))
-  | otherwise = gaps from (tail xs) ranges
+def all_but ranges = gaps (0 - 1) ranges
+def gaps from ranges
+  | empty ranges = (if from < 1114112 | [[from, 1114112]] | [])
+  | from < head (head ranges) = cons [from, head (head ranges)] (gaps (at 1 (head ranges)) (tail ranges))
+  | otherwise = gaps (at 1 (head ranges)) (tail ranges)
