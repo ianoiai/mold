@@ -504,10 +504,14 @@ const acts = (want, body, more = '') => t(want, `def any_mail _ = true\ndef all 
 acts('(1 2 3)', 'let a = spawn (\\_ -> all 3): let _ = send a 1: let _ = send a 2: send a 3')
 acts('(2 1 3)', 'let a = spawn (\\_ -> let two = receive (\\m -> m == 2): let _ = send "o" two: all 2): map (send a) [1, 2, 3]')          // the others keep their order
 acts('(5)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> 3 < m))): map (send a) ["a", 5]')                                  // a question that fails is a no
-acts('(("died" (#f #t) "not a pair: 1"))', 'let _ = trap 0: let _ = spawn (\\_ -> head 1): all 1')
-acts('(("died" (#f #t) "done"))', 'let _ = trap 0: let _ = spawn (\\_ -> 0): all 1')
+acts('(("died" (#t #t #t #f) "not a pair: 1"))', 'let _ = trap 0: let _ = spawn (\\_ -> head 1): all 1')
+acts('(("died" (#t #t #t #f) "done"))', 'let _ = trap 0: let _ = spawn (\\_ -> 0): all 1')
 acts('(1)', 'let _ = spawn (\\_ -> 0): let _ = yield 0: let _ = yield 0: send "o" 1')                                            // linked to one that was done
 acts('()', 'let _ = spawn (\\_ -> error "x"): let _ = yield 0: let _ = yield 0: send "o" 1')                                      // and to one that failed
+acts('(#t #f)', 'let _ = trap 0: let a = spawn (\\_ -> 0): let _ = receive any_mail: let b = respawn a (\\_ -> all 1): let _ = send "o" (a == b): let c = spawn (\\_ -> 0): send "o" (a == c)')
+acts('(1)', 'let a = spawn (\\_ -> all 1): let _ = respawn a (\\_ -> all 2): map (send a) [1, 2]')                                   // only if it is dead
+acts('(#t)', 'let _ = trap 0: let a = spawn parent: let m = receive any_mail: let _ = receive any_mail: let _ = respawn a parent: send "o" (m == receive any_mail)', 'def parent _ = let _ = send first_one (spawn (\\_ -> all 1)): error "x"')   // its children died with it, and get their names again
+acts('(#f)', 'let _ = trap 0: let a = spawn parent: let m = receive any_mail: let _ = receive any_mail: let _ = respawn a parent: send "o" (m == receive any_mail)', 'def parent _ = let _ = send first_one (spawn (\\_ -> all 1)): 0')   // but not if one lives on
 acts('(("died" (#t #t #f) "nobody"))', 'let _ = trap 0: let _ = link [true, true, false]: all 1')
 t('()\n()', `def block_of f = (turn (begin f) [] 20).head
 def idle _ = receive (\\_ -> false)
@@ -544,6 +548,11 @@ def care times who:
 def boss _:
   trap 0
   care 1 (spawn \\_ -> adder 0)
+def ever who:
+  def m = receive any_mail
+  if kind m == "list" | send "o" m.tail.tail.head and ever (respawn who flat) | send who m and ever who
+def flat _ = forward (spawn \\_ -> adder 0)
+def forward to = send to (receive any_mail) and forward to
 def trying n:
   def m = receive any_mail
   send "o" (try (\\_ -> let x = receive any_mail: [m + x, n]) (\\why -> why))
@@ -553,8 +562,9 @@ def serve b events = if empty events | [] | (let r = uncounted_turn b [[first_on
 def given = [1, 2, "x", 3, 4, "y", 5]
 `
   for (const [who, want, loops] of [['adder 0', '((1) (3) () () () () ())', 2], ['relay (spawn echo)', '((2) (4) () () () () ())', 2],
+    ['trap 0 and ever (spawn flat)', '((1) (3) ("expected number, got \\"x\\"") (3) (7) ("expected number, got \\"y\\"") (5))'],
     ['boss 0', '((1) (3) ("expected number, got \\"x\\"") (3) (7) ("expected number, got \\"y\\"") ())'], ['trying 0', '(() ((3 0)) () ("expected number, got \\"x\\"") () ("expected number, got \\"y\\"") ())'], ['picky 1', '(("yes") () () () () () ())']]) {
-    t(want + '\n' + want, `def left = phagy (\\events -> serve (begin \\_ -> ${who}) events)\nserve (begin \\_ -> ${who}) given\nleft given`, those)
+    t(want + '\n' + want, `def started = (uncounted_turn (begin \\_ -> ${who}) [] 20).head\ndef left = phagy (\\events -> serve started events)\nserve started given\nleft given`, those)
     const code = node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').find(l => l.startsWith('(%define left '))
     is(`nothing of the actors is left: ${who}`, /serve|turn|the|block|receive|shift|adder|care/.test(code), false)
     if (loops) is(`loops: ${who}`, code.match(/define %f/g).length, loops)
