@@ -503,6 +503,10 @@ acts('(("died" (#f #t) "done"))', 'let _ = trap 0: let _ = spawn (\\_ -> 0): all
 acts('(1)', 'let _ = spawn (\\_ -> 0): let _ = yield 0: let _ = yield 0: send "o" 1')                                            // linked to one that was done
 acts('()', 'let _ = spawn (\\_ -> error "x"): let _ = yield 0: let _ = yield 0: send "o" 1')                                      // and to one that failed
 acts('(("died" (#t #t #f) "nobody"))', 'let _ = trap 0: let _ = link [true, true, false]: all 1')
+t('()\n()', `def block_of f = (turn (begin f) [] 20).head
+def idle _ = receive (\\_ -> false)
+(the first_one (block_of \\_ -> let _ = spawn (\\_ -> 0): idle 0)).links
+(the first_one (block_of \\_ -> let _ = trap 0: let _ = spawn (\\_ -> error "x"): idle 0)).links`, 'use "actors/actors.hypha"\n')   // who died is linked no more
 acts('((1 "x") 2)', 'let me = self 0: let _ = map (send me) [1, 2]: let _ = send "o" (try (\\_ -> let m = receive any_mail: error [m, "x"]) (\\why -> why)): all 1')
 acts('("others go on")', 'let _ = spawn (\\_ -> endless 0): send "o" "others go on"', 'counted\ndef endless n = endless (n + 1)')
 acts('(no)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> endless 0))): let _ = send a 1: send "o" (symbol "no")', 'counted\ndef endless n = endless (n + 1)')
