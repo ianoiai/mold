@@ -41,6 +41,8 @@ same files. Without them everything still works, about 5 times slower. A functio
 An int fits in 31 bits. Everything else is as it is in hypha, but `==` only knows if two things are the same one, and `+`, `-`,
 `*` and `<` are for ints. Text is bytes: UTF-8. `from_memory` and `to_memory` are only for talking to the system.
 
+Patterns, as in `def [a, b] = xs`, take lists apart with the program's own `head` and `tail`. `match` needs `kind`, which isn't here.
+
 **Keywords** for these programs are lines of names, as definitions:
 
 | | |

@@ -96,9 +96,10 @@ def core c0 e own:
 | is "or" = (let t = new_name 0: ["let", t, go (at 1 c), ["if", t, t, go (at 2 c)]])
 | named "%typed" = go (at 2 c)
 | named "%begin" = body (tail c) e own
-| is_named_elsewhere c = global_value (eval c e) (last c) e
+| is_named_elsewhere c = global_value (named_elsewhere c e) (last c) e
 | otherwise = strange ["operative", c]
 def is_named_elsewhere c = is_pair c and any (== (head c)) [symbol "%from", symbol "%of", symbol "%runtime"]
+def named_elsewhere c e = if head c == symbol "%runtime" and not (has_ϝ 0) and bound (last c) (now "runtime") | eval (last c) (now "runtime") | eval c e
 def void_constant = ["constant", symbol "void"]
 def variable_code x e own = match own_of x own
   | [_, c] = c
@@ -168,7 +169,7 @@ def codes g e own = map (\x -> core x e own) g
 def called f gs e own:
   def o = kind f == "symbol" and own_of f own
   def r = lambda_of f e own
-  def v = is_named_elsewhere f and eval f e
+  def v = is_named_elsewhere f and named_elsewhere f e
   match o
   | [_, c, there, theirs] = more (core c there theirs) (tail gs) e own
   | r = more (let_code (head r) (head gs) (tail r) e own own) (tail gs) e own
