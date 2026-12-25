@@ -10,9 +10,10 @@
 | [`host.hypha`](host.hypha) | `host char part`: a keyword that makes these names mean what `runtime` has by them |
 | [`digamma.mjs`](digamma.mjs) | runs `gen/digamma.wasm` in node |
 | [`demo.vau`](demo.vau) | examples |
-| [`test.mjs`](test.mjs) | tests |
 
     node digamma/digamma.mjs [file argument ...]
+
+What it says at its prompt is tested in [`litmus/commands.txt`](../litmus/commands.txt).
 
 This runs `gen/digamma.wasm`, which hypha made of `digamma.hypha`, or another program it made, in WebAssembly or JavaScript:
 `DIGAMMA=/path/to/program`. Programs only need WASI, so other hosts can do without `digamma.mjs`.
