@@ -16,6 +16,9 @@ strands from one piece of wood to the next.
 | [`litmus-tcp.hypha`](litmus-tcp.hypha) | examples of those, and RFC 9293's diagram |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
 | [`litmus-notation.hypha`](litmus-notation.hypha) | examples of the notation |
+| [`rust`](rust) | runs the tests of Rust's regex crate, which it downloads |
+| [`rust.hypha`](rust.hypha) | what a test in a file of theirs comes to |
+| [`toml.hypha`](toml.hypha) | as much of TOML as those files use |
 
 ## Regexes
 
@@ -74,6 +77,13 @@ The matcher only sees bytes. `utf8` writes a range of characters as ranges of by
 (Cox 2010). `[^a]` is ten of them, so its automaton has many states.
 
 A loop around something that can match nothing, `r*`, is read as `(r r*)?`, as in Rust. So its groups are those of the first time around.
+
+**Tests.** `serpula/rust` runs those of Rust's crate, 345 of which go back to Fowler's for POSIX. It takes half a minute and says how many
+held, how many need what is missing, and each that is wrong. It isn't in `./check`, as it needs the network. The tests are for the
+matcher as it is, not for what phagy leaves of it. `regex-lite.toml` is left out: it is for another engine, and contradicts the others.
+
+`said` in `rust.hypha` is a line for a test. `matches` finds one match after another: an empty one right after the last doesn't count, and
+one inside a character only does if the test says `utf8 = false`.
 
 ## Machines
 
