@@ -1,0 +1,26 @@
+use "../digamma/text.hypha"
+use "hpack.hypha"
+
+def all_bytes t i ok = i == size t or ok (byte_at t i) and all_bytes t (i + 1) ok
+def is_edge b = b == 32 or b == 9
+def good_name t from = from < size t and all_bytes t from \b -> 32 < b and b < 127 and not (b == 58) and not (64 < b and b < 91)
+def good_content t = all_bytes t 0 (\b -> not (b == 0 or b == 10 or b == 13)) and (size t == 0 or not (is_edge (byte_at t 0) or is_edge (byte_at t (size t - 1))))
+def is_one_of t ts = not (empty ts) and (same_text t ts.head or is_one_of t ts.tail)
+def is_special f = 0 < size f.called and byte_at f.called 0 == 58
+def is_plain f = good_name f.called 0 and good_content f.content and not (is_one_of f.called ["connection", "proxy-connection", "keep-alive", "transfer-encoding", "upgrade"]) and (not (same_text f.called "te") or same_text f.content "trailers")
+
+def all_of fs ok = empty fs or ok fs.head and all_of fs.tail ok
+def specials_of fs = if empty fs or not (is_special fs.head) | [] | cons fs.head (specials_of fs.tail)
+def past_specials fs = if empty fs or not (is_special fs.head) | fs | past_specials fs.tail
+def times t fs = if empty fs | 0 | (if same_text t fs.head.called | 1 | 0) + times t fs.tail
+def content_of t fs = if empty fs | false | (if same_text t fs.head.called | fs.head.content | content_of t fs.tail)
+def has_only fs needed others = all_of fs (\f -> is_one_of f.called needed or is_one_of f.called others) and all_of fs (\f -> times f.called fs == 1 and good_content f.content) and all_names needed fs
+def all_names ts fs = empty ts or times ts.head fs == 1 and all_names ts.tail fs
+
+def is_request fs
+  | same_text (content_of ":method" fs or "") "CONNECT" = has_only fs [":method", ":authority"] []
+  | otherwise = has_only fs [":method", ":scheme", ":path"] [":authority"] and not (same_text (content_of ":path" fs) "")
+def is_response fs = has_only fs [":status"] [] and size (content_of ":status" fs) == 3 and all_bytes (content_of ":status" fs) 0 \b -> 47 < b and b < 58
+def is_message fs special = special (specials_of fs) and all_of (past_specials fs) is_plain
+def is_info fs = starts (content_of ":status" fs or "") "1"
+def length_said fs = let t = content_of "content-length" fs: if t == false | false | number_in t or 0 - 1

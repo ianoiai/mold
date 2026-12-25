@@ -1,0 +1,15 @@
+use "../hypha/lists.hypha"
+use "streams.hypha"
+keywords "../litmus/litmus.hypha"
+
+def after_all xs = live_stream (\_ i -> empty i.head) (\_ i -> letter_of i.head.head) (\a b -> a < b) (\i -> [i.head.tail, true]) (\_ i -> [i.head.tail, second i]) [xs, false]
+def wanted_after xs = filter (\x -> after_all (append xs [x]) == [[], false]) names
+
+litmus:
+  ["info", "head", "head_last", "say_info", "say_head", "say_head_last", "reset"] = wanted_after []                                              // idle
+  ["head_last", "data", "data_last", "say_info", "say_head", "say_head_last", "reset"] = wanted_after ["head"]                                    // open
+  ["head_last", "data", "data_last", "say_head_last", "say_data", "say_data_last", "reset"] = wanted_after ["head", "say_info", "say_head"]        // open
+  ["say_head_last", "say_data", "say_data_last", "reset"] = wanted_after ["head", "say_head", "data", "data_last"]                                // half-closed (remote)
+  ["head_last", "data", "data_last", "reset"] = wanted_after ["say_head_last", "info", "head"]                                                    // half-closed (local)
+  [] = wanted_after ["head_last", "say_head", "say_data_last"]                                                                                    // closed
+  [] = wanted_after ["head", "data", "say_head", "reset"]                                                                                         // closed
