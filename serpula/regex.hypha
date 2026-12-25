@@ -135,11 +135,12 @@ def machine source forms r i s:
 
 def most_states = 30
 def automaton source forms yes r regs i s:
-  def fixed = how_for forms yes ⊥ r regs
-  def start = flat [r]
-  def [table, starts] = compiled fixed start
+  def how = how_for forms yes ⊥ r regs
+  def [table, starts] = compiled how (flat [r])
+  automaton_of source how table starts regs i s
+def automaton_of source fixed table starts regs i s:
   def own = once (map second starts)
-  def jump = jump_for source fixed table start own
+  def jump = jump_for source fixed table own
   def how = append fixed [if empty jump | [] | [own, jump, starts]]
 | few_states table how most_states (map (λ row → [row]) own) [] = (if empty jump | starting source starts (λ row → run source table how [row] [regs] (at_first how) i s) i s | leap [regs] i s source table how)
 | ⊤ = starting source starts (λ row → at 5 source table (if stops how | 1 | (if second how == "every" | 2 | 0)) (if empty (at 4 how) | jump | []) row regs i s) i s
@@ -149,9 +150,11 @@ def jumped source plan i s = (at 7 source) (at 0 plan) (at 1 plan) (at 2 plan) (
 def landed i regs s source table how
   | at 2 source i 0 = ⊥
   | ⊤ = starting source (at 2 (at 5 how)) (λ row → run source table how [row] regs ⊥ i s) i s
-def jump_for source how table start own
-  | empty (drop 7 source) ∨ at 7 source == [] ∨ start.head ≠ ["*?", ["in", 0, 1114112]] ∨ goes_on how.head ∨ second how == "every" = []
-  | ⊤ = skip_for (beginnings table (filter (λ w → ¬ (member (at 2 w) own)) (concat (map (λ r → at r table) own))) most_ahead)
+def jump_for source how table own:
+  def ways = concat (map (λ r → at r table) own)
+  def is_back w = member (at 2 w) own
+| empty (drop 7 source) ∨ at 7 source == [] ∨ ¬ (any (λ w → is_back w ∧ take 2 w == [0, 1114112]) ways) ∨ goes_on how.head ∨ second how == "every" = []
+| ⊤ = skip_for (beginnings table (filter (λ w → ¬ (is_back w)) ways) most_ahead)
 def beginnings table ways n = if n == 0 ∨ empty ways ∨ any (λ w → at 2 w < 0) ways | [] | cons (map (take 2) ways) (beginnings table (concat (map (λ r → at r table) (once (map (at 2) ways)))) (n - 1))
 def first_states how left = if empty (at 4 how) | [[⊥, left]] | map (λ c → [seen_as (at 4 how) [left] c, left]) (at 2 (at 4 how))
 def few_states table how room todo known

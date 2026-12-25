@@ -1,0 +1,56 @@
+use "../hypha/lists.hypha"
+use "waiting.hypha"
+use "../serpula/regex.hypha"
+keywords "notation.hypha"
+infix ≐ ~like ==
+
+// a goal that reads no more until its text is known. `rel key notes` is what it goes on as, and only the key says which one it is
+def later rel key notes xs = wait [xs] (rel key notes xs) ["later", key, notes]
+def done notes xs = wait [xs] yes ["done", notes]
+def reads from below xs then_do = fresh c more:
+  xs ≐ cons c more
+  within from below c
+  then_do more
+def within from below c s:
+  def w = walk s c
+| is_unknown w = wait [w] (within from below c) ["in", from, below] s
+| from ≤ w ∧ w < below = [s]
+| ⊤ = []
+
+// all that a goal can do with a letter: a row for each of its keys
+def tabled rel blank start = in_rows (all_found rel blank [start] [])
+def all_found rel blank todo known
+  | empty todo = known
+  | any (λ k → k.head == todo.head) known = all_found rel blank todo.tail known
+  | ⊤ = (let ways = ways_out rel blank todo.head: all_found rel blank (append (filter (λ k → k) (map (at 2) ways)) todo.tail) (append known [[todo.head, ways]]))
+def ways_out rel blank key:
+  def xs = unknown_ 0
+  distinct (map way_out (answers (rel key blank xs (extend ⊥)))) []
+def answers a = if empty a | [] | (if kind a == "function" | answers (a 0) | cons a.head (answers a.tail))
+def way_out s:
+  def ps = map (λ p → p.shown) (waiting s)
+  def end = first (λ p → p.head == "done") ps
+  def next = first (λ p → p.head == "later") ps
+  def [_, from, below] = first (λ p → p.head == "in") ps ∨ [⊥, 0, 0]
+| end = [0, 0, ⊥, second end]
+| ⊤ = [from, below, second next, at 2 next]
+def distinct ways seen
+  | empty ways = []
+  | member (take 3 ways.head) seen = distinct ways.tail seen
+  | ¬ (at 2 ways.head) = [ways.head]
+  | ⊤ = cons ways.head (distinct ways.tail (cons (take 3 ways.head) seen))
+def in_rows known:
+  def keys = map head known
+  def notes_of notes = if any (λ n → n) notes | notes | []
+  map (λ k → map (λ [from, below, key, notes] → [from, below, (if key | index key keys 0 | nowhere), notes_of notes]) (second k)) known
+
+// the matcher: what is left to match, in turn
+def takes left notes = taking left notes []
+def taking left notes seen xs
+  | empty left = done notes xs
+  | left.head.head == "in" = reads (second left.head) (at 2 left.head) xs (later takes left.tail notes)
+  | member left seen = no
+  | left.head.head == "tag" = taking left.tail (set (second left.head) ⊤ notes) seen xs
+  | ⊤ = in_order (map (λ way → taking (append (flat (map (λ n → if n == 0 | left.head | at n left.head) way)) left.tail) notes (cons left seen) xs) (at 2 (form_of left.head.head all_forms)))
+def in_order goals s = concat (map (λ g → answers (g s)) goals)
+def rows_of r regs = tabled takes regs (flat [r])

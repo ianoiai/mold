@@ -10,6 +10,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`calling.hypha`](calling.hypha) | use this one if the terms have calls too |
 | [`rules.hypha`](rules.hypha) | typing rules as relations |
 | [`regular.hypha`](regular.hypha) | texts that a regex of [`serpula/`](../serpula) matches, as a relation |
+| [`tabled.hypha`](tabled.hypha) | relations over a text as automata, and serpula's matcher as one |
 | [`find.hypha`](find.hypha) | `find`, a keyword for `U/Π/` and the theories on it |
 | [`search.hypha`](search.hypha), [`waiting.hypha`](waiting.hypha), [`names.hypha`](names.hypha), [`calls.hypha`](calls.hypha) | how it works, each on top of those before |
 | [`notation.hypha`](notation.hypha), [`naming.hypha`](naming.hypha) | the keywords `fresh`, `either` and `new` |
@@ -20,6 +21,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`litmus-calling.hypha`](litmus-calling.hypha) | of calls |
 | [`litmus-rules.hypha`](litmus-rules.hypha) | of typing rules |
 | [`litmus-regular.hypha`](litmus-regular.hypha) | of regexes |
+| [`litmus-tabled.hypha`](litmus-tabled.hypha) | of such automata |
 | [`litmus-find.hypha`](litmus-find.hypha) | and of `find` |
 
     node spore/spore.mjs gen/hypha.vau 菌連/demo.hypha
@@ -96,6 +98,18 @@ character that isn't known waits, with `within from below c`, and is in the answ
 
 This tries one path after another, so it can take exponential time where serpula is linear: that needs the states of all paths at once, which here would be
 tabling (Tamaki and Sato 1986). And there is no end if fewer texts match than are asked for.
+
+## How it works: tabled.hypha
+
+`takes left notes` is the matcher as a relation. A goal that has read a letter waits for the rest of the text, as `later rel key notes`. What waits is a state of
+an automaton: `tabled` runs each once, on a text nobody knows, and all that it can do is a row. Goals that wait with equal keys are one, which is tabling (Tamaki and
+Sato 1986), and ends when there are finitely many keys.
+
+- `in_order` takes the answers of one goal before those of the next. `either` takes turns, which loses what is preferred.
+- A key is data, as functions can't be compared. Registers aren't in it: a way out says which ones to note.
+- The table is what serpula's `automaton_of` takes, so classes, leaps, phagy and `lazy.hypha` are the same.
+
+Looks are left out: what a goal asks of the letter before would have to be in its key.
 
 ## How it works: names.hypha
 
