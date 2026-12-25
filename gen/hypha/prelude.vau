@@ -1,4 +1,4 @@
-"968194910-174516998"
+"84192116-721910784"
 ((#%group 1 grammar "ops.hypha" infixl infixr infix) (#%group 3 infixl * ~ over +) (#%group 4 infixl + ~ over ==) (#%group 5 infixl - ~ like +) (#%group 6 infixr ++ ~ over ==) (#%group 7 infix ==) (#%group 8 infix < ~ like ==) (#%group 9 infixr and ~ over or ~ under ==) (#%group 10 infixr or ~ under ==) (#%group 11 infixr $ ~ under or) (#%group 12 infixr ∘ ~ over $) (#%group 14 def $ f x) (#%group 15 def ∘ f g x) (#%group 17 macro and a b) (#%group 18 macro or a b))
 (%define $ (%λ (f) (%λ (x) (f x))))
 (%define ∘ (%λ (f) (%λ (g) (%λ (x) (f (g x))))))

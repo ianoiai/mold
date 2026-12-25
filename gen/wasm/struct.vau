@@ -1,4 +1,4 @@
-"615082619-1047099451"
+"854639697-534976497"
 ((#%group 1 use "../hypha/lists.hypha") (#%group 3 def struct s ts) (#%group 4 def line g) (#%group 5 def fields_of p fields) (#%group 10 def instructions s ts) (#%group 14 def listed t) (#%group 15 def defined s rs) (#%group 20 def nothing _) (#%group 22 def keywords))
 (%use "../hypha/lists.hypha")
 (%define struct (%λ (s) (%λ (ts) ((defined s) ((fields_of (name (head ts))) ((map name) (line (head (tail (head (tail ts)))))))))))

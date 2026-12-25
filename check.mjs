@@ -36,6 +36,7 @@ const whole = node('gen/agar.vau', '--page', 'hypha/prelude.hypha', 'gen/hypha/p
 is('the page has its files', [/<article class="" data-file="hypha\/prelude.hypha">/, /<pre data-kept data-file="gen\/hypha\/prelude.vau">/, /^<!DOCTYPE html>/].every(x => x.test(whole)) && !/@(page|looks|files|kept)@/.test(whole.slice(0, 200) + whole.slice(-400)), true)
 writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--js', 'agar/page/page.hypha'], { maxBuffer: 1e9 }).stdout)
 is('the page is a program', (await import('./_program.mjs')).default.length, 2)
+is("a pattern's names are drawn as names", /<span class="local">v<\/span>, <span class="local">b<\/span>\] <span class="sign">=<\/span>/.test(drawn[sources.indexOf('wasm/core.hypha')]), true)
 is('ℕ in another file', drawn[sources.indexOf('UΓ/arithmetic.hypha')].includes('<a href="#UΠ/UΠ.hypha:5">ℕ</a>'), true)
 is('names by what they are', ['<a class="keyword" href="#hypha/language.myc:n">def</a>', '<a class="operator" href="#hypha/prelude.hypha:n">and</a>', '<a class="builtin" href="#hypha/language.myc">empty</a>', '<span class="constant">true</span>'].filter(x => !drawn[sources.indexOf('UΠ/rules.hypha')].replace(/:\d+"/g, ':n"').includes(x)).join(' '), '')
 is('a parameter', drawn[sources.indexOf('hypha/prelude.hypha')].includes('<span class="local">f</span>'), true)

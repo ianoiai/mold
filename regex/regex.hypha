@@ -44,12 +44,10 @@ def run room source how threads best i s:
   def ts = open (head how) threads i []
   def live = filter (\t -> not (accepts t)) ts
   def won = filter accepts ts
-  def now = if empty won | best | at 1 (head won)
-  def answer
-    | empty live or (at 1 how and not (empty won)) = now
-    | at 0 source s i = now
-    | otherwise = decide room source how (tree live 0 (needed live 0 (filter (\c -> c < at 4 source) (cuts live)))) (at 1 source s i) now i s
-  answer
+  def now = if empty won | best | second (head won)
+| empty live or (second how and not (empty won)) = now
+| at 0 source s i = now
+| otherwise = decide room source how (tree live 0 (needed live 0 (filter (\c -> c < at 4 source) (cuts live)))) (at 1 source s i) now i s
 
 def tree live low xs = if empty xs | [after low live []] | branch live low (halves xs xs [])
 def branch live low r = let x = head (at 1 r): [x, tree live low (at 0 r), tree live x (tail (at 1 r))]

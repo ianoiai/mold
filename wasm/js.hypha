@@ -1,50 +1,53 @@
-use "../hypha/prelude.hypha"
-use "../phagy/phagy.hypha"
 use "core.hypha"
 
 def comma xs = if empty xs | [] | (if empty (tail xs) | xs | [head xs, ",", comma (tail xs)])
 def variable_name x = if kind x == "symbol" | "v" ++ part (name x) 1 (text_size (name x)) | x
 def variables xs = comma (map variable_name xs)
 def function_name f = ["f", show (its "number" f)]
-def words_of c = code_in (at 1 c)
 
-def value c
+def value c = match c
   | kind c == "symbol" = variable_name c
-  | is "constant" c = constant_text (at 1 c)
-  | is "global" c = ["g", show (its "number" (at 1 c))]
-  | is "function" c = function_text (at 1 c)
-  | is "call" c = [function_name (at 1 c), "(", values (at 2 c), ")"]
-  | is "do" c = done (at 1 c) (at 2 c)
-  | is "fn" c = ["made(", show (at 4 c), ",", variable_name (at 1 c), "=>(", comma (append (map variable_name (at 2 c)) ["k"]), ")=>", body_text (at 3 c) "k", ")"]
-  | is "let" c = let _ = set "locals" (cons (at 1 c) (now "locals")): ["(", variable_name (at 1 c), "=", value (at 2 c), ",", value (at 3 c), ")"]
-  | is "if" c = ["(", value (at 1 c), "!==false?", value (at 2 c), ":", value (at 3 c), ")"]
+  | ["constant", v] = constant_text v
+  | ["global", g] = ["g", show (its "number" g)]
+  | ["function", f] = function_text f
+  | ["call", f, xs] = [function_name f, "(", values xs, ")"]
+  | ["do", i, xs] = done i xs
+  | ["fn", x, xs, b, n] = ["made(", show n, ",", variable_name x, "=>(", comma (append (map variable_name xs) ["k"]), ")=>", body_text b "k", ")"]
+  | ["let", x, v, b] = let _ = set "locals" (cons x (now "locals")): ["(", variable_name x, "=", value v, ",", value b, ")"]
+  | ["if", t, a, b] = ["(", value t, "!==false?", value a, ":", value b, ")"]
 def values cs = comma (map value cs)
-def constant_text v = if v == true | "true" | (if v == false | "false" | (if empty v | "null" | (if kind v == "string" | ["s", show (numbered (now "strings") ("string " ++ v) v)] | (if kind v == "number" | ["(", show v, ")"] | "undefined"))))
+def constant_text v
+  | v == true = "true"
+  | v == false = "false"
+  | empty v = "null"
+  | kind v == "string" = ["s", show (numbered (now "strings") ("string " ++ v) v)]
+  | kind v == "number" = ["(", show v, ")"]
+  | otherwise = "undefined"
 def function_text f:
   def xs = variables (its "variables" f)
   def call = [function_name f, "(", xs]
   ["made(", show (length (its "variables" f)), ",_=>(", comma (append (map variable_name (its "variables" f)) ["k"]), ")=>", (if is_plain f | ["{const _=", call, ");return ()=>k(_)}"] | [call, (if empty xs | "" | ","), "k)"]), ")"]
-def done i args
-  | code_in i == ["returning"] = "k"
-  | is "make" (code_in i) = ["new ", struct_name i, "(", values args, ")"]
-  | is "test" (code_in i) = ["(", values args, " instanceof ", struct_name i, ")"]
-  | is "field" (code_in i) = [struct_name i, ".of(", value (head args), ").f", show (at 3 (code_in i))]
-  | is "set" (code_in i) = ["void(", struct_name i, ".of(", value (head args), ").f", show (at 3 (code_in i)), "=", operand (at 1 (at 1 i)) (at 1 args), ")"]
-  | is "import" (code_in i) = ["io.", at 1 (code_in i), "(", comma (zip operand (at 1 i) args), ")"]
-  | otherwise = ["i", show (numbered (now "instructions") (glue (tail (tail i))) i), "(", comma (zip operand (at 1 i) args), ")"]
+def done i args = match i.code_in
+  | ["returning"] = "k"
+  | ["make", _, _] = ["new ", struct_name i, "(", values args, ")"]
+  | ["test", _, _] = ["(", values args, " instanceof ", struct_name i, ")"]
+  | ["field", _, _, n] = [struct_name i, ".of(", value (head args), ").f", show n]
+  | ["set", _, _, n] = ["void(", struct_name i, ".of(", value (head args), ").f", show n, "=", operand (second i.takes) (second args), ")"]
+  | ["import", x] = ["io.", x, "(", comma (zip operand i.takes args), ")"]
+  | otherwise = ["i", show (numbered (now "instructions") (glue (tail (tail i))) i), "(", comma (zip operand i.takes args), ")"]
 def operand t c
   | t == "word" = (if is "constant" c and kind (at 1 c) == "string" | show (at 1 c) | ["to_word(", value c, ")"])
   | t == "long" = ["BigInt(", operand "int" c, ")"]
   | any (== t) ["int", "float", "text"] and not (t == type_of c or t == "float" and type_of c == "int") = ["to_", t, "(", value c, ")"]
   | otherwise = value c
-def type_of c
-  | is "do" c = at 2 (at 1 c)
-  | is "constant" c and kind (at 1 c) == "number" = "int"
-  | is "constant" c and kind (at 1 c) == "string" = "text"
-  | is "let" c = type_of (at 3 c)
-  | is "if" c and type_of (at 2 c) == type_of (at 3 c) = type_of (at 2 c)
+def type_of c = match c
+  | ["do", i, _] = i.gives
+  | ["constant", v] and kind v == "number" = "int"
+  | ["constant", v] and kind v == "string" = "text"
+  | ["let", _, _, b] = type_of b
+  | ["if", _, a, b] and type_of a == type_of b = type_of a
   | otherwise = "any"
-def struct_name i = let _ = numbered (now "structs") (at 1 (code_in i)) (code_in i): "s_" ++ at 1 (code_in i)
+def struct_name i = let _ = numbered (now "structs") (second i.code_in) i.code_in: "s_" ++ second i.code_in
 
 def body_text c back:
   def before = now "locals"
@@ -55,18 +58,17 @@ def body_text c back:
   ["{", (if empty xs | [] | ["let ", variables xs, ";"]), t, "}"]
 def ending c0 back:
   def c = normal c0
-  def answer
-    | is "global=" c = [value ["global", at 1 c], "=", value (at 2 c), ";", ending (at 3 c) back]
-    | is "let" c and simple (at 2 c) = let _ = set "locals" (cons (at 1 c) (now "locals")): [variable_name (at 1 c), "=", value (at 2 c), ";", ending (at 3 c) back]
-    | is "let" c = let k = variable_name (new_name 0): ["const ", k, "=", variable_name (at 1 c), "=>", body_text (at 3 c) back, ";", ending (at 2 c) k]
-    | is "if" c = ["if(", value (at 1 c), "!==false){", ending (at 2 c) back, "}else{", ending (at 3 c) back, "}"]
-    | is "call" c and not back and at 1 c == now "function" = ["[", comma (map (\x -> [variable_name x, "_"]) (its "variables" (at 1 c))), "]=[", values (at 2 c), "];continue"]
-    | simple c and not back = ["return ", value c]
-    | simple c = ["const _=", value c, ";return ()=>", back, "(_)"]
-    | is "call" c = ["return ()=>", function_name (at 1 c), "(", comma (append (map value (at 2 c)) [back]), ")"]
-    | words_of c == ["resume"] = ["return ()=>", value (at 0 (at 2 c)), "(", value (at 1 (at 2 c)), ")"]
-    | otherwise = ["return ()=>", value (head (at 2 c)), ".f1(", comma (append (map value (tail (at 2 c))) [back]), ")"]
-  answer
+  match c
+  | ["global=", g, v, b] = [value ["global", g], "=", value v, ";", ending b back]
+  | ["let", x, v, b] and simple v = let _ = set "locals" (cons x (now "locals")): [variable_name x, "=", value v, ";", ending b back]
+  | ["let", x, v, b] = let k = variable_name (new_name 0): ["const ", k, "=", variable_name x, "=>", body_text b back, ";", ending v k]
+  | ["if", t, a, b] = ["if(", value t, "!==false){", ending a back, "}else{", ending b back, "}"]
+  | ["call", f, xs] and not back and f == now "function" = ["[", comma (map (\x -> [variable_name x, "_"]) (its "variables" f)), "]=[", values xs, "];continue"]
+  | simple c and not back = ["return ", value c]
+  | simple c = ["const _=", value c, ";return ()=>", back, "(_)"]
+  | ["call", f, xs] = ["return ()=>", function_name f, "(", comma (append (map value xs) [back]), ")"]
+  | ["do", i, [k, v]] and i.code_in == ["resume"] = ["return ()=>", value k, "(", value v, ")"]
+  | ["do", _, xs] = ["return ()=>", value (head xs), ".f1(", comma (append (map value (tail xs)) [back]), ")"]
 def written_function f:
   def xs = its "variables" f
   set "function" f
@@ -87,8 +89,8 @@ def js_for base scope uses file xs files:
   map (\p -> numbered (now "structs") p ["make", p, 2]) ["function", "wrong"]
   def code = [map written_function functions, "function begin(k)", body_text start "k", "\n"]
   def letters xs = comma (zip (\_ a -> a) xs ["a", "b", "c", "d", "e"])
-  def struct_text s = ["class s_", at 1 s, "{constructor(", comma (map (\n -> "a" ++ show n) (numbers 0 (at 2 s))), "){", map (\n -> ["this.f", show n, "=a", show n, ";"]) (numbers 0 (at 2 s)), "}static of(a){return a instanceof s_", at 1 s, "?a:wrong('", at 1 s, "',a)}}\n"]
-  def instruction_text i n = ["const i", show n, "=(", letters (at 1 i), ")=>", (if at 2 i == "none" | ["{", at 4 i, "}"] | at 4 i), "\n"]
+  def struct_text [_, p, size] = ["class s_", p, "{constructor(", comma (map (\n -> "a" ++ show n) (numbers 0 size)), "){", map (\n -> ["this.f", show n, "=a", show n, ";"]) (numbers 0 size), "}static of(a){return a instanceof s_", p, "?a:wrong('", p, "',a)}}\n"]
+  def instruction_text i n = ["const i", show n, "=(", letters i.takes, ")=>", (if i.gives == "none" | ["{", i.js, "}"] | i.js), "\n"]
   glue ["export default (io, memory) => {\nconst bytes = new Uint8Array(memory.buffer), words = new DataView(memory.buffer), encode = s => new TextEncoder().encode(s)\nconst fail = fault => { throw { fault } }, crash = () => { throw 'a fault that nothing caught' }, wrong = (what, a) => fail(new s_wrong(encode(what), a))\nconst to_int = a => Number.isInteger(a) && a << 1 >> 1 === a ? a : wrong('number', a), to_float = a => typeof a === 'number' ? a : wrong('number', a), to_text = a => a instanceof Uint8Array ? a : wrong('string', a), to_word = a => a instanceof Uint8Array ? new TextDecoder().decode(a) : a\nconst made = (n, code) => { const f = new s_function(n, null); f.f1 = code(f); return f }\n"
     , map struct_text (all_of "structs"), numbered_lines instruction_text (all_of "instructions")
     , numbered_lines (\v n -> ["const s", show n, "=encode(", show v, ")\n"]) (all_of "strings")
