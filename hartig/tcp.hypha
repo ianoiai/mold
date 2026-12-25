@@ -1,24 +1,23 @@
 use "../hypha/lists.hypha"
 use "../serpula/regex.hypha"
 use "../serpula/protocols.hypha"
+use "../serpula/steps.hypha"
 use "../serpula/graph.hypha"
+keywords "../serpula/protocol.hypha"
 
-def names = ["passive", "active", "send", "close", "timeout", "rst", "syn", "synack", "acked", "data", "fin"]
-def code x = index x names 0
-def on x = ["in", code x, code x + 1]
-def then x ds = append (on x) ds
-
-def get_data = many (then "data" ["ack"])
-def put_data = many (then "send" ["data"])
-def closes = seq [then "close" ["fin"], both_of (on "acked") (seq [get_data, then "fin" ["ack"]]), on "timeout"]
-def closed = seq [then "fin" ["ack"], put_data, then "close" ["fin"], on "acked"]
-def open_now = seq [many (either [then "data" ["ack"], then "send" ["data"]]), either [closes, closed]]
-def received = either [seq [on "acked", open_now], closes]
-def calling = either [on "close", seq [then "synack" ["ack"], open_now], seq [then "syn" ["synack"], received]]
-def listening = either [on "close", seq [then "syn" ["synack"], received], seq [then "send" ["syn"], calling]]
-def connection = many (unless (on "rst") (either [seq [on "passive", listening], seq [then "active" ["syn"], calling]]))
+protocol connection passive active send close timeout rst syn synack acked data fin:
+  def get_data = many (data / "ack")
+  def put_data = many (send / "data")
+  def closes = close / "fin" → acked ∥ (get_data → fin / "ack") → timeout
+  def closed = fin / "ack" → put_data → close / "fin" → acked
+  def open_now = many (data / "ack" ∪ send / "data") → (closes ∪ closed)
+  def received = acked → open_now ∪ closes
+  def calling = close ∪ synack / "ack" → open_now ∪ syn / "synack" → received
+  def listening = close ∪ syn / "synack" → received ∪ send / "syn" → calling
+  many ((passive → listening ∪ active / "syn" → calling) until rst)
+def code x = number_of connection x
 def state_names = ["CLOSED", "LISTEN", "SYN-SENT", "SYN-RCVD", "ESTAB", "FINWAIT-1", "CLOSE-WAIT", "FINWAIT-2", "CLOSING", "LAST-ACK", "TIME-WAIT"]
-def diagram _ = graph (protocol 0) names state_names connection
+def diagram _ = graph connection.forms_in connection.alphabet state_names connection.life
 
 def is_segment e = e.head == "segment"
 def flags e = second e
@@ -51,7 +50,7 @@ def tcp run hear say:
     | otherwise = [sent + 1, say ["segment", "FIN ACK", sent, heard, 0] world]
   def source = [\_ i -> empty i.letters, \_ i -> i.letters.head, \a b -> a < b, next, 256, act]
   \first world -> run source (fill first 0 world)
-def plainly source i = machine source (protocol 0) connection i 0
+def plainly source i = machine source connection.forms_in connection.life i 0
 
 def on_lists run = tcp run (\w -> if empty w.head | false | [w.head.head, [w.head.tail, second w]]) (\m w -> [w.head, cons m (second w)])
 def answers run first events = reverse (second (on_lists run first [events, []]).world) []

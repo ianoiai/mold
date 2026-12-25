@@ -19,6 +19,8 @@ strands from one piece of wood to the next.
 | [`utf8.hypha`](utf8.hypha) | reads characters and their classes from the bytes of a text |
 | [`lazy.hypha`](lazy.hypha) | automata with too many states, made while they match |
 | [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
+| [`protocol.hypha`](protocol.hypha) | the keyword `protocol`, for what may happen when |
+| [`steps.hypha`](steps.hypha) | its operators, and what a protocol says of itself |
 | [`graph.hypha`](graph.hypha) | the states and steps of an automaton, which [`agar/`](../agar) draws |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
 | [`litmus-notation.hypha`](litmus-notation.hypha) | examples of the notation |
@@ -191,6 +193,31 @@ A regex is a notation for an automaton, and the letters don't have to be a text'
 
 These need more than a list of ways. In place of that, a form can have a function: `f open r` gives what `r` opens to, and if `r` can
 also match nothing. `open` does that for a list of things in turn.
+
+`protocol`, from `protocol.hypha` as a keyword and `steps.hypha`, gives the letters names, and writes the forms as operators:
+
+    protocol door knock open close:
+      many (knock / "wait" → open → close)
+
+| | |
+|---|---|
+| `a / "b"` | hears `a`, and does `"b"` |
+| `r ∥ s` | `both_of r s` |
+| `r → s` | `r`, and then `s` |
+| `r ∪ s` | one of the two |
+| `r until s` | `unless s r` |
+
+The first binds the tightest, and the last the least. `def` lines can go before the last one, which is the protocol. In place of them, lines
+`A = ...` are states: each can go on as any other, `open → A`, and the first is where it begins. That is always the end of what a state does,
+as in a right-linear grammar (Chomsky 1956).
+
+With `protocol p a b ⇄ c:`, each of `a` and `b` is said as well as heard, and `dual r` is `r` from the other side: what one hears, the other
+says. `c` is the same for both.
+
+`p.life` is the regex, `p.forms_in` its forms, `p.alphabet` the names of its letters, and `number_of p "a"` the number of one.
+
+`∥` and `→` are from process calculi, CSP (Hoare 1978) and CCS (Milner 1980), and `dual` is from session types (Honda 1993). There is no
+restriction and no sending of names, as in the π-calculus (Milner, Parrow and Walker 1992): the number of letters is fixed.
 
 [`hartig/`](../hartig) has the protocols that are made of these: TCP, and the streams of HTTP/2.
 

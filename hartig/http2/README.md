@@ -4,7 +4,7 @@ HTTP/2 (RFC 9113, 2022) with HPACK (RFC 7541, 2015), for servers and clients, as
 
 | File | |
 |---|---|
-| [`streams.hypha`](streams.hypha) | what may happen in a stream, as a regex over events |
+| [`streams.hypha`](streams.hypha) | what may happen in a stream, as a `protocol` |
 | [`hpack.hypha`](hpack.hypha) | fields as bytes: Huffman's code, and the tables |
 | [`messages.hypha`](messages.hypha) | which lists of fields are a request, a response or trailers |
 | [`http2.hypha`](http2.hypha) | connections: frames, streams, windows and errors |
@@ -51,8 +51,8 @@ only once `hear` has given what came before, so what isn't heard yet is never mo
 
 ## How it works
 
-**A stream's life** is what one side says and what the other side says, side by side, unless it is reset: `both_of` and `unless` of
-[`serpula/`](../../serpula). So the half-closed states aren't written down, but [`agar/`](../../agar) draws them, from `diagram`. Each letter has the same deed, `s.deed`: the automaton only knows
+**A stream's life** is what one side says and what the other side says, side by side, until it is reset: `half ∥ dual half until reset`, a
+`protocol` of [`serpula/`](../../serpula#machines). So the half-closed states aren't written down, but [`agar/`](../../agar) draws them, from `diagram`. Each letter has the same deed, `s.deed`: the automaton only knows
 whether something may happen now. What it doesn't want goes to `next` of the source, and here that is `unwanted`, an error. `phagy` compiles it, and it
 waits for the next letter by `shift`, so the state of a stream is a continuation, in `s.go`. If the deed goes wrong, that one is still there, and
 is given `"reset"`.

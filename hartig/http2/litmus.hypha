@@ -3,7 +3,7 @@ use "streams.hypha"
 keywords "../../litmus/litmus.hypha"
 
 def after_all xs = live_stream (\_ i -> empty i.head) (\_ i -> letter_of i.head.head) (\a b -> a < b) (\i -> [i.head.tail, true]) (\_ i -> [i.head.tail, second i]) [xs, false]
-def wanted_after xs = filter (\x -> after_all (append xs [x]) == [[], false]) names
+def wanted_after xs = filter (\x -> after_all (append xs [x]) == [[], false]) stream_life.alphabet
 def [states, steps] = diagram 0
 def figure = once (filter (\[a, b] -> not (a == b)) (map (\[a, _, b, _] -> [at a states, at b states]) (filter (\s -> not (second s == "reset")) steps)))
 

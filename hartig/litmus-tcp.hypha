@@ -11,7 +11,7 @@ def figure = map (\[a, x, b, deeds] -> append [at a states, x, at b states] deed
 
 def script = [["passive"], ["segment", "SYN", 100, 0, 0], ["segment", "ACK", 101, 301, 0], ["segment", "ACK", 101, 301, 5]
   , ["segment", "ACK", 90, 301, 5], ["send", 7], ["close"], ["segment", "FIN ACK", 106, 309, 0], ["timeout"]]
-def control = phagy (\ended letter next act i -> machine [ended, letter, \a b -> a < b, next, 256, act] (protocol 0) connection i 0)
+def control = phagy (\ended letter next act i -> machine [ended, letter, \a b -> a < b, next, 256, act] connection.forms_in connection.life i 0)
 def compiled [ended, letter, _, next, _, act] i = control ended letter next act i
 
 // two that are actors: each tells the other, and the wire
