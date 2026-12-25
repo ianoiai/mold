@@ -35,7 +35,7 @@ def pick a g:
   class (first_or (title_of a) (if empty g | [] | [g])) "here" true
   def ends end = call (file_of a) "endsWith" [end]
   each (\id -> put (by_id id) "disabled" (not (ends ".hypha"))) ["run", "inner"]
-  put (by_id "edit") "disabled" (empty g and (ends ".hypha" or ends ".myc"))
+  put (by_id "edit") "disabled" (empty g and ends ".hypha")
 def group_in x = let g = around x ".group": if empty g | [] | g
 
 def minimize a yes:
@@ -86,7 +86,7 @@ def changes a t:
   def took = draw [a]
   if took == false | void | drawn_again a mine took
 def drawn_again a mine took:
-  def but = if same (file_of a) "agar/agar.myc" | " Changes to agar.myc itself only count after ./build." | ""
+  def but = if same (file_of a) "agar/agar.hypha" | " Changes to agar.hypha itself only count after ./build." | ""
   say (words [file_of a, " drawn again by mold in ", took, " ms.", but])
   def draws_all = call (new "RegExp" ["^(agar/(gloss|html)\\.hypha|⊢/(formers|notation))"]) "test" [file_of a]
   if draws_all | draw_others (parted (keep (\b -> not (a == b)) articles)) 0 mine | void

@@ -4,8 +4,9 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 
 | File | |
 |---|---|
-| [`hypha.myc`](hypha.myc) | the command: runs, rewrites, translates and compiles files |
-| [`language.myc`](language.myc) | the language |
+| [`start.vau`](start.vau) | what is there before hypha: ϝ's functions by hypha's names, and a loader for `gen/` |
+| [`hypha.hypha`](hypha.hypha) | the command: runs, rewrites, translates and compiles files |
+| [`language.hypha`](language.hypha) | the language |
 | [`prelude.hypha`](prelude.hypha) | operators, with their precedence, and `$`, `∘`, `and` and `or` |
 | [`lists.hypha`](lists.hypha) | the prelude, and what most files want of lists: `at`, `last`, `take`, `split`, `zip` and others |
 | [`ops.hypha`](ops.hypha) | what `infixl`, `infixr` and `infix` mean |
@@ -143,7 +144,7 @@ This is written in plain, prefix hypha. A fact is `[keyword, operator, "~", kind
 | `over es a b` | is there a path from `a` down to `b`? |
 | `decide facts a b` | compares classes, resolving each operator once |
 
-## How it works: language.myc
+## How it works: language.hypha
 
 `hypha` is the scope every hypha file starts from, and `runtime` the environment its rewritten expressions are evaluated in.
 
@@ -161,19 +162,21 @@ This is written in plain, prefix hypha. A fact is `[keyword, operator, "~", kind
 A file's record can have `first`: what every function written after that does first. Keywords can set it, as `counted` in
 [`actors/counting.hypha`](../actors/counting.hypha) does.
 
-**Patterns.** `parts-of` lists the names of a pattern with the code that reads each, and `checks-of` the tests that it fits. Both are
+**Patterns.** `parts_of` lists the names of a pattern with the code that reads each, and `checks_of` the tests that it fits. Both are
 code with `head` and `tail`, so compilers and `phagy` need to know nothing of patterns.
 
-**Modules.** A module is `(scope . environment)`, and `load-hypha` loads each file once. Its translation may be kept in `gen/`, as a
+**Modules.** A module is `[scope, environment]`, and `load_hypha` loads each file once. Its translation may be kept in `gen/`, as a
 stamp, its declarations and its code. The stamp covers its text and everything it uses, so an old one is never taken; `stamped`
 makes it once everything the file uses has been loaded. `declarations` is what `announce` needs of a file, without the bodies. A
 file can define `keywords` and use it.
 
-`own` has what only this file sees: its name, `reference`, to name something in it from elsewhere, and `module`, a scope inside
+`own`, in `start.vau`, has what only this file sees: its name, `reference`, to name something in it from elsewhere, and `module`, a scope inside
 another file, for reading text of someone else's in it.
 
-**What rewritten programs can use.** `two` and `three` make a function take its arguments one at a time. Names with `%` are for
-what fruiting and keywords write:
+**What rewritten programs can use.** `start.vau` puts most of it in `runtime`, where `two` and `three` make a function take its
+arguments one at a time, and `language.hypha` the rest. A program sees only the names that `hypha` has as variables. The others
+are for files that say so, as in `host char part`, a keyword from [`digamma/host.hypha`](../digamma/host.hypha). Names with `%`
+are for what fruiting and keywords write:
 
 | | |
 |---|---|
@@ -186,8 +189,20 @@ what fruiting and keywords write:
 `stem` is a name without what follows `%`, and `fresh` gives a number never given before. In functions for keywords a scope comes
 first, and results are `[expression, unused terms]`.
 
-## How it works: hypha.myc
+## How it works: start.vau
 
-`functions` has the names of the functions among definitions. `to-compile` has, for each file, what says that it is this one, its
-environment, and its names; `before` says which were loaded, as in [`digamma/digamma.hypha`](../digamma/digamma.hypha). In `program`,
-`from` is what makes it: `wasm_for` or `js_for`, in its file.
+Hypha is written in hypha, so something else has to load it: `start file` takes the translation of a file from `gen/` and
+evaluates it, without a look at the source. `started` has these files. Until the language is there, `values_of`, which `use`
+goes through, is `start`; then it is `load_hypha`. That takes a file from `started` only if its translation is not old. So a change
+to `lists.hypha` is seen by the programs that use it at once, but by hypha itself after `./build`.
+
+`gen/hypha.vau` is this file with a last line that starts `hypha.hypha`, and `gen/agar.vau` one that starts `agar.hypha`: `run` calls
+the `main` in them. Smalltalk-80 (Goldberg and Robson 1983) keeps an image to start from; here that is text, made again by each build.
+
+`version` says which language this is. A compiled function is only used with the `version` it was made for, since every
+file calls functions of the language, such as `filter`, without a `use`.
+
+## How it works: hypha.hypha
+
+`functions` has the names of the functions among definitions. `to_compile` has, for each file, what says that it is this one, its
+environment, and its names. In `program`, `for` is what makes it: `wasm_for` or `js_for`, in its file.

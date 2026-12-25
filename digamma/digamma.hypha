@@ -139,7 +139,7 @@ def primitives _ = [["+", add], ["-", subtract], ["*", multiply], ["<", less], [
   , ["eval", evaluate], ["wrap", wrap], ["unwrap", unwrap], ["macro", macro], ["noted", noted], ["note", note], ["closure", closure]
   , ["extend", extend], ["put", put], ["bound?", is_bound], ["import", import], ["symbol->string", label_of], ["string->symbol", intern]
   , ["string-length", length_of], ["substring", slice], ["char", character], ["byte", letter], ["read", read_text], ["show", show], ["error", error], ["attempt", attempted]
-  , ["print", print], ["write", written], ["file-text", needed], ["beside", beside], ["digest", digest], ["arguments", told], ["generated", generated], ["compiled", compiled]]
+  , ["print", print], ["write", written], ["file-text", needed], ["beside", beside], ["digest", digest], ["arguments", told], ["program", \_ -> program.inside], ["generated", generated], ["compiled", compiled]]
 def is_a_pair x = is_pair x
 
 def is_blank b = b < 33
@@ -195,13 +195,9 @@ struct place: sought home found
 def held p:
   (if empty p.found | (let b = find p.sought p.home.inside: if empty b | complain "unbound" p.sought | set_found p b) | void)
   p.found.bound_to
-def once c x:
-  (if empty c.inside | set_inside c [evaluate x []] | void)
-  c.inside.head
 def files = cell []
-def before = cell ""
 def compiled stamp forms e:
-  def r = known_file (join [stamp, before.inside]) files.inside
+  def r = known_file stamp files.inside
   if empty r
   | forms
   | set_head r ""
@@ -220,11 +216,7 @@ def generated f:
   def root = above (directory program.inside)
   starts f root and file_text (join [root, "gen/", slice f (size root) (after_last 46 f (size f)), "vau"])
 def needed f = file_text f or error (join ["no such file: ", f])
-def load f e:
-  def t = needed f
-  def run = body (compiled (digest t) (read_text t) e)
-  set_inside before (digest (join [t, before.inside]))
-  run e
+def load f e = body (read_text (needed f)) e
 def ground = extend []
 def prelude = "
 (define list (wrap (ϝ xs _ xs)))
