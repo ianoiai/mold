@@ -1,44 +1,27 @@
 use "streams.hypha"
-use "../../digamma/text.hypha"
+use "../wire.hypha"
 use "hpack.hypha"
 use "messages.hypha"
 keywords "../../phagy/phagy.hypha"
 
-struct connection: serving encoder decoder unread unsent window first_window streams gone ready wanted at_most heard_to said_to
+struct connection: serving encoder decoder line window first_window streams gone ready wanted at_most heard_to said_to
 struct stream: home id go deed waiting arrived all_heard all_said lost to_say to_hear due no_body     // to_say, to_hear: windows. due: what is left of content-length
 struct frame: type flags about_id payload
 
 def big n k = if k == 0 | "" | (let q = round_down (float_div n 256): join [big (number q) (k - 1), letter (int_of (float_sub n (float_mul q 256)))])
 def big_in t i j n = if i == j | n | big_in t (i + 1) j (add (multiply n 256) (byte_at t i))
 def id_in t i = big_in t (i + 1) (i + 4) (bits_and (byte_at t i) 127)
-def same_number a b = not (less a b or less b a)
 def is_odd n = not (same_number n (multiply 2 (number (round_down (float_div n 2)))))
-def least a b = if less a b | a | b
 def largest = add (multiply 2 1073741823) 1
 def most_streams = 100
-def put_last x xs = backwards (backwards xs []) [x]
-def without p xs = if empty xs | [] | (if p xs.head | without p xs.tail | cons xs.head (without p xs.tail))
-def first_with p xs = if empty xs | [] | (if p xs.head | xs.head | first_with p xs.tail)
 def each_of xs f = if empty xs | void | (let _ = f xs.head: each_of xs.tail f)
 
-def send c kind bits id t = set_unsent c (cons (join [big (size t) 3, letter kind, letter bits, big id 4, t]) c.unsent)
-def flush c:
-  write 1 (join (backwards c.unsent [])) 0
-  set_unsent c []
-def input c n:
-  if size c.unread < n
-  | flush c
-    def more = read_part 0 32768 or ""
-    (if size more == 0 | error "the other side is gone" | set_unread c (join [c.unread, more]))
-    input c n
-  | def t = c.unread
-    set_unread c (slice t n (size t))
-    slice t 0 n
+def send c kind bits id t = say c.line [big (size t) 3, letter kind, letter bits, big id 4, t]
 def next_frame c:
-  def h = input c 9
+  def h = input c.line 9
   def n = big_in h 0 3 0
-  (if 16384 < n | broken 6 | void)
-  frame (byte_at h 3) (byte_at h 4) (id_in h 5) (input c n)
+  (if c.line.longest < n | broken 6 | void)
+  frame (byte_at h 3) (byte_at h 4) (id_in h 5) (input c.line n)
 
 def is_ours c n = if c.serving == false | is_odd n | not (is_odd n)
 def is_idle c n = less (if is_ours c n | c.said_to | c.heard_to) n
@@ -67,7 +50,6 @@ def ended_stream c s:
   forget c s.id false
   open_wanted c
 def forget c n ours = if empty (first_with (\g -> same_number g.head n) c.gone) | set_gone c (cons (cons n ours) (first_few 200 c.gone)) | void
-def first_few n xs = if n == 0 or empty xs | [] | cons xs.head (first_few (n - 1) xs.tail)
 def turn_away c n why:
   send c 3 0 n (big why 4)
   forget c n true
@@ -253,7 +235,7 @@ def heard_goodbye c f:
   set_wanted c []
   each_of c.streams \s -> (if is_ours c s.id and less (id_in f.payload 0) s.id | lose s | void)
 
-def new_connection f = connection f (new_table void) (new_table void) "" [] 65535 65535 [] [] [] [] 0 0 (0 - 1)
+def new_connection f = connection f (new_table void) (new_table void) (new_wire 16384) 65535 65535 [] [] [] [] 0 0 (0 - 1)
 def steps c:
   run_ready c
   if c.serving == false and empty c.streams and empty c.wanted
@@ -263,7 +245,7 @@ def steps c:
     steps c
 def say_goodbye c why:
   send c 7 0 0 (join [big c.heard_to 4, big why 4])
-  flush c
+  flush c.line
 def first_steps c:
   def f = next_frame c
   if f.type == 4 and not (has f 1)
@@ -272,17 +254,17 @@ def first_steps c:
     open_wanted c
     steps c
   | broken 1
-def talk c = attempt (\_ -> first_steps c) (\why -> if is_text why | flush c | say_goodbye c (if is_fault why | why.code | 2))
+def talk c = attempt (\_ -> first_steps c) (\why -> if is_text why | flush c.line | say_goodbye c (if is_fault why | why.code | 2))
 
 def new_line = join [letter 13, "\n"]
 def greeting = join ["PRI * HTTP/2.0", new_line, new_line, "SM", new_line, new_line]
 def serve f:
   def c = new_connection f
   send c 4 0 0 (join [big 3 2, big most_streams 4, big 6 2, big most_of_fields 4])
-  if attempt (\_ -> same_text (input c (size greeting)) greeting) (\_ -> false) | talk c | say_goodbye c 1
+  if attempt (\_ -> same_text (input c.line (size greeting)) greeting) (\_ -> false) | talk c | say_goodbye c 1
 def ask fs:
   def c = new_connection false
-  set_unsent c [greeting]
+  say c.line [greeting]
   send c 4 0 0 (join [big 2 2, big 0 4])
   set_wanted c fs
   talk c

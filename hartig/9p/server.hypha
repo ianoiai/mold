@@ -1,6 +1,5 @@
 use "serve.hypha"
 
-def put_last x xs = backwards (backwards xs []) [x]
 def pipe name:
   def texts = cell []
   def readers = cell []

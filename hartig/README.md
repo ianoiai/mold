@@ -9,6 +9,7 @@ hardly ever into them, and minerals go one way and sugar the other. The tree is 
 |---|---|
 | [`http2/`](http2) | HTTP/2, for servers and clients |
 | [`9p/`](9p) | 9P2000, Plan 9's files over a wire, for servers and clients |
+| [`wire.hypha`](wire.hypha) | what these two share: bytes to read and to send, a message at a time, and finding things by number |
 | [`tcp.hypha`](tcp.hypha) | TCP's connections, as a regex over events |
 | [`litmus-tcp.hypha`](litmus-tcp.hypha) | examples of those, and RFC 9293's diagram |
 
