@@ -5,9 +5,10 @@
 <style>@page@</style><style id="looks">@looks@</style></head><body>
 <header><h1>All of mold, by mold</h1>
 <button id="whole">All</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button>
+<select id="pixels" aria-label="What is shown from afar"></select>
 <select id="go" aria-label="Go to file"></select>
 <button id="run" disabled>Run</button><button id="inner" disabled>As ϝ</button><button id="edit" disabled>Edit</button><button id="inspect" aria-pressed="false">Inspect</button><button id="lines" aria-pressed="true">Strings</button><button id="small" aria-pressed="false">Minimize all</button><button id="back" disabled>Undo all</button></header>
-<div id="wall" tabindex="0"><div id="size"><canvas id="map"></canvas><div id="all">@files@</div><svg id="strings" width="1" height="1"></svg></div></div>
+<div id="wall" tabindex="0"><div id="size"><canvas id="map"></canvas><div id="all">@files@</div><div id="outlines"></div><svg id="strings" width="1" height="1"></svg></div></div>
 <div id="below" aria-live="polite"><pre id="said">Loading.</pre><div id="doors"></div></div>
 @kept@
 <script type="module">import start from "./page.js"; start({}, { buffer: new ArrayBuffer(0) })</script></body></html>

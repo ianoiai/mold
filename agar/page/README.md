@@ -11,7 +11,7 @@ All of mold on one wall, in a browser: to zoom, to follow names, and to change. 
 | [`change.hypha`](change.hypha) | editing, drawing again, running, undoing, and minimizing files |
 | [`strings.hypha`](strings.hypha) | strings of slime mould from a definition to where its name is used |
 | [`names.hypha`](names.hypha) | names that mean the same light up |
-| [`wall.hypha`](wall.hypha) | files in columns, zooming, and the map that stands in for text from afar |
+| [`wall.hypha`](wall.hypha) | a treemap of directories, zooming, and the map that can stand in for text from afar |
 | [`say.hypha`](say.hypha) | the line below, switches, and what the browser remembers |
 | [`dom.hypha`](dom.hypha) | the browser, as instructions |
 | [`page.html`](page.html), [`page.css`](page.css) | what is there before the program |
@@ -38,8 +38,19 @@ promise has a value.
 rest is in structs, one for each file here.
 
 **Zooming.** While fingers move, only the layer they move is transformed, and `drop` does the rest when they let go. Files out of sight are
-skipped by the browser (`content-visibility`), for which it needs to know how high they are. From afar there is one painted
-picture instead of 90 000 elements.
+skipped by the browser (`content-visibility`), for which it needs to know how high they are. The sheet has a margin of a whole
+screen on each side (`left`, `top`), so what is under the fingers can stay there also when all is narrower than the screen.
+
+From afar, one painted picture can stand in for over 100 000 elements. `pixels` says if: 0 is real text, 1 is pixels, 2 is bigger ones.
+Touch screens start with 1 and others with 0, and the browser remembers what was chosen. The outlines and names of
+directories (`outlines`) are drawn over either, as thick from afar as from near.
+
+**Directories.** A treemap (Shneiderman 1992): each directory is a box around its files, and its size is that of its source. Files keep their
+order and their width, as they are there to be read, so boxes aren't cut to fit as in a squarified one (Bruls and others 2000). `lay` puts
+files on stacks, each on the first that has room, in a box about as wide as high, and then does the same with the boxes. What stays
+empty is about a third.
+
+`settle` does this again when a file gets another height, and `steady` scrolls so that the file it is about doesn't move.
 
 **Strings.** Uses in a file run together at a knot. From the definition, two veins lead to it, with rungs between them, and twigs go on from there.
 `wander` is a walk that is pulled back to the line, and to nothing at its ends. The dice always start the same, so strings stay as they are.

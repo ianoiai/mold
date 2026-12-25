@@ -11,12 +11,8 @@ def press_near e x:
   if empty word | void | stop e
   if empty a | void | (if empty (around x "h2") | press_source a (group_in x) word | press_title a)
 def press_title a:
-  def before = box_of (title_of a)
-  minimize a (not (is_small a))
   pick a []
-  settle [a]
-  def after_it = box_of (title_of a)
-  scroll_by (minus (get after_it "left") (get before "left")) (minus (get after_it "top") (get before "top"))
+  settle (\_ -> minimize a (not (is_small a))) [a]
 def press_source a g word:
   pick a g
   light word
@@ -84,9 +80,7 @@ def on_press id f = on (by_id id) "click" f
 def minimize_all _:
   def yes = switch "small"
   put (by_id "small") "textContent" (if yes | "Open all" | "Minimize all")
-  each (\a -> class a "small" yes) articles
-  minimize articles.head yes
-  settle articles
+  settle (\_ -> let _ = each (\a -> class a "small" yes) articles: minimize articles.head yes) articles
 def strings_or_not _:
   def yes = switch "lines"
   draw_strings 0
@@ -94,14 +88,19 @@ def strings_or_not _:
 
 def main _ = safely start 0
 def start _:
-  set_column now (if is_phone 0 | 480 | 760)
+  set_column now (if below (width 0) 700 | 430 | 680)
+  each (\name -> call (by_id "pixels") "add" [new "Option" [name]]) ["Text from afar", "Pixels", "Big pixels"]
+  def level = remembered "mold-pixels"
+  set_pixels now (if empty level | (if get (call world "matchMedia" ["(pointer:coarse)"]) "matches" | 1 | 0) | level)
+  put (by_id "pixels") "selectedIndex" now.pixels
   style everything "--col" (now.column ++ "px")
   def small = remembered "mold-small"
   if empty small | void | each (\a -> class a "small" (call small "includes" [file_of a])) articles
   each (\a -> call (by_id "go") "add" [new "Option" [file_of a]]) articles
   each note_text articles
-  fill [articles] []
-  settle articles
+  wait (call (get page "fonts") "load" ["13px Iosevka"])
+  plant 0
+  settle nothing articles
   zoom (reading_size 0)
   on sheet "click" press
   on everything "pointerdown" pull_down
@@ -112,7 +111,9 @@ def start _:
   each (\what -> on wall what pinch_up) ["touchend", "touchcancel"]
   on wall "gesturestart" stop
   on wall "wheel" wheel
-  on_press "whole" (\_ -> zoom 0)
+  on_press "whole" zoom_whole
+  on (by_id "pixels") "change" (\e -> let n = get (get e "target") "selectedIndex": let _ = keep_as "mold-pixels" n: set_level n)
+  on world "resize" resized
   on_press "in" (\_ -> zoom (times now.z 16 / 10))
   on_press "out" (\_ -> zoom (times now.z 10 / 16))
   on (by_id "go") "change" (\e -> go_to (title_of (article (get (get e "target") "value"))))
@@ -125,7 +126,7 @@ def start _:
   on_press "back" undo
   open_first (one page "[data-file=\"UΠ/rules.hypha\"] .rule")
   say "Press a name to light up its places, a file's title to minimize it. Pinch, or Ctrl and wheel, to zoom."
-  later (\_ -> paint 0) 300
+  if same now.pixels 0 | void | later (\_ -> paint 0) 300
   start_mold 0
   def before = remembered "mold-changes"
   if empty before | void | each (change_kept before) articles
