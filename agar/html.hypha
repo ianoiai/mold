@@ -7,8 +7,10 @@ def html_of escaped x rest
   | x == "" = rest
   | otherwise = append (escaped x) rest
 def opened x
-  | x.form == "link" = "<a href=\"#" ++ place x.target ++ "\">"
+  | x.form == "link" = "<a" ++ sort_of (third x.target) ++ " href=\"#" ++ place x.target ++ "\">"
   | x.form == "gloss" = "<span data-gloss=\"" ++ x.target ++ "\">"
   | x.form == "group" = "<span class=\"group\" id=\"" ++ place x.target ++ "\">"
   | otherwise = "<span class=\"" ++ x.form ++ "\">"
 def place at = if second at == false | at.head | at.head ++ ":" ++ show (second at)
+def sort_of what = if what == "" | "" | " class=\"" ++ what ++ "\""
+def third xs = second xs.tail
