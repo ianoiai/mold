@@ -30,6 +30,12 @@ const drawn = sources.map((f, i) => (page[i] ?? '').slice((page[i] ?? '').indexO
 is('drawings are their files', sources.filter((f, i) => drawn[i].replace(/<[^>]*>/g, '').replaceAll('&lt;', '<').replaceAll('&amp;', '&') !== readFileSync(f, 'utf8')).join(' '), '')
 is('ℕ in another file', drawn[sources.indexOf('UΓ/arithmetic.hypha')].includes('<a href="#UΠ/UΠ.hypha:5">ℕ</a>'), true)
 is('a parameter', drawn[sources.indexOf('hypha/prelude.hypha')].includes('<span class="local">f</span>'), true)
+{ // over 64 types, as their numbers are signed in some places
+  const n = [...Array(40).keys()], names = i => n.slice(0, i + 1).map(j => 'a' + j).join(' ')
+  writeFileSync('_t.hypha', `use "digamma/text.hypha"\ndef twice f x = f (f x)\n${n.map(i => `def f${i} ${names(i)} = twice \\x -> x + ${names(i).replaceAll(' ', ' + ')}`).join('\n')}\ndef main _ = print (show_number (${n.map(i => `f${i} ${'1 '.repeat(i + 1)}0`).join(' + ')}))\n`)
+  writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--wasm', '_t.hypha']).stdout)
+  is('many types', spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '1640\n')
+}
 rmSync('_program.mjs')
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 t('("not a pair: 3")\n(1 2)\n7', 'attempt (\\_ -> head 3) (\\why -> [why])\nattempt (\\_ -> error [1, 2]) (\\why -> why)\nattempt (\\_ -> 7) (\\why -> why)')

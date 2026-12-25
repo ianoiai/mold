@@ -138,7 +138,7 @@ def done types type code args f:
   def answer
     | is "returning" = [type, its "own" f]
     | is "make" = [type, [before, "fb00", u (t 0)]]
-    | is "test" = [type, [before, "fb14", u (t 0)]]
+    | is "test" = [type, [before, "fb14", s (t 0)]]
     | is "field" = [type, [struct before, "fb02", u (t 0), u (at 3 code)]]
     | is "set" = [type, [struct (head before), tail before, "fb05", u (t 0), u (at 3 code)]]
     | is "import" = [type, [before, "10", u (numbered (now "imports") (at 1 code) [])]]
@@ -156,7 +156,7 @@ def ending c0 f:
     | simple c = [to "any" (value c f), if its "back" f | give_back (its "back" f) | "0f"]
     | is "call" c = ["d005", any_each (at 2 c) f, its "back" f, "12", function_index (at 1 c)]
     | code_in (at 1 c) == ["resume"] = [to "any" (value (at 1 (at 2 c)) f), give_back (to "continuation" (value (at 0 (at 2 c)) f))]
-    | otherwise = (let g = [to "any" (value (head (at 2 c)) f), "fb1605"]: let t = u (function_type (length (tail (at 2 c)))): [g, any_each (tail (at 2 c)) f, its "back" f, g, "fb020501", "fb16", t, "15", t])
+    | otherwise = (let g = [to "any" (value (head (at 2 c)) f), "fb1605"]: let t = function_type (length (tail (at 2 c))): [g, any_each (tail (at 2 c)) f, its "back" f, g, "fb020501", "fb16", s t, "15", u t])
   answer
 def give_back k = [k, k, "fb020300", "1504"]
 def continued x c f:

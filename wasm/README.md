@@ -130,7 +130,8 @@ are few different ones.
 
 **Types.** The first ones are always the same, as `machine.hypha` knows their numbers: 0 text, 1 mark (true, false and void), 2 float,
 3 continuation, 4 what one does, 5 function. `system_type` is for what the system calls, or is called, and these come after all
-others. Two structs with equal fields are still different types.
+others. Two structs with equal fields are still different types. Where a type can also be one of the machine's own, as in a
+cast, its number is signed, so it is written with `s`.
 
 **Functions.** While one is written, `f` has the places of its variables, `[index, type]`, and
 
