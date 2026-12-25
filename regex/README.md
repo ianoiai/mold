@@ -52,6 +52,9 @@ A regex is `["in", from, below]` or `[name, ...]` for a name in a table of forms
 order of preference, and each lists what to match in turn: 1 and 2 are the parts of the regex, and 0 is all of it. `tag` is the
 form that notes the position, in register `n` for `["tag", n]`.
 
+What is matched in turn is a list. `flat` puts the parts of `[".", r, s]` in it, and leaves out `[""]`, so these are no forms. What
+matches the same is then more often written the same, and makes one state and not two: an email address has a third less code.
+
 **Threads** are `[what is left to match, registers]`, in order of preference. `open` opens them up to a character. One that leaves
 the same as one before can't win, and none can after one that has nothing left. `after c ts seen` has the threads that `c` leaves,
 without what they repeat.
