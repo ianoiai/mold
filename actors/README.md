@@ -7,6 +7,8 @@ Actors in hypha: mailboxes, links, and deaths that others hear of.
 | [`actors.hypha`](actors.hypha) | actors, and blocks of them |
 | [`counting.hypha`](counting.hypha) | the keyword `counted`, so that an actor that never stops lets others go on |
 | [`demo.hypha`](demo.hypha) | actors that die and are started again |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`litmus-phagy.hypha`](litmus-phagy.hypha) | actors that `phagy` leaves only loops of |
 
     node digamma/digamma.mjs gen/hypha.vau actors/demo.hypha
 
