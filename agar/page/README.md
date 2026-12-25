@@ -52,6 +52,10 @@ empty is about a third.
 
 `settle` does this again when a file gets another height, and `steady` scrolls so that the file it is about doesn't move.
 
+**What gets out of the way.** The line below is only there while it says something: about the name that is selected, or what a program
+gave. `say ""` closes it, which a press on no name does, `×`, and `As ϝ` once more. `≡` leaves only itself of the header, and `steady` keeps the
+files where they are on the screen.
+
 **Strings.** Uses in a file run together at a knot. From the definition, two veins lead to it, with rungs between them, and twigs go on from there.
 `wander` is a walk that is pulled back to the line, and to nothing at its ends. The dice always start the same, so strings stay as they are.
 

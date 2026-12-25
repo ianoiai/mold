@@ -9,7 +9,7 @@ def press_near e x:
   def a = around x "article"
   def word = around x "a,.local,.name"
   if empty word | void | stop e
-  if empty a | void | (if empty (around x "h2") | press_source a (group_in x) word | press_title a)
+  if empty a | unselect 0 | (if empty (around x "h2") | press_source a (group_in x) word | press_title a)
 def press_title a:
   pick a []
   settle (\_ -> minimize a (not (is_small a))) [a]
@@ -18,7 +18,11 @@ def press_source a g word:
   light word
   draw_strings 0
   explain 0
-def explain _ = if pressed "inspect" | inspect chosen.group | about_lit go_to
+def unselect _:
+  light []
+  draw_strings 0
+  say ""
+def explain _ = if pressed "inspect" and not (empty chosen.group) | inspect chosen.group | about_lit go_to
 
 struct pull: thing started value
 def pulled = pull [] 0 0
@@ -84,7 +88,11 @@ def minimize_all _:
 def strings_or_not _:
   def yes = switch "lines"
   draw_strings 0
-  if yes and empty lights.places | say "Press a name to see its strings." | void
+
+def inner_run _:
+  run ["--rewrite"]
+  switch "inner"
+def menu_or_not _ = steady everything (\_ -> let _ = class (get page "body") "bare" (not (pressed "menu")): resized 0)
 
 def main _ = safely start 0
 def start _:
@@ -99,6 +107,7 @@ def start _:
   each (\a -> call (by_id "go") "add" [new "Option" [file_of a]]) articles
   each note_text articles
   wait (call (get page "fonts") "load" ["13px Iosevka"])
+  if remembered "mold-menu" == false | (let _ = switch "menu": menu_or_not 0) | void
   plant 0
   settle nothing articles
   zoom (reading_size 0)
@@ -119,13 +128,15 @@ def start _:
   on (by_id "go") "change" (\e -> go_to (title_of (article (get (get e "target") "value"))))
   on_press "edit" (\_ -> edit chosen.file chosen.group)
   on_press "run" (\_ -> run [])
-  on_press "inner" (\_ -> run ["--rewrite"])
+  on_press "inner" (\_ -> if pressed "inner" | say "" | inner_run 0)
+  on_press "close" unselect
+  on_press "menu" (\_ -> let _ = switch "menu": let _ = keep_as "mold-menu" (pressed "menu"): menu_or_not 0)
   on_press "inspect" (\_ -> let _ = switch "inspect": explain 0)
   on_press "lines" strings_or_not
   on_press "small" minimize_all
   on_press "back" undo
   open_first (one page "[data-file=\"UΠ/rules.hypha\"] .rule")
-  say "Press a name to light up its places, a file's title to minimize it. Pinch, or Ctrl and wheel, to zoom."
+  say ""
   if same now.pixels 0 | void | later (\_ -> paint 0) 300
   start_mold 0
   def before = remembered "mold-changes"

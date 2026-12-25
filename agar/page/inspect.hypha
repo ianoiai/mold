@@ -20,7 +20,5 @@ def entry_for what:
   keep is_it (all everything "[data-file$=\".hypha\"] .group")
 def door_for what = let gs = entry_for what: if empty gs | [] | [["What draws " ++ what, \_ -> go_to gs.head]]
 def inspect g:
-  if empty g
-  | say "Press a group to see the boxes around it."
-  | def t = tree g "  "
-    say_with (get g "id" ++ (if same t "" | "\n  No boxes: this is the text as it is." | t)) (fold (\before what -> joined before (door_for what)) [] (glosses_in g))
+  def t = tree g "  "
+  say_with (get g "id" ++ (if same t "" | "\n  No boxes: this is the text as it is." | t)) (fold (\before what -> joined before (door_for what)) [] (glosses_in g))

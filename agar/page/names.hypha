@@ -29,7 +29,7 @@ def light t:
   set_places lights (if empty t | [] | same_as t)
   set_home lights (if empty t | [] | home_of t lights.places)
   each (\x -> class x "used" true) lights.places
-def about_lit go_to = if empty lights.places | void | about_places lights.places.head (count lights.places) go_to
+def about_lit go_to = if empty lights.places | say "" | about_places lights.places.head (count lights.places) go_to
 def about_places t n go_to:
   def said = words [text_of t, ": ", n, (if same n 1 | " place" | " places"), from_of t]
   def way = if empty lights.home | [] | [["Go to its definition", \_ -> go_to lights.home]]
