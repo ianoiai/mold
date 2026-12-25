@@ -94,7 +94,7 @@ keyword 'def:
     if (symbol? n):
     | variable n s
       λ () (let (((ps . r) (split '= t))) (list (list '%define n (function ps r s))))
-    | let ((whole (string->symbol (show (map car (parts-of n 'x s)))))):
+    | let ((whole (string->symbol (join (map (λ ((x _)) (string-append "%" (symbol->string x))) (parts-of n 'x s)))))):
         let ((parts (parts-of n whole s))):
           enter-parts parts s
           λ () (cons (list '%define whole (body t s)) (map (λ (part) (cons '%define part)) parts))
