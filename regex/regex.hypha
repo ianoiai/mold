@@ -4,9 +4,15 @@ def member x xs = if empty xs | false | (if x == head xs | true | member x (tail
 def set n v xs = if n == 0 | cons v (tail xs) | cons (head xs) (set (n - 1) v (tail xs))
 def look x forms = if x == head (head forms) | head forms | look x (tail forms)
 
-def plain = [["|", false, [[1], [2]]], [".", false, [[1, 2]]], ["*", false, [[1, 0], []]], ["", false, [[]]]]
+def plain = [["|", false, [[1], [2]]], ["*", false, [[1, 0], []]]]
 def lazy = ["*?", false, [[], [1, 0]]]
 def tag = ["tag", true, [[]]]
+
+def flat rs
+  | empty rs = []
+  | rs.head.head == "." = flat (append rs.head.tail rs.tail)
+  | rs.head.head == "" = flat rs.tail
+  | otherwise = cons rs.head (flat rs.tail)
 
 def open forms threads i seen
   | empty threads = []
@@ -18,7 +24,7 @@ def opened forms left g others i seen
   | otherwise = ways (look (head (head left)) forms) forms left g others i seen
 def ways form forms left g others i seen:
   def r = head left
-  def way w = append (map (\n -> if n == 0 | r | at n r) w) (tail left)
+  def way w = append (flat (map (\n -> if n == 0 | r | at n r) w)) (tail left)
   def new = if at 1 form | set (at 1 r) i g | g
   open forms (append (map (\w -> [way w, new]) (at 2 form)) others) i (cons left seen)
 def accepts t = empty (head t)
@@ -59,12 +65,12 @@ def halves xs far before
   | empty far or empty (tail far) = [reverse before [], xs]
   | otherwise = halves (tail xs) (tail (tail far)) (cons (head xs) before)
 
-def matcher source forms yes r regs i s = run 1000000 source [forms, yes] [[[r], regs]] false i s
+def matcher source forms yes r regs i s = run 1000000 source [forms, yes] [[flat [r], regs]] false i s
 
 def most_states = 100
 def automaton source forms yes r regs i s:
   def blank = map (\_ -> false) regs
-  if few_states [forms, yes] blank most_states [[[r]]] [] | matcher (first_five source) forms yes r regs i s | at 5 source (rows forms blank (derivatives forms blank [[r]] [])) yes regs i s
+  if few_states [forms, yes] blank most_states [[flat [r]]] [] | matcher (first_five source) forms yes r regs i s | at 5 source (rows forms blank (derivatives forms blank [flat [r]] [])) yes regs i s
 def first_five xs = map (\n -> at n xs) [0, 1, 2, 3, 4]
 def few_states how blank room todo known
   | empty todo = true
