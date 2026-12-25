@@ -1,0 +1,12 @@
+use "../hypha/prelude.hypha"
+keywords "agree.hypha"
+keywords "../litmus/litmus.hypha"
+
+def fold f z xs = if empty xs | z | f xs.head (fold f z xs.tail)
+def times n f x = if n < 1 | x | (if 5 < n | x | times (n - 1) f (f x))
+def gather f xs = if empty xs | [] | cons (f xs.head) (gather f xs.tail)
+def two n f g a b end = if n < 1 | end a b | (if 5 < n | end a b | two (n - 1) f g (f a) (g b) end)
+
+litmus:          // well-typed programs give the same after phagy, or fail in the same way
+  [] = programs_agree random 20 1
+  [] = loops_agree random 12 33

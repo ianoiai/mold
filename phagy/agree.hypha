@@ -1,0 +1,12 @@
+use "phagy.hypha"
+use "programs.hypha"
+
+def given_to = [[0, []], [1, [3]], [2, [1, 2, 0]], [5, [4, 4]]]
+def results s c:
+  def f = evaluate s [append [symbol "%λ", []] (append (reverse (filter (\x -> not (x.head == symbol "%use")) (expressions s)) []) [c])]
+  map (\[n, xs] -> attempt (\_ -> ["is", f n xs]) (\why -> ["fails", why])) given_to
+def agrees s c = results s c == results s (phagy s [c]).head
+def agree_on generator s ts:
+  def laws = module s "../litmus/laws.hypha"
+  [[symbol "%constant", law (evaluate laws (expression laws ts)) generator (agrees (top s))], []]
+def keywords = [["programs_agree", agree_on (program 3)], ["loops_agree", agree_on (loop 2)]]
