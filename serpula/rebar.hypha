@@ -12,7 +12,7 @@ def value name t i:
 def colon t i = if char t i == ":" | i | colon t (i + 1)
 def without_groups r
   | r.head == "tag" and 1 < second r = [""]
-  | r.head == "in" or r.head == "tag" or r.head == "" = r
+  | member r.head ["in", "tag", "look", ""] = r
   | otherwise = cons r.head (map without_groups r.tail)
 def written r = if kind r == "list" | "[" ++ listed (map written r) ++ "]" | show r
 def listed xs = if empty xs | "" | xs.head ++ (if empty xs.tail | "" | ", " ++ listed xs.tail)
