@@ -1,5 +1,6 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
+use "looks.hypha"
 keywords "../digamma/host.hypha"
 host char part size byte
 
@@ -88,7 +89,6 @@ def controls = [["n", 10], ["t", 9], ["r", 13], ["a", 7], ["f", 12], ["v", 11]]
 def spelled = [["x", 2], ["u", 4], ["U", 8]]
 def perl = [["d", digits], ["s", spaces], ["w", words]]
 def perl_not = [["D", digits], ["S", spaces], ["W", words]]
-def looks = ["b", "B", "A", "z", "<", ">"]
 def named x table = first (\e -> e.head == x) table
 def is_word c = not (empty (both_of (only (code_of c)) (union words [[128, most]])))
 
@@ -101,10 +101,30 @@ def escaped p i f:
 | named c perl and on "u" f or named c perl_not and on "u" f or c == "p" or c == "P" = missing "Unicode's classes"
 | named c perl = [second (named c perl), after]
 | named c perl_not = [not_in (second (named c perl_not)), after]
-| member c looks = missing ("\\" ++ c)
 | is_word c = wrong ("\\" ++ c)
 | otherwise = [only (code_of c), after]
 
+def caret f
+  | not (on "m" f) = text_start
+  | on "R" f = either [line_start, look [return] (all_but [newline])]
+  | otherwise = line_start
+def dollar f
+  | not (on "m" f) = text_end
+  | on "R" f = either [look [] [outside, return], look (all_but [return]) [newline]]
+  | otherwise = line_end
+def return = [13, 14]
+def not_word = all_but words
+def borders = [["{start-half}", look not_word []], ["{end-half}", look [] not_word], ["{start}", look not_word words], ["{end}", look words not_word], ["", edge words]]
+def look_at p i f:
+  def c = char p i
+| c == "A" = [text_start, i + 1]
+| c == "z" = [text_end, i + 1]
+| not (member c ["b", "B", "<", ">"]) = false
+| on "u" f = missing ("Unicode's \\" ++ c)
+| c == "B" = [no_edge words, i + 1]
+| c == "<" = [look not_word words, i + 1]
+| c == ">" = [look words not_word, i + 1]
+| otherwise = let [name, l] = first (\b -> part p (i + 1) (i + 1 + size b.head) == b.head) borders: [l, i + 1 + size name]
 def skipped p i f = if on "x" f | past_blanks p i | i
 def past_blanks p i:
   def c = char p i
@@ -173,10 +193,15 @@ def branch p i0 f n done ways:
     again p k f m (group n r) done ways
 | c == "[" = let [set, j] = bracket p (i + 1) f: again p j f n (matching f set) done ways
 | c == "." = again p (i + 1) f n (matching f (if on "s" f | [[0, most]] | not_in (if on "R" f | union (only 10) (only 13) | only 10))) done ways
-| c == "^" or c == "$" = missing c
+| c == "^" = again p (i + 1) f n (caret f) done ways
+| c == "$" = again p (i + 1) f n (dollar f) done ways
 | c == "*" or c == "+" or c == "?" or c == "{" = wrong "nothing to repeat"
-| c == "\\" = let [set, j] = escaped p (i + 1) f: again p j f n (matching f (folded f set)) done ways
+| c == "\\":
+    def seen = look_at p (i + 1) f
+    def [r, j] = (if seen | seen | read_escape p (i + 1) f)
+    again p j f n r done ways
 | otherwise = again p (i + size c) f n (literal f (code_of c)) done ways
+def read_escape p i f = let [set, j] = escaped p i f: [matching f (folded f set), j]
 def literal f c = if c < 128 or on "u" f | matching f (folded f (only c)) | utf8 (only c)
 def closed p i f n = let [r, j, m] = branch p i f n [] []: if char p j == ")" | [r, j + 1, m] | wrong "no )"
 def is_name p i = part p i (i + 2) == "P<" or char p i == "<"

@@ -3,10 +3,10 @@ use "regex.hypha"
 use "notation.hypha"
 keywords "../litmus/litmus.hypha"
 
-def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail], 256]
+def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail, (second i).head], 256, false, \_ i -> at 2 i]
 def found flags r t:
   def [regex, groups] = parsed r flags 0
-  def m = matcher listed all_forms false (find regex) (no_groups groups) [0, codes_in t 0] 0
+  def m = matcher listed all_forms false (find regex) (no_groups groups) [0, codes_in t 0, 0 - 1] 0
   m and map (\i -> if i == false | i | i.head) m
 def in_unicode = found ["u", "8"]
 def in_bytes = found []
@@ -26,7 +26,11 @@ litmus:
   [0, 3] = in_unicode "(?i)k" "K"
   [2, 4] = in_unicode "[a-z&&[^b]--c[:digit:]]+" "bcad1"
   [0, 2] = in_unicode "(?x) a  # a comment\n b" "ab"
-  ["missing", "^"] = said "^a"
+  [[0, 1], false, [2, 3]] = [in_unicode "^a$" "a", in_unicode "^a$" "b\na", in_unicode "(?m)^a$" "b\na"]
+  [[2, 4], [3, 4]] = [in_bytes "\\bab" "b ab", in_bytes "\\Bb" "b ab"]
+  // a loop stops when it has gone around on nothing, even if a look asks for what comes next
+  [0, 0] = in_bytes "(?:\\b|a)+" "a"
+  ["missing", "Unicode's \\b"] = said "\\b"
   ["missing", "Unicode's classes"] = said "\\w"
   ["wrong", "can match what isn't UTF-8"] = said "(?-u:\\xff)"
   [["wrong", "no )"], ["wrong", "a ) too many"], ["wrong", "nothing to repeat"], ["wrong", "no ]"]] = map said ["(a", "a)", "*", "[a"]

@@ -87,8 +87,8 @@ and `R` as in `(?i)`, and two more:
     use "serpula/notation.hypha"
     let [r, n] = parsed "([a-z]+)@" ["u", "8"] 0: matcher source all_forms false (find r) (no_groups n) i s
 
-If it can't, it stops with `["wrong", why]`, or with `["missing", what]` for what the matcher has no form for: `^`, `$`, `\b` and the like,
-and for what needs Unicode's tables: `\w`, `\d`, `\s` and `\p{...}` with `"u"`, and letters beyond ASCII without regard to case.
+If it can't, it stops with `["wrong", why]`, or with `["missing", what]` for what needs Unicode's tables: `\w`, `\d`, `\s`, `\b` and
+`\p{...}` with `"u"`, and letters beyond ASCII without regard to case.
 Names of groups are read, but not kept.
 
 The matcher only sees bytes. `utf8` writes a range of characters as ranges of bytes in turn, as RE2 does

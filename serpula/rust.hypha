@@ -6,7 +6,7 @@ keywords "../digamma/host.hypha"
 host arguments print show file_text part size char byte
 
 def got x test default = (let e = first (\e -> e.head == x) test: if e | second e | default)
-def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail], 256]
+def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail, (second i).head], 256, false, \_ i -> at 2 i]
 
 def unescaped cs
   | empty cs = []
@@ -25,7 +25,7 @@ def ends_character s i = i == length s.codes or let b = at i s.codes: b < 128 or
 def found s i:
   if s.end < i
   | false
-  | def m = matcher listed all_forms false (if s.anchored | s.regex | find s.regex) (no_groups s.groups) [i, drop i (take s.end s.codes)] 0
+  | def m = matcher listed all_forms false (if s.anchored | s.regex | find s.regex) (no_groups s.groups) [i, drop i (take s.end s.codes), (if i == 0 | 0 - 1 | at (i - 1) s.codes)] 0
     def e = m and at 1 (whole_of s m 0)
     (if m and s.whole and (whole_of s m 0).head == e and not (ends_character s e) | (if s.anchored | false | found s (i + 1)) | m)
 def whole_of s m n = if at (2 * n) m == false or at (2 * n + 1) m == false | whole_of s m (n + 1) | span m n
