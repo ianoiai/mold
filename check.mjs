@@ -517,6 +517,9 @@ t('()\n()', `def block_of f = (turn (begin f) [] 20).head
 def idle _ = receive (\\_ -> false)
 (the first_one (block_of \\_ -> let _ = spawn (\\_ -> 0): idle 0)).links
 (the first_one (block_of \\_ -> let _ = trap 0: let _ = spawn (\\_ -> error "x"): idle 0)).links`, 'use "actors/actors.hypha"\n')   // who died is linked no more
+acts('((#t #t #t #f) "too much mail")', 'let _ = trap 0: let _ = spawn (\\_ -> flood (self 0)): let m = receive any_mail: map (send "o") m.tail', 'def flood me = send me 1 and flood me')   // it dies at once, though it never waits
+acts('(1000 "too much mail")', 'let _ = trap 0: let a = spawn (\\_ -> picky 0): let _ = upto a 1000: let _ = send a 0: let _ = yield 0: let _ = upto a 1000: let _ = send "o" 1000: let _ = send a 1: send "o" (receive any_mail).tail.tail.head',
+  'def picky _ = let _ = receive (\\m -> m == 0): picky 0\ndef upto a n = if n == 0 | 0 | send a n and upto a (n - 1)')   // what was received makes room again
 acts('((1 "x") 2)', 'let me = self 0: let _ = map (send me) [1, 2]: let _ = send "o" (try (\\_ -> let m = receive any_mail: error [m, "x"]) (\\why -> why)): all 1')
 acts('("others go on")', 'let _ = spawn (\\_ -> endless 0): send "o" "others go on"', 'counted\ndef endless n = endless (n + 1)')
 acts('(no)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> endless 0))): let _ = send a 1: send "o" (symbol "no")', 'counted\ndef endless n = endless (n + 1)')
