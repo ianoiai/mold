@@ -226,7 +226,7 @@ def at_the_top cs e:
 def defined p x v cs e own:
   def inside = cons [p, x] own
   def later = map (at 1) (filter (\c -> operative_of c e own == base "define") cs)
-  if not (kind p == "symbol") or any (\y -> any (== y) (leaves v [])) later
+  if not (kind p == "symbol") or any (\y -> any (== y) (names v [] [])) later
   | strange "a definition"
   | if lambda_of v e inside
     | (let f = function_code (tail v) e inside: ["let", x, cons "fn" (cons x (tail (tail f))), body cs e inside])
