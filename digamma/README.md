@@ -7,6 +7,7 @@
 |---|---|
 | [`digamma.hypha`](digamma.hypha) | the interpreter, as a program for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
 | [`text.hypha`](text.hypha) | strings, numbers and the system, for any such program |
+| [`host.hypha`](host.hypha) | `host char part`: a keyword that makes these names mean what `runtime` has by them |
 | [`digamma.mjs`](digamma.mjs) | runs `gen/digamma.wasm` in node |
 | [`demo.vau`](demo.vau) | examples |
 | [`test.mjs`](test.mjs) | tests |
@@ -77,11 +78,10 @@ each place. `by_list f` is `f`, for all operands in a list, and not one at a tim
 ends, and `skipped` where the next one starts. In `read_string`, `parts` is what is before `from`, the last one first.
 
 **Functions that were compiled with this, from files.** They take the place of definitions in the same text. What those files define
-is looked up the first time it is needed: `held` finds it, and `once c x` is `x`, evaluated the first time. `files` has, for each,
-what says that it is this one, a cell for its environment, and pairs of names and functions. `before` says which were loaded, for
-that.
+is looked up the first time it is needed: `held` finds it. `files` has, for each, what says that it is this one, a cell
+for its environment, and pairs of names and functions.
 
-**Running.** `program` is the file this runs. Others are found from there: `gen/a/b.vau` for `a/b.hypha`.
+**Running.** `program` is the file this runs, and in ϝ, `(program)` gives its name. Others are found from there: `gen/a/b.vau` for `a/b.hypha`.
 
 ## How it works: text.hypha
 

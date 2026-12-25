@@ -1,0 +1,102 @@
+use "../hypha/lists.hypha"
+use "../mycelium/mycelium.hypha"
+keywords "../digamma/host.hypha"
+host file_text identical
+
+def file_of s = eval (symbol "%file") s
+def get x s = eval (symbol x) (file_of s)
+def set x v s = put (file_of s) (symbol x) v
+def complain s why = error (get "name" s ++ ":" ++ show (get "line" s) ++ ": " ++ why)
+def oops s why = complain s ("fruit: " ++ why)
+
+def hook x s = bound (symbol x) s and eval (symbol x) s
+def meaning x s = bound x s and eval x s
+def variable s x = put s x [symbol "variable"]
+def declare s x f = put s x f
+def announces s x f = put s x (cons (symbol "%declaration") f)
+def is_declaration t s = kind t == "symbol" and is "%declaration" (meaning t s)
+def is_keyword x s = kind (meaning x s) == "function"
+def agree s t x = identical (meaning x s) (meaning x t)
+def id x s = cons (symbol "%id") (cons x s)
+def same a b:
+  if is "%id" a and is "%id" b
+  | def m = meaning (second a) a.tail.tail
+    def n = meaning (second b) b.tail.tail
+    (if m or n | identical m n | second a == second b)
+  | false
+
+def expression s ts = let [x, rest] = fruit s ts: if empty rest | x | oops s "leftover terms"
+def ends ts = empty ts or is "block" ts.head or is "alts" ts.head
+def term s ts
+  | ends ts = oops s "expected an expression"
+  | is "%done" ts.head = [tail ts.head, ts.tail]
+  | is "parens" ts.head = (if is_one (tail ts.head) | [group s (second ts.head), ts.tail] | oops s "expected one expression in ()")
+  | is "brackets" ts.head = [cons (symbol "%list") (map (group s) (tail ts.head)), ts.tail]
+  | kind ts.head == "symbol" = named s ts.head (meaning ts.head s) ts
+  | otherwise = let f = hook "%literal" s: [(if f | f s ts.head | ts.head), ts.tail]
+def named s x m ts
+  | kind m == "function" = m s ts.tail
+  | is "variable" m = [x, ts.tail]
+  | m = oops s (name x ++ " can only start a line")
+  | hook "%unbound" s = hook "%unbound" s s ts
+  | otherwise = oops s ("unbound " ++ name x)
+def call s f a = let g = hook "%apply" s: if g | g s f a | [f, a]
+def infix s x a b = let [f, rest] = term s [x, cons (symbol "%done") a, cons (symbol "%done") b]: calls s f rest
+def calls s f ts = if empty ts | f | calls s (call s f (tail ts.head)) ts.tail
+def group s g:
+  set "line" (second g) s
+  expression s g.tail.tail
+def fruit s ts = fruit_after false s ts
+def fruit_after last s ts = let [f, rest] = term s ts: grow s f rest last
+def grow s f ts last:
+  if ends ts
+  | [f, ts]
+  | def x = ts.head
+    def verdict = (if kind x == "symbol" | ask s (id x s) last | "operand")
+    match verdict
+    | verdict == "operand" = (let [a, rest] = term s ts: grow s (call s f a) rest last)
+    | verdict == "take" = (let [b, rest] = fruit_after (id x s) s ts.tail: grow s (infix s x f b) rest last)
+    | verdict == "stop" = [f, ts]
+    | otherwise = oops s (verdict ++ " " ++ name last ++ " and " ++ name x)
+
+def ask s next last:
+  def rule = get "rule" s
+  def facts = get "facts" s
+  if not rule or is_keyword (second next) s and not (any (\f -> same next (second f)) facts)
+  | "operand"
+  | def memo = get "memo" s
+    def key = symbol (name last ++ " " ++ name next)
+    def seen = (if bound key memo | eval key memo | [])
+    def before = first (\r -> same next (second r) and (if last | same last r.head | not r.head)) seen
+    (if before | last_of before | (let v = rule facts last next: let _ = put memo key (cons [last, next, v] seen): v))
+def last_of r = at 2 r
+def add_facts s new:
+  def old = get "facts" s
+  set "facts" (append (filter (\f -> not (any (== f) old)) new) old) s
+  set "memo" (extend false) s
+
+def stage s gs = concat (map (\finish -> map (record_code s) (finish 0)) (map (announce s) gs))
+def record_code s x:
+  if s == get "exports" s | set "code" (cons x (get "code" s)) s | false
+  x
+def announce s g:
+  def [_, line] = g
+  def ts = g.tail.tail
+  set "line" line s
+  def finish = if is_declaration ts.head s | tail (meaning ts.head s) s ts.tail | \_ -> (let x = expression s ts: let f = hook "%line" s: [if f | f s x | x])
+  \_ -> let _ = set "line" line s: finish 0
+def scoped s gs:
+  def xs = stage (extend s) gs
+  if is_one gs and not (is_declaration (at 2 gs.head) s) | xs.head | [cons (symbol "%λ") (cons [] xs)]
+def split_at mark ts = split (\t -> ends [t] or t == symbol mark) ts
+def new_scope language values file:
+  def records = extend false
+  def outer = extend (extend language)
+  def scope = extend outer
+  zip (\x v -> put records (symbol x) v) ["name", "line", "facts", "rule", "code", "memo", "uses", "exports"] [file, 0, [], false, [], extend false, "", scope]
+  put outer (symbol "%file") records
+  put outer (symbol "%values") (extend values)
+  scope
+def parse_file file:
+  put reading (symbol "file") file
+  parse (file_text file) plain_table
