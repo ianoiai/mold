@@ -113,7 +113,7 @@ written as that code. The rest are open: they are written by applying them to so
 `keeping xs go` is `go 0`, and then these fields are as before. `tried go` is `go 0`, or what stops it, starting over as long as
 that is up to this place; `again guard` says to start over what is inside that many ifs and λs.
 
-**Writing code.** `lift v` is code for a value. `residual c` is for code whose value is needed here: it gets a name in the code around
+**Writing code.** `lift v` is code for a value. A list of lists that are all known is written as one constant, which a program makes once. `residual c` is for code whose value is needed here: it gets a name in the code around
 it. `inside_that go` is `tried go`, one `if` or λ further in, and `apart a` is for code of what may not run, or runs later. `named x c b` is `let x = c: b`, with `c` put in its place if that
 changes neither what is evaluated nor in which order. To know that, `seek x c` says `"found"` if `x` is evaluated before anything
 that matters, and `"pass"` if nothing in `c` matters. `harmless c` is a call of a primitive that can't fail, or that needs more

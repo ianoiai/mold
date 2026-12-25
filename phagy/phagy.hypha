@@ -54,6 +54,7 @@ def written_apart go:
 def inside_that go = keeping ["guard", "handler", "active"] \_ -> let _ = zip set ["guard", "handler"] [now "guard" + 1, false]: tried go
 def lift v
   | is_unknown v or note v and head (note v) = head (note v)
+  | is_list v and is_data v and any is_pair v = [symbol "%constant", v]
   | is_list v = cons (symbol "%list") (map lift v)
   | kind v == "list" = calls (symbol "%cons") [lift (head v), lift (tail v)]
   | kind v == "function" = now "function" v
@@ -62,6 +63,7 @@ def lift v
   | is_env v or kind v == "operative" = complain (now "scope") ("phagy: an " ++ kind v ++ " would have to be code")
   | otherwise = v
 def is_list v = if is_pair v | is_list (tail v) | empty v
+def is_data v = not (is_unknown v) and (if kind v == "list" | is_list v and every is_data v | any (== (kind v)) ["number", "string", "boolean"])
 def is_env v = kind v == "environment"
 def vague v = if is_unknown v | v | residual (lift v)
 
