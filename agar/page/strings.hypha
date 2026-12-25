@@ -1,0 +1,90 @@
+use "names.hypha"
+
+struct chance: seed
+def dice = chance 7
+def random _:
+  set_seed dice (rest (times dice.seed 16807) 2147483647)
+  dice.seed / 2147483647
+def wobble _ = minus (random 0) (1 / 2)
+
+def point x y = [x, y]
+def y_of p = second p
+def middle a b = point (plus a.head b.head / 2) (plus (y_of a) (y_of b) / 2)
+def shown_point p = words [round p.head, ",", round (y_of p)]
+
+struct thread: from dx dy long steps wild
+def vein a b wild:
+  def dx = minus b.head a.head
+  def dy = minus (y_of b) (y_of a)
+  def long = larger 1 (call math "hypot" [dx, dy])
+  def steps = larger 2 (smaller 40 (round (long / 45)))
+  cons a (wander (thread a dx dy long steps wild) 1 0 0 b)
+def wander t i off speed end:
+  if same i t.steps
+  | [end]
+  | def pushed = plus (times speed (6 / 10)) (times (wobble 0) (times t.wild (times t.long (16 / 10)) / t.steps))
+    def away = times (plus off pushed) (93 / 100)
+    def at = plus (i / t.steps) (times (wobble 0) (35 / 100) / t.steps)
+    def bent = times away (call math "sin" [times (get math "PI") (i / t.steps)])
+    def x = plus t.from.head (minus (times t.dx at) (times bent (t.dy / t.long)))
+    def y = plus (y_of t.from) (plus (times t.dy at) (times bent (t.dx / t.long)))
+    cons (point x y) (wander t (plus i 1) away pushed end)
+def curve ps = words ["M", shown_point ps.head, curve_on ps.tail]
+def curve_on ps
+  | empty ps.tail = "L" ++ shown_point ps.head
+  | otherwise = words ["Q", shown_point ps.head, " ", shown_point (middle ps.head (second ps)), curve_on ps.tail]
+
+struct string: points thick late
+def string_from a b wild thick late = string (vein a b wild) thick late
+def twig_of s:
+  def m = get (as_array s.points) (call math "floor" [count s.points / 2])
+  string_from m (point (plus m.head (times 60 (wobble 0))) (plus (y_of m) (times 60 (wobble 0)))) (9 / 10) (8 / 10) true
+def alone end p:
+  def s = string_from end p (1 / 2) (14 / 10) false
+  if below (random 0) (1 / 2) | [s, twig_of s] | [s]
+def together end knot ps:
+  def thick = smaller 5 (plus (14 / 10) (call math "sqrt" [count ps] / 2))
+  def trunk = string_from end knot (45 / 100) thick false
+  def second_one = string_from end knot (6 / 10) (times thick (4 / 10)) false
+  def twigs = map (\p -> string_from knot p (6 / 10) 1 true) ps
+  cons trunk (cons second_one (joined (rungs trunk.points.tail second_one.points.tail 1) twigs))
+def rungs ps qs i
+  | empty ps or empty qs or empty ps.tail or empty qs.tail = []
+  | same (rest i 3) 2 = cons (string_from ps.head qs.head (1 / 2) (7 / 10) true) (rungs ps.tail qs.tail (plus i 1))
+  | otherwise = rungs ps.tail qs.tail (plus i 1)
+
+def place_of from e:
+  def r = first_or (first_box (title_of (around e "article"))) (shown_box e)
+  def right = if matches e "a,.local" | get r "width" / 2 | 0
+  point (plus (minus (get r "left") (get from "left")) right / now.z) (plus (minus (get r "top") (get from "top")) (get r "height" / 2) / now.z)
+def shown_box e = let r = first_box e: if empty r | [] | (if same (get r "width") 0 | [] | [r])
+def by_article places = list_of (call (fold gathered (new "Map" []) places) "entries" [])
+def gathered m x:
+  def a = around x "article"
+  def before = call m "get" [a]
+  call m "set" [a, cons x (if missing before | [] | before)]
+  m
+
+def draw_strings _:
+  call strings "replaceChildren" []
+  if empty lights.places | void | draw_from (box_of everything) lights.places
+def draw_from from places:
+  set_seed dice 7
+  def dots = map (dot from) places
+  if pressed "lines" and not (empty lights.home) | paths (strings_to from (place_of from lights.home) places) | void
+  call strings "append" dots
+def dot from x = let p = place_of from x: drawing "circle" ["cx", p.head, "cy", y_of p]
+def strings_to from end places = fold (\before xs -> joined (strings_in from end (get xs "0") (map (place_of from) (get xs "1"))) before) [] (by_article (keep (\x -> not (x == lights.home)) places))
+def strings_in from end a ps
+  | empty ps.tail or a == around lights.home "article" and below (count ps) 40 = fold (\before p -> joined (alone end p) before) [] ps
+  | otherwise = together end (knot_of from end a ps) ps
+def knot_of from end a ps:
+  def left = minus (get (box_of a) "left") (get from "left") / now.z
+  point (plus left (if below left end.head | 300 | minus 0 8)) (fold (\n p -> plus n (y_of p)) 0 ps / count ps)
+def paths ss:
+  each (path_of "#5c4e00" (11 / 10)) ss
+  each (path_of "#d8c800" 0) ss
+def path_of colour more s:
+  def e = drawing "path" ["d", curve s.points, "pathLength", 1, "stroke", colour, "class", (if s.late | "late" | "")]
+  style e "stroke-width" (words ["calc(var(--k)*", plus (times s.thick (8 / 10)) more, "px)"])
+  call strings "append" [e]

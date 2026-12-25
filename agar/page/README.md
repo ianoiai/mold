@@ -1,0 +1,41 @@
+# agar/page
+
+All of mold on one wall, in a browser: to zoom, to follow names, and to change. It is hypha, compiled to JavaScript.
+
+| File | |
+|---|---|
+| [`make`](make) | `agar/page/make dir` writes the page there. It needs a web server: `python3 -m http.server -d dir` |
+| [`page.hypha`](page.hypha) | the program: what each press, pull and pinch does |
+| [`inspect.hypha`](inspect.hypha) | the boxes around a group, and the glosses that drew them |
+| [`change.hypha`](change.hypha) | editing, drawing again, running, undoing, and minimizing files |
+| [`strings.hypha`](strings.hypha) | strings of slime mould from a definition to where its name is used |
+| [`names.hypha`](names.hypha) | names that mean the same light up |
+| [`wall.hypha`](wall.hypha) | files in columns, zooming, and the map that stands in for text from afar |
+| [`say.hypha`](say.hypha) | the line below, switches, and what the browser remembers |
+| [`dom.hypha`](dom.hypha) | the browser, as instructions |
+| [`page.html`](page.html), [`page.css`](page.css) | what is there before the program |
+| [`host.js`](host.js) | runs `gen/digamma.wasm` in a worker, with files from memory |
+
+`host.js` is JavaScript by hand: WASI, as `digamma/digamma.mjs` gets it from node.
+
+The page changes files, not the mold that draws them: an edit is kept in the browser, and drawn by `gen/agar.vau` with the changed files.
+So a change to `gloss.hypha` changes how all is drawn, but one to `agar.myc` needs `./build`.
+
+## How it works
+
+**The browser.** `get`, `put`, `call` and `new` are all of JavaScript that most of this needs, so `dom.hypha` has few instructions. Numbers
+are floats, with `plus`, `minus` and `times`, since `+` is for ints. Strings of the browser stay as they are, and `same` compares them.
+`on` listens, and what goes wrong in an event is said in the line below. `wait` is `shift`: the rest of the event goes on when the
+promise has a value.
+
+**State.** What is known of a file is on its element: `given` is its text at first, `written` as it is now, and `tall` how high it is. The
+rest is in structs, one for each file here.
+
+**Zooming.** While fingers move, only the layer they move is transformed, and `drop` does the rest when they let go. Files out of sight are
+skipped by the browser (`content-visibility`), for which it needs to know how high they are. From afar there is one painted
+picture instead of 90 000 elements.
+
+**Strings.** Uses in a file run together at a knot. From the definition, two veins lead to it, with rungs between them, and twigs go on from there.
+`wander` is a walk that is pulled back to the line, and to nothing at its ends. The dice always start the same, so strings stay as they are.
+
+**Names.** A field of a struct is a function, so no other definition or parameter near its use can have its name.

@@ -8,6 +8,7 @@ Mold's source, drawn by mold: a page of HTML whose text is the source.
 | [`gloss.hypha`](gloss.hypha) | the boxes around text |
 | [`html.hypha`](html.hypha) | those as HTML |
 | [`agar.css`](agar.css) | what the boxes look like |
+| [`page/`](page) | the page in a browser, where source can be changed |
 | [`cards.hypha`](cards.hypha), [`hand.hypha`](hand.hypha) | a file with a gloss of its own, and one that uses it |
 
     node digamma/digamma.mjs gen/agar.vau file ...  > page.html
@@ -47,6 +48,8 @@ name is from the file that has the same. For most of what comes with hypha the l
 or `defined-sort`, as in `UΠ/` all names of a program are made like keywords.
 Names in `.myc` files go by their text alone, and `joined` makes words of ϝ of the parts that touch, as mycelium does.
 `language-lines` has the lines of `hypha/language.myc` that define keywords.
+
+`whole-page` is for `page/`: it fills in the marks in `page.html`. Files in `gen/` are kept there as they are, for mold in the browser.
 
 ## How it works: gloss.hypha
 

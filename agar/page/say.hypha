@@ -1,0 +1,20 @@
+use "dom.hypha"
+
+def say t = say_with t []
+def say_with t doors:
+  set (by_id "said") ["textContent", t]
+  call (by_id "doors") "replaceChildren" []
+  each door doors
+def door d:
+  def b = element "button"
+  set b ["textContent", d.head]
+  on b "click" (second d)
+  call (by_id "doors") "append" [b]
+def pressed id = same (attribute (by_id id) "aria-pressed") "true"
+def switch id:
+  attributes (by_id id) ["aria-pressed", not (pressed id)]
+  pressed id
+
+def remembered what = attempt (\_ -> parsed (call (get world "localStorage") "getItem" [what])) (\_ -> [])
+def parsed t = if missing t | [] | call (get world "JSON") "parse" [t]
+def keep_as what x = attempt (\_ -> call (get world "localStorage") "setItem" [what, call (get world "JSON") "stringify" [x]]) (\_ -> void)
