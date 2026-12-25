@@ -21,6 +21,7 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
     node digamma/digamma.mjs gen/hypha.vau --translate file.hypha    print what gen/ keeps of it
     node digamma/digamma.mjs gen/hypha.vau --wasm file.hypha f ...   print a program as WebAssembly
     node digamma/digamma.mjs gen/hypha.vau --js file.hypha f ...     the same, as JavaScript
+    node digamma/digamma.mjs gen/hypha.vau --left file.hypha f ...   print what of f ... can't be compiled for it, and why
 
 The `main` of a program gets the functions of the files `f ...`, which are loaded for that or have a translation.
 

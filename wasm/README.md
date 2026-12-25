@@ -30,7 +30,8 @@ its `main` gets the functions of the files.
 them. It knows nothing of either language. A function that takes its arguments one at a time gets them all at once where it
 is called with all. One that calls nothing but others like it, or itself at the end, returns as usual; the rest get a continuation (Steele 1978),
 so neither calls nor returns grow a stack, and `shift` gets past all of them. A function with an operative that isn't a macro, such as
-one made with `ϝ`, is left to the interpreter.
+one made with `ϝ`, is left to the interpreter. `--left` prints which ones, as nothing else would tell but the time it takes, and `./check`
+that there are none in the files of `./build`.
 
 The definitions of a file in `gen/` are taken from `gen/digamma.wasm` if that was made from the same text, after the
 same files. Without them everything still works, about 5 times slower. A function made by compiled code has no `closure`.
