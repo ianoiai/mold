@@ -87,7 +87,7 @@ def harmless c:
 def can_fail c
   | not (is_pair c) or any (\n -> is_form n c) ["%λ", "%constant", "%of", "%from"] = false
   | any (\n -> is_form n c) ["%if", "%list", "%begin"] = any can_fail (tail c)
-  | is_pair (head c) and is_form "%λ" (head c) = can_fail (at 1 c) or can_fail (at 2 (head c))
+  | is_pair (head c) and is_form "%λ" (head c) = any can_fail (tail c) or any can_fail (tail (tail (head c)))
   | otherwise = not (harmless c) or any can_fail c
 def guarded c handler:
   set "handler" false

@@ -131,6 +131,7 @@ def later_uses x:
   def g n = n + m
   f 1
 
+def last_shifts xs = if empty xs | 2 | (let r = last_shifts xs.tail: shift \k -> xs.head)
 def shifts_inside x:
   def f n = shift \k -> k (k (n + x))
   def x = f 1
@@ -148,6 +149,7 @@ litmus:
   [] = differ (both (\x -> reset (\_ -> x + 1))) values
   [] = differ (both (\x -> reset \_ -> (\f -> f 1 + f 2) (\n -> shift \k -> k (n + x)))) values
   [] = differ (both (\x -> reset \_ -> shifts_inside x)) values
+  [] = differ (both (\x -> attempt (\_ -> 1 + last_shifts x) (\w -> w))) [[], [1], [1, 2]]
   [] = differ (both (\x -> reset \_ -> (give x == 0 and give 1 == 0) or give 2)) values
   [] = differ (both (\x -> reset \_ -> let _ = all_of x: [])) values
 
