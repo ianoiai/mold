@@ -1,0 +1,45 @@
+#!/bin/sh
+mold=$(cd "$(dirname "$0")" && pwd) away=$(mktemp -d) cores=$(getconf _NPROCESSORS_ONLN)
+trap 'rm -rf "$away"' EXIT
+ulimit -t 180
+cp -R "$mold"/* "$away" && cd "$away" && mkdir said && mkfifo events
+commands='digamma() { node digamma/digamma.mjs "$@"; }
+hypha() { digamma gen/hypha.vau "$@"; }
+compile() { kind=$1; shift; hypha --$kind "$@"; }
+ran() { compile $1 $2 > $2.$1 && DIGAMMA=$2.$1 digamma; }
+files="'$(sed -n 's/^files="\(.*\)"/\1/p' build)\"
+eval "$commands"
+run() { { echo "$commands"; hypha litmus/run.hypha $1 $(printf "%0${cores}d" 0) < events; } | sh 3>&1 > events; }
+
+cat > wrong <<'end'
+$ echo 1
+2
+$ echo 1; false
+1
+$ echo 1
+1
+end
+same() { [ "$1" = "$2" ] || { echo "$1"; exit 1; }; }
+same "$(run wrong)" 'FAIL echo 1
+  got  1
+  want 2
+
+FAIL echo 1; false
+  got  1
+[1]
+  want 1
+
+1 ok'
+
+awk '
+  function told() { if (n) print "\"" n " ok\""; n = 0 }
+  FNR == 1 { told(); inside = 0; print "$ hypha " FILENAME }
+  /^[^ ]/ { told(); inside = /^litmus:/ }
+  inside && /^  [^ ]/ && !/^  \/\// { n++ }
+  END { told() }
+' */*litmus*.hypha > all
+cat litmus/commands.txt >> all
+for f in $files; do echo "$ hypha --translate $f.hypha | cmp - gen/$f.vau"; done >> all
+told=$(run all)
+same "$told" "$(grep -c '^\$ ' all) ok"
+echo "$told"

@@ -1,0 +1,240 @@
+$ compile wasm digamma/digamma.hypha $(printf "%s.hypha " $files) | cmp - gen/digamma.wasm
+$ cat > _regexes.hypha <<'end'
+> use "digamma/text.hypha"
+> use "regex/regex.hypha"
+> use "regex/bytes.hypha"
+> keywords "phagy/phagy.hypha"
+> def word = either [["in", 97, 123], ["in", 48, 58], character 95]
+> def email = seq [group 1 (some_of word), character 64, group 2 (seq [some_of word, some_of (seq [character 46, some_of word])])]
+> def find_email = phagy (\t i -> matcher bytes all_forms false (find (group 0 email)) (no_groups 3) i t)
+> def ab = either [character 97, character 98]
+> def after_a r = find (seq [many ab, character 97, r])
+> def ten r = seq [r, r, r, r, r, r, r, r, r, r]
+> def many_states = seq [group 0 (after_a (ten ab)), group 1 (maybe (character 99))]
+> def too_many = phagy (\t i -> automaton bytes all_forms false many_states (no_groups 2) i t)
+> def told xs = if empty xs | "" | join [(if xs.head == false | "-" | show_number xs.head), " ", told xs.tail]
+> def tell m = print (if m == false | "no" | told m)
+> def main _:
+>   tell (find_email "to: me@host.org, a@b" 0)
+>   tell (find_email "to: me@host.org, a@b" 6)
+>   tell (too_many "cabbbbbbbbbbbc" 0)
+>   tell (too_many "cabbbbbbbbbc" 0)
+> end
+> ran wasm _regexes.hypha; ran js _regexes.hypha
+4 15 4 6 7 15 
+no
+0 12 12 12 
+no
+4 15 4 6 7 15 
+no
+0 12 12 12 
+no
+$ awk 'BEGIN {
+>   print "use \"digamma/text.hypha\"\ndef twice f x = f (f x)"
+>   for (i = 0; i < 40; i++) {
+>     names = names " a" i; sum = sum " + a" i; ones = ones " 1"; all = all (i ? " + " : "") "f" i ones " 0"
+>     print "def f" i names " = twice \\x -> x" sum
+>   }
+>   print "def main _ = print (show_number (" all "))"
+> }' > _types.hypha
+> ran wasm _types.hypha
+1640
+$ compile js digamma/digamma.hypha > _digamma.mjs
+> for a in digamma/demo.vau 'gen/hypha.vau --translate hypha/ops.hypha'; do
+>   digamma $a > _here; DIGAMMA=_digamma.mjs digamma $a | cmp - _here
+> done
+$ cat > _wrong.hypha <<'end'
+> use "hypha/prelude.hypha"
+> keywords "litmus/litmus.hypha"
+> litmus:
+>   5 = 1 + 2
+>   fails "a" = nope
+>   fails "a" = 1
+>   6 = 6
+> end
+> hypha _wrong.hypha
+((4 "want" ("value" 5) "got" ("value" 3)) (5 "want" "a" "got" "_wrong.hypha:5: fruit: unbound nope") (6 "want" "a" "got" ("value" 1)))
+$ cat > _wrong-types.hypha <<'end'
+> use "UΠ/UΠ.hypha"
+> keywords "litmus/litmus.hypha"
+> litmus:
+>   "3 : ℕ" = 3
+>   "4 : ℕ" = 3
+> end
+> hypha _wrong-types.hypha
+((5 "want" ("value" "4 : ℕ") "got" ("value" "3 : ℕ")))
+$ printf 'def f x:\n  x\n  nope\n' > _nope.hypha; hypha _nope.hypha
+_nope.hypha:3: fruit: unbound nope
+[1]
+$ echo '(1 + 2' > _open.hypha; hypha _open.hypha
+line 1: unexpected (
+[1]
+$ printf '[1,\n        2, 3]\n' > _comma.hypha; hypha _comma.hypha
+line 2: unexpected 2
+[1]
+$ echo 'def [a, _, b] = [1, 2, 3]' > _pattern.hypha; hypha --rewrite _pattern.hypha | head -1
+(%define %a%b (%list 1 2 3))
+$ for f in lists ops prelude language; do
+>   mkdir _$f; cp -R digamma gen hypha mycelium fruiting _$f
+>   sed '1s/"/"new /' gen/hypha/$f.vau > _$f/gen/hypha/$f.vau
+>   (cd _$f; hypha hypha/inuse.hypha)
+> done
+15
+2
+15
+2
+15
+2
+15
+2
+$ here=$PWD; cd /; node $here/digamma/digamma.mjs $here/gen/hypha.vau $here/hypha/inuse.hypha
+15
+2
+$ hypha --rewrite hypha/ops.hypha | grep -o '%define rule'
+%define rule
+$ { cat hypha/start.vau; cat <<'end'; } > gen/_compiled.vau
+> (define language (start language))
+> (define load (eval 'values_of runtime))
+> (print (show (list (pair? (closure (eval 'groups language))) (pair? (closure (eval 'filter language))))))
+> (define d (load "hypha/prelude.hypha"))
+> (print (show (reset (+ 1 (car (((eval 'map d) (λ (x) (shift k (k (k x))))) '(1)))))))
+> end
+> digamma gen/_compiled.vau
+(#t #t)
+3
+$ { cat hypha/start.vau; cat <<'end'; } > gen/_shift.vau
+> (define language (start language))
+> (define of (λ (x) (eval x language)))
+> (put (of 'hypha) 'odd (λ (s) (λ (ts) (shift k ts))))
+> (print (show (((of 'expression) ((((of 'new_scope) (of 'hypha)) runtime) "x")) (cdr (cdr (car (((of 'parse) "odd") (of 'plain_table))))))))
+> end
+> digamma gen/_shift.vau
+()
+$ cat > _small.hypha <<'end'
+> use "digamma/text.hypha"
+> def twice f x = f (f x)
+> def name = join ["ev", "en"]
+> def main _:
+>   print (show_number (reset \_ -> 1 + shift \k -> twice k 40))
+>   def even n = if n == 0 | name | odd (n - 1)
+>   def odd n = if n == 0 | "odd" | even (n - 1)
+>   print (odd 100001)
+>   print (attempt (\_ -> show_number (head 3)) \why -> join [why.what, "\n", attempt (\_ -> error "mine") \w -> w])
+> end
+> ran wasm _small.hypha; ran js _small.hypha
+42
+even
+pair
+mine
+42
+even
+pair
+mine
+$ cat > _bytes.hypha <<'end'
+> use "digamma/text.hypha"
+> keywords "phagy/phagy.hypha"
+> def sum = phagy (\t -> byte_at t 0 + byte_at t 1)
+> def main _ = print (show_number (sum "ab"))
+> end
+> ran wasm _bytes.hypha
+195
+$ cat > _events.hypha <<'end'
+> use "digamma/text.hypha"
+> keywords "wasm/struct.hypha"
+> wasm word -> int: units "" "a.length"
+> wasm any -> none: later "" "setTimeout(()=>run(()=>a.f1(20,()=>0)))"
+> def uncaught why = print "lost"
+> def main _:
+>   print (show_number (units "a€" * 10 + units (join ["€", "uro"])))
+>   later (\n -> print (show_number (n + reset (\_ -> 1 + shift \k -> k (k 0)))))
+>   later (\n -> attempt (\_ -> throw "a fault") print)
+>   later (\n -> head n)
+>   later (\n -> print "goes on")
+> end
+> ran js _events.hypha
+24
+22
+a fault
+lost
+goes on
+$ hypha hypha/inuse.hypha
+15
+2
+$ hypha phagy/demo.hypha
+125
+120
+120
+$ hypha U≡/demo.hypha
+"λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"
+"3 : ℕ"
+"5 : ℕ"
+"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"
+"9 : ℕ"
+"λ x0 → suc (suc x0) : ℕ → ℕ"
+"λ x0 → suc (ackermann 1 x0) : ℕ → ℕ"
+$ hypha U≡/paths.hypha
+"5 : ℕ"
+$ hypha U□/demo.hypha
+"6 : ℕ"
+"6402373705728000 : ℕ"
+"box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)"
+"8000 : ℕ"
+"box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0) : □ (ℕ → ℕ)"
+"75 : ℕ"
+"box (times 2 3) : □ ℕ"
+$ hypha U÷/demo.hypha
+"fin 3 0 irr : Fin 3"
+"fin 4 1 irr : Fin 4"
+$ hypha 菌連/demo.hypha
+((1 2 3))
+((() (1 2)) ((1) (2)) ((1 2) ()))
+(("show_list" ("show_list" "show_nat")))
+(("λ" 0 ("λ" 1 ("λ" 2 (1 (0 2))))))
+(("λ" 0 ("λ" 1 ("λ" 2 ((0 2) (1 2))))))
+()
+$ hypha 菌連/α-demo.hypha
+(1)
+()
+(((a0 _1) "if" ("#" a0 _1)))
+(("→" ("→" _0 _0) ("→" _0 _0)))
+$ hypha 菌連/rules-demo.hypha
+(#t)
+(((((cons ℕ) zero) zero) (nil ℕ)))
+(((Vec ℕ) (suc zero)))
+((%λ (x0) (%λ (x1) ((((cons x0) zero) x1) (nil x0)))))
+()
+()
+(("U" 1))
+$ hypha 菌連/proofs.hypha
+"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"
+"cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"
+"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"
+"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"
+$ hypha UΓ/demo.hypha
+"box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)"
+"λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ"
+"λ x0 → plus x0 x0 : ℕ → ℕ"
+"7 : ℕ"
+"2 : ℕ"
+"λ x0 → 1 : ℕ → ℕ"
+"8 : ℕ"
+$ hypha UΓ/solver-demo.hypha
+"λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → times (plus x0 x1) (plus x0 x1) ≡ plus (times x0 x0) (plus (plus (times x0 x1) (plus (times x0 x1) 0)) (times x1 x1))"
+"λ x0 → λ x1 → unsolved : ℕ → ℕ → Unsolved"
+$ hypha actors/demo.hypha
+(("screen" 1) ("screen" 3))
+(("screen" "expected number, got \"a brick\""))
+(("screen" 5))
+(("screen" "expected number, got \"a brick\""))
+(("screen" 7))
+$ hypha U≡/nbe.hypha | tail -n +2
+"n_tt : NF 𝔹"
+"n_ff : NF 𝔹"
+$ sed 's/| n_tt = tt/| n_tt = ff/' U≡/nbe.hypha > U≡/_0.hypha; hypha U≡/_0.hypha 2>&1 | grep -o 'expected ff ≡ tt, got tt ≡ tt'
+expected ff ≡ tt, got tt ≡ tt
+$ sed 's/0 (~ i) (eval A x)/0 (~ i) (eval B y)/' U≡/nbe.hypha > U≡/_1.hypha; hypha U≡/_1.hypha 2>&1 | grep -o 'expected P A x, got P B y'
+expected P A x, got P B y
+$ sed 's/⟨ i ⟩ n_k1 A B (stability A x @ i)/stability (B ⇒ A) (n_k1 A B x)/' U≡/nbe.hypha > U≡/_2.hypha; hypha U≡/_2.hypha 2>&1 | grep -o 'stability might not terminate'
+stability might not terminate
+$ sed 's/  | (nf n e) = e/  | (nf n e) = refl t/' U≡/nbe.hypha > U≡/_3.hypha; hypha U≡/_3.hypha 2>&1 | grep -o 'expected embed A n ≡ t, got t ≡ t'
+expected embed A n ≡ t, got t ≡ t
