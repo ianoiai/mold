@@ -34,3 +34,10 @@ In a type theory, a text is compared with what a line prints, so both the value 
 
 A proof holds if it is accepted, so where its type is long, `"0 : ℕ"` with a `0` as the last line of the block will do. `data` in
 a block is only good for being refused: what is computed later looks for it in the file, so it has to be defined there.
+
+`rewritten e` is the code that `e` is rewritten to, as `--rewrite` prints it, but as a list, so an example can be about code too:
+
+    litmus:
+      "(%λ (x) ((+ 1) x))" = show $ rewritten \x -> 1 + x
+
+With `phagy`, that is what is left of a program.

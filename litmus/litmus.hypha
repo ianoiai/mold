@@ -18,4 +18,5 @@ def compared line wants go:
   def got = attempt (\_ -> ["value", go 0]) (\why -> why)
   if any (== got) wants | [] | [line, "want", wants.head, "got", got]
 def told results = let wrong = filter (\r -> not (empty r)) results: if empty wrong | "ok" | wrong
-def keywords = [["litmus", litmus]]
+def rewritten s ts = [constant (expression s ts), []]
+def keywords = [["litmus", litmus], ["rewritten", rewritten]]
