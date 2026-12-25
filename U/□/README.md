@@ -44,15 +44,15 @@ These are from [`demo.hypha`](demo.hypha).
     def power:
       ℕ → □ (ℕ → ℕ)
       | 0 = box (λ (x : ℕ) → 1)
-      | (suc n) = box (λ (x : ℕ) → times x ($ (power n) x))
-    power 3                         // box (λ x0 → times x0 (times x0 (times x0 1)))
+      | (suc n) = box (λ (x : ℕ) → x * ($ (power n) x))
+    power 3                         // box (λ x0 → x0 * (x0 * (x0 * 1)))
     run ($ (power 3) 20)            // 8000
 
 **Reading code.** `derivative` finds the derivative of a polynomial from how it is written. What isn't x, a sum or a
 product counts as constant:
 
-    derivative (box (λ (x : ℕ) → plus (times x x) 3))
-                                    // box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0)
+    derivative (box (λ (x : ℕ) → x * x + 3))
+                                    // box (λ x0 → ((1 * x0) + (x0 * 1)) + 0)
     run ($ (derivative (power 3)) 5)                                                 // 75
 
 **An optimizer that can't be wrong.** `Same c` is code that means the same as `c`, with the proof of it. `simplify` gives
@@ -61,10 +61,10 @@ that for any `c`, dropping zeros from sums, so `optimize`, which only takes the 
     def optimize_is_right:
       Π (c : □ ℕ) → $ (optimize c) ≡ $ c
       λ (c : □ ℕ) → proof c (simplify c)
-    optimize (box (plus (plus 0 (times 2 3)) 0))                                     // box (times 2 3)
+    optimize (box (0 + 2 * 3 + 0))                                     // box (2 * 3)
 
-**Another meaning when a program runs.** The demo starts with a `repr` for `plus` and for `times`, from [`U/⇓/`](../⇓). The
-checker still computes with the definitions, as in `times 2 3`, but `run (factorial 18)` would be out of its reach.
+**Another meaning when a program runs.** `run` has a `repr` for `+` and for `*`, from [`U/⇓/`](../⇓). The
+checker still computes with the definitions, as in `2 * 3`, but `run (factorial 18)` would be out of its reach.
 
 ## How it works: code.hypha
 

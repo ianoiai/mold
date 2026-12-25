@@ -2,15 +2,11 @@ use "Γ.hypha"
 use "../≡/≡.hypha"
 keywords "../../litmus/litmus.hypha"
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
-
 litmus:
   "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → refl : (x0 : □ (U 0)) → (x1 : □ (U 0)) → (x2 : U 0) → (x3 : □ ($ x0 → x2)) → (x4 : □ ($ x1 → $ x0)) → (x5 : $ x1) → $ x3 ($ x4 x5) ≡ $ x3 ($ x4 x5)":
     def p : Π (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → eval Δ A (subst Γ Δ A c r) d ≡ eval Γ A c (eval Δ ($ Γ) r d) = λ (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → refl ($ c ($ r d))
     p
-  "box (λ x0 → suc (plus x0 x0)) : □ (ℕ → ℕ)" = subst (box ℕ) (box ℕ) ℕ (box (λ (x : ℕ) → suc x)) (box (λ (x : ℕ) → plus x x))
+  "box (λ x0 → suc (x0 + x0)) : □ (ℕ → ℕ)" = subst (box ℕ) (box ℕ) ℕ (box (λ (x : ℕ) → suc x)) (box (λ (x : ℕ) → x + x))
   fails "expected □ (None → ℕ), got □ (ℕ → ℕ)" = eval (box None) ℕ (box (λ (x : ℕ) → x))
   fails "expected □ (U 0), got □ (U 1)" = box (U 0) ⊢ ℕ
 
@@ -22,13 +18,13 @@ def look : ℕ ⇝ Seen = ϝ Γ (c : ℕ) r → seen Γ c
 litmus:
   "seen (box None) (box (λ x0 → 3)) : Seen" = look 3
   "λ x0 → seen (box ℕ) (box (λ x1 → suc x1)) : ℕ → Seen" = λ (x : ℕ) → look (suc x)
-  "λ x0 → seen (box ℕ) (box (λ x1 → value (box ℕ) (box (λ x2 → plus x2 x2)) x1)) : ℕ → Seen" = λ (x : ℕ) → look (value (plus x x))
+  "λ x0 → seen (box ℕ) (box (λ x1 → value (box ℕ) (box (λ x2 → x2 + x2)) x1)) : ℕ → Seen" = λ (x : ℕ) → look (value (x + x))
   // $ is as in box
   "λ x0 → seen (box None) (box (λ x1 → suc ($ x0))) : □ ℕ → Seen" = λ (c : □ ℕ) → look (suc ($ c))
   "λ x0 → λ x1 → x0 (box ℕ) (box (λ x2 → suc x2)) x1 : (ℕ ⇝ ℕ) → ℕ → ℕ" = λ (f : ℕ ⇝ ℕ) (x : ℕ) → f (suc x)
   "(ℕ ⇝ ℕ) ⇝ ℕ : U 1" = (ℕ ⇝ ℕ) ⇝ ℕ
   "ℕ ⇝ ℕ → ℕ : U 1" = ℕ ⇝ ℕ → ℕ
-  "3 : ℕ" = (ϝ Γ (c : ℕ) r → λ (x : ℕ) → plus x ($ c r)) 1 2
+  "3 : ℕ" = (ϝ Γ (c : ℕ) r → λ (x : ℕ) → x + ($ c r)) 1 2
   "refl : seen (box None) (box (λ x0 → 4)) ≡ seen (box None) (box (λ x0 → 4))":
     // passed on as it is
     def on : ℕ ⇝ Seen = ϝ Γ (c : ℕ) r → look ($ c r)
@@ -36,7 +32,7 @@ litmus:
     p
   // an operand means the same in its environment, whatever its variables are, and in operands of operands
   "0 : ℕ":
-    def p : Π (x y z : ℕ) → value (plus z (value (plus y (value (plus x z))))) ≡ plus z (plus y (plus x z)) = λ (x y z : ℕ) → refl (plus z (plus y (plus x z)))
+    def p : Π (x y z : ℕ) → value (z + value (y + value (x + z))) ≡ z + (y + (x + z)) = λ (x y z : ℕ) → refl (z + (y + (x + z)))
     0
   "0 : ℕ":
     def p : Π (A : Ctx) (x : $ A) (f : $ A → ℕ) → value (value (f x)) ≡ f x = λ (A : Ctx) (x : $ A) (f : $ A → ℕ) → refl (f x)
@@ -50,18 +46,18 @@ litmus:
   "0 : ℕ":
     def p : Π (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → value (value (f n v)) ≡ f n v = λ (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → refl (f n v)
     0
-  "λ x0 → λ x1 → plus x0 x1 : ℕ → ℕ → ℕ":
+  "λ x0 → λ x1 → x0 + x1 : ℕ → ℕ → ℕ":
     def And : ℕ = 0
-    λ (x y : ℕ) → value (plus x y)
+    λ (x y : ℕ) → value (x + y)
 
 // a pattern can decide what a variable is, here that m is n
 data Same : ℕ → ℕ → U 0
   | same : Π (n : ℕ) → Same n n
 
 litmus:
-  "seen (box ℕ) (box (λ x0 → plus x0 x0)) : Seen":
+  "seen (box ℕ) (box (λ x0 → x0 + x0)) : Seen":
     def f : Π (m n : ℕ) → Same m n → Seen
-      | m n (same k) = look (plus m n)
+      | m n (same k) = look (m + n)
     f 3 3 (same 3)
 
 def f : □ ℕ → □ ℕ
@@ -100,10 +96,10 @@ data T (f : ℕ → ℕ) : U 0
 
 litmus:
   fails "box can't use i":
-    def right : Π (n : ℕ) → plus n 0 ≡ n
+    def right : Π (n : ℕ) → n + 0 ≡ n
       | 0 = refl 0
       | (suc n) = ⟨ i ⟩ suc (right n @ i)
-    def p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i
+    def p : (λ (n : ℕ) → n + 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i
     ⟨ i ⟩ λ (x : T (p @ i)) (h : T (p @ i) → ℕ) → look (h x)
   // a function can't look
   fails "expected ℕ → ℕ, got ℕ ⇝ ℕ" = (λ (f : ℕ → ℕ) → f 1) value

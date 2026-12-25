@@ -1,4 +1,4 @@
-"82400422-182036230"
+"479882539-461854175"
 ((#%group 1 use "../Π/rules.hypha") (#%group 2 use "../□/code.hypha") (#%group 4 record operative_value (block (#%group 4 form operand_type call_type))) (#%group 14 record printed (block (#%group 14 ctx operand env yields))) (#%group 15 def operative_text short a xs) (#%group 18 def bound_in p n) (#%group 19 def context_type) (#%group 20 def environment_type G) (#%group 21 def code_type_in G a) (#%group 22 def operative_type a G c r b) (#%group 25 def simple_type) (#%group 30 def operative s ts) (#%group 44 def operate s f a) (#%group 56 def from here x) (#%group 58 def variables s c) (#%group 59 def symbols c) (#%group 63 def put_in ys c) (#%group 68 def settled s c) (#%group 69 def decided s x) (#%group 73 def local_type s x) (#%group 75 record captive (block (#%group 75 local domain))) (#%group 76 def captured s c done) (#%group 77 def captured_each s xs done) (#%group 85 def rest_of here G) (#%group 86 def context here G) (#%group 90 def environment here G) (#%group 94 def projections here G r done) (#%group 101 def keywords))
 (%use "../Π/rules.hypha")
 (%use "../□/code.hypha")
@@ -12,7 +12,7 @@
 (%define %⇝-same (%λ (t) (%λ (a) (%λ (b) (%λ (k) ((((same (call_type t)) a) b) k))))))
 (%define %⇝-apply (%λ (s) (%λ (f) (%λ (a) (((operate s) f) a)))))
 (%define %⇝-text (%λ (d) (((operative_text ((inside 1) (operand_type d))) (text (operand_type d))) ((bound_in (call_type d)) 3))))
-(%define %⇝-grade 2)
+(%define %⇝-grade 3)
 (%define %⇝-wrong "an operative")
 (%begin ((((%from "⊢/notation.hypha" says) (%list "⇝")) "arguments") %⇝-arguments) ((((%from "⊢/notation.hypha" says) (%list "⇝")) "element") %⇝-element) ((((%from "⊢/notation.hypha" says) (%list "⇝")) "read") %⇝-read) ((((%from "⊢/notation.hypha" says) (%list "⇝")) "same") %⇝-same) ((((%from "⊢/notation.hypha" says) (%list "⇝")) "apply") %⇝-apply) ((((%from "⊢/notation.hypha" says) (%list "⇝")) "text") %⇝-text) ((((%from "⊢/notation.hypha" says) (%list "⇝")) "grade") %⇝-grade) ((((%from "⊢/notation.hypha" says) (%list "⇝")) "wrong") %⇝-wrong))
 (%define printed (%λ (ctx) (%λ (operand) (%λ (env) (%λ (yields) (%list ctx operand env yields))))))

@@ -5,11 +5,11 @@ use "../≡/paths.hypha"
 keywords "../../litmus/litmus.hypha"
 
 litmus:
-  "5 : ℕ" = run (plus 2 3)
+  "5 : ℕ" = run (2 + 3)
   "5 : ℕ" = run (total (pair 2 3))
   "pair 2 3 : Pair" = run (pair 2 3)
 
-repr plus (λ (m n) 7)
+repr + (λ (m n) 7)
 
 litmus:
   "7 : ℕ" = run (total (pair 2 3))

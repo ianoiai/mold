@@ -217,7 +217,7 @@ $ hypha U/≡/demo.hypha
 "λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"
 "3 : ℕ"
 "5 : ℕ"
-"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"
+"λ x0 → refl : (x0 : ℕ) → x0 + 0 ≡ x0"
 "9 : ℕ"
 "λ x0 → suc (suc x0) : ℕ → ℕ"
 "λ x0 → suc (ackermann 1 x0) : ℕ → ℕ"
@@ -226,11 +226,11 @@ $ hypha U/≡/paths.hypha
 $ hypha U/□/demo.hypha
 "6 : ℕ"
 "6402373705728000 : ℕ"
-"box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)"
+"box (λ x0 → x0 * (x0 * (x0 * 1))) : □ (ℕ → ℕ)"
 "8000 : ℕ"
-"box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0) : □ (ℕ → ℕ)"
+"box (λ x0 → ((1 * x0) + (x0 * 1)) + 0) : □ (ℕ → ℕ)"
 "75 : ℕ"
-"box (times 2 3) : □ ℕ"
+"box (2 * 3) : □ ℕ"
 $ hypha U/÷/demo.hypha
 "fin 3 0 irr : Fin 3"
 "fin 4 1 irr : Fin 4"
@@ -257,18 +257,18 @@ $ hypha 菌連/rules-demo.hypha
 $ hypha 菌連/proofs.hypha
 "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"
 "cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"
-"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"
-"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"
+"λ x0 → refl : (x0 : ℕ) → x0 + 0 ≡ x0"
+"λ x0 → refl : (x0 : ℕ) → x0 + 0 ≡ x0"
 $ hypha U/Γ/demo.hypha
-"box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)"
+"box (λ x0 → 2 + x0) : □ (ℕ → ℕ)"
 "λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ"
-"λ x0 → plus x0 x0 : ℕ → ℕ"
+"λ x0 → x0 + x0 : ℕ → ℕ"
 "7 : ℕ"
 "2 : ℕ"
 "λ x0 → 1 : ℕ → ℕ"
 "8 : ℕ"
 $ hypha U/Γ/solver-demo.hypha
-"λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → times (plus x0 x1) (plus x0 x1) ≡ plus (times x0 x0) (plus (plus (times x0 x1) (plus (times x0 x1) 0)) (times x1 x1))"
+"λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → (x0 + x1) * (x0 + x1) ≡ (x0 * x0) + (((x0 * x1) + ((x0 * x1) + 0)) + (x1 * x1))"
 "λ x0 → λ x1 → unsolved : ℕ → ℕ → Unsolved"
 $ hypha septa/demo.hypha
 (("screen" 1) ("screen" 3))

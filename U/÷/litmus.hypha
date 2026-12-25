@@ -1,10 +1,6 @@
 use "÷.hypha"
 keywords "../../litmus/litmus.hypha"
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
-
 litmus:
   fails "since is only for what is irrelevant itself, not ℕ":
     def bad : ÷ ℕ → ℕ = λ (p : ÷ ℕ) → since p (λ (n : ℕ) → n)

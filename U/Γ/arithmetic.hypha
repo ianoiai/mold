@@ -1,46 +1,39 @@
 use "../≡/≡.hypha"
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
-def times : ℕ → ℕ → ℕ
-  | 0 n = 0
-  | (suc m) n = plus n (times m n)
-
-def plus_zero : Π (n : ℕ) → plus n 0 ≡ n
+def plus_zero : Π (n : ℕ) → n + 0 ≡ n
   | 0 = refl 0
   | (suc n) = under suc (plus_zero n)
-def plus_suc : Π (m n : ℕ) → suc (plus m n) ≡ plus m (suc n)
+def plus_suc : Π (m n : ℕ) → suc (m + n) ≡ m + suc n
   | 0 n = refl (suc n)
   | (suc m) n = under suc (plus_suc m n)
-def plus_nested : Π (a b c : ℕ) → plus a (plus b c) ≡ plus (plus a b) c
-  | 0 b c = refl (plus b c)
+def plus_nested : Π (a b c : ℕ) → a + (b + c) ≡ a + b + c
+  | 0 b c = refl (b + c)
   | (suc a) b c = under suc (plus_nested a b c)
-def plus_swap : Π (a b c : ℕ) → plus a (plus b c) ≡ plus b (plus a c)
-  | 0 b c = refl (plus b c)
-  | (suc a) b c = under suc (plus_swap a b c) ∙ plus_suc b (plus a c)
+def plus_swap : Π (a b c : ℕ) → a + (b + c) ≡ b + (a + c)
+  | 0 b c = refl (b + c)
+  | (suc a) b c = under suc (plus_swap a b c) ∙ plus_suc b (a + c)
 
-def times_zero : Π (a : ℕ) → times a 0 ≡ 0
+def times_zero : Π (a : ℕ) → a * 0 ≡ 0
   | 0 = refl 0
   | (suc a) = times_zero a
-def times_suc : Π (a b : ℕ) → times a (suc b) ≡ plus a (times a b)
+def times_suc : Π (a b : ℕ) → a * suc b ≡ a + a * b
   | 0 b = refl 0
-  | (suc a) b = under suc (under (plus b) (times_suc a b) ∙ plus_swap b a (times a b))
-def times_one (a : ℕ) : times a 1 ≡ a = times_suc a 0 ∙ under (plus a) (times_zero a) ∙ plus_zero a
-def times_turned : Π (a b : ℕ) → times a b ≡ times b a
+  | (suc a) b = under suc (under (+ b) (times_suc a b) ∙ plus_swap b a (a * b))
+def times_one (a : ℕ) : a * 1 ≡ a = times_suc a 0 ∙ under (+ a) (times_zero a) ∙ plus_zero a
+def times_turned : Π (a b : ℕ) → a * b ≡ b * a
   | 0 b = ~ (times_zero b)
-  | (suc a) b = under (plus b) (times_turned a b) ∙ ~ (times_suc b a)
+  | (suc a) b = under (+ b) (times_turned a b) ∙ ~ (times_suc b a)
 
-def times_sum : Π (a b c : ℕ) → times (plus a b) c ≡ plus (times a c) (times b c)
-  | 0 b c = refl (times b c)
-  | (suc a) b c = under (plus c) (times_sum a b c) ∙ plus_nested c (times a c) (times b c)
-def sum_times (a b c : ℕ) : times a (plus b c) ≡ plus (times a b) (times a c) = times_turned a (plus b c) ∙ times_sum b c a ∙ under (λ (x : ℕ) → plus x (times c a)) (times_turned b a) ∙ under (plus (times a b)) (times_turned c a)
-def times_nested : Π (a b c : ℕ) → times a (times b c) ≡ times (times a b) c
+def times_sum : Π (a b c : ℕ) → (a + b) * c ≡ a * c + b * c
+  | 0 b c = refl (b * c)
+  | (suc a) b c = under (+ c) (times_sum a b c) ∙ plus_nested c (a * c) (b * c)
+def sum_times (a b c : ℕ) : a * (b + c) ≡ a * b + a * c = times_turned a (b + c) ∙ times_sum b c a ∙ under (λ (x : ℕ) → x + c * a) (times_turned b a) ∙ under (+ (a * b)) (times_turned c a)
+def times_nested : Π (a b c : ℕ) → a * (b * c) ≡ a * b * c
   | 0 b c = refl 0
-  | (suc a) b c = under (plus (times b c)) (times_nested a b c) ∙ ~ (times_sum b (times a b) c)
-def times_swap (a b c : ℕ) : times a (times b c) ≡ times b (times a c) = times_nested a b c ∙ under (λ (x : ℕ) → times x c) (times_turned a b) ∙ ~ (times_nested b a c)
+  | (suc a) b c = under (+ (b * c)) (times_nested a b c) ∙ ~ (times_sum b (a * b) c)
+def times_swap (a b c : ℕ) : a * (b * c) ≡ b * (a * c) = times_nested a b c ∙ under (λ (x : ℕ) → x * c) (times_turned a b) ∙ ~ (times_nested b a c)
 
-def suc_law (a m k l : ℕ) (p : l ≡ plus (times a m) k) : plus m l ≡ plus (times (suc a) m) k = under (plus m) p ∙ plus_nested m (times a m) k
-def plus_law (a b m k l h : ℕ) (p : l ≡ plus (times b m) k) (q : h ≡ plus (times a m) l) : h ≡ plus (times (plus a b) m) k = q ∙ under (plus (times a m)) p ∙ plus_nested (times a m) (times b m) k ∙ under (λ (x : ℕ) → plus x k) (~ (times_sum a b m))
-def each_law (a m l k h g : ℕ) (p : h ≡ plus (times a l) k) (q : g ≡ plus (times a m) h) : g ≡ plus (times a (plus m l)) k = q ∙ under (plus (times a m)) p ∙ plus_nested (times a m) (times a l) k ∙ under (λ (x : ℕ) → plus x k) (~ (sum_times a m l))
-def times_law (a b m k l h : ℕ) (p : l ≡ plus (times b m) 0) (q : h ≡ plus (times a l) k) : h ≡ plus (times (times a b) m) k = q ∙ under (λ (x : ℕ) → plus x k) (under (times a) (p ∙ plus_zero (times b m)) ∙ times_nested a b m)
+def suc_law (a m k l : ℕ) (p : l ≡ a * m + k) : m + l ≡ suc a * m + k = under (+ m) p ∙ plus_nested m (a * m) k
+def plus_law (a b m k l h : ℕ) (p : l ≡ b * m + k) (q : h ≡ a * m + l) : h ≡ (a + b) * m + k = q ∙ under (+ (a * m)) p ∙ plus_nested (a * m) (b * m) k ∙ under (λ (x : ℕ) → x + k) (~ (times_sum a b m))
+def each_law (a m l k h g : ℕ) (p : h ≡ a * l + k) (q : g ≡ a * m + h) : g ≡ a * (m + l) + k = q ∙ under (+ (a * m)) p ∙ plus_nested (a * m) (a * l) k ∙ under (λ (x : ℕ) → x + k) (~ (sum_times a m l))
+def times_law (a b m k l h : ℕ) (p : l ≡ b * m + 0) (q : h ≡ a * l + k) : h ≡ a * b * m + k = q ∙ under (λ (x : ℕ) → x + k) (under (* a) (p ∙ plus_zero (b * m)) ∙ times_nested a b m)

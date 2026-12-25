@@ -35,7 +35,7 @@ something that never ends does too, so each file of these should have its own pr
 In a type theory, a text is compared with what a line prints, so both the value and its type:
 
     litmus:
-      "3 : ℕ" = plus 1 2
+      "3 : ℕ" = 1 + 2
       fails "expected ℕ, got U 0" = suc ℕ
 
 A proof holds if it is accepted, so where its type is long, `"0 : ℕ"` with a `0` as the last line of the block will do. `data` in

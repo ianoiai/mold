@@ -1,28 +1,24 @@
 use "Γ.hypha"
 use "../≡/≡.hypha"
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
-
-some (box ℕ) (box ℕ) ℕ (box (λ (x y : ℕ) → plus x y)) (box 2)
+some (box ℕ) (box ℕ) ℕ (box (λ (x y : ℕ) → x + y)) (box 2)
 def some_is_right (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) (d : $ Δ):
   eval Δ A (some Γ Δ A c r) d ≡ $ c ($ r) d
   refl ($ c ($ r) d)
 
 def pluses (Γ : Ctx) : Γ ⊢ ℕ → ℕ
-  | (box (λ (r : $ Γ) → plus a b)) = suc (plus (pluses Γ a) (pluses Γ b))
+  | (box (λ (r : $ Γ) → a + b)) = suc (pluses Γ a + pluses Γ b)
   | (box (λ (r : $ Γ) → suc a)) = pluses Γ a
   | c = 0
 def count : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → pluses Γ c
-λ (x y : ℕ) → count (plus (plus x 1) (suc y))
+λ (x y : ℕ) → count (x + 1 + suc y)
 
-def twice : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → plus ($ c r) ($ c r)
-def both : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → plus (twice ($ c r)) (count ($ c r))
+def twice : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → ($ c r) + ($ c r)
+def both : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → twice ($ c r) + count ($ c r)
 λ (x : ℕ) → twice x
-both (plus 1 2)
-twice (count (plus 1 2))
+both (1 + 2)
+twice (count (1 + 2))
 
-def with_three (f : (ℕ ⇝ ℕ)) (x : ℕ) : ℕ = f (plus x 3)
+def with_three (f : (ℕ ⇝ ℕ)) (x : ℕ) : ℕ = f (x + 3)
 with_three count
 with_three twice 1

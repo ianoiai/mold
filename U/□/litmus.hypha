@@ -2,10 +2,6 @@ use "same.hypha"
 use "../⇓/⇓.hypha"
 keywords "../../litmus/litmus.hypha"
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
-
 litmus:
   fails "n is not code, so box can't use it":
     def f : ℕ → □ ℕ = λ (n : ℕ) → box n
@@ -13,20 +9,20 @@ litmus:
   fails "$ can't use a variable of the code around it":
     def g : ℕ → □ ℕ = λ (n : ℕ) → box 0
     box (λ (x : ℕ) → $ (g x))
-  fails "expected box (plus 1 1) ≡ box 2, got box 2 ≡ box 2":
-    def p : box (plus 1 1) ≡ box 2 = refl (box 2)
+  fails "expected box (1 + 1) ≡ box 2, got box 2 ≡ box 2":
+    def p : box (1 + 1) ≡ box 2 = refl (box 2)
   "refl : 2 ≡ 2":
-    def p : $ (box (plus 1 1)) ≡ 2 = refl 2
+    def p : $ (box (1 + 1)) ≡ 2 = refl 2
     p
   fails "f doesn't cover every case":
     def f : □ ℕ → ℕ
-      | (box (plus a b)) = 0
+      | (box (a + b)) = 0
 
 def f : □ ℕ → ℕ
   | (box e) = $ e
 
 litmus:
-  "2 : ℕ" = f (box (plus 1 1))
+  "2 : ℕ" = f (box (1 + 1))
   "λ x0 → $ x0 : □ ℕ → ℕ" = f
   fails "f might not terminate":
     def f : □ ℕ → ℕ
@@ -36,20 +32,20 @@ litmus:
       | 0 = 0
       | (suc n) = $ (box (f 0))
   // no capture
-  "box (λ x0 → λ x1 → plus x0 x1) : □ (ℕ → ℕ → ℕ)":
-    def c : □ (ℕ → ℕ → ℕ) = box (λ (x y : ℕ) → plus x y)
+  "box (λ x0 → λ x1 → x0 + x1) : □ (ℕ → ℕ → ℕ)":
+    def c : □ (ℕ → ℕ → ℕ) = box (λ (x y : ℕ) → x + y)
     box (λ (y : ℕ) → $ c y)
 
 def f : □ (ℕ → ℕ) → □ ℕ
-  | (box (λ (x : ℕ) → plus x x)) = box 1
+  | (box (λ (x : ℕ) → x + x)) = box 1
   | c = box 0
 
 litmus:
-  "box 1 : □ ℕ" = f (box (λ (y : ℕ) → plus y y))
-  "box 0 : □ ℕ" = f (box (λ (y : ℕ) → plus y 0))
+  "box 1 : □ ℕ" = f (box (λ (y : ℕ) → y + y))
+  "box 0 : □ ℕ" = f (box (λ (y : ℕ) → y + 0))
   fails "unbound x":
     def f : □ (ℕ → ℕ) → □ ℕ
-      | (box (λ (x : ℕ) → plus a b)) = box (plus x 0)
+      | (box (λ (x : ℕ) → a + b)) = box (x + 0)
       | c = box 0
   // it isn't known not to be zero
   fails "expected (x0 : □ ℕ) → f x0 ≡ 1, got □ ℕ → 1 ≡ 1":
@@ -61,7 +57,7 @@ litmus:
   "box 3 : □ ℕ":
     infixl ⊕
     def ⊕ : ℕ → ℕ → ℕ
-      | m n = plus m n
+      | m n = m + n
     def f : □ ℕ → □ ℕ
       | (box (a ⊕ 0 ⊕ b)) = a
       | c = c
@@ -69,26 +65,26 @@ litmus:
   // a hole is only for one thing
   fails "expected ℕ, got U 0":
     def f : □ ℕ → ℕ
-      | (box (plus ℕ a)) = 0
+      | (box (ℕ + a)) = 0
       | c = 0
   fails "expected ℕ, got □ ℕ":
     def f : □ ℕ → ℕ
-      | (box (plus a a)) = 0
+      | (box ((+) a a)) = 0
       | c = 0
   fails "can't tell the type of a variable in this pattern":
     def f : □ (0 ≡ 0) → ℕ
       | (box (refl a)) = 0
       | c = 1
-  "box (λ x0 → λ x1 → plus x1 x0) : □ (ℕ → ℕ → ℕ)":
+  "box (λ x0 → λ x1 → x1 + x0) : □ (ℕ → ℕ → ℕ)":
     def tw : □ (ℕ → ℕ → ℕ) → □ (ℕ → ℕ → ℕ) = λ (c : □ (ℕ → ℕ → ℕ)) → box (λ (x y : ℕ) → $ c y x)
-    tw (tw (tw (box (λ (x y : ℕ) → plus x y))))
+    tw (tw (tw (box (λ (x y : ℕ) → x + y))))
 
 def f : □ ℕ → ℕ
-  | (box (plus a 0)) = 1
+  | (box (a + 0)) = 1
   | c = 0
 
 litmus:
-  "λ x0 → 1 : □ ℕ → ℕ" = λ (d : □ ℕ) → f (box (plus ($ d) 0))
+  "λ x0 → 1 : □ ℕ → ℕ" = λ (d : □ ℕ) → f (box (($ d) + 0))
   "λ x0 → 0 : □ ℕ → ℕ" = λ (d : □ ℕ) → f (box (suc ($ d)))
   "λ x0 → f x0 : □ ℕ → ℕ" = λ (d : □ ℕ) → f (box ($ d))
 
@@ -106,20 +102,18 @@ litmus:
     def id : Π (A : □ (U 0)) → □ ($ A → $ A) = λ (A : □ (U 0)) → box (λ (x : $ A) → x)
     id (box ℕ)
 
-repr plus (λ (m n) 0)
+repr + (λ (m n) 0)
 
 litmus:
-  "0 : ℕ" = run (plus 1 1)
-  "2 : ℕ" = plus 1 1
+  "0 : ℕ" = run (1 + 1)
+  "2 : ℕ" = 1 + 1
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
+repr + (λ (m n) (m + n))
 
 litmus:
   fails "expected 2 ≡ 0, got 0 ≡ 0":
-    repr plus (λ (m n) 0)
-    def p : plus 1 1 ≡ 0 = refl 0
+    repr + (λ (m n) 0)
+    def p : 1 + 1 ≡ 0 = refl 0
 
 data Bit : U 0
   | o : Bit
@@ -188,7 +182,7 @@ litmus:
     def c : Π (a b : □ ℕ) → a ≡ b → box (suc ($ a)) ≡ box (suc ($ b)) = λ (a b : □ ℕ) (p : a ≡ b) → ⟨ i ⟩ box (suc ($ (p @ i)))
     c
   "some (box 2 ≡ box 2) refl : Maybe (box 2 ≡ box 2)" = same (box 2) (box 2)
-  "none (box 2 ≡ box (plus 1 1)) : Maybe (box 2 ≡ box (plus 1 1))" = same (box 2) (box (plus 1 1))
+  "none (box 2 ≡ box (1 + 1)) : Maybe (box 2 ≡ box (1 + 1))" = same (box 2) (box (1 + 1))
   "some (box (λ x0 → x0) ≡ box (λ x0 → x0)) refl : Maybe (box (λ x0 → x0) ≡ box (λ x0 → x0))" = same (box (λ (x : ℕ) → x)) (box (λ (y : ℕ) → y))
 
 def is : Π (P : U 0) → Maybe P → ℕ
@@ -243,4 +237,4 @@ litmus:
   "4 : ℕ" = run (coe (⟨ i ⟩ ℕ) 0 1 4)
   fails "repr is for what is defined at the top" = λ (c : □ ℕ) → repr c 0
   fails "unbound nope":
-    repr plus (λ (x) (x + nope))
+    repr + (λ (x) (x + nope))

@@ -1,4 +1,4 @@
-"939483755-168435379"
+"36287332-1006981124"
 ((#%group 1 use "values.hypha") (#%group 3 def type_text t) (#%group 4 def text c) (#%group 13 def is_infix c) (#%group 14 def data_text d) (#%group 18 def product_text a x b) (#%group 19 def mentions x c) (#%group 20 def numeral c n) (#%group 24 def inside n c) (#%group 25 def grade c))
 (%use "values.hypha")
 (%define type_text (%λ (t) (text (((quote type) t) 0))))
@@ -6,10 +6,10 @@
 (%define is_infix (%λ (c) (%macro-∧ (%λ () ((== (kind (head c))) "list")) (%λ () (%macro-∧ (%λ () ((== (kind (head (head c)))) "symbol")) (%λ () (symbolic (stem (name (head (head c)))))))))))
 (%define data_text (%λ (d) ((((how (head d)) "text") (%λ (d) ((++ (head d)) (%if (empty (tail d)) "" ((++ " ") (show ((at 1) d))))))) d)))
 (%define %Π-text (%λ (d) (((product_text ((at 1) d)) (head ((at 1) ((at 2) d)))) ((at 2) ((at 2) d)))))
-(%define %Π-grade 2)
+(%define %Π-grade 3)
 (%begin ((((%from "⊢/notation.hypha" says) (%list "Π")) "text") %Π-text) ((((%from "⊢/notation.hypha" says) (%list "Π")) "grade") %Π-grade))
 (%define product_text (%λ (a) (%λ (x) (%λ (b) ((++ (%if ((mentions x) b) ((++ "(") ((++ (text x)) ((++ " : ") ((++ (text a)) ")")))) ((inside 1) a))) ((++ " → ") (text b)))))))
 (%define mentions (%λ (x) (%λ (c) (%macro-∨ (%λ () ((== c) x)) (%λ () (%macro-∧ (%λ () ((== (kind c)) "list")) (%λ () ((any (mentions x)) c))))))))
 (%define numeral (%λ (c) (%λ (n) (%if ((== (kind c)) "list") (%if ((== (stem (name (head c)))) "suc") ((numeral ((at 1) c)) ((+ n) 1)) 0) (%if (%macro-∧ (%λ () ((== (kind c)) "symbol")) (%λ () ((== (stem (name c))) "zero"))) n (%if ⊤ 0))))))
 (%define inside (%λ (n) (%λ (c) (%if ((< n) (grade c)) ((++ "(") ((++ (text c)) ")")) (text c)))))
-(%define grade (%λ (c) (%if (%macro-∨ (%λ () ((< 0) ((numeral c) 1))) (%λ () (%macro-∨ (%λ () (%macro-≠ (%λ () (kind c)) (%λ () "list"))) (%λ () ((== (name (head c))) "%from"))))) 0 (%if ((== (name (head c))) "%list") (%if (empty (tail (tail c))) 0 (((how ((at 1) c)) "grade") 1)) (%if (%macro-∨ (%λ () ((== (name (head c))) "%λ")) (%λ () (is_infix c))) 2 (%if ⊤ 1))))))
+(%define grade (%λ (c) (%if (%macro-∨ (%λ () ((< 0) ((numeral c) 1))) (%λ () (%macro-∨ (%λ () (%macro-≠ (%λ () (kind c)) (%λ () "list"))) (%λ () ((== (name (head c))) "%from"))))) 0 (%if ((== (name (head c))) "%list") (%if (empty (tail (tail c))) 0 (((how ((at 1) c)) "grade") 1)) (%if (is_infix c) 2 (%if ((== (name (head c))) "%λ") 3 (%if ⊤ 1)))))))

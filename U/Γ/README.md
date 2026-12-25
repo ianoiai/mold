@@ -32,7 +32,7 @@ one variable is made of `And`, and that of none is `None`.
 
 `A ⇝ B` is the type of an operative, which takes code for an `A` and the environment that is for, and gives a `B`:
 
-    def twice : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → plus ($ c r) ($ c r)
+    def twice : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → ($ c r) + ($ c r)
     λ (x : ℕ) → twice (suc x)            // twice (box ℕ) (box (λ x → suc x)) x
 
 In it, `c : Γ ⊢ A` is code, `r : $ Γ` the environment, and `$ c r` the operand's value. `f ($ c r)` passes the operand on
@@ -49,9 +49,9 @@ What an operative gives can have a type that depends on what it gets, written `�
 
 These are from [`demo.hypha`](demo.hypha).
 
-- `some (box ℕ) (box ℕ) ℕ (box (λ (x y : ℕ) → plus x y)) (box 2)` is x + y with 2 for x. By `some_is_right`, what it means is what
+- `some (box ℕ) (box ℕ) ℕ (box (λ (x y : ℕ) → x + y)) (box 2)` is x + y with 2 for x. By `some_is_right`, what it means is what
   it meant, by computing alone.
-- `count` says how often its operand says `plus`, which no function could tell.
+- `count` says how often its operand says `+`, which no function could tell.
 - `twice` uses its operand's value, and `both` passes its operand on.
 - `with_three` takes an operative, which is a value like any other, and its type says how to call it.
 

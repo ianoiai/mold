@@ -5,3 +5,12 @@ infixr →
 data ℕ : U 0
   | zero : ℕ
   | suc : ℕ → ℕ
+
+def + : ℕ → ℕ → ℕ
+  | 0 n = n
+  | (suc m) n = suc ((+) m n)
+def * : ℕ → ℕ → ℕ
+  | 0 n = 0
+  | (suc m) n = (+) n ((*) m n)
+infixl + ~over →
+infixl * ~over +

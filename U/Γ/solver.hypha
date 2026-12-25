@@ -9,44 +9,44 @@ def same_code (Γ : Ctx) (x y : Γ ⊢ ℕ) : Maybe (x ≡ y) → Maybe (Π (r :
   | (some p) = some (λ (r : $ Γ) → ⟨ i ⟩ $ (p @ i) r)
 def factors (Γ : Ctx):
   Bag ($ Γ) (Γ ⊢ ℕ)
-  bag times 1 (λ (c : Γ ⊢ ℕ) (r : $ Γ) → $ c r) times_swap (λ (x y : Γ ⊢ ℕ) → same_code Γ x y (same x y))
+  bag (*) 1 (λ (c : Γ ⊢ ℕ) (r : $ Γ) → $ c r) times_swap (λ (x y : Γ ⊢ ℕ) → same_code Γ x y (same x y))
 def product (Γ : Ctx) : Term Γ → $ Γ → ℕ = total ($ Γ) (Γ ⊢ ℕ) (factors Γ)
-def terms (Γ : Ctx) : Bag ($ Γ) (Term Γ) = bag plus 0 (product Γ) plus_swap (alike ($ Γ) (Γ ⊢ ℕ) (factors Γ))
+def terms (Γ : Ctx) : Bag ($ Γ) (Term Γ) = bag (+) 0 (product Γ) plus_swap (alike ($ Γ) (Γ ⊢ ℕ) (factors Γ))
 def sum (Γ : Ctx) : List (Term Γ) → $ Γ → ℕ = total ($ Γ) (Term Γ) (terms Γ)
 
 data Flat (Γ : Ctx) (c : Γ ⊢ ℕ) (m : Term Γ) (k : List (Term Γ)):
   U 0
-  | flat : Π (l : List (Term Γ)) → (Π (r : $ Γ) → sum Γ l r ≡ plus (times ($ c r) (product Γ m r)) (sum Γ k r)) → Flat Γ c m k
+  | flat : Π (l : List (Term Γ)) → (Π (r : $ Γ) → sum Γ l r ≡ ($ c r) * product Γ m r + sum Γ k r) → Flat Γ c m k
 def suc_flat (Γ : Ctx) (a : Γ ⊢ ℕ) (m : Term Γ) (k : List (Term Γ)) : Flat Γ a m k → Flat Γ (box (λ (r : $ Γ) → suc ($ a r))) m k
   | (flat l p) = flat (more m l) (λ (r : $ Γ) → suc_law ($ a r) (product Γ m r) (sum Γ k r) (sum Γ l r) (p r))
-def plus_flat (Γ : Ctx) (a b : Γ ⊢ ℕ) (m : Term Γ) (k l : List (Term Γ)) : (Π (r : $ Γ) → sum Γ l r ≡ plus (times ($ b r) (product Γ m r)) (sum Γ k r)) → Flat Γ a m l → Flat Γ (box (λ (r : $ Γ) → plus ($ a r) ($ b r))) m k
+def plus_flat (Γ : Ctx) (a b : Γ ⊢ ℕ) (m : Term Γ) (k l : List (Term Γ)) : (Π (r : $ Γ) → sum Γ l r ≡ ($ b r) * product Γ m r + sum Γ k r) → Flat Γ a m l → Flat Γ (box (λ (r : $ Γ) → ($ a r) + ($ b r))) m k
   | p (flat h q) = flat h (λ (r : $ Γ) → plus_law ($ a r) ($ b r) (product Γ m r) (sum Γ k r) (sum Γ l r) (sum Γ h r) (p r) (q r))
-def after (Γ : Ctx) (a b : Γ ⊢ ℕ) (m : Term Γ) (k : List (Term Γ)) : Flat Γ b m k → (Π (l : List (Term Γ)) → Flat Γ a m l) → Flat Γ (box (λ (r : $ Γ) → plus ($ a r) ($ b r))) m k
+def after (Γ : Ctx) (a b : Γ ⊢ ℕ) (m : Term Γ) (k : List (Term Γ)) : Flat Γ b m k → (Π (l : List (Term Γ)) → Flat Γ a m l) → Flat Γ (box (λ (r : $ Γ) → ($ a r) + ($ b r))) m k
   | (flat l p) f = plus_flat Γ a b m k l p (f l)
 
 data Each (Γ : Ctx) (a : Γ ⊢ ℕ) (l k : List (Term Γ)):
   U 0
-  | each : Π (h : List (Term Γ)) → (Π (r : $ Γ) → sum Γ h r ≡ plus (times ($ a r) (sum Γ l r)) (sum Γ k r)) → Each Γ a l k
-def one_more (Γ : Ctx) (a : Γ ⊢ ℕ) (m : Term Γ) (l k h : List (Term Γ)) : (Π (r : $ Γ) → sum Γ h r ≡ plus (times ($ a r) (sum Γ l r)) (sum Γ k r)) → Flat Γ a m h → Each Γ a (more m l) k
+  | each : Π (h : List (Term Γ)) → (Π (r : $ Γ) → sum Γ h r ≡ ($ a r) * sum Γ l r + sum Γ k r) → Each Γ a l k
+def one_more (Γ : Ctx) (a : Γ ⊢ ℕ) (m : Term Γ) (l k h : List (Term Γ)) : (Π (r : $ Γ) → sum Γ h r ≡ ($ a r) * sum Γ l r + sum Γ k r) → Flat Γ a m h → Each Γ a (more m l) k
   | p (flat g q) = each g (λ (r : $ Γ) → each_law ($ a r) (product Γ m r) (sum Γ l r) (sum Γ k r) (sum Γ h r) (sum Γ g r) (p r) (q r))
 def with_rest (Γ : Ctx) (a : Γ ⊢ ℕ) (m : Term Γ) (l k : List (Term Γ)) : Each Γ a l k → (Π (m : Term Γ) (k : List (Term Γ)) → Flat Γ a m k) → Each Γ a (more m l) k
   | (each h p) f = one_more Γ a m l k h p (f m h)
 def spread (Γ : Ctx) (a : Γ ⊢ ℕ) : Π (l k : List (Term Γ)) → (Π (m : Term Γ) (k : List (Term Γ)) → Flat Γ a m k) → Each Γ a l k
-  | nil k f = each k (λ (r : $ Γ) → ~ (under (λ (n : ℕ) → plus n (sum Γ k r)) (times_zero ($ a r))))
+  | nil k f = each k (λ (r : $ Γ) → ~ (under (λ (n : ℕ) → n + sum Γ k r) (times_zero ($ a r))))
   | (more m l) k f = with_rest Γ a m l k (spread Γ a l k f) f
-def times_flat (Γ : Ctx) (a b : Γ ⊢ ℕ) (m : Term Γ) (k l : List (Term Γ)) : (Π (r : $ Γ) → sum Γ l r ≡ plus (times ($ b r) (product Γ m r)) 0) → Each Γ a l k → Flat Γ (box (λ (r : $ Γ) → times ($ a r) ($ b r))) m k
+def times_flat (Γ : Ctx) (a b : Γ ⊢ ℕ) (m : Term Γ) (k l : List (Term Γ)) : (Π (r : $ Γ) → sum Γ l r ≡ ($ b r) * product Γ m r + 0) → Each Γ a l k → Flat Γ (box (λ (r : $ Γ) → ($ a r) * ($ b r))) m k
   | p (each h q) = flat h (λ (r : $ Γ) → times_law ($ a r) ($ b r) (product Γ m r) (sum Γ k r) (sum Γ l r) (sum Γ h r) (p r) (q r))
-def multiply (Γ : Ctx) (a b : Γ ⊢ ℕ) (m : Term Γ) (k : List (Term Γ)) : Flat Γ b m nil → (Π (m : Term Γ) (k : List (Term Γ)) → Flat Γ a m k) → Flat Γ (box (λ (r : $ Γ) → times ($ a r) ($ b r))) m k
+def multiply (Γ : Ctx) (a b : Γ ⊢ ℕ) (m : Term Γ) (k : List (Term Γ)) : Flat Γ b m nil → (Π (m : Term Γ) (k : List (Term Γ)) → Flat Γ a m k) → Flat Γ (box (λ (r : $ Γ) → ($ a r) * ($ b r))) m k
   | (flat l p) f = times_flat Γ a b m k l p (spread Γ a l k f)
 
 def flatten (Γ : Ctx) : Π (c : Γ ⊢ ℕ) (m : Term Γ) (k : List (Term Γ)) → Flat Γ c m k
-  | (box (λ (r : $ Γ) → plus a b)) m k = after Γ a b m k (flatten Γ b m k) (flatten Γ a m)
-  | (box (λ (r : $ Γ) → times a b)) m k = multiply Γ a b m k (flatten Γ b m nil) (flatten Γ a)
+  | (box (λ (r : $ Γ) → a + b)) m k = after Γ a b m k (flatten Γ b m k) (flatten Γ a m)
+  | (box (λ (r : $ Γ) → a * b)) m k = multiply Γ a b m k (flatten Γ b m nil) (flatten Γ a)
   | (box (λ (r : $ Γ) → suc a)) m k = suc_flat Γ a m k (flatten Γ a m k)
   | (box (λ (r : $ Γ) → zero)) m k = flat k (λ (r : $ Γ) → refl (sum Γ k r))
-  | c m k = flat (more (more c m) k) (λ (r : $ Γ) → refl (plus (times ($ c r) (product Γ m r)) (sum Γ k r)))
+  | c m k = flat (more (more c m) k) (λ (r : $ Γ) → refl (($ c r) * product Γ m r + sum Γ k r))
 
-infix ≟ ~over →
+infix ≟ ~over → ~under +
 data Equation : U 0
   | ≟ : ℕ → ℕ → Equation
 data Unsolved : U 0
@@ -56,8 +56,8 @@ data Answer (Γ : Ctx):
   U 1
   | known : Π (Goal : $ Γ → U 0) → (Π (r : $ Γ) → Goal r) → Answer Γ
   | unknown : Answer Γ
-def value (a : ℕ) : plus (times a 1) 0 ≡ a = plus_zero (times a 1) ∙ times_one a
-def compared (Γ : Ctx) (a b : Γ ⊢ ℕ) (l m : List (Term Γ)) : (Π (r : $ Γ) → sum Γ l r ≡ plus (times ($ a r) 1) 0) → (Π (r : $ Γ) → sum Γ m r ≡ plus (times ($ b r) 1) 0) → Alike ($ Γ) (Term Γ) (terms Γ) l m → Answer Γ
+def value (a : ℕ) : a * 1 + 0 ≡ a = plus_zero (a * 1) ∙ times_one a
+def compared (Γ : Ctx) (a b : Γ ⊢ ℕ) (l m : List (Term Γ)) : (Π (r : $ Γ) → sum Γ l r ≡ ($ a r) * 1 + 0) → (Π (r : $ Γ) → sum Γ m r ≡ ($ b r) * 1 + 0) → Alike ($ Γ) (Term Γ) (terms Γ) l m → Answer Γ
   | p q none = unknown
   | p q (some s) = known (λ (r : $ Γ) → $ a r ≡ $ b r) (λ (r : $ Γ) → ~ (p r ∙ value ($ a r)) ∙ s r ∙ q r ∙ value ($ b r))
 def ends (Γ : Ctx) (a b : Γ ⊢ ℕ) : Flat Γ a nil nil → Flat Γ b nil nil → Answer Γ

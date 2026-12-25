@@ -5,10 +5,6 @@ use "../□/□.hypha"
 use "../≡/≡.hypha"
 keywords "../../litmus/litmus.hypha"
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
-
 litmus:
   // a type is formed as its former says: ℕ is not in U 1, though a type can be in any universe
   fails "expected U 1, got U 0" = Path (⟨ i ⟩ U 1) (U 0) ℕ
@@ -42,9 +38,9 @@ litmus:
       | c = 0
     f (box 3)
   fails "box can't use i":
-    def right : Π (n : ℕ) → plus n 0 ≡ n
+    def right : Π (n : ℕ) → n + 0 ≡ n
       | 0 = refl 0
       | (suc n) = ⟨ i ⟩ suc (right n @ i)
-    def p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i
+    def p : (λ (n : ℕ) → n + 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i
     // i is only in a type that since writes down
-    ⟨ i ⟩ box (since (irr 0) (λ (m : ℕ) → $ (coe (⟨ j ⟩ □ ((p @ j) ≡ (p @ j))) 0 i (box (refl (λ (n : ℕ) → plus n 0))))))
+    ⟨ i ⟩ box (since (irr 0) (λ (m : ℕ) → $ (coe (⟨ j ⟩ □ ((p @ j) ≡ (p @ j))) 0 i (box (refl (λ (n : ℕ) → n + 0))))))

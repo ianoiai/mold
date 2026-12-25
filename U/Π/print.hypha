@@ -14,7 +14,7 @@ def is_infix c = kind (head c) == "list" ∧ kind (head (head c)) == "symbol" �
 def data_text d = how (head d) "text" (λ d → head d ++ (if empty (tail d) | "" | " " ++ show (at 1 d))) d
 former "Π":
   text d = product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))
-  grade = 2
+  grade = 3
 def product_text a x b = (if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ")" | inside 1 a) ++ " → " ++ text b
 def mentions x c = c == x ∨ kind c == "list" ∧ any (mentions x) c
 def numeral c n
@@ -25,5 +25,6 @@ def inside n c = if n < grade c | "(" ++ text c ++ ")" | text c
 def grade c
   | 0 < numeral c 1 ∨ kind c ≠ "list" ∨ name (head c) == "%from" = 0
   | name (head c) == "%list" = (if empty (tail (tail c)) | 0 | how (at 1 c) "grade" 1)
-  | name (head c) == "%λ" ∨ is_infix c = 2
+  | is_infix c = 2
+  | name (head c) == "%λ" = 3
   | ⊤ = 1

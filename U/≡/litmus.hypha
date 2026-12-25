@@ -1,17 +1,13 @@
 use "≡.hypha"
 keywords "../../litmus/litmus.hypha"
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
-
 litmus:
-  "4 : ℕ" = plus 2 2
+  "4 : ℕ" = 2 + 2
   "refl : 4 ≡ 4":
-    def p : plus 2 2 ≡ 4 = refl 4
+    def p : 2 + 2 ≡ 4 = refl 4
     p
   fails "expected 4 ≡ 5, got 4 ≡ 4":
-    def p : plus 2 2 ≡ 5 = refl 4
+    def p : 2 + 2 ≡ 5 = refl 4
   "U 1 : U 2" = U 1
   fails "expected U 0, got U 1":
     def t : U 0 = U 0
@@ -34,8 +30,8 @@ litmus:
     def bad : Π (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → x) ≡ coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → y) = λ (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → refl (coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → x))
   fails "expected (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1, got (x0 : ℕ) → ℕ → x0 ≡ x0":
     def bad : Π (a : ℕ) → Π (b : ℕ) → a ≡ b = λ (a : ℕ) → λ (b : ℕ) → refl a
-  fails "expected (x0 : ℕ) → plus x0 0 ≡ x0, got (x0 : ℕ) → x0 ≡ x0":
-    def bad : Π (n : ℕ) → plus n 0 ≡ n = λ (n : ℕ) → refl n
+  fails "expected (x0 : ℕ) → x0 + 0 ≡ x0, got (x0 : ℕ) → x0 ≡ x0":
+    def bad : Π (n : ℕ) → n + 0 ≡ n = λ (n : ℕ) → refl n
   fails "expected (x0 : U 0) → (x1 : U 0) → x0 → x1, got (x0 : U 0) → U 0 → x0 → x0":
     def bad : Π (A : U 0) → Π (B : U 0) → A → B = λ (A : U 0) → λ (B : U 0) → λ (x : A) → x
   fails "expected (x0 : ℕ) → x0 ≡ suc x0, got (x0 : ℕ) → x0 ≡ x0":
@@ -46,7 +42,7 @@ litmus:
     def f : ℕ → ℕ
       | 0 = 0
       | 1 = 1
-      | (suc (suc n)) = plus (f (suc n)) (f n)
+      | (suc (suc n)) = f (suc n) + f n
     f 7
   // swaps, but shrinks
   "λ x0 → λ x1 → f x0 x1 : ℕ → ℕ → ℕ":

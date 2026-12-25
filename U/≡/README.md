@@ -28,10 +28,10 @@ A constructor of a data type can be a path, `p : ... → c a ≡ c b`, which mak
 
 ## Examples
 
-**[`demo.hypha`](demo.hypha).** `plus` is by cases, which must cover everything and terminate. For `two_plus_two` and
+**[`demo.hypha`](demo.hypha).** `+` is by cases, which must cover everything and terminate. For `two_plus_two` and
 `left_zero`, computing is enough. `right_zero` needs induction, which is just recursion:
 
-    def right_zero : Π (n : ℕ) → plus n 0 ≡ n
+    def right_zero : Π (n : ℕ) → n + 0 ≡ n
       | 0 = refl 0
       | (suc n) = ⟨ i ⟩ suc (right_zero n @ i)
 

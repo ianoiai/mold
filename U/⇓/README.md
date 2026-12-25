@@ -19,7 +19,8 @@
     repr zero 0
     repr suc (λ (x) (x + 1))
     repr ℕ (λ (n) (if n == 0 | zero | suc (n - 1)))
-    repr plus (λ (m n) (m + n))
+    repr + (λ (m n) (m + n))
+    repr * (λ (m n) (m * n))
 
 A `repr` is hypha, and is what the name is when `run` runs a program: `run` evaluates the same code as the
 checker, in another environment, and defines what the program needs there, whichever file it is from. So a `repr`

@@ -11,13 +11,10 @@ data Vec (A : U 0):
 def two : Vec ℕ 2 = find nil cons zero
 two
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
 def same (A : U 0) (a : A) : a ≡ a = refl a
 def cong (A B : U 0) (f : A → B) (a b : A) (p : a ≡ b) : f a ≡ f b = ⟨ i ⟩ f (p @ i)
 
-def right_zero : Π (n : ℕ) → plus n 0 ≡ n
+def right_zero : Π (n : ℕ) → n + 0 ≡ n
   | 0 = find same
   | (suc n) = find right_zero cong suc
 right_zero
@@ -25,7 +22,7 @@ right_zero
 def ind (P : ℕ → U 0) : P 0 → (Π (n : ℕ) → P n → P (suc n)) → Π (n : ℕ) → P n
   | z s 0 = z
   | z s (suc n) = s n (ind P z s n)
-def again : Π (n : ℕ) → plus n 0 ≡ n = ind (λ (n : ℕ) → plus n 0 ≡ n) (find same) (find cong suc)
-def step : Π (n : ℕ) → plus n 0 ≡ n → suc (plus n 0) ≡ suc n = find cong suc
-def and_again : Π (n : ℕ) → plus n 0 ≡ n = find ind same step
+def again : Π (n : ℕ) → n + 0 ≡ n = ind (λ (n : ℕ) → n + 0 ≡ n) (find same) (find cong suc)
+def step : Π (n : ℕ) → n + 0 ≡ n → suc (n + 0) ≡ suc n = find cong suc
+def and_again : Π (n : ℕ) → n + 0 ≡ n = find ind same step
 and_again

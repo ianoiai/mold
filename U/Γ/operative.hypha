@@ -9,7 +9,7 @@ former "⇝":
   same t a b k = same t.call_type a b k
   apply s f a = operate s f a
   text d = operative_text (inside 1 d.operand_type) (text d.operand_type) (bound_in d.call_type 3)
-  grade = 2
+  grade = 3
   wrong = "an operative"
 record printed: ctx operand env yields                      // the names of Γ, c and r, and what is under them
 def operative_text short a xs

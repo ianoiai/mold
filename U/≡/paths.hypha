@@ -16,21 +16,18 @@ data Pair : U 0
   | pair : ℕ → ℕ → Pair
   | swap : Π (m : ℕ) (n : ℕ) → pair m n ≡ pair n m
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
-def plus_zero : Π (n : ℕ) → plus n 0 ≡ n
+def plus_zero : Π (n : ℕ) → n + 0 ≡ n
   | 0 = refl 0
   | (suc n) = under suc (plus_zero n)
-def plus_suc : Π (m n : ℕ) → plus m (suc n) ≡ suc (plus m n)
+def plus_suc : Π (m n : ℕ) → m + suc n ≡ suc (m + n)
   | 0 n = refl (suc n)
   | (suc m) n = under suc (plus_suc m n)
-def plus_comm : Π (m n : ℕ) → plus m n ≡ plus n m
+def plus_comm : Π (m n : ℕ) → m + n ≡ n + m
   | 0 n = ~ (plus_zero n)
   | (suc m) n = under suc (plus_comm m n) ∙ ~ (plus_suc n m)
 
 def total : Pair → ℕ
-  | (pair m n) = plus m n
+  | (pair m n) = m + n
   | (swap m n) = plus_comm m n
 total (pair 2 3)
 def same_total : total (pair 1 2) ≡ total (pair 2 1) = ⟨ i ⟩ total (swap 1 2 @ i)

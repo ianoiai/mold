@@ -2,37 +2,28 @@ use "../≡/≡.hypha"
 use "□.hypha"
 use "../⇓/⇓.hypha"
 
-def plus : ℕ → ℕ → ℕ
-  | 0 n = n
-  | (suc m) n = suc (plus m n)
-def times : ℕ → ℕ → ℕ
-  | 0 n = 0
-  | (suc m) n = plus n (times m n)
-repr plus (λ (m n) (m + n))
-repr times (λ (m n) (m * n))
-
-times 2 3
+2 * 3
 
 def factorial : ℕ → ℕ
   | 0 = 1
-  | (suc n) = times (suc n) (factorial n)
+  | (suc n) = suc n * factorial n
 run (factorial 18)
 
 def power : ℕ → □ (ℕ → ℕ)
   | 0 = box (λ (x : ℕ) → 1)
-  | (suc n) = box (λ (x : ℕ) → times x ($ (power n) x))
+  | (suc n) = box (λ (x : ℕ) → x * ($ (power n) x))
 power 3
 run ($ (power 3) 20)
 
 def derivative : □ (ℕ → ℕ) → □ (ℕ → ℕ)
   | (box (λ (x : ℕ) → x)) = box (λ (x : ℕ) → 1)
-  | (box (λ (x : ℕ) → plus f g)) = box (λ (x : ℕ) → plus ($ (derivative f) x) ($ (derivative g) x))
-  | (box (λ (x : ℕ) → times f g)) = box (λ (x : ℕ) → plus (times ($ (derivative f) x) ($ g x)) (times ($ f x) ($ (derivative g) x)))
+  | (box (λ (x : ℕ) → f + g)) = box (λ (x : ℕ) → ($ (derivative f) x) + ($ (derivative g) x))
+  | (box (λ (x : ℕ) → f * g)) = box (λ (x : ℕ) → ($ (derivative f) x) * ($ g x) + ($ f x) * ($ (derivative g) x))
   | f = box (λ (x : ℕ) → 0)
-derivative (box (λ (x : ℕ) → plus (times x x) 3))
+derivative (box (λ (x : ℕ) → x * x + 3))
 run ($ (derivative (power 3)) 5)
 
-def plus_zero : Π (n : ℕ) → plus n 0 ≡ n
+def plus_zero : Π (n : ℕ) → n + 0 ≡ n
   | 0 = refl 0
   | (suc n) = under suc (plus_zero n)
 
@@ -45,10 +36,10 @@ def proof (c : □ ℕ) : Π (s : Same c) → $ (result c s) ≡ $ c
   | (same d p) = p
 
 def simplify : Π (c : □ ℕ) → Same c
-  | (box (plus zero b)) = same (result b (simplify b)) (proof b (simplify b))
-  | (box (plus a zero)) = same (result a (simplify a)) (proof a (simplify a) ∙ ~ (plus_zero ($ a)))
-  | (box (plus a b)) = same (box (plus ($ (result a (simplify a))) ($ (result b (simplify b))))) (⟨ i ⟩ plus (proof a (simplify a) @ i) (proof b (simplify b) @ i))
+  | (box (zero + b)) = same (result b (simplify b)) (proof b (simplify b))
+  | (box (a + zero)) = same (result a (simplify a)) (proof a (simplify a) ∙ ~ (plus_zero ($ a)))
+  | (box (a + b)) = same (box (($ (result a (simplify a))) + ($ (result b (simplify b))))) (⟨ i ⟩ (proof a (simplify a) @ i) + (proof b (simplify b) @ i))
   | c = same c (refl ($ c))
 def optimize (c : □ ℕ) : □ ℕ = result c (simplify c)
 def optimize_is_right (c : □ ℕ) : $ (optimize c) ≡ $ c = proof c (simplify c)
-optimize (box (plus (plus 0 (times 2 3)) 0))
+optimize (box (0 + 2 * 3 + 0))

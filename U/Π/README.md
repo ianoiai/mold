@@ -16,7 +16,7 @@ A line that is just an expression shows its normal form and its type.
 
 | File | |
 |---|---|
-| [`Π.hypha`](Π.hypha) | use this one to write typed programs. It has `ℕ`, which numbers are short for |
+| [`Π.hypha`](Π.hypha) | use this one to write typed programs. It has `ℕ`, which numbers are short for, and `+` and `*` on it |
 | [`rules.hypha`](rules.hypha) | the keywords |
 | [`values.hypha`](values.hypha) | values, normal code, and what types mean |
 | [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
@@ -74,7 +74,7 @@ means is what its former says; see [`⊢/`](../../⊢). What it doesn't say is a
 | `element t args end` | a value of type `t` that has `args` and waits for more, or else is `end` of its type and `args` |
 | `read t v k` | normal code for `v : t` |
 | `same t a b k` | are `a`, `b : t` equal? |
-| `text d`, `grade` | normal code for a type, which is the list `d`, as text; and 2 if it is infix, 1 if a call |
+| `text d`, `grade` | normal code for a type, which is the list `d`, as text; and 3 if it is infix, 1 if a call |
 | `irrelevant` | `⊤` if all values of such a type are equal |
 | `wrong` | what something should have been, if it has no such type |
 | `pattern s t p` | what the pattern `p` for a `t` is, if it isn't a name or a constructor |
@@ -173,5 +173,5 @@ every call of `f` in the code `c`, and `call_sizes f trees c` their tables, wher
 
 ## How it works: print.hypha
 
-`numeral c n` is `n` plus the value of `c`, or 0 if it has none. `grade c` is 0 for a word, 1 for a call and 2 for the rest, which
+`numeral c n` is `n` plus the value of `c`, or 0 if it has none. `grade c` is 0 for a word, 1 for a call, 2 for an operator and 3 for the rest, which
 `inside` uses to know what needs parentheses.

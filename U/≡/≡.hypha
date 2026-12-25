@@ -1,5 +1,5 @@
 use "../Π/Π.hypha"
 keywords "interval.hypha"
-infix ≡ ~over →
+infix ≡ ~over → ~under +
 infixl @ ~over ≡
 infixl ∙ ~like @
