@@ -185,7 +185,7 @@ so it is only the same as itself. A primitive with one of its two arguments is k
 | `holes shape` | the unknown values in it, each once |
 | `numbered shape` | with a number in place of each, in `hole`: two that are the same stay the same, so a function gets one of them |
 | `outline shape` | that, and all compiled functions alike, as they are made again when evaluation starts over |
-| `size shape` | a function is as large as what it has captured, and one more |
+| `size shape` | a function is one larger than what it has captured, and a number than itself: a list of zeroes grows too |
 | `contains a v` | is the function `a` captured in `v`, however deep? |
 | `related p a b` | are these the same, but where `p` says that they may differ? |
 | `common old v` | what to give up in `v`: a tree like the shape, with `kept` or `vague`, a function for what is there |
