@@ -6,6 +6,10 @@ Partial evaluation: `phagy e` is `e`, run as far as it can be before the program
 |---|---|
 | [`phagy.hypha`](phagy.hypha) | the keyword `phagy`, for hypha |
 | [`demo.hypha`](demo.hypha) | an interpreter, compiled |
+| [`left.hypha`](left.hypha) | questions about what is left: how many loops, which names it uses, and where it differs from the program |
+| [`both.hypha`](both.hypha) | `both e`, a keyword: `[e, phagy e]`, to compare |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`litmus-names.hypha`](litmus-names.hypha) | those where a name of hypha means something else |
 
     node digamma/digamma.mjs gen/hypha.vau phagy/demo.hypha
 

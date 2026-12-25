@@ -1,0 +1,79 @@
+use "../hypha/prelude.hypha"
+use "actors.hypha"
+use "../phagy/left.hypha"
+grammar "../hypha/ops.hypha" infixl infixr infix
+keywords "../phagy/phagy.hypha"
+keywords "../litmus/litmus.hypha"
+
+def any_mail _ = true
+def adder total:
+  def m = receive any_mail
+  send "o" (total + m)
+  adder (total + m)
+def echo _:
+  send first_one (2 * receive any_mail)
+  echo 0
+def relay you:
+  send you (receive any_mail)
+  send "o" (receive any_mail)
+  relay you
+def care times who:
+  def m = receive any_mail
+  if kind m == "list"
+  | send "o" m.tail.tail.head
+    (if times == 0 | error "enough" | care (times - 1) (spawn \_ -> adder 0))
+  | send who m
+    care times who
+def boss _:
+  trap 0
+  care 1 (spawn \_ -> adder 0)
+def ever who:
+  def m = receive any_mail
+  if kind m == "list" | send "o" m.tail.tail.head and ever (respawn who flat) | send who m and ever who
+def flat _ = forward (spawn \_ -> adder 0)
+def forward to = send to (receive any_mail) and forward to
+def trying n:
+  def m = receive any_mail
+  send "o" (try (\_ -> let x = receive any_mail: [m + x, n]) (\why -> why))
+  trying (n + 1)
+def picky n = if receive any_mail == n or receive any_mail == 3 | send "o" "yes" and picky n | picky (n + 1)
+
+def started f = (uncounted_turn (begin f) [] 20).head
+def serve b events:
+  if empty events
+  | []
+  | def r = uncounted_turn b [[first_one, events.head]] 20
+    cons (map (\m -> m.tail.head) (second r)) (serve r.head events.tail)
+def given = [1, 2, "x", 3, 4, "y", 5]
+def no_number = "expected number, got \"x\""
+def nor_this = "expected number, got \"y\""
+
+def adding = started \_ -> adder 0
+def relaying = started \_ -> relay (spawn echo)
+def reviving = started \_ -> trap 0 and ever (spawn flat)
+def caring = started \_ -> boss 0
+def tried = started \_ -> trying 0
+def picking = started \_ -> picky 1
+
+// phagy leaves no actors, only a loop for each way things can be
+litmus:
+  [[1], [3], [], [], [], [], []] = serve adding given
+  [[1], [3], [], [], [], [], []] = phagy (\events -> serve adding events) given
+  "(empty _ cons tail head attempt +)" = show $ used_in $ rewritten phagy (\events -> serve adding events)
+  2 = loops $ rewritten phagy (\events -> serve adding events)
+  [[2], [4], [], [], [], [], []] = serve relaying given
+  [[2], [4], [], [], [], [], []] = phagy (\events -> serve relaying events) given
+  "(empty cons _ tail head == attempt *)" = show $ used_in $ rewritten phagy (\events -> serve relaying events)
+  3 = loops $ rewritten phagy (\events -> serve relaying events)
+  [[1], [3], [no_number], [3], [7], [nor_this], [5]] = serve reviving given
+  [[1], [3], [no_number], [3], [7], [nor_this], [5]] = phagy (\events -> serve reviving events) given
+  "(empty _ cons tail head == kind attempt +)" = show $ used_in $ rewritten phagy (\events -> serve reviving events)
+  [[1], [3], [no_number], [3], [7], [nor_this], []] = serve caring given
+  [[1], [3], [no_number], [3], [7], [nor_this], []] = phagy (\events -> serve caring events) given
+  "(empty _ cons tail head == kind attempt error +)" = show $ used_in $ rewritten phagy (\events -> serve caring events)
+  [[], [[3, 0]], [], [no_number], [], [nor_this], []] = serve tried given
+  [[], [[3, 0]], [], [no_number], [], [nor_this], []] = phagy (\events -> serve tried events) given
+  "(empty _ cons tail head attempt +)" = show $ used_in $ rewritten phagy (\events -> serve tried events)
+  [["yes"], [], [], [], [], [], []] = serve picking given
+  [["yes"], [], [], [], [], [], []] = phagy (\events -> serve picking events) given
+  "(empty _ cons tail head attempt + ==)" = show $ used_in $ rewritten phagy (\events -> serve picking events)

@@ -1,0 +1,4 @@
+use "phagy.hypha"
+
+def both s ts = [[symbol "%list", expression s ts, head (phagy s ts)], []]
+def keywords = [["both", both]]

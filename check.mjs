@@ -116,81 +116,9 @@ def keywords = [["late", late]]
 `)
 t('"suc n, 3"', 'late ℕ suc', 'use "UΠ/UΠ.hypha"\nkeywords "_u.hypha"\n')
 rmSync('_u.hypha')
-// phagy: what is left, and that it does the same
+
 is('phagy demo', node('gen/hypha.vau', 'phagy/demo.hypha').split('\n').join(), '125,120,120')
-const partly = 'use "hypha/prelude.hypha"\nkeywords "phagy/phagy.hypha"\n'
-const p = (want, src, value) => {
-  writeFileSync('_t.hypha', partly + src + '\n')
-  is(src, node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1), want)
-  if (value !== undefined) is(src, node('gen/hypha.vau', '_t.hypha').split('\n').at(-1), value)
-}
-const pow = 'def pow x n = if n == 0 | 1 | x * pow x (n - 1)\n'
-p('(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))', pow + 'phagy (\\x -> pow x 3)'); p('8', pow + 'phagy (pow 2 3)')
-p('(((%λ () (%define %f0 (%λ (%2) (%if ((== %2) 0) 1 ((* 2) (%f0 ((- %2) 1)))))) (%λ (%1) (%f0 %1)))) 10)', pow + 'phagy (\\n -> pow 2 n) 10', '1024')
-p('(%λ (%1) (%λ (%2) ((pow %1) %2)))', pow + 'phagy (\\x -> \\n -> pow x n)')                                  // nothing to gain
-p('(%λ (%1) (%λ (%2) ((+ %2) 1)))', 'def look k env = if head (head env) == k | head (tail (head env)) | look k (tail env)\nphagy (\\a -> \\b -> look "y" [["x", a], ["y", b + 1]])')
-p('(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\nphagy (\\x -> or2 (x == 1) (x + 1))')
-p('((%λ (%1) (%if %1 (head (%list)) 2)) false)', 'phagy (\\x -> if x | head [] | 2) false', '2'); p('(%λ (%1) ((%λ (_) 1) (head %1)))', 'phagy (\\x -> (\\y -> 1) (head x))')   // it can still fail
-p('((%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1))) 2)', 'phagy (\\x -> (\\y -> y * y) (x + 1)) 2', '9')                           // once
-p('(%λ (%1) ((+ %1) 3))', 'def f a:\n  def [x, [y]] = [a, [3]]\n  match ["+", x, y]\n  | ["-", x, y] = x - y\n  | ["+", x, y] = x + y\nphagy (\\a -> f a)')
-p('(%λ (%1) ((+ %1) 2))', 'record point: x y\nphagy (\\a -> (point a 2).x + (point a 2).y)')                               // records cost nothing afterwards
-const left = src => { writeFileSync('_t.hypha', partly + src + '\n'); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
-is('it stops when arguments grow', left('def up n x = if x == n | n | up (n + 1) x\nphagy (\\x -> up 0 x)').match(/up \d+/g)?.join(), 'up 1')
-t('15', 'def walk t k = if kind t == "number" | k t | walk (head t) (\\l -> walk (head (tail t)) (\\r -> k (l + r)))\ndef a = phagy (\\t -> walk t (\\x -> x))\na [[1, 2], [3, [4, 5]]]', partly)   // or continuations do
-// a continuation is written once, however deep they are nested
-p('(%λ (%1) ((%λ (%7) ((tree %1) %7)) (%λ (%2) ((%λ (%5) ((tree %2) %5)) (%λ (%3) ((* %3) %3))))))', 'def tree n k = if n < 2 | k n | tree (n - 1) (\\l -> tree (n - 2) (\\r -> k (l + r)))\nphagy (\\n -> tree n (\\a -> tree a (\\b -> b * b)))')
-p('(%λ (%1) ((%λ (%2) ((%λ (%3) (%if (empty %2) (%list %3 3) ((%λ (%5) ((%λ (%7) ((rev %5) %7)) (%list (head %2) %3 3))) (tail %2)))) (head %1))) (tail %1)))', 'def rev xs ys = if empty xs | ys | rev (tail xs) (cons (head xs) ys)\nphagy (\\xs -> rev (tail xs) (cons (head xs) [3]))')
-t('(12 28)', 'def up f n x = if x < n | f n | up f (n + 1) x\ndef a = phagy (\\x -> up (\\y -> y * 4) 0 x)\n[a 2, a 6]', partly)                       // and one that stays the same is known
-t('(1 0)', 'def f k n = if n == 0 | k n | f (\\x -> k (x + 1)) (n - 1)\ndef a = phagy (\\n -> f (\\x -> x) n)\n[a 1, a 5 - 5]', partly)
-t('(13024 27000)', 'def f n x = if n == 0 | x | (if x < 1000 | f (n - 1) (x * 2) | f (n - 1) (x + 1000))\ndef a = phagy (\\x -> f 22 x)\n[a 1, a 5000]', partly)   // 2^22 ways
-t('(3 (2 2))', 'def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)\ndef pick x xs = if head xs == x | 1 | 2\ndef a = phagy (\\x -> at 1 [1, x])\ndef b = phagy (\\x -> [pick 1 [x], pick 3 [x]])\n[a 3, b 2]', partly)   // what only passes on x runs as it is
-// a function is known by what it captured, so one that is made again is the same, and in one that counts, only the number is unknown
-const machine = 'def feed events a b = if empty events | [] | a (head events) \\m a -> b m \\out b -> cons out (feed (tail events) a b)\ndef double m next = next (m + m) double\ndef flip m next = next m flop\ndef flop m next = next 0 flip\ndef count n m next = next [n, m] (count (n + 1))\n'
-is('behaviours leave a loop', left(machine + '[phagy (\\events -> feed events double flip), phagy (\\events -> feed events double (count 0))]').match(/feed|double|flip|flop|count|define/g).join(), 'define,define')
-t('((2 0 6 0) ((0 2) (1 4) (2 6)))', machine + 'def a = phagy (\\events -> feed events double flip)\ndef b = phagy (\\events -> feed events double (count 0))\n[a [1, 2, 3, 4], b [1, 2, 3]]', partly)
-t('(1 5)', 'def e = extend false\nput e (symbol "n") 1\ndef a = phagy (\\x -> let n = eval (symbol "n") e: let _ = put e (symbol "n") x: [n, eval (symbol "n") e])\na 5', partly)   // a file's environment can change
-const fed = 'def feed events a = if empty events | [] | a (head events) \\out b -> cons out (feed (tail events) b)\n'
-t('((1 0) (2 1) (3 2))', fed + 'def other n:\n  def unused = 0\n  \\m next -> next [m, n] (other (n + 1))\ndef a = phagy (\\events -> feed events (other 0))\na [1, 2, 3]', partly)   // n is captured, though not in the first line
-t('((#t (#t)) (#f (#f)))', 'def grow b xs x = if x == xs | [b, map (\\y -> b) [1]] | grow (not b) (cons 1 xs) x\ndef a = phagy (\\x -> grow true [] x)\n[a [1, 1, 1, 1], a [1, 1, 1, 1, 1]]', partly)   // an unknown can start as false
-t('(0 0 1 2 2)', fed + 'def bump n m next = if m == 1 | next n (bump n) | next n (bump (n + 1))\ndef a = phagy (\\events -> feed events (bump 0))\na [1, 2, 3, 1, 1]', partly)   // n is a loop's, until it grows
-t('(2 3 4)', fed + 'def adds f m next = next (f m) (adds (+ 1))\ndef a = phagy (\\events -> feed events (adds (+ 1)))\na [1, 2, 3]', partly)   // + 1 is the same each time
-t('(#t #t #f #f #f)', 'def go n xs b = if n == 0 | b | go (n - 1) (cons 0 xs) (empty xs)\ndef a = phagy (\\n xs -> go n xs (empty xs))\n[a 0 [], a 1 [], a 3 [], a 0 [1], a 3 [1]]', partly)   // a list of zeroes grows too
-// attempt, and an if on something unknown that gives a function: both ways get what comes after
-is('an if that gives a function', left('phagy (\\x -> (if x == 1 | \\z -> z + 1 | \\z -> z * 2) 4)'), '(%λ (%1) (%if ((== %1) 1) 5 8))')
-is('a caught fault', left('phagy (\\x -> (attempt (\\_ -> let y = head x: \\z -> [y, z]) (\\why -> \\z -> z)) 5)'), '(%λ (%1) ((%λ (%3) (%if (head %3) (%list (head (tail %3)) 5) 5)) ((attempt (%λ (_) (%list #t (head %1)))) (%λ (%2) (%list #f %2)))))')
-{
-  const both = ['attempt (\\_ -> attempt (\\_ -> head x) (\\w -> head (tail x))) (\\w -> [w, "out"])', 'attempt (\\_ -> if x == 1 | head x | [x]) (\\w -> ["bad", w])',
-    'attempt (\\_ -> let y = head x: attempt (\\_ -> y + 1) (\\_ -> error "in")) (\\w -> [w, "out"])', '(attempt (\\_ -> counting x 0) (\\w -> \\z -> [w, z]))',
-    'attempt (\\_ -> (if x == 1 | \\z -> head z | \\z -> z + x) 4) (\\w -> w)', 'attempt (\\_ -> 1) (\\w -> x)'].map(b => `(\\x -> ${b})`)
-  t(Array(both.length).fill('#t').join('\n'), `def counting x n = if empty x | n | attempt (\\_ -> counting (tail x) (n + head x)) (\\w -> [w, n])
-def all f = map (\\x -> attempt (\\_ -> f x) (\\w -> ["failed", w])) [1, [1, 2], [], ["a", 3], "s", [2, 5, "x"]]
-${both.map((b, i) => `def a${i} = ${b}\ndef b${i} = phagy ${b}\nshow (all a${i}) == show (all b${i})`).join('\n')}`, partly)
-}
-{ // shift and reset, with what comes after as a function of the program
-  const both = ['reset \\_ -> let _ = all_of [x, 2, x]: []', 'reset \\_ -> [either_of x 1, either_of 2 x]', 'reset \\_ -> let y = shift (\\k -> k (k x)): y + 1',
-    'reset \\_ -> [give x, reset (\\_ -> give (x + 1) + 1)]', 'reset \\_ -> later_uses x', 'reset \\_ -> 1 + (if x == 1 | shift (\\k -> k (k 1)) | x)',
-    'attempt (\\_ -> 1 + shift (\\k -> [k x, k 2])) (\\w -> w)', '(reset (\\_ -> let y = shift (\\k -> k): [y, x])) 7', 'reset (\\_ -> x + 1)',
-    'reset \\_ -> (\\f -> f 1 + f 2) (\\n -> shift \\k -> k (n + x))', 'reset \\_ -> (give x == 0 and give 1 == 0) or give 2', 'reset \\_ -> let _ = all_of x: []']
-  t(both.map(_ => '#t').join('\n'), `def give x = shift \\k -> cons x (k 0)
-def all_of xs = if empty xs | 0 | (let _ = give (head xs): all_of (tail xs))
-def either_of a b = shift \\k -> [k a, k b]
-def later_uses x:
-  def f n = g n + 1
-  def m = give x
-  def g n = n + m
-  f 1
-def all f = map (\\x -> attempt (\\_ -> f x) (\\w -> ["failed", w])) [1, 4, [1, 2], "s"]
-${both.map((b, i) => `def a${i} x = ${b}\ndef b${i} = phagy (\\x -> ${b})\nshow (all a${i}) == show (all b${i})`).join('\n')}`, partly)
-}
-is('an unknown that is there twice is one parameter', left('def f n k a b = if n == 0 | k + a + b | f (n - 1) k a b\nphagy (\\n x -> f n 1 x x)').match(/%define %f0 ((\(%λ \(%\d+\) )+)/)?.[1].match(/λ/g).length, 2)
-{ // a long program is compiled to the end, in code that grows with it
-  const demo = readFileSync('phagy/demo.hypha', 'utf8').split('interpret factorial 5')[0].replace('"../hypha', '"hypha').replace('"phagy.', '"phagy/phagy.')
-  const size = n => { writeFileSync('_t.hypha', demo + `def long = [["set", "r", "n"], ${Array(n).fill('["set", "n", ["+", "n", 3]], ["while", ["<", 0, "n"], body]').join(', ')}]\nphagy (interpret long)\n`); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
-  is('a long program', /run|step|value|look/.test(size(16)) || size(16).length > 3 * size(6).length, false)
-}
-p('((%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1)))) (%list 1 2))', 'def tail x = x\nphagy (\\xs -> map (+ 1) xs) [1, 2]')   // names mean what they did
-t('_t.hypha:5: fact means something else here', 'def fact n = if n == 0 | 1 | n * fact (n - 1)\ndef h n = fact n\ndef g fact = phagy (h fact)', partly)
-t('_t.hypha:3: phagy: an operative would have to be code', 'phagy (ϝ x e -> x)', partly)
+
 // regexes, as automata on bytes
 writeFileSync('_t.hypha', `use "digamma/text.hypha"
 use "regex/regex.hypha"
@@ -260,80 +188,6 @@ broken('0 (~ i) (eval A x)', '0 (~ i) (eval B y)', 'expected P A x, got P B y')
 broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (B ⇒ A) (n_k1 A B x)', 'stability might not terminate')
 broken('  | (nf n e) = e', '  | (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
 
-// actors: what they send to "o", in the first turns
-const acts = (want, body, more = '') => t(want, `def any_mail _ = true\ndef all n = if n == 0 | 0 | (let m = receive any_mail: let _ = send "o" m: all (n - 1))\n${more}\nmap (\\m -> m.tail.head) (turn (begin \\_ -> ${body}) [] 100).tail.head`,
-  'use "actors/actors.hypha"\nkeywords "actors/counting.hypha"\ngrammar "hypha/ops.hypha" infixl infixr infix\n')
-acts('(1 2 3)', 'let a = spawn (\\_ -> all 3): let _ = send a 1: let _ = send a 2: send a 3')
-acts('(2 1 3)', 'let a = spawn (\\_ -> let two = receive (\\m -> m == 2): let _ = send "o" two: all 2): map (send a) [1, 2, 3]')          // the others keep their order
-acts('(5)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> 3 < m))): map (send a) ["a", 5]')                                  // a question that fails is a no
-acts('(("died" (#t #t #t #f) "not a pair: 1"))', 'let _ = trap 0: let _ = spawn (\\_ -> head 1): all 1')
-acts('(("died" (#t #t #t #f) "done"))', 'let _ = trap 0: let _ = spawn (\\_ -> 0): all 1')
-acts('(1)', 'let _ = spawn (\\_ -> 0): let _ = yield 0: let _ = yield 0: send "o" 1')                                            // linked to one that was done
-acts('()', 'let _ = spawn (\\_ -> error "x"): let _ = yield 0: let _ = yield 0: send "o" 1')                                      // and to one that failed
-acts('(#t #f)', 'let _ = trap 0: let a = spawn (\\_ -> 0): let _ = receive any_mail: let b = respawn a (\\_ -> all 1): let _ = send "o" (a == b): let c = spawn (\\_ -> 0): send "o" (a == c)')
-acts('(1)', 'let a = spawn (\\_ -> all 1): let _ = respawn a (\\_ -> all 2): map (send a) [1, 2]')                                   // only if it is dead
-acts('(#t)', 'let _ = trap 0: let a = spawn parent: let m = receive any_mail: let _ = receive any_mail: let _ = respawn a parent: send "o" (m == receive any_mail)', 'def parent _ = let _ = send first_one (spawn (\\_ -> all 1)): error "x"')   // its children died with it, and get their names again
-acts('(#f)', 'let _ = trap 0: let a = spawn parent: let m = receive any_mail: let _ = receive any_mail: let _ = respawn a parent: send "o" (m == receive any_mail)', 'def parent _ = let _ = send first_one (spawn (\\_ -> all 1)): 0')   // but not if one lives on
-acts('(("died" (#t #t #f) "nobody"))', 'let _ = trap 0: let _ = link [true, true, false]: all 1')
-t('()\n()', `def block_of f = (turn (begin f) [] 20).head
-def idle _ = receive (\\_ -> false)
-(the first_one (block_of \\_ -> let _ = spawn (\\_ -> 0): idle 0)).links
-(the first_one (block_of \\_ -> let _ = trap 0: let _ = spawn (\\_ -> error "x"): idle 0)).links`, 'use "actors/actors.hypha"\n')   // who died is linked no more
-acts('((#t #t #t #f) "too much mail")', 'let _ = trap 0: let _ = spawn (\\_ -> flood (self 0)): let m = receive any_mail: map (send "o") m.tail', 'def flood me = send me 1 and flood me')   // it dies at once, though it never waits
-acts('(1000 "too much mail")', 'let _ = trap 0: let a = spawn (\\_ -> picky 0): let _ = upto a 1000: let _ = send a 0: let _ = yield 0: let _ = upto a 1000: let _ = send "o" 1000: let _ = send a 1: send "o" (receive any_mail).tail.tail.head',
-  'def picky _ = let _ = receive (\\m -> m == 0): picky 0\ndef upto a n = if n == 0 | 0 | send a n and upto a (n - 1)')   // what was received makes room again
-acts('((1 "x") 2)', 'let me = self 0: let _ = map (send me) [1, 2]: let _ = send "o" (try (\\_ -> let m = receive any_mail: error [m, "x"]) (\\why -> why)): all 1')
-acts('("others go on")', 'let _ = spawn (\\_ -> endless 0): send "o" "others go on"', 'counted\ndef endless n = endless (n + 1)')
-acts('(no)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> endless 0))): let _ = send a 1: send "o" (symbol "no")', 'counted\ndef endless n = endless (n + 1)')
-{ // phagy leaves no actors, only a loop for each way things can be
-  const those = `use "hypha/prelude.hypha"
-use "actors/actors.hypha"
-grammar "hypha/ops.hypha" infixl infixr infix
-keywords "phagy/phagy.hypha"
-def any_mail _ = true
-def adder total:
-  def m = receive any_mail
-  send "o" (total + m)
-  adder (total + m)
-def echo _:
-  send first_one (2 * receive any_mail)
-  echo 0
-def relay you:
-  send you (receive any_mail)
-  send "o" (receive any_mail)
-  relay you
-def care times who:
-  def m = receive any_mail
-  if kind m == "list"
-  | send "o" m.tail.tail.head
-    (if times == 0 | error "enough" | care (times - 1) (spawn \\_ -> adder 0))
-  | send who m
-    care times who
-def boss _:
-  trap 0
-  care 1 (spawn \\_ -> adder 0)
-def ever who:
-  def m = receive any_mail
-  if kind m == "list" | send "o" m.tail.tail.head and ever (respawn who flat) | send who m and ever who
-def flat _ = forward (spawn \\_ -> adder 0)
-def forward to = send to (receive any_mail) and forward to
-def trying n:
-  def m = receive any_mail
-  send "o" (try (\\_ -> let x = receive any_mail: [m + x, n]) (\\why -> why))
-  trying (n + 1)
-def picky n = if receive any_mail == n or receive any_mail == 3 | send "o" "yes" and picky n | picky (n + 1)
-def serve b events = if empty events | [] | (let r = uncounted_turn b [[first_one, events.head]] 20: cons (map (\\m -> m.tail.head) (second r)) (serve r.head events.tail))
-def given = [1, 2, "x", 3, 4, "y", 5]
-`
-  for (const [who, want, loops] of [['adder 0', '((1) (3) () () () () ())', 2], ['relay (spawn echo)', '((2) (4) () () () () ())', 2],
-    ['trap 0 and ever (spawn flat)', '((1) (3) ("expected number, got \\"x\\"") (3) (7) ("expected number, got \\"y\\"") (5))'],
-    ['boss 0', '((1) (3) ("expected number, got \\"x\\"") (3) (7) ("expected number, got \\"y\\"") ())'], ['trying 0', '(() ((3 0)) () ("expected number, got \\"x\\"") () ("expected number, got \\"y\\"") ())'], ['picky 1', '(("yes") () () () () () ())']]) {
-    t(want + '\n' + want, `def started = (uncounted_turn (begin \\_ -> ${who}) [] 20).head\ndef left = phagy (\\events -> serve started events)\nserve started given\nleft given`, those)
-    const code = node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').find(l => l.startsWith('(%define left '))
-    is(`nothing of the actors is left: ${who}`, /serve|turn|the|block|receive|shift|adder|care/.test(code), false)
-    if (loops) is(`loops: ${who}`, code.match(/define %f/g).length, loops)
-  }
-}
 is('actors/demo.hypha', node('gen/hypha.vau', 'actors/demo.hypha'), `(("screen" 1) ("screen" 3))
 (("screen" "expected number, got \\"a brick\\""))
 (("screen" 5))
