@@ -12,7 +12,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | [`hypha/`](hypha) | a language on fruiting, with its operators and examples |
 | [`litmus/`](litmus) | `litmus:`, a hypha keyword for examples that must hold |
 | [`phagy/`](phagy) | `phagy e`, a hypha keyword: e, run as far as it can be before the program is |
-| [`regex/`](regex) | regexes with groups, which `phagy` makes automata of |
+| [`serpula/`](serpula) | automata, from regexes with groups and from protocols like TCP, which `phagy` compiles |
 | [`⊢/`](⊢) | `former`: what a type or a term means, as answers to questions, which any file can add to. And `rule`: how terms get their types |
 | [`UΠ/`](UΠ) | a type checker as hypha keywords: Martin-Löf type theory with data types, and recursion that must terminate. Other files can add to it |
 | [`U≡/`](U≡) | `UΠ/` with cubical paths and quotient types; `nbe.hypha` proves a normalizer correct in it |
