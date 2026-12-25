@@ -1,7 +1,7 @@
-"264811635-539007871"
-((#%group 1 use "../hypha/lists.hypha") (#%group 2 use "formers.hypha") (#%group 4 def form_rule s ts) (#%group 5 def answer_rule s xs g) (#%group 11 def keywords))
+"16992127-929956075"
+((#%group 1 use "../hypha/lists.hypha") (#%group 2 use "formers.hypha") (#%group 4 def form_rule s ts) (#%group 7 def answered s xs gs) (#%group 15 def keywords))
 (%use "../hypha/lists.hypha")
 (%use "formers.hypha")
-(%define form_rule (%λ (s) (%λ (ts) (%list ((cons (symbol "%begin")) ((map ((answer_rule s) ((cons (symbol "%list")) (but_last ts)))) (tail (last ts)))) (%list)))))
-(%define answer_rule (%λ (s) (%λ (xs) (%λ (g) ((%λ () (%define ts (tail (tail g))) (%define it (symbol "%answer")) (%define line (append (%list (head g) (head (tail g))))) (%define body ((block s) (%list (symbol "block") (line ((cons (symbol "def")) ((cons it) (tail ts)))) (line (%list it))))) (%list (%list (%list (reference "says") xs) (name (head ts))) body)))))))
+(%define form_rule (%λ (s) (%λ (ts) ((%λ () (%define %answers%said (((answered s) (but_last ts)) (tail (last ts)))) (%define answers ((%runtime head) %answers%said)) (%define said ((%runtime head) ((%runtime tail) %answers%said))) (%list ((cons (symbol "%begin")) ((append answers) (%list ((cons (symbol "%begin")) said)))) (%list)))))))
+(%define answered (%λ (s) (%λ (xs) (%λ (gs) (%if (empty gs) (%list (%list) (%list)) ((%λ () (%define %line%what (head gs)) (%define line ((%runtime head) ((%runtime tail) %line%what))) (%define what ((%runtime head) ((%runtime tail) ((%runtime tail) %line%what)))) (%define it (symbol ((++ "%") ((++ (head xs)) ((++ "-") (name what)))))) (%define %answers%said (((answered s) xs) (tail gs))) (%define answers ((%runtime head) %answers%said)) (%define said ((%runtime head) ((%runtime tail) %answers%said))) (%define %answer (head ((block s) (%list (symbol "block") ((append (%list (symbol "#%group") line (symbol "def") it)) ((drop 3) (head gs))))))) (%define answer ((%runtime head) ((%runtime tail) ((%runtime tail) %answer)))) (%list ((cons answer) answers) ((cons (%list (%list (%list (reference "says") ((cons (symbol "%list")) xs)) (name what)) it)) said)))))))))
 (%define keywords (%list (%list "former" form_rule)))

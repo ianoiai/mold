@@ -44,6 +44,7 @@ comes through. Keywords are operators only if a fact says so.
 | `stage` | declare everything first, then rewrite in order |
 | `record_code` | a file keeps its expressions so far, the last one first |
 | `scoped` | lines in a scope of their own |
+| `lines_in` | a line rewritten to `(%begin ...)` is as many lines, as `begin` is at the top in Scheme (R5RS 1998) |
 | `split_at` | `[terms before the mark or a block, the rest]` |
 | `new_scope` | a scope for one file, on top of a language |
 

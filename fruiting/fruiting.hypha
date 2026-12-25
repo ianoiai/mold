@@ -83,11 +83,12 @@ def announce s g:
   def [_, line] = g
   def ts = g.tail.tail
   set "line" line s
-  def finish = if is_declaration ts.head s | tail (meaning ts.head s) s ts.tail | \_ -> (let x = expression s ts: let f = hook "%line" s: [if f | f s x | x])
+  def finish = if is_declaration ts.head s | tail (meaning ts.head s) s ts.tail | \_ -> (let x = expression s ts: let f = hook "%line" s: lines_in (if f | f s x | x))
   \_ -> let _ = set "line" line s: finish 0
+def lines_in x = if is "%begin" x | x.tail | [x]
 def scoped s gs:
   def xs = stage (extend s) gs
-  if is_one gs and not (is_declaration (at 2 gs.head) s) | xs.head | [cons (symbol "%λ") (cons [] xs)]
+  if is_one gs and is_one xs and not (is_declaration (at 2 gs.head) s) | xs.head | [cons (symbol "%λ") (cons [] xs)]
 def split_at mark ts = split (\t -> ends [t] or t == symbol mark) ts
 def new_scope language values file:
   def records = extend false
