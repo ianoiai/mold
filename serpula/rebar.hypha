@@ -1,6 +1,7 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
 use "notation.hypha"
+use "classes.hypha"
 use "looks.hypha"
 keywords "../spore/host.hypha"
 host arguments print show file_text part size char
@@ -22,14 +23,26 @@ def written r
 def listed xs = if empty xs | "" | xs.head ++ (if empty xs.tail | "" | ", " ++ listed xs.tail)
 def is_on name t = value name t 0 == "true"
 
+def most_ranges = 16
+def read_as pattern flags:
+  def in_bytes = attempt (\_ -> parsed pattern flags 0) (\why -> why)
+  def whole = (if member "u" flags | attempt (\_ -> parsed pattern (cons "c" flags) 0) (\_ -> [[""], 0]) | [[""], 0])
+  if in_bytes.head == "missing" or any (\s -> most_ranges < length s) (sets_of whole.head [])
+  | by_class whole
+  | cons "bytes" (cons "" (cons "bytes" in_bytes))
+def by_class whole:
+  def [r, _, n, table] = in_kinds whole.head 1114113
+  ["characters", table, "(characters table " ++ show n ++ ")", r, second whole]
 def program t:
   def model = value "model" t 0
   def flags = append (if is_on "unicode" t | ["u"] | []) (if is_on "case-insensitive" t | ["i"] | [])
-  def [r, groups] = parsed (value "pattern" t 0) flags 0
+  def pattern = value "pattern" t 0
+  def [letters, table, source, r, groups] = read_as pattern flags
   def all = model == "count-captures" or model == "grep-captures"
-  def automaton_of yes r n = "phagy (\\t i -> automaton bytes all_forms " ++ yes ++ " (find " ++ written r ++ ") (no_groups " ++ show n ++ ") i t)"
-  map (\f -> print ("use \"serpula/" ++ f ++ ".hypha\"")) ["regex", "looks", "bytes", "bench"]
+  def automaton_of yes r n = "phagy (\\t i -> automaton " ++ source ++ " all_forms " ++ yes ++ " (find " ++ written r ++ ") (no_groups " ++ show n ++ ") i t)"
+  map (\f -> print ("use \"serpula/" ++ f ++ ".hypha\"")) ["regex", "looks", letters, "bench"]
   print "keywords \"phagy/phagy.hypha\""
+  map print (if table == "" | [] | ["def table_text = " ++ show table, "def table = (cell table_text).inside"])
   print ("def search = " ++ (if model == "grep" | "\\t i -> false" | automaton_of "false" (if all | r | without_groups r) (if all | groups | 1)))
   print ("def one = " ++ (if model == "grep" | automaton_of "true" (without_groups r) 1 | "\\t i -> false"))
   print ("def main _ = bench search one " ++ (if is_on "unicode" t | "true" | "false"))

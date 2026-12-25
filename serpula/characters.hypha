@@ -1,0 +1,28 @@
+use "../wasm/machine.hypha"
+use "bytes.hypha"
+
+def class_at table t i = let b = byte_at t i: if b < 128 | byte_at table b - 24 | class_beyond table t i
+def width_at t i = if byte_at t i < 128 | 1 | width_beyond t i
+def class_beyond table t i = class_of table (point_at t i (width_beyond t i)) 0 (over (size table - 128) 4)
+def class_of table c low below = if below - low < 2 | digit_at table (131 + 4 * low) | (let i = over (low + below) 2: if c < cut_at table (128 + 4 * i) | class_of table c low i | class_of table c i below)
+def cut_at table i = (digit_at table i * 104 + digit_at table (i + 1)) * 104 + digit_at table (i + 2)
+def digit_at table i = byte_at table i - 24
+def class_before table t i = if i == 0 | 0 - 1 | (let b = byte_at t (i - 1): if b < 128 | byte_at table b - 24 | class_beyond table t (start_before t (i - 1) (i - 1)))
+
+def follows t i = i < size t and (let b = byte_at t i: not (b < 128) and b < 192)
+def width_beyond t i:
+  def b = byte_at t i
+  def n = (if b < 194 | 1 | (if b < 224 | 2 | (if b < 240 | 3 | (if b < 245 | 4 | 1))))
+  if n < 2 or not (follows t (i + 1)) or 2 < n and not (follows t (i + 2)) or 3 < n and not (follows t (i + 3)) | 1 | n
+def point_at t i n
+  | n == 1 = 1114112
+  | n == 2 = (byte_at t i - 192) * 64 + rest_at t (i + 1)
+  | n == 3 = ((byte_at t i - 224) * 64 + rest_at t (i + 1)) * 64 + rest_at t (i + 2)
+  | otherwise = (((byte_at t i - 240) * 64 + rest_at t (i + 1)) * 64 + rest_at t (i + 2)) * 64 + rest_at t (i + 3)
+def rest_at t i = byte_at t i - 128
+def start_before t i last = if last - 3 < i and 0 < i and follows t i | start_before t (i - 1) last | (if width_beyond t i == last - i + 1 | i | last)
+
+def after_character t i = i + width_at t i
+def simulate_by_class table rows wanted regs i t = simulate_by (\t i -> if i < size t | class_at table t i | 0 - 1) after_character rows wanted regs i t
+def simulated_by_class = (cell simulate_by_class).inside
+def characters table count = [ended, class_at table, before, next, count, \rows wanted regs i t -> simulated_by_class table rows wanted regs i t, class_before table, after_character]
