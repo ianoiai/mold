@@ -10,6 +10,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
 | [`mycelium/`](mycelium) | the notation: text to trees |
 | [`fruiting/`](fruiting) | trees to S-expressions of ϝ, for any language given as a scope |
 | [`hypha/`](hypha) | a language on fruiting, with its operators and examples |
+| [`litmus/`](litmus) | `litmus:`, a hypha keyword for examples that must hold |
 | [`phagy/`](phagy) | `phagy e`, a hypha keyword: e, run as far as it can be before the program is |
 | [`regex/`](regex) | regexes with groups, which `phagy` makes automata of |
 | [`⊢/`](⊢) | `former`: what a type or a term means, as answers to questions, which any file can add to. And `rule`: how terms get their types |

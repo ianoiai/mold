@@ -1,7 +1,7 @@
 use "prelude.hypha"
-keywords "checks.hypha"
+keywords "../litmus/litmus.hypha"
 
-checks:
+litmus:
   5 = 1 * 2 + 3
   9 = 10 - 3 + 2
   true = 1 + 2 * 3 == 7
@@ -83,7 +83,7 @@ checks:
 
 macro or2 a b = (\t -> if t | t | b) a
 def t = 5
-checks:
+litmus:
   5 = or2 false (or2 false t)
   10 = (or2 false t) + or2 false t
   5:
@@ -100,7 +100,7 @@ def type = head
 def rest = tail
 def twice x = [x, x]
 def p = [1, 2]
-checks:          // x.f, without spaces, is (f x), in any language on this notation
+litmus:          // x.f, without spaces, is (f x), in any language on this notation
   1 = p.type
   [[1, 2], [1, 2]] = twice p
   [1, 1] = twice p.type
@@ -120,7 +120,7 @@ record named:
   tag
 def here = point 1 2
 def there = named here "q"
-checks:
+litmus:
   [1, 2] = here
   3 = here.x + here.y
   2 = there.x.y
@@ -144,7 +144,7 @@ checks:
       (pair a 2).two
     f 1
 
-checks:          // infix keywords, let, and keywords written in hypha
+litmus:          // infix keywords, let, and keywords written in hypha
   false = 1 == 2 and head []
   true = 1 == 1 and 2 == 2 or head []
   9 = let x = 1 + 2: x * x
