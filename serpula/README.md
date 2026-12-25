@@ -1,6 +1,10 @@
-# regex
+# serpula
 
-Regexes with groups, in time linear in the text, which [`phagy/`](../phagy) makes automata of.
+Automata, which [`phagy/`](../phagy) compiles. Regexes are the notation for them: of texts, with groups, in time linear in the text,
+and of protocols.
+
+The name is of a worm that builds a hard tube of lime and lives in it, and of dry rot, a fungus that carries water through thick
+strands from one piece of wood to the next.
 
 | File | |
 |---|---|
@@ -13,12 +17,12 @@ Regexes with groups, in time linear in the text, which [`phagy/`](../phagy) make
 
 ## Regexes
 
-`regex/regex.hypha` matches regexes with groups. It tries all ways to match at once, so there is no backtracking, and a form
+`serpula/regex.hypha` matches regexes with groups. It tries all ways to match at once, so there is no backtracking, and a form
 of regex is a line in a table. `phagy` turns it into an automaton for one regex, made of the program's own instructions:
 
     use "digamma/text.hypha"
-    use "regex/regex.hypha"
-    use "regex/bytes.hypha"
+    use "serpula/regex.hypha"
+    use "serpula/bytes.hypha"
     keywords "phagy/phagy.hypha"
     def number = some_of ["in", 48, 58]
     def range = seq [group 0 number, character 45, group 1 number]

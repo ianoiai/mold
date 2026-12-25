@@ -5,8 +5,8 @@ $ printf 'def same x = x\ndef quoted x = (ϝ y e -> y) x\n' > _left.hypha
 quoted: ("operative" (%ϝ (y) e y))
 $ cat > _regexes.hypha <<'end'
 > use "digamma/text.hypha"
-> use "regex/regex.hypha"
-> use "regex/bytes.hypha"
+> use "serpula/regex.hypha"
+> use "serpula/bytes.hypha"
 > keywords "phagy/phagy.hypha"
 > def word = either [["in", 97, 123], ["in", 48, 58], character 95]
 > def email = seq [group 1 (some_of word), character 64, group 2 (seq [some_of word, some_of (seq [character 46, some_of word])])]
