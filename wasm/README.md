@@ -15,7 +15,7 @@ Hypha programs as WebAssembly or JavaScript, the interpreter in [`digamma/`](../
 `gen/digamma.wasm` is all that runs: the interpreter, and with it, compiled, the functions of the parser, the checkers and
 the compiler. It is WebAssembly with garbage collection and tail calls, and only needs WASI (preview 1). `digamma/digamma.mjs`
 gives it that in node. There is no other implementation: `gen/digamma.wasm` makes the next one, which takes `./build` 7 seconds,
-and `node check.mjs` that it makes itself. `--js` writes the same as JavaScript, which runs with
+and `./check` that it makes itself. `--js` writes the same as JavaScript, which runs with
 `DIGAMMA=/path/to/it.mjs`, and makes the same `gen/digamma.wasm`, so either is enough to start from. The first one
 was made by an interpreter written in JavaScript by hand, which is in git.
 

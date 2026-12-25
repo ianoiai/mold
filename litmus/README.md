@@ -9,7 +9,9 @@ The name is from the dye made of lichens, which are partly fungus: dip something
 | [`litmus.hypha`](litmus.hypha) | the keyword |
 | [`laws.hypha`](laws.hypha) | laws, tried on many values |
 | [`litmus-laws.hypha`](litmus-laws.hypha) | examples of laws, and of what is said of wrong ones |
-| `litmus.hypha`, `litmus-*.hypha` in other directories | their examples, which `check.mjs` runs |
+| `litmus.hypha`, `litmus-*.hypha` in other directories | their examples, which `./check` runs |
+| [`run.hypha`](run.hypha) | runs commands, many at once, and compares what they print |
+| [`commands.txt`](commands.txt) | commands, and what they should print |
 
 ## Examples
 
@@ -28,7 +30,7 @@ This is `"3 ok"`, or a list of what was wrong: `[line, "want", ..., "got", ...]`
 defined above it, and what it defines in a block stays there. Text that can't be parsed stops the whole file, and
 something that never ends does too, so each file of these should have its own process.
 
-`check.mjs` counts the examples in the text of each file itself, so if mold left one out, the numbers would differ.
+[`check`](../check) counts the examples in the text of each file itself, so if mold left one out, the numbers would differ.
 
 In a type theory, a text is compared with what a line prints, so both the value and its type:
 
@@ -45,6 +47,36 @@ a block is only good for being refused: what is computed later looks for it in t
       "(%λ (x) ((+ 1) x))" = show $ rewritten \x -> 1 + x
 
 With `phagy`, that is what is left of a program.
+
+## Commands
+
+What takes a process of its own is written as in a terminal, in `commands.txt`. This is the notation of cram (Rao 2010), without the
+indentation: a command after `$`, more lines of it after `>`, then what it prints, and how it ends in brackets if that isn't 0.
+
+    $ echo 'def x = y' > _t.hypha
+    > hypha _t.hypha
+    _t.hypha:1: fruit: unbound y
+    [1]
+
+`./check` writes one such file, of these commands, all files with examples, and all files in `gen/`, and gives it to `run.hypha`. It works
+in a copy of mold, so commands can write what they like, but each needs file names of its own, as they run at the same time.
+
+`digamma` and `hypha` run a file, `compile` and `ran` make a program without the interpreter. They are defined in `check`.
+
+**How it works.** Every command has an [actor](../actors), and a `foreman` starts as many as there are cores. Mold has no way to start a
+process, so an actor sends its command to `"sh"`, and that is printed. The shell that reads it runs it, writes down what it
+prints, and then says whose it was, which `line` reads and an actor hears. An actor whose command prints something else dies of that. The
+foreman hears of it, as a supervisor does (Armstrong 2003), and tells all of them in the order of the file.
+
+**What isn't mold.** If mold were broken, it could also say that all is well. So `check` is a shell script, which asks for three things:
+
+| | |
+|---|---|
+| two wrong commands and a right one are told apart | or `run.hypha` may not see a difference |
+| as many commands held as `grep` counts | or some may have been left out |
+| each `litmus:` says as many as `awk` counts in its text | or examples may have been left out |
+
+A process gets 3 minutes of computing. One that waits for ever without computing isn't stopped.
 
 ## Laws
 
@@ -67,7 +99,7 @@ is a value of that kind:
 | `all_of n` | every value there is, if there are at most `n` |
 | `again [...]` | the one that these choices lead to, made smaller if it can be. So what went wrong can be run again |
 
-A law that never ends for some value says nothing at all, and `check.mjs` stops its file after 3 minutes. Then try fewer values, as each is
+A law that never ends for some value says nothing at all, and `./check` stops its file after 3 minutes. Then try fewer values, as each is
 the same as before.
 
 `choose` is `shift`, so a value that isn't finished is a function of the next choice, and one loop does all three: it differs in who
