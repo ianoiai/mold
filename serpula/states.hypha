@@ -1,0 +1,44 @@
+use "../菌連/tabled.hypha"
+use "forms.hypha"
+
+// what is left to match, in turn, after `last`: a goal, which waits as soon as it has read a letter. `next` is what looks ask of that one
+def matching how key = taking how key.head key.tail [] (at 3 how) [] (λ left → left) (over_at_end how)
+def taking how last left next notes seen onto over xs
+  | empty left = over next notes seen xs
+  | left.head.head == "in" = in_order (map (λ [from, below] → reads from below xs (later (matching how) (cons (kind_of from (at 4 how)) (onto left.tail)) (cons (any_of notes) (drop 3 left.head)))) (pieces how next (take 2 left.head.tail)))
+  | left ∈ seen = no
+  | left.head.head == "look" = (if in_any (second left.head) last | (let now = asked_too next (at 2 left.head): if now == [[]] | no | taking how last left.tail now notes seen onto over xs) | no)
+  | ⊤ = taking_form (form_of left.head.head how.head) how last left next notes (cons left seen) onto over xs
+def taking_form form how last left next notes seen onto over xs
+  | kind (at 2 form) == "function":
+      def inside l wrap = taking how last l next notes [] (λ l → onto (append (wrap l) left.tail)) (λ _ _ _ → no)
+      def [goals, is_over] = (at 2 form) inside (λ l → any (λ w → ¬ (at 2 w)) (ways_out (matching how) (cons last l))) left.head
+      in_order (map (λ g → g xs) (if is_over | append goals [taking how last left.tail next notes seen onto over] | goals))
+  | ⊤:
+      def new = (if at 1 form | set (second left.head) ⊤ notes | notes)
+      in_order (map (λ way → taking how last (append (flat (map (λ n → if n == 0 | left.head | at n left.head) way)) left.tail) next new seen onto over xs) (at 2 form))
+def any_of notes = if any (λ n → n) notes | notes | []
+def over_at_end how next notes seen xs:
+  def said = cons (any_of notes) (if goes_on how.head ∧ ¬ (empty seen) | [show seen.head] | [])
+  in_order (map (λ [from, below] → done from below said xs) (if empty next | [[0, 0]] | next.head))
+def asked_too next after = if empty after | next | (if empty next | [after] | [common_ranges after next.head])
+def pieces how next range = concat (map (cut_up (at 4 how)) (if empty next | [range] | common_ranges [range] next.head))
+def cut_up reps [from, below]:
+  def bounds = cons from (append (filter (λ x → from < x ∧ x < below) reps) [below])
+  zip (λ a b → [a, b]) (but_last bounds) bounds.tail
+def kind_of c reps = if empty reps | ⊥ | last (filter (λ x → x ≤ c) reps)
+def in_any ranges c = empty ranges ∨ any (λ r → r.head ≤ c ∧ c < second r) ranges
+def common_ranges xs ys = filter (λ r → r.head < second r) (concat (map (λ x → map (λ y → [larger x.head y.head, smaller (second x) (second y)]) ys) xs))
+def smaller a b = if a < b | a | b
+
+def table_of_states how lefts:
+  def keys = concat (map (λ left → map (λ c → cons c left) (if empty (at 4 how) | [⊥] | at 4 how)) lefts)
+  def goes = goes_on how.head
+  def [table, starts] = tabled (matching how) (λ ways → that_count goes ways []) (if goes | 0 - 2 | nowhere) keys
+  [table, zip (λ key row → [key.head, row]) keys starts]
+def that_count goes ways before
+  | empty ways = []
+  | take 3 ways.head ∈ before ∧ at 2 ways.head = that_count goes ways.tail before
+  | ⊤ = cons ways.head (if take 3 ways.head == [0, 0, ⊥] ∧ ¬ goes | [] | that_count goes ways.tail (cons (take 3 ways.head) before))
+
+def keywords = [["states_of", λ _ ts → [reference "table_of_states", ts]]]

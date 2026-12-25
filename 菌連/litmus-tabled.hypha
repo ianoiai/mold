@@ -1,11 +1,13 @@
+use "../hypha/lists.hypha"
 use "tabled.hypha"
-use "../serpula/notation.hypha"
 keywords "../litmus/litmus.hypha"
-def rows_both_ways text:
-  def [r, n] = parsed text [] 0
-  [rows_of (find r) (no_groups n), (compiled (how_for all_forms ⊥ ⊥ r (no_groups n)) (flat [find r])).head]
+
+// numbers in binary that 3 divides, by what is left over so far
+def thirds over xs = in_order [digit over 0 xs, digit over 1 xs, if over == 0 | done 0 0 [] xs | no]
+def digit over d xs = reads d (d + 1) xs (later thirds (left_over (2 * over + d)) ["digit"])
+def left_over n = if n < 3 | n | left_over (n - 3)
 
 litmus:
-  [[[97, 98, 0, []], [98, 99, 1, []]], [[0, 0, nowhere, []]]] = rows_of (seq [many (character 97), character 98]) []
-  // the same table as serpula makes, in the same order
-  [] = filter (λ t → let [a, b] = rows_both_ways t: a ≠ b) ["([a-z]+)@([a-z]+)", "a??b|(c|cd)(e|)", "(?:a|aa)*c", "((a?)b*?)*c", "(a|b*)*?c", "x{2,4}|"]
+  [[0, 1, 2, "digit"], [1, 2, 0, "digit"]] = ways_out thirds 1
+  // what is left over is a state: the third one is met last, and an end is ⊥
+  [[[[0, 1, 0, "digit"], [1, 2, 1, "digit"], [0, 0, ⊥]], [[0, 1, 2, "digit"], [1, 2, 0, "digit"]], [[0, 1, 1, "digit"], [1, 2, 2, "digit"]]], [0]] = tabled thirds (λ ways → ways) ⊥ [0]
