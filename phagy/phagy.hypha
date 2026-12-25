@@ -343,8 +343,10 @@ sure_of "empty" empty
 sure_of "not" (\v -> not v)
 sure_of "kind" kind
 sure_of "show" (\v -> if some is_unknown v | error "unknown" | show v)
-put plain (symbol "==") (\a b -> let r = alike a b: if r == "maybe" | error "unknown" | r)
-put plain (symbol "%if") (operative (\xs e -> if sure (eval (head xs) e) | eval (at 1 xs) e | eval (if empty (tail (tail xs)) | [symbol "%begin"] | at 2 xs) e))
+def surely_alike a b = let r = alike a b: if r == "maybe" | error "unknown" | r
+def sure_choice xs e = if sure (eval (head xs) e) | eval (at 1 xs) e | eval (if empty (tail (tail xs)) | [symbol "%begin"] | at 2 xs) e
+put plain (symbol "==") surely_alike
+put plain (symbol "%if") (operative sure_choice)
 def primitives = extend false
 def host x = symbol ("%" ++ x)
 def primitive x n total ready f:
