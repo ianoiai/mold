@@ -77,10 +77,11 @@ A regex without a look leaves the same code as if there were none.
 
 `parsed text flags n` reads a regex as Rust's regex crate writes them (Gallant 2014), and gives `[regex, groups]`. All of it is group
 `n`, and `groups` counts those with the ones before, for `no_groups`. Flags are the letters that are on at the start, `i`, `s`, `x`, `U`
-and `R` as in `(?i)`, and two more:
+and `R` as in `(?i)`, and three more:
 
 | | |
 |---|---|
+| a number | the character that ends lines, for `.`, and `^` and `$` with `m`; without it, a newline |
 | `"u"` | a character is what UTF-8 says; without it, a byte |
 | `"8"` | a regex that could match a part of a character is wrong |
 

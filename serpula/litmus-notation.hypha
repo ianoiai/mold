@@ -27,6 +27,7 @@ litmus:
   [2, 4] = in_unicode "[a-z&&[^b]--c[:digit:]]+" "bcad1"
   [0, 2] = in_unicode "(?x) a  # a comment\n b" "ab"
   [[0, 1], false, [2, 3]] = [in_unicode "^a$" "a", in_unicode "^a$" "b\na", in_unicode "(?m)^a$" "b\na"]
+  [[2, 3], [0, 1]] = [found ["m", 90] "^a$" "bZa", found [90] "." "\nZ"]
   [[2, 4], [3, 4]] = [in_bytes "\\bab" "b ab", in_bytes "\\Bb" "b ab"]
   // a loop stops when it has gone around on nothing, even if a look asks for what comes next
   [0, 0] = in_bytes "(?:\\b|a)+" "a"

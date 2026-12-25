@@ -104,14 +104,15 @@ def escaped p i f:
 | is_word c = wrong ("\\" ++ c)
 | otherwise = [only (code_of c), after]
 
+def line_break f = only (first (\x -> kind x == "number") (append f [10]))
 def caret f
   | not (on "m" f) = text_start
   | on "R" f = either [line_start, look [return] (all_but [newline])]
-  | otherwise = line_start
+  | otherwise = look (cons outside (line_break f)) []
 def dollar f
   | not (on "m" f) = text_end
   | on "R" f = either [look [] [outside, return], look (all_but [return]) [newline]]
-  | otherwise = line_end
+  | otherwise = look [] (cons outside (line_break f))
 def return = [13, 14]
 def not_word = all_but words
 def borders = [["{start-half}", look not_word []], ["{end-half}", look [] not_word], ["{start}", look not_word words], ["{end}", look words not_word], ["", edge words]]
@@ -192,7 +193,7 @@ def branch p i0 f n done ways:
     def [r, k, m] = closed p (if char p (i + 1) == "?" | name_end p (i + 2) + 1 | i + 1) f (n + 1)
     again p k f m (group n r) done ways
 | c == "[" = let [set, j] = bracket p (i + 1) f: again p j f n (matching f set) done ways
-| c == "." = again p (i + 1) f n (matching f (if on "s" f | [[0, most]] | not_in (if on "R" f | union (only 10) (only 13) | only 10))) done ways
+| c == "." = again p (i + 1) f n (matching f (if on "s" f | [[0, most]] | not_in (if on "R" f | union (only 10) (only 13) | line_break f))) done ways
 | c == "^" = again p (i + 1) f n (caret f) done ways
 | c == "$" = again p (i + 1) f n (dollar f) done ways
 | c == "*" or c == "+" or c == "?" or c == "{" = wrong "nothing to repeat"
