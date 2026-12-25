@@ -1,0 +1,143 @@
+use "say.hypha"
+
+struct view: z wide high left top column stale shrunk pixels
+def now = view 1 0 0 0 0 680 true 1 0
+def wall = by_id "wall"
+def sheet = by_id "size"
+def everything = by_id "all"
+def articles = all page "article"
+def width _ = get wall "clientWidth"
+def height _ = get wall "clientHeight"
+
+def file_of a = attribute a "data-file"
+def article f = one page ("article[data-file=\"" ++ f ++ "\"]")
+def title_of a = get a "firstElementChild"
+def source_of a = get a "lastElementChild"
+def tall a = get a "tall"
+def columns a = get a "columns"
+def is_small a = classed a "small"
+def shut x = let d = around (get x "parentElement") ".dir.small": if empty d | x | shut d
+def is_seen x = x == shut x
+def seen_title x = title_of (shut x)
+
+def gap = 24
+def across_of n = minus (times n (plus now.column gap)) gap
+def spread n a:
+  put a "columns" n
+  style a "width" (across_of n ++ "px")
+  style (source_of a) "column-count" n
+def measure as:
+  class everything "measuring" true
+  each (\a -> put a "tall" (get a "offsetHeight")) as
+  class everything "measuring" false
+  each (\a -> style a "contain-intrinsic-size" (tall a ++ "px")) as
+
+def is_dir x = classed x "dir"
+def dirs = new "Map" []
+def dir path = let e = call dirs "get" [path]: if missing e | new_dir path (element "section") | e
+def new_dir path e:
+  def title = element "h3"
+  put title "textContent" (path ++ "/")
+  class e "dir" true
+  put e "items" []
+  call e "append" [title]
+  call dirs "set" [path, e]
+  put_in path e
+  e
+def put_in path e:
+  def at = call path "lastIndexOf" ["/"]
+  def outer = dir (call path "slice" [0, larger at 0])
+  put outer "items" (joined (get outer "items") [e])
+  call outer "append" [e]
+def plant _:
+  put everything "items" []
+  class everything "grown" true
+  call dirs "set" ["", everything]
+  each (spread 1) articles
+  each (\a -> put_in (file_of a) a) articles
+
+def frame = 60
+def area x
+  | is_small x = 72
+  | is_dir x = get x "room"
+  | otherwise = plus gap (times (columns x) (tall x))
+def area_of xs = fold (\n x -> plus n (area x)) 0 xs
+
+struct plot: leaf spans halves beside plot_wide plot_high
+def plan k xs = if empty xs.tail | plan_one k xs.head | plan_all k xs (area_of xs)
+def plan_one k x
+  | is_dir x and not (is_small x) = plot x k [plan k (in_order x)] false 0 0
+  | otherwise = plot x (if is_small x | 1 | larger 1 (smaller k (call math "ceil" [area x / 240]))) [] false 0 0
+def plan_all k xs total:
+  def [worth, before, after] = best_cut (worth_beside k total) xs
+  if below k 2 or below (times k (times k (plus now.column gap))) total or below (14 / 10) worth
+  | halved k k false (best_cut (worth_below total) xs).tail
+  | def n = columns_for k total (area_of before)
+    halved n (minus k n) true [before, after]
+def halved k m beside [before, after] = plot [] (if beside | plus k m | k) [plan k before, plan m after] beside 0 0
+def columns_for k total a = larger 1 (smaller (minus k 1) (round (times k a / total)))
+def worth_beside k total a:
+  def n = columns_for k total a
+  plus (times k (larger (a / n) (minus total a / minus k n)) / total) (worth_below total a / 4)
+def worth_below total a = call math "abs" [minus (a / total) (1 / 2)]
+def best_cut worth xs = cut_on worth [xs.head] xs.tail (area xs.head) [worth (area xs.head), [xs.head], xs.tail]
+def cut_on worth before after a best:
+  if empty after.tail
+  | [best.head, back (second best) [], last best]
+  | def more = plus a (area after.head)
+    def now_worth = worth more
+    def longer = cons after.head before
+    cut_on worth longer after.tail more (if below now_worth best.head | [now_worth, longer, after.tail] | best)
+
+def leaves c = if empty c.halves | [c] | fold (\xs h -> joined (leaves h) xs) [] c.halves
+def sized c
+  | empty c.halves = (if is_dir c.leaf | sizes c now.column 48 | sizes c (across_of c.spans) (times (columns c.leaf) (tall c.leaf) / c.spans))
+  | empty c.halves.tail = let _ = sized c.halves.head: let _ = sizes c (plus c.halves.head.plot_wide 28) (plus c.halves.head.plot_high frame): put c.leaf "room" (times c.spans (plus c.plot_high gap))
+  | otherwise = let _ = each sized c.halves: sized_pair c c.halves.head (second c.halves)
+def sized_pair c a b:
+  if c.beside
+  | sizes c (plus a.plot_wide (plus gap b.plot_wide)) (larger a.plot_high b.plot_high)
+  | sizes c (larger a.plot_wide b.plot_wide) (plus a.plot_high (plus gap b.plot_high))
+def sizes c w h:
+  set_plot_wide c w
+  set_plot_high c h
+def place c x y w h
+  | empty c.halves = place_at c.leaf x y w (if is_dir c.leaf | 48 | c.plot_high)
+  | empty c.halves.tail = let _ = place_at c.leaf x y w h: place c.halves.head 12 44 (minus w 28) (minus h frame)
+  | otherwise = place_pair c.beside c.halves.head (second c.halves) x y w h
+def place_pair beside_it a b x y w h:
+  def right = plus a.plot_wide gap
+  def under = plus a.plot_high gap
+  if beside_it | place a x y a.plot_wide h | place a x y w a.plot_high
+  if beside_it | place b (plus x right) y (minus w right) h | place b x (plus y under) w (minus h under)
+def place_at e x y w h:
+  def side what n = style e what (n ++ "px")
+  side "left" x
+  side "top" y
+  if is_dir e | (let _ = side "width" w: side "height" h) | void
+
+def in_order x = let xs = get x "items": joined (keep (\y -> not (is_dir y)) xs) (keep is_dir xs)
+def treemap _:
+  each roomy (in_order everything)
+  def best = tried 8 (planned 0)
+  def others = keep (\c -> not (is_dir c.leaf) and not (same (columns c.leaf) c.spans)) (leaves best)
+  each (\c -> spread c.spans c.leaf) others
+  measure (map leaf others)
+  sized best
+  place best 12 12 best.plot_wide best.plot_high
+  set_wide now (plus 24 best.plot_wide)
+  set_high now (plus 24 best.plot_high)
+  style everything "width" (now.wide ++ "px")
+  style everything "height" (now.high ++ "px")
+def roomy x:
+  if is_dir x
+  | each roomy (get x "items")
+    put x "room" (plus frame (area_of (get x "items")))
+  | void
+def planned _:
+  def items = in_order everything
+  def c = plan (larger 1 (round (call math "sqrt" [times (area_of items) (width 0 / height 0) / plus now.column gap]))) items
+  sized c
+  c
+def tried n best = if same n 0 | best | (let c = planned 0: tried (minus n 1) (if below (far_off c) (far_off best) | c | best))
+def far_off c = larger (c.plot_wide / width 0) (c.plot_high / height 0)

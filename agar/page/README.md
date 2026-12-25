@@ -11,7 +11,8 @@ All of mold on one wall, in a browser: to zoom, to follow names, and to change. 
 | [`change.hypha`](change.hypha) | editing, drawing again, running, undoing, and minimizing files |
 | [`strings.hypha`](strings.hypha) | strings of slime mould from a definition to where its name is used |
 | [`names.hypha`](names.hypha) | names that mean the same light up |
-| [`wall.hypha`](wall.hypha) | a treemap of directories, zooming, and the map that can stand in for text from afar |
+| [`treemap.hypha`](treemap.hypha) | directories as boxes around their files, which flow over as many columns as fit |
+| [`wall.hypha`](wall.hypha) | zooming, and the map that can stand in for text from afar |
 | [`say.hypha`](say.hypha) | the line below, switches, and what the browser remembers |
 | [`dom.hypha`](dom.hypha) | the browser, as instructions |
 | [`page.html`](page.html), [`page.css`](page.css) | what is there before the program |
@@ -45,10 +46,17 @@ From afar, one painted picture can stand in for over 100 000 elements. `pixels` 
 Touch screens start with 1 and others with 0, and the browser remembers what was chosen. The outlines and names of
 directories (`outlines`) are drawn over either, as thick from afar as from near.
 
-**Directories.** A treemap (Shneiderman 1992): each directory is a box around its files, and its size is that of its source. Files keep their
-order and their width, as they are there to be read, so boxes aren't cut to fit as in a squarified one (Bruls and others 2000). `lay` puts
-files on stacks, each on the first that has room, in a box about as wide as high, and then does the same with the boxes. What stays
-empty is about a third.
+**Directories.** A treemap (Shneiderman 1992): each directory is a box around its files, and its size is that of its source. A box is some
+columns wide, all as broad as each other, so that text keeps its size and its lines: a quantum treemap (Bederson, Shneiderman and Wattenberg
+2002). As there, files keep their order, but directories come after them.
+
+A file flows over its columns like a newspaper, so its area is about the same with any number of them. `plan k xs` cuts what has to fit
+in `k` columns in two parts, side by side if that is wide and one above the other if it is high, until each is one file. `best_cut` looks for
+halves whose heights will be alike. What is cut is a `plot`. A directory takes more room than its files do, and how much is only known
+once it is planned, so `tried` plans a few times with what the last plan needed, and keeps the one that is largest on the screen. Only then
+does the browser lay out text, for files with another number of columns.
+
+What stays empty is a quarter: 25% on a desktop and on a phone, where it was 38% and 46% when each file had one column.
 
 `settle` does this again when a file gets another height, and `steady` scrolls so that the file it is about doesn't move. A press on the
 title of a directory minimizes it: `shut x` is the outermost closed one that `x` is in, or `x`, and its title stands for all that is in it, also

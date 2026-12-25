@@ -13,11 +13,14 @@ def press_near e x:
 def press_outside h = if empty h | unselect 0 | press_dir h (around h ".dir")
 def press_dir h d:
   settle_by h (\_ -> minimize d (not (is_small d))) []
+  back_in_sight h d
+def back_in_sight h x:
   def out = minus (get (box_of wall) "left") (get (box_of h) "left")
-  if is_small d and below 0 out | scroll_by (minus 0 (plus out 8)) 0 | void
+  if is_small x and below 0 out | scroll_by (minus 0 (plus out 8)) 0 | void
 def press_title a:
   pick a []
   settle (\_ -> minimize a (not (is_small a))) [a]
+  back_in_sight (title_of a) a
 def press_source a g word:
   pick a g
   light word

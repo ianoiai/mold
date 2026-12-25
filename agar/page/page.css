@@ -17,17 +17,17 @@ button:active{background:#0c0c0c;color:#e9e7dc}button:disabled{color:#8a8b80;cur
 #size.moving{will-change:transform;transform-origin:var(--left) var(--top)}
 @media(prefers-reduced-motion:reduce){#strings path{animation:none}}
 #size{position:relative;overflow:hidden}
-#all{position:absolute;left:var(--left);top:var(--top);transform-origin:0 0;padding:12px;width:max-content}
-.room{display:flex;gap:16px}.stack{display:flex;flex-direction:column;gap:16px;flex:none}
-.dir{flex:1 0 auto;padding:0 12px 12px;border:2px solid #0c0c0c;background:#a3a69a}.dir .dir{background:#b7b9ae}.dir .dir .dir{background:#c8cabf}
-.dir h3{font:400 28px/44px "Times New Roman",Times,serif;margin:0;height:44px;white-space:nowrap}
-.dir>h3{cursor:pointer}.dir>h3::before{content:"\2212  "}.dir.small>h3::before{content:"+ "}
-.dir.small{flex:none;padding-bottom:0}.dir.small>.room{display:none}.measuring .dir.small>.room{display:flex}
-.stack>article{width:var(--col);flex:none}
+#all{position:absolute;left:var(--left);top:var(--top);transform-origin:0 0;}
+.dir,.dir>article,#all>article{position:absolute}article pre{column-gap:24px}
+.rule,.record,.table>.row{break-inside:avoid}
+.dir{border:2px solid #0c0c0c;background:#a3a69a}.dir .dir{background:#b7b9ae}.dir .dir .dir{background:#c8cabf}
+.dir h3{font:400 28px/44px "Times New Roman",Times,serif;margin:0 12px;height:44px;white-space:nowrap;overflow:hidden;cursor:pointer}
+.dir>h3::before{content:"\2212  "}.dir.small>h3::before{content:"+ "}
+.dir.small>article,.dir.small>.dir{display:none}.measuring .dir.small>article,.measuring .dir.small>.dir{display:block}
 #outlines{display:none}.far #outlines{display:block}
 #outlines span{position:absolute;border:calc(var(--one)*1.5px) solid #0c0c0c;overflow:hidden}
 #outlines b{display:block;width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 calc(var(--one)*13px)/1.2 "Times New Roman",Times,serif;padding:0 .25em;background:#0c0c0c;color:#e9e7dc}
-#all>article{display:none}article{content-visibility:auto}[data-kept]{display:none}.measuring article{content-visibility:visible}
+#all>article{display:none}#all.grown>article{display:block}article{content-visibility:auto}[data-kept]{display:none}.measuring article{content-visibility:visible}
 .map #all{content-visibility:hidden}
 article h2{font:700 25px/1.1 "Times New Roman",Times,serif;margin:0;padding:14px 0 4px;border-bottom:6px solid #0c0c0c;cursor:pointer}
 article h2::before{content:"\2212  "}article.small h2::before{content:"+ "}article.small pre{display:none}.number,.card{touch-action:none}article.busy h2{background:#ff5fd7}article.wrong h2{background:#a8200d;color:#fff}article.changed h2::after{content:" *"}
