@@ -33,6 +33,7 @@ def done i args
   | is "import" (code_in i) = ["io.", at 1 (code_in i), "(", comma (zip operand (at 1 i) args), ")"]
   | otherwise = ["i", show (numbered (now "instructions") (glue (tail (tail i))) i), "(", comma (zip operand (at 1 i) args), ")"]
 def operand t c
+  | t == "word" = (if is "constant" c and kind (at 1 c) == "string" | show (at 1 c) | ["to_word(", value c, ")"])
   | t == "long" = ["BigInt(", operand "int" c, ")"]
   | any (== t) ["int", "float", "text"] and not (t == type_of c or t == "float" and type_of c == "int") = ["to_", t, "(", value c, ")"]
   | otherwise = value c
@@ -88,9 +89,9 @@ def js_for base scope uses file xs files:
   def letters xs = comma (zip (\_ a -> a) xs ["a", "b", "c", "d", "e"])
   def struct_text s = ["class s_", at 1 s, "{constructor(", comma (map (\n -> "a" ++ show n) (numbers 0 (at 2 s))), "){", map (\n -> ["this.f", show n, "=a", show n, ";"]) (numbers 0 (at 2 s)), "}static of(a){return a instanceof s_", at 1 s, "?a:wrong('", at 1 s, "',a)}}\n"]
   def instruction_text i n = ["const i", show n, "=(", letters (at 1 i), ")=>", (if at 2 i == "none" | ["{", at 4 i, "}"] | at 4 i), "\n"]
-  glue ["export default (io, memory) => {\nconst bytes = new Uint8Array(memory.buffer), words = new DataView(memory.buffer), encode = s => new TextEncoder().encode(s)\nconst fail = fault => { throw { fault } }, crash = () => { throw 'a fault that nothing caught' }, wrong = (what, a) => fail(new s_wrong(encode(what), a))\nconst to_int = a => Number.isInteger(a) && a << 1 >> 1 === a ? a : wrong('number', a), to_float = a => typeof a === 'number' ? a : wrong('number', a), to_text = a => a instanceof Uint8Array ? a : wrong('string', a)\nconst made = (n, code) => { const f = new s_function(n, null); f.f1 = code(f); return f }\n"
+  glue ["export default (io, memory) => {\nconst bytes = new Uint8Array(memory.buffer), words = new DataView(memory.buffer), encode = s => new TextEncoder().encode(s)\nconst fail = fault => { throw { fault } }, crash = () => { throw 'a fault that nothing caught' }, wrong = (what, a) => fail(new s_wrong(encode(what), a))\nconst to_int = a => Number.isInteger(a) && a << 1 >> 1 === a ? a : wrong('number', a), to_float = a => typeof a === 'number' ? a : wrong('number', a), to_text = a => a instanceof Uint8Array ? a : wrong('string', a), to_word = a => a instanceof Uint8Array ? new TextDecoder().decode(a) : a\nconst made = (n, code) => { const f = new s_function(n, null); f.f1 = code(f); return f }\n"
     , map struct_text (all_of "structs"), numbered_lines instruction_text (all_of "instructions")
     , numbered_lines (\v n -> ["const s", show n, "=encode(", show v, ")\n"]) (all_of "strings")
     , (if empty globals | "" | ["let ", comma (map (\g -> value ["global", g]) globals), "\n"]), code
-    , "let next = () => begin(() => 0)\nwhile (next) try { while (next) next = next() } catch (e) {     // what isn't an object is the system's\n  if (!(e instanceof Object)) throw e\n  next = () => ", function_name (now "caught"), "('fault' in e ? e.fault : encode(String(e)), () => 0)\n}\n}\n"]
+    , "const run = next => {\nwhile (next) try { while (next) next = next() } catch (e) {     // what isn't an object is the system's\n  if (!(e instanceof Object)) throw e\n  next = () => ", function_name (now "caught"), "('fault' in e ? e.fault : encode(String(e)), () => 0)\n}\n}\nrun(() => begin(() => 0))\n}\n"]
 def numbered_lines f xs = zip f xs (numbers 0 (length xs))
