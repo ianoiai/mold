@@ -3,13 +3,11 @@ import { writeFileSync, readFileSync, rmSync } from 'node:fs'
 const node = (...a) => { const r = spawnSync('node', ['digamma/digamma.mjs', ...a], { encoding: 'utf8' }); return (r.stdout + r.stderr).trim() }
 let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
-for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha', 'agar/agar'])
-  is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
 const files = readFileSync('build', 'utf8').match(/^files="(.*)"/m)[1].split(' ')
 for (const f of files)
   is(`gen/${f}.vau is up to date`, node('gen/hypha.vau', '--translate', f + '.hypha'), readFileSync(`gen/${f}.vau`, 'utf8').trim())
 const compiled = (kind, ...files) => spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', kind, 'digamma/digamma.hypha', ...files], { maxBuffer: 1e9 }).stdout
-is('gen/digamma.wasm makes itself', compiled('--wasm', 'gen/mycelium.vau', 'gen/fruiting.vau', 'gen/language.vau', ...files.map(f => f + '.hypha')).equals(readFileSync('gen/digamma.wasm')), true)
+is('gen/digamma.wasm makes itself', compiled('--wasm', ...files.map(f => f + '.hypha')).equals(readFileSync('gen/digamma.wasm')), true)
 // the interpreter as JavaScript, running the translator, which it interprets
 writeFileSync('_program.mjs', compiled('--js'))
 for (const a of [['digamma/demo.vau'], ['gen/hypha.vau', '--translate', 'hypha/ops.hypha']])
@@ -38,7 +36,7 @@ writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hyp
 is('the page is a program', (await import('./_program.mjs')).default.length, 2)
 is("a pattern's names are drawn as names", /<span class="local">v<\/span>, <span class="local">b<\/span>\] <span class="sign">=<\/span>/.test(drawn[sources.indexOf('wasm/core.hypha')]), true)
 is('ℕ in another file', drawn[sources.indexOf('UΓ/arithmetic.hypha')].includes('<a href="#UΠ/UΠ.hypha:5">ℕ</a>'), true)
-is('names by what they are', ['<a class="keyword" href="#hypha/language.myc:n">def</a>', '<a class="operator" href="#hypha/prelude.hypha:n">and</a>', '<a class="builtin" href="#hypha/language.myc">empty</a>', '<span class="constant">true</span>'].filter(x => !drawn[sources.indexOf('UΠ/rules.hypha')].replace(/:\d+"/g, ':n"').includes(x)).join(' '), '')
+is('names by what they are', ['<a class="keyword" href="#hypha/language.hypha:n">def</a>', '<a class="operator" href="#hypha/prelude.hypha:n">and</a>', '<a class="builtin" href="#hypha/language.hypha">empty</a>', '<span class="constant">true</span>'].filter(x => !drawn[sources.indexOf('UΠ/rules.hypha')].replace(/:\d+"/g, ':n"').includes(x)).join(' '), '')
 is('a parameter', drawn[sources.indexOf('hypha/prelude.hypha')].includes('<span class="local">f</span>'), true)
 { // over 64 types, as their numbers are signed in some places
   const n = [...Array(40).keys()], names = i => n.slice(0, i + 1).map(j => 'a' + j).join(' ')
@@ -74,14 +72,17 @@ writeFileSync('_t.hypha', 'def [a, _, b] = [1, 2, 3]\n'); is('patterns can be ke
 is('operator-lines', node('gen/hypha.vau', 'hypha/inuse.hypha'), '15\n2')
 is('any directory', spawnSync('node', [process.cwd() + '/digamma/digamma.mjs', process.cwd() + '/gen/hypha.vau', process.cwd() + '/hypha/inuse.hypha'], { cwd: '/', encoding: 'utf8' }).stdout.trim(), '15\n2')
 const vau = node('gen/hypha.vau', '--rewrite', 'hypha/ops.hypha'); is('rewritten ops reads back', /%define rule/.test(vau), true)
-writeFileSync('_t.vau', `(load "gen/mycelium.vau") (load "gen/fruiting.vau")
-(define tiny (extend #f)) (variable 'f tiny) (variable 'x tiny)
-(put tiny 'twice (ϝ (t s) _ (let (((x . u) (primary t s))) (cons (list '+ x x) u))))
-(declare 'let (λ ((n _ . t) s) (variable n s) (λ () (list (list 'define n (expression t s))))) tiny)
-(print (show (stage (parse-file "_t.hypha") (new-scope tiny (extend #f) "_t.hypha"))))`)
+writeFileSync('_tiny.hypha', `use "fruiting/fruiting.hypha"
+def tiny = extend false
+map (\\x -> variable tiny (symbol x)) ["f", "x"]
+put tiny (symbol "twice") \\s ts -> let [x, rest] = term s ts: [[symbol "+", x, x], rest]
+announces tiny (symbol "let") \\s ts:
+  variable s ts.head
+  \\_ -> [[symbol "define", ts.head, expression s ts.tail.tail]]
+stage (new_scope tiny (extend false) "_t.hypha") (parse_file "_t.hypha")`)
 writeFileSync('_t.hypha', 'let y = f [x, twice (f x)]\nf y')
-is('another language on the same pass', node('_t.vau'), '((define y (f (%list x (+ (f x) (f x))))) (f y))')
-rmSync('_t.vau'); rmSync('_t.hypha'); 
+is('another language on the same pass', node('gen/hypha.vau', '_tiny.hypha').split('\n').at(-1), '((define y (f (%list x (+ (f x) (f x))))) (f y))')
+rmSync('_tiny.hypha'); rmSync('_t.hypha')
 
 // UΠ: the core, without paths, and with a type former from elsewhere: a unit type whose values are all the same
 const c = (want, src) => t(want, src, 'use "UΠ/UΠ.hypha"\n')
@@ -220,23 +221,28 @@ for (const kind of ['wasm', 'js']) {
   is(`regexes as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '4 15 4 6 7 15 \nno\nno\n0 3 3 3 3 3 \nyes\nno\n0 12 12 12 \nno\n')
 }
 rmSync('_program.mjs')
-// phageskein: digamma's own functions, here the parser's
-const skein = src => { writeFileSync('gen/_t.vau', `(load "mycelium.vau")\n(load "fruiting.vau")\n(load "language.vau")\n(define skein (cdr (load-hypha "phagy/phageskein.hypha")))\n${src}\n`); const r = node('gen/_t.vau').trimEnd(); rmSync('gen/_t.vau'); return r }
-is('compiled', skein(`(print (show (list (pair? (closure groups)) (pair? (closure filter)))))
-(define d (cdr (load-hypha "hypha/prelude.hypha")))
+// phageskein: functions of ϝ, here a small reader's
+const start = readFileSync('hypha/start.vau', 'utf8')
+const skein = src => { writeFileSync('gen/_t.vau', `${start}\n(define language (start language))\n(define load (eval 'values_of runtime))\n(define skein (load "phagy/phageskein.hypha"))\n${src}\n`); const r = node('gen/_t.vau').trimEnd(); rmSync('gen/_t.vau'); return r }
+is('compiled', skein(`(print (show (list (pair? (closure (eval 'groups language))) (pair? (closure (eval 'filter language))))))
+(define d (load "hypha/prelude.hypha"))
 (print (show (reset (+ 1 (car (((eval 'map d) (λ (x) (shift k (k (k x))))) '(1)))))))`), '(#t #t)\n3')
-is('shift past compiled code', skein(`(put hypha 'odd (ϝ (t s) _ (shift k t)))
-(print (show (expression (cdr (cdr (car (parse "odd" plain-table)))) (file-scope "x"))))`), '()')
+is('shift past compiled code', skein(`(define of (λ (x) (eval x language)))
+(put (of 'hypha) 'odd (λ (s) (λ (ts) (shift k ts))))
+(print (show (((of 'expression) ((((of 'new_scope) (of 'hypha)) runtime) "x")) (cdr (cdr (car (((of 'parse) "odd") (of 'plain_table))))))))`), '()')
 is('phageskein', skein(`(define more-of (λ (x k) (cond ((null? x) (k 0)) (else (let (((a . b) x)) (k (+ a 1)))))))
 (define f (λ (x) (or (more-of x (λ (n) (and (< n 3) n))) 9)))
 (define g ((eval 'phageskein skein) f))
 (print (show (list (map f '(() (1) (5))) (map g '(() (1) (5))) (((eval 'phageskein skein) car) '(4)))))
-(define left ((eval 'left_of skein) ((eval 'place_for skein) mycelium)))
-(print (show (left 'bar?)))
-(define source (file-text "hypha/ops.hypha"))
-(define before (parse source plain-table))
-(define _ (map (λ (x) (put mycelium x (eval (left x) mycelium))) '(groups more then-more ends? word lex nest alts)))
-(print (show (equal? before (parse source plain-table))))`), '((0 2 9) (0 2 9) 4)\n(λ (%1) (equal? (text %1) "|"))\n#t')
+(define blank? (λ (c) (equal? c " ")))
+(define past (λ (t i) (if (blank? (char t i)) (past t (+ i 1)) i)))
+(define word (λ (t i j) (if (or (blank? (char t j)) (equal? (char t j) "")) (cons (substring t i j) (words t j)) (word t i (+ j 1)))))
+(define words (λ (t i) (let ((j (past t i))) (if (equal? (char t j) "") () (word t j j)))))
+(define left ((eval 'left_of skein) ((eval 'place_for skein) (here))))
+(print (show (left 'blank?)))
+(define before (words " a bc  d" 0))
+(define _ (map (λ (x) (put (here) x (eval (left x) (here)))) '(past word words)))
+(print (show (cons (equal? before (words " a bc  d" 0)) before)))`), `((0 2 9) (0 2 9) 4)\n(λ (%1) (equal? %1 " "))\n(#t "a" "bc" "d")`)
 t('((* 2) 10)', 'def twice = operative \\xs e -> [symbol "*", 2, eval (head xs) e]\n[[symbol "*", 2], reset (\\_ -> 1 + shift \\k -> k (k 8))]')
 
 // U≡: what must be accepted, and what must not

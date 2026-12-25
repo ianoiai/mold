@@ -57,9 +57,9 @@ nothing twice that was done once. But:
 - It is for hypha, not for the languages of `UΠ/` and the theories on it, whose definitions are of another kind.
 
 `phagy/phageskein.hypha` does this to functions of ϝ, as values: `phageskein f` is `f` with the functions it calls
-unfolded in it, and `left_of place x` is code for the one named `x`. It needs no scopes, so it works on hypha's own
-translator. Functions are taken to stay what they are; any other global can change. What it leaves has only ϝ's own
-forms, which are easy to compile, but ϝ runs it no faster than before: the parser takes up to a third longer.
+unfolded in it, and `left_of place x` is code for the one named `x`. It needs no scopes. It was made for
+hypha's own translator, which was written in ϝ then. Functions are taken to stay what they are; any other global can change. What it leaves has only ϝ's own
+forms, which are easy to compile, but ϝ runs it no faster than before.
 
 ## Example
 
