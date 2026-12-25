@@ -10,6 +10,7 @@ Mold's source, drawn by mold: a page of HTML whose text is the source.
 | [`agar.css`](agar.css) | what the boxes look like |
 | [`page/`](page) | the page in a browser, where source can be changed |
 | [`cards.hypha`](cards.hypha), [`hand.hypha`](hand.hypha) | a file with a gloss of its own, and one that uses it |
+| [`litmus.hypha`](litmus.hypha) | examples of glosses that must hold |
 
     node digamma/digamma.mjs gen/agar.vau file ...  > page.html
 

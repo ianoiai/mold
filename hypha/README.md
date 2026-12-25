@@ -14,6 +14,7 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 | [`hypha-demo.hypha`](hypha-demo.hypha) | the language without operators |
 | [`ops-demo.hypha`](ops-demo.hypha) | the language with them |
 | [`inuse.hypha`](inuse.hypha) | the notation, extended for a file or a block |
+| [`litmus-elsewhere.hypha`](litmus-elsewhere.hypha) | those about records of another file |
 
     node digamma/digamma.mjs gen/hypha.vau file.hypha                run it
     node digamma/digamma.mjs gen/hypha.vau --rewrite file.hypha      print it as S-expressions of ϝ

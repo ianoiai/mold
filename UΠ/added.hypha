@@ -1,0 +1,15 @@
+use "rules.hypha"
+former "⊤":
+  element _ _ _ = ["unit"]
+  read _ _ _ = data ["unit"]
+  same _ _ _ _ = true
+def late s ts:
+  def t = value s (term s ts).result
+  def f = (term s (tail ts)).result
+  def n = assume s (symbol "n") t
+  def e = application n.scope f (term n.scope [symbol "n"]).result
+  def now_text _ = text (quote t (value n.scope e) 0)
+  def before = now_text 0
+  def _ = solve_one n.scope t (evaluate n.scope n.own) (value s (number s 2))
+  parsed (before ++ ", " ++ now_text 0) (tail (tail ts))
+def keywords = [["⊤", constant (typed (data ["⊤"]) ["U", 0])], ["⋆", constant (typed (data ["unit"]) ["⊤"])], ["late", late]]
