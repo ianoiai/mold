@@ -13,7 +13,7 @@ def is_to x = is_pair x and x.head == "→"
 def typed d names t type = either
   | fresh a b body:
       type ≐ to a b
-      binds (symbol ("x" ++ show (length names))) d names t a b body
+      binds (named 0 names) d names t a b body
   | plain d names t type
 def binds x d names t a b body = fresh y:
   t ≐ [symbol "%λ", [x], body]
@@ -28,7 +28,7 @@ def type_of g = if kind (second g) == "function" | (second g) (unknown_ 0) | sec
 def leaf names t type = any_of (map (\g -> applied 0 names g.head (type_of g) t type) names)
 def deep d names t type:
   def functions = filter (\g -> kind (second g) == "function" or is_to (second g)) names
-  any_of (append (map (\g -> applied d names g.head (type_of g) t type) functions) [branch d names t type, redex d names t type, leaf names t type])
+  any_of (append (map (\g -> applied d names g.head (type_of g) t type) functions) [branch d names t type, redex d names t type, defined d names t type, leaf names t type])
 def applied d names f has t type = either
   | has ≐ type
     t ≐ f
@@ -39,10 +39,15 @@ def applied d names f has t type = either
       typed (d - 1) names x a
 def deeper d has s = if d == 0 or not (is_to (walk s has)) | [] | [s]
 def redex d names t type = fresh a f x:
-  any_of (map (≐ a) ["N", "L", to "N" "N"])
+  any_of (map (≐ a) [N, L, P, to N N])
   t ≐ [f, x]
   typed (d - 1) names f (to a type)
   typed (d - 1) names x a
+def defined d names t type = fresh a x body:
+  any_of (map (≐ a) [N, L, P, to N N])
+  t ≐ [[symbol "%λ", [], [symbol "%define", named 0 names, x], body]]
+  typed (d - 1) names x a
+  typed (d - 1) (cons [named 0 names, a] names) body type
 def branch d names t type = fresh c a b:
   t ≐ [symbol "%if", c, a, b]
   typed (d - 1) names c "B"
@@ -52,16 +57,30 @@ def branch d names t type = fresh c a b:
 def N = "N"
 def L = "L"
 def B = "B"
-def there = append [[0, N], [1, N], [2, N], [[symbol "%list"], L]] (map (\[x, t] -> [symbol x, t]) [["true", B], ["false", B], ["not", to B B]
+def P = "P"
+def W = "W"
+def U = "U"            // of what is given, but not looked at
+def written = map (\[x, t] -> [(if kind x == "string" | symbol x | x), t])
+def there = written [[0, N], [1, N], [2, N], [[symbol "%list"], L], ["true", B], ["false", B], ["not", to B B]
   , ["+", to N (to N N)], ["*", to N (to N N)], ["-", to N (to N N)], ["<", to N (to N B)], ["==", to N (to N B)]
   , ["cons", to N (to L L)], ["head", to L N], ["tail", to L L], ["empty", to L B]
-  , ["fold", \a -> to (to N (to a a)) (to a (to L a))], ["times", \a -> to N (to (to a a) (to a a))], ["gather", to (to N N) (to L L)]])
+  , ["fold", \a -> to (to N (to a a)) (to a (to L a))], ["times", \a -> to N (to (to a a) (to a a))], ["gather", to (to N N) (to L L)]]
+// the answer of all that shift can reach is a number
+def faults = written [["error", \a -> to N a], ["attempt", to (to U N) (to (to W N) N)], ["told", to W N]]
+def effects = written [["reset", to (to U N) N], ["shift", \a -> to (to (to a N) N) a]]
+def shapes = written [["point", to N (to L P)], ["across", to P N], ["up", to P L], ["split", to L (to N (to (to N (to L N)) N))], ["shape", to L N]]
 def pairs a b = to N (to (to a a) (to (to b b) (to a (to b (to (to a (to b N)) N)))))
-def program d _ = (solve 1 \t -> typed d there t (to N (to L N))).head
-// the same relation, for programs that are partly there: a loop with two states
-def named n = symbol ("x" ++ show (1 + length there + n))
-def loop d _:
-  def twice = [symbol "two", pairs (one_from [N, L, B]) (one_from [N, L, B])]
+def program names d _ = (solve 1 \t -> typed d names t (to N (to L N))).head
+def named n names = symbol ("x" ++ show (length names + n))
+// the same relation, for programs that are partly there: what catches shift and faults, and a loop with two states
+def caught names d _:
+  def [x, xs] = [named 0 names, named 1 names]
+  (solve 1 \t -> fresh f c:
+    any_of [c ≐ [symbol "reset", f], c ≐ [[symbol "attempt", f], symbol "told"]]
+    t ≐ [symbol "%λ", [x], [symbol "%λ", [xs], c]]
+    typed d (append [[xs, L], [x, N]] names) f (to U N)).head
+def loop names types d _:
+  def all = cons [symbol "two", pairs (one_from types) (one_from types)] names
   (solve 1 \t -> fresh f g a b end:
-    t ≐ [symbol "%λ", [named 0], [symbol "%λ", [named 1], [[[[[[symbol "two", named 0], f], g], a], b], end]]]
-    typed d (cons twice there) t (to N (to L N))).head
+    t ≐ [symbol "%λ", [named 0 all], [symbol "%λ", [named 1 all], [[[[[[symbol "two", named 0 all], f], g], a], b], end]]]
+    typed d all t (to N (to L N))).head
