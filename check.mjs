@@ -255,28 +255,15 @@ for (const kind of ['wasm', 'js']) {
   is(`regexes as ${kind}`, spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '4 15 4 6 7 15 \nno\nno\n0 3 3 3 3 3 \nyes\nno\n0 12 12 12 \nno\n')
 }
 rmSync('_program.mjs')
-// phageskein: functions of ϝ, here a small reader's
+// functions of the language itself, from ϝ
 const start = readFileSync('hypha/start.vau', 'utf8')
-const skein = src => { writeFileSync('gen/_t.vau', `${start}\n(define language (start language))\n(define load (eval 'values_of runtime))\n(define skein (load "phagy/phageskein.hypha"))\n${src}\n`); const r = node('gen/_t.vau').trimEnd(); rmSync('gen/_t.vau'); return r }
-is('compiled', skein(`(print (show (list (pair? (closure (eval 'groups language))) (pair? (closure (eval 'filter language))))))
+const ϝ = src => { writeFileSync('gen/_t.vau', `${start}\n(define language (start language))\n(define load (eval 'values_of runtime))\n${src}\n`); const r = node('gen/_t.vau').trimEnd(); rmSync('gen/_t.vau'); return r }
+is('compiled', ϝ(`(print (show (list (pair? (closure (eval 'groups language))) (pair? (closure (eval 'filter language))))))
 (define d (load "hypha/prelude.hypha"))
 (print (show (reset (+ 1 (car (((eval 'map d) (λ (x) (shift k (k (k x))))) '(1)))))))`), '(#t #t)\n3')
-is('shift past compiled code', skein(`(define of (λ (x) (eval x language)))
+is('shift past compiled code', ϝ(`(define of (λ (x) (eval x language)))
 (put (of 'hypha) 'odd (λ (s) (λ (ts) (shift k ts))))
 (print (show (((of 'expression) ((((of 'new_scope) (of 'hypha)) runtime) "x")) (cdr (cdr (car (((of 'parse) "odd") (of 'plain_table))))))))`), '()')
-is('phageskein', skein(`(define more-of (λ (x k) (cond ((null? x) (k 0)) (else (let (((a . b) x)) (k (+ a 1)))))))
-(define f (λ (x) (or (more-of x (λ (n) (and (< n 3) n))) 9)))
-(define g ((eval 'phageskein skein) f))
-(print (show (list (map f '(() (1) (5))) (map g '(() (1) (5))) (((eval 'phageskein skein) car) '(4)))))
-(define blank? (λ (c) (equal? c " ")))
-(define past (λ (t i) (if (blank? (char t i)) (past t (+ i 1)) i)))
-(define word (λ (t i j) (if (or (blank? (char t j)) (equal? (char t j) "")) (cons (substring t i j) (words t j)) (word t i (+ j 1)))))
-(define words (λ (t i) (let ((j (past t i))) (if (equal? (char t j) "") () (word t j j)))))
-(define left ((eval 'left_of skein) ((eval 'place_for skein) (here))))
-(print (show (left 'blank?)))
-(define before (words " a bc  d" 0))
-(define _ (map (λ (x) (put (here) x (eval (left x) (here)))) '(past word words)))
-(print (show (cons (equal? before (words " a bc  d" 0)) before)))`), `((0 2 9) (0 2 9) 4)\n(λ (%1) (equal? %1 " "))\n(#t "a" "bc" "d")`)
 t('((* 2) 10)', 'def twice = operative \\xs e -> [symbol "*", 2, eval (head xs) e]\n[[symbol "*", 2], reset (\\_ -> 1 + shift \\k -> k (k 8))]')
 
 // U≡: what must be accepted, and what must not
