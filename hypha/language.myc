@@ -2,27 +2,79 @@ define body:
   λ (ts s):
     cond
     | (null? ts): oops "missing body" s
-    | (is 'block (car ts)): scoped (cdr (car ts)) s
+    | (is 'block (car ts)): scoped (append (cdr (car ts)) (if (null? (cdr ts)) () (list (list '#%group (get 'line s) '%guards (second ts))))) s
     | (is 'alts (car ts)): guards (cdr (car ts)) s
     | else: expression (cdr ts) s
 define guards:
   λ (alts s):
     let ((((_ (_ line . ts)) . more) alts)):
       set 'line line s
-      let (((test . r) (split '= ts))):
-        append (list '%if (expression test s) (body r s)) (if (null? more) () (list (guards more s)))
+      let (((test . r) (split '= ts)) (others (λ () (if (null? more) () (list (guards more s)))))):
+        if (and (pair? test) (is 'brackets (car test))):
+        | let ((parts (parts-of (car test) '%it s)) (inside (extend s)) (checks (checks-of (car test) '%it s))):
+            enter-parts parts inside
+            let ((given (if (null? (cdr test)) () (list (taking parts (expression (cdr (cdr test)) inside)))))):
+              append (list '%if (both (append checks given)) (taking parts (body r inside))) (others)
+        | append (list '%if (expression test s) (body r s)) (others)
+define both (λ (cs) (if (null? cs) #t (if (null? (cdr cs)) (car cs) (list '%if (car cs) (both (cdr cs)) #f))))
+define of (λ (f x) (list (list '%runtime f) x))
+define items (λ (p) (map (λ ((_ _ . ts)) (if (one? ts) (car ts) ts)) (cdr p)))
+define along:
+  λ (each end p x):
+    if (null? p) (end x) (append (each (car p) (of 'head x)) (along each end (cdr p) (of 'tail x)))
+define parts-of:
+  λ (p x s):
+    cond
+    | (is 'brackets p): along (λ (p x) (parts-of p x s)) (λ (_) ()) (items p) x
+    | (eq? p '_): ()
+    | (symbol? p): list (list p x)
+    | (pair? p): oops "a pattern has names, texts, numbers and lists of them" s
+    | else: ()
+define checks-of:
+  λ (p x s):
+    cond
+    | (is 'brackets p):
+        cons (list (of '== (of 'kind x)) "list"):
+          let ((some (λ (x) (of 'not (of 'empty x))))):
+            along (λ (p y) (cons (some (second y)) (checks-of p y s))) (λ (x) (list (of 'empty x))) (items p) x
+    | (symbol? p): ()
+    | else: list (list (of '== x) p)
+define enter-parts (λ (parts s) (map (λ ((n _)) (variable n s)) parts))
+define taking (λ (parts x) (if (null? parts) x (list (list '%λ (list (car (car parts))) (taking (cdr parts) x)) (second (car parts)))))
+define parameters:
+  λ (ps s):
+    if (null? ps) (cons () ()):
+      let (((names . parts) (parameters (cdr ps) s)) (p (car ps))):
+        if (symbol? p) (cons (cons p names) parts):
+          let ((n (string->symbol (string-append "%in" (show (length names)))))) (cons (cons n names) (append (parts-of p n s) parts))
+define length (λ (xs) (if (null? xs) 0 (+ 1 (length (cdr xs)))))
+define lambda:
+  λ (ps r s finish):
+    let ((inside (extend s)) ((names . parts) (parameters ps s))):
+      map (λ (p) (if (symbol? p) (variable p inside) #f)) ps
+      enter-parts parts inside
+      curried names (finish (taking parts (body r inside)))
 define function:
   λ (ps r s):
-    let ((inside (extend s))):
-      map (λ (p) (variable p inside)) ps
-      let ((x (body r inside))):
-        curried ps (if (or (null? ps) (not (bound? 'first (eval '%file s)))) x (list (list '%λ '(_) x) (get 'first s)))
+    lambda ps r s:
+      λ (x) (if (or (null? ps) (not (bound? 'first (eval '%file s)))) x (list (list '%λ '(_) x) (get 'first s)))
 define curried (λ (ps x) (if (null? ps) x (list '%λ (list (car ps)) (curried (cdr ps) x))))
 
 define hypha (extend #f)
 define keyword (λ (name f) (declare name f hypha))
 put hypha (string->symbol "\\"):
   ϝ (t s) _: let (((ps . r) (split '-> t))) (cons (function ps r s) ())
+put hypha '%guards (ϝ (t s) _ (cons (guards (cdr (car t)) s) (cdr t)))
+put hypha 'let:
+  ϝ (t s) _:
+    let (((ps . r) (split '= t))):
+      let (((x . u) (fruit (cdr r) s #f))) (cons (list (lambda ps u s (λ (x) x)) x) ())
+put hypha 'match:
+  ϝ (t s) _:
+    let (((x . u) (fruit t s #f))):
+      if (if (null? u) #f (is 'alts (car u))):
+      | cons (list (list '%λ '(%it) (guards (cdr (car u)) s)) x) (cdr u)
+      | oops "match needs alternatives" s
 put hypha 'ϝ:
   ϝ (t s) _:
     let (((ps . r) (split '-> t)) (inside (extend s))):
@@ -39,8 +91,13 @@ put hypha 'if:
       | oops "if needs two alternatives" s
 keyword 'def:
   λ ((n . t) s):
-    variable n s
-    λ () (let (((ps . r) (split '= t))) (list (list '%define n (function ps r s))))
+    if (symbol? n):
+    | variable n s
+      λ () (let (((ps . r) (split '= t))) (list (list '%define n (function ps r s))))
+    | let ((whole (string->symbol (show (map car (parts-of n 'x s)))))):
+        let ((parts (parts-of n whole s))):
+          enter-parts parts s
+          λ () (cons (list '%define whole (body t s)) (map (λ (part) (cons '%define part)) parts))
 keyword 'macro:
   λ ((n . t) s):
     let (((ps . r) (split '= t)) (f (string->symbol (string-append "%macro-" (symbol->string n))))):

@@ -1,4 +1,4 @@
-"975338123-556098335"
+"372140801-597239717"
 ((#%group 1 use "values.hypha") (#%group 3 def type_text t) (#%group 4 def text c) (#%group 13 def is_infix c) (#%group 14 def data_text d) (#%group 18 def product_text a x b) (#%group 19 def mentions x c) (#%group 20 def numeral c n) (#%group 24 def inside n c) (#%group 25 def grade c))
 (%use "values.hypha")
 (%define type_text (%λ (t) (text (((quote type) t) 0))))

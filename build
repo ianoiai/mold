@@ -5,7 +5,7 @@ digamma() { node digamma/digamma.mjs "$@"; }
 for f in mycelium/mycelium mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha agar/agar; do
 	digamma mycelium/rewrite.vau $f.myc > new && mv new gen/${f#*/}.vau
 done
-files="hypha/ops hypha/let hypha/prelude hypha/lists ⊢/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant phagy/phagy phagy/phageskein 菌連/notation 菌連/naming 菌連/rules 菌連/find actors/actors wasm/struct wasm/core wasm/wasm wasm/js agar/gloss agar/html"
+files="hypha/ops hypha/prelude hypha/lists ⊢/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls UΠ/values UΠ/print UΠ/cases UΠ/rules U≡/interval U□/code U□/compare UΓ/operative U⇓/run U÷/irrelevant phagy/phagy phagy/phageskein 菌連/notation 菌連/naming 菌連/rules 菌連/find actors/actors wasm/struct wasm/core wasm/wasm wasm/js agar/gloss agar/html"
 for f in ${*:-$files}; do
 	mkdir -p gen/${f%/*} && digamma gen/hypha.vau --translate $f.hypha > new && mv new gen/$f.vau
 done
