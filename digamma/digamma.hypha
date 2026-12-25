@@ -139,7 +139,7 @@ def primitives _ = [["+", add], ["-", subtract], ["*", multiply], ["<", less], [
   , ["eval", evaluate], ["wrap", wrap], ["unwrap", unwrap], ["macro", macro], ["noted", noted], ["note", note], ["closure", closure]
   , ["extend", extend], ["put", put], ["bound?", is_bound], ["import", import], ["symbol->string", label_of], ["string->symbol", intern]
   , ["string-length", length_of], ["substring", slice], ["char", character], ["byte", letter], ["read", read_text], ["show", show], ["error", error], ["attempt", attempted]
-  , ["print", print], ["write", written], ["file-text", needed], ["beside", beside], ["digest", digest], ["arguments", told], ["program", \_ -> program.inside], ["generated", generated], ["compiled", compiled]]
+  , ["print", print], ["write", written], ["file-text", needed], ["line", \_ -> line_from 0 []], ["beside", beside], ["digest", digest], ["arguments", told], ["program", \_ -> program.inside], ["generated", generated], ["compiled", compiled]]
 def is_a_pair x = is_pair x
 
 def is_blank b = b < 33
