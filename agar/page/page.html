@@ -11,4 +11,4 @@
 <div id="wall" tabindex="0"><div id="size"><canvas id="map"></canvas><div id="all">@files@</div><div id="outlines"></div><svg id="strings" width="1" height="1"></svg></div></div>
 <div id="below" aria-live="polite"><button id="close" aria-label="Close">×</button><pre id="said">Loading.</pre><div id="doors"></div></div>
 @kept@
-<script type="module">import start from "./page.js"; start({}, { buffer: new ArrayBuffer(0) })</script></body></html>
+<script type="module">import start from "./page.js"; start({}, new WebAssembly.Memory({ initial: 0 }))</script></body></html>
