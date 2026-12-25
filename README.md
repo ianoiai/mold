@@ -35,6 +35,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
     node digamma/digamma.mjs gen/hypha.vau actors/demo.hypha       actors that die and are started again
     node digamma/digamma.mjs gen/agar.vau agar/*.hypha > page.html  draw source
     node check.mjs; node digamma/test.mjs                           tests
+    agar/page/make dir; node agar/page/check.mjs dir                the page, and its tests
 
 File names in `use`, `grammar` and `syntax` are relative to the file they are in.
 

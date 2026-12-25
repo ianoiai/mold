@@ -5,6 +5,7 @@ All of mold on one wall, in a browser: to zoom, to follow names, and to change. 
 | File | |
 |---|---|
 | [`make`](make) | `agar/page/make dir` writes the page there. It needs a web server: `python3 -m http.server -d dir` |
+| [`check.mjs`](check.mjs) | `node agar/page/check.mjs dir`: is that page right? |
 | [`page.hypha`](page.hypha) | the program: what each press, pull and pinch does |
 | [`inspect.hypha`](inspect.hypha) | the boxes around a group, and the glosses that drew them |
 | [`change.hypha`](change.hypha) | editing, drawing again, running, undoing, and minimizing files |
@@ -22,7 +23,8 @@ The page changes files, not the mold that draws them: an edit is kept in the bro
 So a change to `gloss.hypha` changes how all is drawn, but one to `agar.hypha` needs `./build`.
 
 The page of the newest `main` is at https://ianoiai.github.io/mold/. [`page.yml`](../../.github/workflows/page.yml) makes and hosts it after
-each push.
+each push, if [`check.mjs`](check.mjs) finds nothing wrong with it: a drawing's text has to be its file, for every file, and names have to lead
+to where they are from. That takes too long to be one of mold's tests, which don't draw.
 
 ## How it works
 
