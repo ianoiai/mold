@@ -46,6 +46,9 @@ From afar, one painted picture can stand in for over 100 000 elements. `pixels` 
 Touch screens start with 1 and others with 0, and the browser remembers what was chosen. The outlines and names of
 directories (`outlines`) are drawn over either, as thick from afar as from near.
 
+Names are links without `href`, as Chrome follows where each real link is while a page moves, and there are 36 000. They say where they lead
+in `data-to`. `agar.vau --parts file ...` draws files like that, for the page.
+
 **Directories.** A treemap (Shneiderman 1992): each directory is a box around its files, and its size is that of its source. A box is some
 columns wide, all as broad as each other, so that text keeps its size and its lines: a quantum treemap (Bederson, Shneiderman and Wattenberg
 2002). As there, files keep their order, but directories come after them.

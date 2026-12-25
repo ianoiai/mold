@@ -63,11 +63,11 @@ def written_text a = get a "written"
 def is_changed a = not (same (get a "given") (written_text a))
 def changed_ones _ = keep is_changed articles
 def show_drawing html a = put (source_of a) "innerHTML" html
-def shown_parts out = list_of (call (call out "split" ["\n<h2 id=\""]) "slice" [1])
+def shown_parts out = list_of (call (call ("\n" ++ out) "split" ["\n<h2 id=\""]) "slice" [1])
 def pre_in x = call x "slice" [plus (call x "indexOf" ["<pre>"]) 5, call x "lastIndexOf" ["</pre>"]]
 def draw as:
   each (\a -> class a "busy" true) as
-  def r = mold (cons "gen/agar.vau" (map file_of as))
+  def r = mold (cons "gen/agar.vau" (cons "--parts" (map file_of as)))
   def wrong = not (same (get r "wrong") "")
   each (\a -> let _ = class a "busy" false: let _ = class a "wrong" wrong: class a "changed" (is_changed a)) as
   if wrong | say (words [(if empty as.tail | file_of as.head | "One of these"), ": ", get r "wrong"]) | redraw (shown_parts (get r "out")) as

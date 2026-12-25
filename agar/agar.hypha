@@ -69,7 +69,8 @@ def escaped t i from:
 | c == "&" = cons (part t from i) (cons "&amp;" (escaped t (i + 1) (i + 1)))
 | otherwise = escaped t (i + size c) from
 def drawing x = eval (symbol x) (values_of "agar/html.hypha")
-def html_text x = joined "" (drawing "html" (\t -> escaped t 0 0) x)
+def html_text link x = joined "" (drawing "html" (\t -> escaped t 0 0) link x)
+def for_page = "data-to=\""
 def anywhere = new_scope hypha hypha ""
 def code t:
   def ps = pieces t 0 1 0
@@ -103,8 +104,8 @@ def filled t marks:
     filled after marks.tail
 def article file:
   def small = if ends_in ".md" file | "words small" | ""
-  print ("<article class=\"" ++ small ++ "\" data-file=\"" ++ file ++ "\"><h2>" ++ file ++ "</h2><pre>" ++ html_text (glossed file) ++ "</pre></article>\n")
-def kept_text file = print ("<pre data-kept data-file=\"" ++ file ++ "\">" ++ html_text (file_text file) ++ "</pre>\n")
+  print ("<article class=\"" ++ small ++ "\" data-file=\"" ++ file ++ "\"><h2>" ++ file ++ "</h2><pre>" ++ html_text for_page (glossed file) ++ "</pre></article>\n")
+def kept_text file = print ("<pre data-kept data-file=\"" ++ file ++ "\">" ++ html_text for_page (file_text file) ++ "</pre>\n")
 def whole_page files:
   def is_made = starts_in "gen/"
   def text f _ = print (file_text f)
@@ -112,5 +113,10 @@ def whole_page files:
     , ["@files@", \_ -> map article (filter (\f -> not (is_made f)) files)], ["@kept@", \_ -> map kept_text (filter is_made files)]]
 def plain_page files:
   print ("<!DOCTYPE html><meta charset=\"utf-8\"><title>agar</title><style>" ++ file_text "agar/agar.css" ++ "</style>")
-  map (\file -> print ("<h2 id=\"" ++ file ++ "\">" ++ file ++ "</h2><pre>" ++ html_text (glossed file) ++ "</pre>")) files
-def main args = if not (empty args) and args.head == "--page" | whole_page args.tail | plain_page args
+  parts "href=\"#" files
+def parts link files = map (\file -> print ("<h2 id=\"" ++ file ++ "\">" ++ file ++ "</h2><pre>" ++ html_text link (glossed file) ++ "</pre>")) files
+def main args
+  | empty args = plain_page args
+  | args.head == "--page" = whole_page args.tail
+  | args.head == "--parts" = parts for_page args.tail
+  | otherwise = plain_page args

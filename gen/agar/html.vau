@@ -1,9 +1,9 @@
-"869602568-388030388"
-((#%group 1 use "gloss.hypha") (#%group 3 def html escaped x) (#%group 4 def html_of escaped x rest) (#%group 9 def opened x) (#%group 14 def place at) (#%group 15 def sort_of what) (#%group 16 def third xs))
+"361120891-1057217299"
+((#%group 1 use "gloss.hypha") (#%group 3 def html escaped link x) (#%group 4 def html_of escaped link x rest) (#%group 9 def opened link x) (#%group 14 def place at) (#%group 15 def sort_of what) (#%group 16 def third xs))
 (%use "gloss.hypha")
-(%define html (%λ (escaped) (%λ (x) (((html_of escaped) x) (%list)))))
-(%define html_of (%λ (escaped) (%λ (x) (%λ (rest) (%if (is_box x) ((cons (opened x)) (((html_of escaped) (inside x)) ((cons (%if ((== (form x)) "link") "</a>" "</span>")) rest))) (%if ((== (kind x)) "list") (%if (empty x) rest (((html_of escaped) (head x)) (((html_of escaped) (tail x)) rest))) (%if ((== x) "") rest (%if otherwise ((append (escaped x)) rest)))))))))
-(%define opened (%λ (x) (%if ((== (form x)) "link") ((++ "<a") ((++ (sort_of (third (target x)))) ((++ " href=\"#") ((++ (place (target x))) "\">")))) (%if ((== (form x)) "gloss") ((++ "<span data-gloss=\"") ((++ (target x)) "\">")) (%if ((== (form x)) "group") ((++ "<span class=\"group\" id=\"") ((++ (place (target x))) "\">")) (%if otherwise ((++ "<span class=\"") ((++ (form x)) "\">"))))))))
+(%define html (%λ (escaped) (%λ (link) (%λ (x) ((((html_of escaped) link) x) (%list))))))
+(%define html_of (%λ (escaped) (%λ (link) (%λ (x) (%λ (rest) (%if (is_box x) ((cons ((opened link) x)) ((((html_of escaped) link) (inside x)) ((cons (%if ((== (form x)) "link") "</a>" "</span>")) rest))) (%if ((== (kind x)) "list") (%if (empty x) rest ((((html_of escaped) link) (head x)) ((((html_of escaped) link) (tail x)) rest))) (%if ((== x) "") rest (%if otherwise ((append (escaped x)) rest))))))))))
+(%define opened (%λ (link) (%λ (x) (%if ((== (form x)) "link") ((++ "<a") ((++ (sort_of (third (target x)))) ((++ " ") ((++ link) ((++ (place (target x))) "\">"))))) (%if ((== (form x)) "gloss") ((++ "<span data-gloss=\"") ((++ (target x)) "\">")) (%if ((== (form x)) "group") ((++ "<span class=\"group\" id=\"") ((++ (place (target x))) "\">")) (%if otherwise ((++ "<span class=\"") ((++ (form x)) "\">")))))))))
 (%define place (%λ (at) (%if ((== (second at)) false) (head at) ((++ (head at)) ((++ ":") (show (second at)))))))
 (%define sort_of (%λ (what) (%if ((== what) "") "" ((++ " class=\"") ((++ what) "\"")))))
 (%define third (%λ (xs) (second (tail xs))))

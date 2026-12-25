@@ -9,11 +9,11 @@ def group_at a line = fold (\before g -> if below line (line_of g) | before | g)
 
 def alike t place q = keep (\y -> same (text_of y) (text_of t)) (all place q)
 def same_as t
-  | matches t "a" = alike t everything (words ["a[href=\"", escaped (attribute t "href"), "\"]"])
+  | matches t "a" = alike t everything (words ["a[data-to=\"", escaped (attribute t "data-to"), "\"]"])
   | matches t ".local" = alike t (around t ".group") ".local"
   | otherwise = alike t (around t "article") ".name"
 def home_of t places
-  | matches t "a" = home_at (call (call (attribute t "href") "slice" [1]) "split" [":"]) places
+  | matches t "a" = home_at (call (attribute t "data-to") "split" [":"]) places
   | matches t ".local" = places.head
   | otherwise = []
 def home_at to places:
@@ -38,5 +38,5 @@ def from_of t
   | matches t ".local" = ", a local name"
   | not (matches t "a") = " in this file. Its meaning is not known"
   | otherwise = in_files (count_files lights.places) t
-def in_files n t = words [" in ", n, (if same n 1 | " file" | " files"), ", from ", call (attribute t "href") "slice" [1]]
+def in_files n t = words [" in ", n, (if same n 1 | " file" | " files"), ", from ", attribute t "data-to"]
 def count_files places = get (new "Set" [as_array (map (\x -> file_of (around x "article")) places)]) "size"
