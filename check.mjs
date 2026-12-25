@@ -29,6 +29,7 @@ const page = spawnSync('node', ['digamma/digamma.mjs', 'gen/agar.vau', ...source
 const drawn = sources.map((f, i) => (page[i] ?? '').slice((page[i] ?? '').indexOf('<pre>') + 5, (page[i] ?? '').lastIndexOf('</pre>')))
 is('drawings are their files', sources.filter((f, i) => drawn[i].replace(/<[^>]*>/g, '').replaceAll('&lt;', '<').replaceAll('&amp;', '&') !== readFileSync(f, 'utf8')).join(' '), '')
 is('ℕ in another file', drawn[sources.indexOf('UΓ/arithmetic.hypha')].includes('<a href="#UΠ/UΠ.hypha:5">ℕ</a>'), true)
+is('names by what they are', ['<a class="keyword" href="#hypha/language.myc:40">def</a>', '<a class="operator" href="#hypha/prelude.hypha:18">and</a>', '<a class="builtin" href="#hypha/language.myc">empty</a>', '<span class="constant">true</span>'].filter(x => !drawn[sources.indexOf('UΠ/rules.hypha')].includes(x)).join(' '), '')
 is('a parameter', drawn[sources.indexOf('hypha/prelude.hypha')].includes('<span class="local">f</span>'), true)
 { // over 64 types, as their numbers are signed in some places
   const n = [...Array(40).keys()], names = i => n.slice(0, i + 1).map(j => 'a' + j).join(' ')

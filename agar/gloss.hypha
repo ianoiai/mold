@@ -21,6 +21,8 @@ former "infixl" "infixr" "infix" "use" "keywords" "grammar" "syntax":
   gloss start lines = boxed "aside" [start, lines]
 former "|":
   gloss start lines = [start, boxed "cases" (each_boxed "row" lines)]
+former "true" "false" "#t" "#f":
+  word w = boxed "constant" w
 def plain start lines = [start, lines]
 
 def made_by what before after
@@ -86,11 +88,15 @@ def gap_of p = if p.fresh | boxed "gap" p.gap | p.gap
 def drawn names w
   | kind w == "list" = (if empty w.tail | w | boxed "string" [boxed "quote" w.head, second w, boxed "quote" (last w)])
   | w == "" = w
-  | bound (symbol w) names = (let at = eval (symbol w) names: if at == false | boxed "local" w | link at w)
+  | not (w < "'") and w < "(" = boxed "constant" w
+  | is_local w names = boxed "local" w
+  | answers "word" w = made_by w w (how w "word" false w)
+  | bound (symbol w) names = link (eval (symbol w) names) w
   | not (w < "0") and w < ":" = boxed "number" w
   | symbolic w = boxed "sign" w
   | is_letter w = boxed "name" w
   | otherwise = w
+def is_local w names = bound (symbol w) names and eval (symbol w) names == false
 def is_letter w = not (w < "A") and w < "[" or not (w < "_") and w < "{" or "~" < w
 
 def without names xs = if empty xs | names | (let inside = extend names: let _ = map (\x -> put inside (symbol x) false) xs: inside)

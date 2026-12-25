@@ -1,11 +1,16 @@
 .gap,.string,.sign,.number{display:inline}
 .quote,.sign{color:#6d6f63}
+.keyword{font-weight:700}
+.constant{color:#0a2c44;font-style:italic}
+.local{color:#4a1038}
 .string{color:#a8200d}
 .number{border-bottom:1px solid #0c0c0c;cursor:ns-resize}
 .number:hover{background:#ff5fd7}
-a{color:inherit;text-decoration:none}
+a{color:#0c0c0c;text-decoration:none}
+a.operator{color:#352b00}
+a.builtin{color:#0a2c44}
 a:hover,.local:hover{background:#ff5fd7}
-.aside{color:#6d6f63}
+.aside,.aside a{color:#6d6f63;font-weight:400}
 .rule,.table,.over,.under,.cases,.row,.premise{display:block}
 .premise>.gap:first-child,.under>.gap:first-child,.row>.gap:first-child{white-space:normal}
 .rule{width:max-content;max-width:100%}

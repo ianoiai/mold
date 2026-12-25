@@ -25,6 +25,14 @@ It is an answer of [`former`](../⊢), for the keyword that a group starts with,
 `lines` are the groups below, drawn already, and `start` is what is before them. `"|"` is for alternatives with lines of their own.
 `call inside = ...` is for a call in parentheses, `(card "♠" "A")`. Any file can have glosses: they count in files that use it.
 
+A word can have one too: `word w = ...`, here for `true` and `false`. Every other word gets a box for what it is: `keyword`, `operator`,
+`builtin`, `local`, or none for a definition of a file. That isn't a list of words, but what the name means where it is, so a file's own
+keywords and operators are coloured like those of hypha, and a parameter named `map` isn't. DrRacket colours names by their binding too
+(Findler and others 2002).
+
+    former "true" "false":
+      word w = boxed "constant" w
+
 The boxes come after small views in Pharo's inspector (Chis and others 2015), and representations over text in Lorgnette (Gobert and
 Beaudouin-Lafon 2023), where each needs a way back.
 
@@ -34,9 +42,11 @@ Beaudouin-Lafon 2023), where each needs a way back.
 positions. `pieces` is all text in order: `(what is before it, the token, its line, is it the first there?)`, where a string is a list
 of its parts.
 
-`names-in` is a table of `(file line)` for names, by what fruiting's scopes say: `use` keeps what a name means the same object, so a
-name is from the file that has the same. For keywords and what comes with hypha the line is `#f`. Names in `.myc` files go by their
-text alone.
+`names-in` is a table of `(file line sort)` for names, by what fruiting's scopes say: `use` keeps what a name means the same object, so a
+name is from the file that has the same. For most of what comes with hypha the line is `#f`. The third is what `sort-of` says it is,
+or `defined-sort`, as in `UΠ/` all names of a program are made like keywords.
+Names in `.myc` files go by their text alone, and `joined` makes words of ϝ of the parts that touch, as mycelium does.
+`language-lines` has the lines of `hypha/language.myc` that define keywords.
 
 ## How it works: gloss.hypha
 
