@@ -1,6 +1,7 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
 use "notation.hypha"
+use "looks.hypha"
 keywords "../spore/host.hypha"
 host arguments print show file_text part size char
 
@@ -14,7 +15,10 @@ def without_groups r
   | r.head == "tag" and 1 < second r = [""]
   | member r.head ["in", "tag", "look", ""] = r
   | otherwise = cons r.head (map without_groups r.tail)
-def written r = if kind r == "list" | "[" ++ listed (map written r) ++ "]" | show r
+def written r
+  | kind r == "list" = "[" ++ listed (map written r) ++ "]"
+  | r == nowhere = "nowhere"
+  | otherwise = show r
 def listed xs = if empty xs | "" | xs.head ++ (if empty xs.tail | "" | ", " ++ listed xs.tail)
 def is_on name t = value name t 0 == "true"
 
@@ -24,7 +28,7 @@ def program t:
   def [r, groups] = parsed (value "pattern" t 0) flags 0
   def all = model == "count-captures" or model == "grep-captures"
   def automaton_of yes r n = "phagy (\\t i -> automaton bytes all_forms " ++ yes ++ " (find " ++ written r ++ ") (no_groups " ++ show n ++ ") i t)"
-  map (\f -> print ("use \"serpula/" ++ f ++ ".hypha\"")) ["regex", "bytes", "bench"]
+  map (\f -> print ("use \"serpula/" ++ f ++ ".hypha\"")) ["regex", "looks", "bytes", "bench"]
   print "keywords \"phagy/phagy.hypha\""
   print ("def search = " ++ (if model == "grep" | "\\t i -> false" | automaton_of "false" (if all | r | without_groups r) (if all | groups | 1)))
   print ("def one = " ++ (if model == "grep" | automaton_of "true" (without_groups r) 1 | "\\t i -> false"))

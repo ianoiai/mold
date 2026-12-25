@@ -83,6 +83,7 @@ A regex without a look leaves the same code as if there were none.
 
 - `source` needs a seventh entry if a regex looks back: `before s i` gives the character before `i`, or -1.
 - They look at one character on each side, so in bytes, a letter that isn't ASCII is a few characters that are in no word.
+- -1 is `nowhere`. A program for wasm needs that name, as `0 - 1` is an instruction there.
 - phagy can take over a minute for a regex that ends with `edge` and has a few dozen states, such as `a[ab]{4}\b`.
 - Inside `both_of` and `unless`, what a look asks of the character after it is not kept, so they don't belong there.
 
