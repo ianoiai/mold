@@ -51,6 +51,12 @@ both too: `attempt (\_ -> e) (\why -> ...)`, compiled or not. An `attempt` is al
 the innermost one that is running, and a continuation taken out of one no longer has it. Without one, a fault ends
 the program, or only the line at the prompt. Running out of memory, or never ending, can't be caught.
 
+## Input
+
+`(line)` is the next line of what this is given to read, with its end, or `""` when there is no more. It waits until there is one, so
+whatever runs next to this can say when something has happened. [`litmus/run.hypha`](../litmus/run.hypha) learns that way that a
+process has ended.
+
 ## Preparing code
 
 ϝ prepares every expression once, the first time it runs, and keeps the result with it: pairs never
