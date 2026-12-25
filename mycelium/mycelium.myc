@@ -96,7 +96,9 @@ define field?:
       and (touching? (next t)) (letter? (char (text (next t)) 0))
 define atom (λ (t c) (then-more (car (read (text t))) (next t) c))
 define block:
-  λ (t c): let (((gs . u) (groups (next t) (second c) #f c))) (cons (list (cons 'block gs)) u)
+  λ (t c):
+    let (((gs . u) (groups (next t) (second c) #f c))):
+      let (((ts . v) (if (bar? u) (more u c) (cons () u)))) (cons (cons (cons 'block gs) ts) v)
 define nest:
   λ (kind close):
     λ (t c):

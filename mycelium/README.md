@@ -16,6 +16,8 @@ A tree is an atom or `(parens group ...)`, `(brackets group ...)`, `(block group
 
 A line `syntax "operator-lines.myc"` extends the grammar for the rest of its block.
 
+After a block on the line of its group, alternatives can follow below, as in Rhombus: `def f : A` and then `| x = a`.
+
 `x.f`, without spaces, is `(f x)`: the parser makes that tree, so it works in any language in this notation.
 
 ## How it works

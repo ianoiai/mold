@@ -23,18 +23,19 @@ A line that is just an expression shows its normal form and its type.
 
 ## Definitions
 
-    def x : A = a        def x:        def x:
-                           A             A
-                           a             | patterns = a
-                                         | ...
+    def x : A = a        def x:        def x : A
+                           A             | patterns = a
+                           a             | ...
+
+What a definition always takes can stand before the colon: `def f (x : A) : B = b` is `def f : Π (x : A) → B = λ (x : A) → b`. In
+cases such an `x` is there by name, and only what comes after the colon has patterns, as in Agda (Norell 2007).
 
 A pattern is a variable, a number or `(c p ...)` for a constructor `c`, whose parameters are left out. A later pattern can
 decide what an earlier variable is: in `| _ (app A B f x) = ...` the first is `B`.
 
 ## Data types
 
-    data D (x : A) ...:             parameters, then the type of what is left: indices, ending in a universe
-      B → U 0
+    data D (x : A) ... : B → U 0    parameters, then the type of what is left: indices, ending in a universe
       | c : A → D x b               a constructor
 
 ## Adding to the type theory
@@ -148,7 +149,8 @@ what type that has, for a function `f` of the last argument. `pattern` reads one
 a constructor, whose facts are `c`. `solve` makes `as` equal to `bs` by deciding what variables are.
 
 **Data types.** `view_of d` names a function that makes `["made", ...]` of a value of `d`, which here it is already. `unroll t` gives
-the end of a type and variables for its arguments. `split_line` reads `A = a` as two lines.
+the end of a type and variables for its arguments. `split_line` reads `A = a` as two lines, and
+`in_head` gives the names before the colon.
 
 ## How it works: cases.hypha
 
