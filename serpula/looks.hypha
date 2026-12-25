@@ -1,0 +1,17 @@
+use "../hypha/lists.hypha"
+use "regex.hypha"
+
+def look before after = ["look", before, after]
+def outside = [0 - 1, 0]
+def newline = [10, 11]
+def text_start = look [outside] []
+def text_end = look [] [outside]
+def line_start = look [outside, newline] []
+def line_end = look [] [outside, newline]
+def edge word = either [look word (all_but word), look (all_but word) word]
+def no_edge word = either [look word word, look (all_but word) (all_but word)]
+def all_but ranges = gaps (0 - 1) (ends_of ranges) ranges
+def gaps from xs ranges
+  | empty xs = (if any (\r -> is_in r from) ranges | [] | [[from, 1114112]])
+  | from < head xs = (if any (\r -> is_in r from) ranges | gaps (head xs) (tail xs) ranges | cons [from, head xs] (gaps (head xs) (tail xs) ranges))
+  | otherwise = gaps from (tail xs) ranges

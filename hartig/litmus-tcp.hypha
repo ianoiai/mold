@@ -7,7 +7,7 @@ keywords "../phagy/phagy.hypha"
 keywords "../litmus/litmus.hypha"
 
 // the states and steps of the automaton
-def opened_of lefts = open (protocol 0) (map (\l -> [l, []]) lefts) 0 []
+def opened_of lefts = open (protocol 0) (map (\l -> [l, []]) lefts) false 0 []
 def step_with x ts = opened_of (map head (after (code x) (live ts) []))
 def steps_of ts = filter (\m -> not (empty (second m))) (map (\x -> [x, step_with x ts, concat (deeds (code x) (live ts))]) names)
 def all_states todo known

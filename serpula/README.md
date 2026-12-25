@@ -9,6 +9,7 @@ strands from one piece of wood to the next.
 | File | |
 |---|---|
 | [`regex.hypha`](regex.hypha) | the matcher, and ways to write regexes |
+| [`looks.hypha`](looks.hypha) | what a regex can ask of the characters around a place: ends of the text, of lines and of words |
 | [`notation.hypha`](notation.hypha) | regexes from the usual notation, as in `[a-z]+@` |
 | [`bytes.hypha`](bytes.hypha) | what `automaton` and `matcher` have to know of texts, for programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
 | [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
@@ -52,6 +53,22 @@ the functions below, or phagy never ends.
 | `find r` | `r` here or further on |
 | `matcher source forms yes r regs i s` | the registers, or `[]` if there are none, of the match at `i` in `s` that is preferred; false if there is none |
 | `automaton source forms yes r regs i s` | the same, for use under phagy with a known regex, with a limit on the states. `source` needs a sixth entry |
+
+**Looks.** `["look", before, after]` matches nothing, but only between two characters that are in these ranges. Each is a list of
+`[from, below]`, where `[]` is for any character, and -1 is what is outside the text. `looks.hypha` has names for the usual ones.
+A regex without a look leaves the same code as if there were none.
+
+| | |
+|---|---|
+| `text_start`, `text_end` | `\A` and `\z` |
+| `line_start`, `line_end` | `^` and `$` where lines end with a newline |
+| `edge word`, `no_edge word` | `\b` and `\B`, for the ranges of characters that words are made of, like `[[48, 58], [97, 123]]` |
+| `look before after` | any other |
+
+- `source` needs a seventh entry if a regex looks back: `before s i` gives the character before `i`, or -1.
+- They look at one character on each side, so in bytes, a letter that isn't ASCII is a few characters that are in no word.
+- phagy can take over a minute for a regex that ends with `edge` and has a few dozen states, such as `a[ab]{4}\b`.
+- Inside `both_of` and `unless`, what a look asks of the character after it is not kept, so they don't belong there.
 
 ## The usual notation
 
@@ -123,24 +140,37 @@ matches the same is then more often written the same, and makes one state and no
 the same as one before can't win, and none can after one that has nothing left. `after c ts seen` has the threads that `c` leaves,
 without what they repeat.
 
+**Looks.** What comes before is known when a look is opened, so `open` has it as `last`, and drops a thread whose look doesn't want it.
+What comes after isn't known yet: `next` is what a thread asks of it, `[]` or `[ranges]`. `met` leaves of the next letter only what
+these allow. If nothing is left to match, they are a third entry of the thread, which then only `may_accept`: `won_at c` has
+the registers if `c` is what comes next, and `up_to c` the threads that are preferred to it.
+
+A state is `[last | what the threads have left]`, as the same threads can open differently after different characters. Owens,
+Reppy and Turon (2009) make derivatives by classes of characters, and this does so for the character before, too: `reps` has
+one of each class that the regex tells apart, and `seen_as` takes the first of them after which the same threads open. So a look
+that can't be met any more makes no more states. It is kept as text, as phagy would give up a number that grows. `after_what` asks
+`source` for the first one, and leaves one automaton for each.
+
 **Classes.** `cuts` has the characters where the class can change: any character between two of these does what the first of them
 does. `needed` keeps those after which other threads are left, or the same ones from others, whose registers may differ: in
 `ab|c`, both `b` and `c` leave nothing. `from_where` puts what a thread has left where its registers were, to tell. `tree` has
 the questions that tell the classes apart, as few as possible: `[threads left]`, or `[character, tree if it is before that, tree if not]`. Its `xs` are the characters after `low` where
 another class starts. `halves` gives the first half and the rest, which has the middle one, with `far` moving twice as fast.
 
-**Running.** `run room source how threads best i s` gives the registers of the best match that starts here, or `best`. `how` is
-`[forms, only yes or no?, does it go on for ever?]`. A text is what `source` says: `[has it ended at i?, the character at i, is it before another?, the next i,
+**Running.** `run room source how threads last best i s` gives the registers of the best match that starts here, or `best`. `how` is
+`[forms, only yes or no?, does it go on for ever?, registers with nothing in them, looks]`, where `looks` is `[]` if there are none, or
+`[forms, registers with nothing in them, reps]`. A text is what `source` says: `[has it ended at i?, the character at i, is it before another?, the next i,
 more than any character]`, where the first four are functions of the program. `room` does nothing here: phagy takes arguments for
 endless if they get three times as large as they were, which states may.
 
 **Too many states.** A state is the list of what the threads have left, and there can be 2^n of those, but what a single thread can
-have left is one of a few more than the regex has characters (Antimirov 1996). `few_states how blank room todo known` makes the
-states in `todo` until there are none left, or more than `room`. `blank` is the registers with nothing in them.
+have left is one of a few more than the regex has characters (Antimirov 1996). `few_states how room todo known` makes the
+states in `todo` until there are none left, or more than `room`.
 
-`derivatives forms blank todo known` has all that a thread can have left, and `rows` makes a table of them: a row has a way out for
+`derivatives how todo known` has all that a thread can have left, each with its `last`, and `rows` makes a table of them: a row has a way out for
 each thread that `open` makes, in order of preference, `[from, below, row after it, the registers it notes]`. The row is -1 where
-nothing is left, and `[]` stands for no registers. This is Thompson's simulation (1968), with a register list per thread as in
+nothing is left, and `[]` stands for no registers. If such a way has a range, that is what a look asks of what comes next. `pieces`
+parts a range where a look afterwards could tell its characters apart. This is Thompson's simulation (1968), with a register list per thread as in
 Pike's: `simulate rows yes regs i s`, the sixth entry of `source`, has to be a function that phagy leaves alone.
 
 In [`bytes.hypha`](bytes.hypha) that is `simulated`, which is `simulate` out of a cell, as phagy can't know what is in one.
