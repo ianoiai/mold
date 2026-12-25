@@ -1,6 +1,6 @@
 use "language.hypha"
 keywords "../digamma/host.hypha"
-host version print write base runtime beside own
+host version print write base runtime beside
 
 def print_all xs = map (\x -> print (show x)) xs
 def run file:

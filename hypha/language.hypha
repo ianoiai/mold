@@ -1,7 +1,7 @@
 use "lists.hypha"
 use "../fruiting/fruiting.hypha"
 keywords "../digamma/host.hypha"
-host read part size digest file_text generated compiled beside runtime started own
+host read part size digest file_text generated compiled beside runtime started
 
 def s_list xs = cons (symbol "%list") xs
 def it = symbol "%it"
@@ -145,6 +145,7 @@ def recorder k s ts:
   nothing
 
 def loaded = extend false
+def own file = eval (symbol "own") runtime file
 def inside_of [theirs, values] s:
   def inside = extend theirs
   put inside (symbol "%values") (extend values)
