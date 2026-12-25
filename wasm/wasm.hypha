@@ -32,7 +32,7 @@ def type_number t = u (if is_pair t | eval (symbol "count") (now "types") + head
 def struct_type p n = if p == "function" | 5 | numbered (now "types") (p ++ " struct") ["5f", u n, copies n (any_type ++ "01")]
 def copies n x = if n == 0 | [] | cons x (copies (n - 1) x)
 def function_type n = type_index ["60", u (n + 2), "6305", copies n any_type, continuation, "01", any_type]
-def plain_type n = type_index ["60", u n, copies n any_type, "01", any_type]
+def plain_type ts = type_index ["60", u (length ts), map bits ts, "01", any_type]
 def closure_type n = type_index ["500105", "5f", u (n + 2), "7f017000", copies n (any_type ++ "00")]
 def captured_type n = type_index ["500103", "5f", u (n + 2), "630400", continuation, "00", copies n (any_type ++ "00")]
 
@@ -47,16 +47,38 @@ def function_value f:
   ["any", ["41", s n, "d2", mentioned i, "fb0005"]]
 def wrapper f n:
   def i = new_function 0
-  function_is i (function_type n) (new_frame 0 false) [map (\j -> ["20", u (j + 1)]) (numbers 0 n), "10", function_index f, give_back ["20", u (n + 1)]]
+  function_is i (function_type n) (new_frame 0 false) [zip (\t j -> to t ["any", ["20", u (j + 1)]]) (types f) (numbers 0 n), "10", function_index f, give_back ["20", u (n + 1)]]
   i
 
-def new_frame n back = let f = extend false: let _ = zip (\x v -> put_its x f v) ["count", "locals", "back", "own"] [n, [], back, back]: f
+def new_frame n back = let f = extend false: let _ = zip (\x v -> put_its x f v) ["count", "locals", "back", "own", "loop", "depth"] [n, [], back, back, false, 0]: f
 def place t f:
   def n = its "count" f
   put_its "count" f (n + 1)
   put_its "locals" f (cons t (its "locals" f))
   n
 def params xs i f = if empty xs | f | let _ = put f (head xs) [i, "any"]: params (tail xs) (i + 1) f
+def typed_params xs ts i f = if empty xs | f | let _ = put f (head xs) [i, head ts]: typed_params (tail xs) (tail ts) (i + 1) f
+
+def types f:
+  if bound (symbol "types") f | false | (let _ = put_its "types" f (map (\_ -> "any") (its "variables" f)): let seen = asked (its "core" f): put_its "types" f (map (\x -> let r = first (\r -> head r == x) seen: if r | second r | "any") (its "variables" f)))
+  its "types" f
+def asked c = match c
+  | ["do", i, xs] = asked_by i.takes xs
+  | ["call", g, xs] and is_plain g = asked_by (types g) xs
+  | ["let", _, v, b] = append (asked v) (if is_quiet v | asked b | [])
+  | ["if", t, a, b] = append (asked t) (if is_quiet t | (let bs = asked b: filter (\r -> any (== r) bs) (asked a)) | [])
+  | otherwise = []
+def asked_by ts xs
+  | empty xs or empty ts = []
+  | kind (head xs) == "symbol" and any (== (head ts)) ["int", "text"] = cons [head xs, head ts] (asked_by (tail ts) (tail xs))
+  | otherwise = append (asked (head xs)) (if is_quiet (head xs) | asked_by (tail ts) (tail xs) | [])
+def is_quiet c = match c
+  | ["do", i, xs] = not (i.gives == "none") and not (is_pair i.code_in and any (== (head i.code_in)) ["import", "set", "resume", "exactly", "returning"]) and every is_quiet xs
+  | ["if", t, a, b] = is_quiet t and is_quiet a and is_quiet b
+  | ["let", _, v, b] = is_quiet v and is_quiet b
+  | otherwise = not (is_pair c and any (== (head c)) ["call", "global="])
+def args_for f xs g = zip (\t x -> let v = value x g: [to t v, if t == "int" and head v == "int" and is_pair x and not (is "constant" x) | "410174410175" | ""]) (types f) xs
+
 def captured c f = once (filter (\x -> kind x == "symbol" and bound x f) (leaves c []))
 def unpacked xs self t i f
   | empty xs = []
@@ -99,7 +121,7 @@ def value c f = match c
   | ["constant", v] = constant_value v
   | ["global", g] = ["any", ["23", u (its "index" g)]]
   | ["function", g] = function_value g
-  | ["call", g, xs] = ["any", [any_each xs f, "10", function_index g]]
+  | ["call", g, xs] = ["any", [args_for g xs f, "10", function_index g]]
   | ["do", i, xs] = [i.gives, done i.takes i.code_in xs f]
   | ["fn", x, xs, b, n] = ["any", closure_value x xs b n f]
   | ["let", x, v, b] = let before = set_place x (value v f) f: let [t, code] = value b f: [t, [before, code]]
@@ -146,12 +168,18 @@ def ending c0 f:
   | ["global=", g, v, b] = [to "any" (value v f), "24", u (its "index" g), ending b f]
   | ["let", x, v, b] and simple v = let before = set_place x (value v f) f: [before, ending b f]
   | ["let", x, v, b] = let k = continued x b f: let _ = put_its "back" f (tail k): let code = ending v f: let _ = put_its "back" f back: [head k, code]
-  | ["if", t, a, b] = [to "test" (value t f), "0440", ending a f, "05", ending b f, "0b00"]
-  | ["call", g, xs] and not back = [any_each xs f, "12", function_index g]
+  | ["if", t, a, b] = [to "test" (value t f), "0440", deeper 1 a f, "05", deeper 1 b f, "0b00"]
+  | ["call", g, xs] and g == its "loop" f = [args_for g xs f, map (\i -> ["21", u i]) (reverse (numbers 0 (length xs)) []), "0c", u (its "depth" f)]
+  | ["call", g, xs] and not back = [args_for g xs f, "12", function_index g]
   | simple c = [to "any" (value c f), if back | give_back back | "0f"]
   | ["call", g, xs] = ["d005", any_each xs f, back, "12", function_index g]
   | ["do", i, [k, v]] and i.code_in == ["resume"] = [to "any" (value v f), give_back (to "continuation" (value k f))]
   | ["do", _, xs] = let g = [to "any" (value (head xs) f), "fb1605"]: let t = function_type (length (tail xs)): [g, any_each (tail xs) f, back, g, "fb020501", "fb16", s t, "15", u t]
+def deeper n c f:
+  put_its "depth" f (its "depth" f + n)
+  def code = ending c f
+  put_its "depth" f (its "depth" f - n)
+  code
 def give_back k = [k, k, "fb020300", "1504"]
 def continued x c f:
   def ys = filter (\y -> not (y == x)) (captured c f)
@@ -194,8 +222,11 @@ def write_function f:
   def xs = its "variables" f
   def n = length xs
   if is_plain f
-  | (let g = params xs 0 (new_frame n false): function_is (function_index_of f) (plain_type n) g (ending (its "core" f) g))
+  | (let g = typed_params xs (types f) 0 (new_frame n false): function_is (function_index_of f) (plain_type (types f)) g (if any (== f) (leaves (its "core" f) []) | looping f g | ending (its "core" f) g))
   | (let g = params xs 1 (new_frame (n + 2) ["20", u (n + 1)]): function_is (function_index_of f) (function_type n) g (ending (its "core" f) g))
+def looping f g:
+  put_its "loop" g f
+  ["0340", ending (its "core" f) g, "0b00"]
 def text_bytes x = sized (symbol x)
 def in_order bodies e i = if empty bodies | map (\j -> eval (symbol (show j)) e) (numbers (length (all_of "imports")) (now "functions")) | let _ = put e (symbol (show (at 0 (head bodies)))) (head bodies): in_order (tail bodies) e i
 def imported_as i = [text_bytes "wasi_snapshot_preview1", text_bytes (second i.code_in), "00", type_number (system_type ["60", vector (map bits i.takes), if i.gives == "none" | "00" | "01" ++ bits i.gives])]

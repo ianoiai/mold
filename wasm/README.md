@@ -151,6 +151,12 @@ cast, its number is signed, so it is written with `s`.
 `place t f` is a new variable of type `t`. `unpacked` gets captured variables from what the function is called with.
 `function_value f` gives a global function its usual form, which it needs as a value.
 
+**Loops.** A `plain` function that calls itself at the end is a loop (`looping`): `"loop"` has the function, and `"depth"` how many ifs are around what is being written.
+
+**Numbers in variables.** A parameter of a `plain` function is an `int` or a `text`, not `any`, if every way through it asks for one: `types f`. This is strictness
+analysis for unboxed numbers (Peyton Jones and Launchbury 1991). Its callers check it then, so if two arguments are wrong, another may be reported first.
+`asked c` has what `c` asks for before anything that can be seen from outside. An int is cut to 31 bits when it is passed, as it was in an `any`.
+
 What is on the stack is `any`, an `int` that fits in 31 bits, a `float`, `long`, a `test`, `text`, a `continuation` or `none`.
 `types_of` has, for each, the name, the bits, how to make any of it, and the other way.
 
