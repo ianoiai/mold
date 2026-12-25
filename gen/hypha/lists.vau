@@ -1,10 +1,8 @@
-"827594223-547266699"
-((#%group 1 use "prelude.hypha") (#%group 3 def is_pair v) (#%group 4 infixr ⌷ ~ over * ~ over ++) (#%group 5 def ⌷ n xs) (#%group 6 def at n xs) (#%group 7 def second xs) (#%group 8 def last xs) (#%group 9 def but_last xs) (#%group 10 def length xs) (#%group 11 def take n xs) (#%group 12 def drop n xs) (#%group 13 def reverse xs ys) (#%group 14 def concat xss) (#%group 15 def zip f xs ys) (#%group 16 def every p xs) (#%group 17 def first p xs) (#%group 18 def split p xs) (#%group 19 def once xs) (#%group 20 def leaves v rest) (#%group 21 def give f xs) (#%group 22 def larger a b) (#%group 23 def largest xs) (#%group 24 def stay x))
+"514180463-24624731"
+((#%group 1 use "prelude.hypha") (#%group 3 def is_pair v) (#%group 4 infixr ⌷ ~ over * ~ over ++) (#%group 5 def ⌷ n xs) (#%group 6 def last xs) (#%group 7 def but_last xs) (#%group 8 def length xs) (#%group 9 def take n xs) (#%group 10 def drop n xs) (#%group 11 def reverse xs ys) (#%group 12 def concat xss) (#%group 13 def zip f xs ys) (#%group 14 def every p xs) (#%group 15 def first p xs) (#%group 16 def split p xs) (#%group 17 def once xs) (#%group 18 def leaves v rest) (#%group 19 def give f xs) (#%group 20 def larger a b) (#%group 21 def largest xs) (#%group 22 def stay x))
 (%use "prelude.hypha")
 (%define is_pair (%λ (v) (%macro-∧ (%λ () ((== (kind v)) "list")) (%λ () (¬ (empty v))))))
 (%define ⌷ (%λ (n) (%λ (xs) (%if ((== n) 0) (head xs) ((⌷ ((- n) 1)) (tail xs))))))
-(%define at (%λ (n) (%λ (xs) (%if ((== n) 0) (head xs) ((at ((- n) 1)) (tail xs))))))
-(%define second (%λ (xs) (head (tail xs))))
 (%define last (%λ (xs) (%if (empty (tail xs)) (head xs) (last (tail xs)))))
 (%define but_last (%λ (xs) (%if (empty (tail xs)) (%list) ((cons (head xs)) (but_last (tail xs))))))
 (%define length (%λ (xs) (%if (empty xs) 0 ((+ 1) (length (tail xs))))))
@@ -15,7 +13,7 @@
 (%define zip (%λ (f) (%λ (xs) (%λ (ys) (%if (empty xs) (%list) ((cons ((f (head xs)) (head ys))) (((zip f) (tail xs)) (tail ys))))))))
 (%define every (%λ (p) (%λ (xs) (%macro-∨ (%λ () (empty xs)) (%λ () (%macro-∧ (%λ () (p (head xs))) (%λ () ((every p) (tail xs)))))))))
 (%define first (%λ (p) (%λ (xs) ((%λ (ys) (%if (empty ys) ⊥ (head ys))) ((filter p) xs)))))
-(%define split (%λ (p) (%λ (xs) (%if (%macro-∨ (%λ () (empty xs)) (%λ () (p (head xs)))) (%list (%list) xs) ((%λ (r) (%list ((cons (head xs)) (head r)) (second r))) ((split p) (tail xs)))))))
+(%define split (%λ (p) (%λ (xs) (%if (%macro-∨ (%λ () (empty xs)) (%λ () (p (head xs)))) (%list (%list) xs) ((%λ (%in0) ((%λ (ys) ((%λ (zs) (%list ((cons (head xs)) ys) zs)) ((%runtime head) ((%runtime tail) %in0)))) ((%runtime head) %in0))) ((split p) (tail xs)))))))
 (%define once (%λ (xs) (%if (empty xs) (%list) ((cons (head xs)) (once ((filter (%λ (x) (%macro-≠ (%λ () x) (%λ () (head xs))))) (tail xs)))))))
 (%define leaves (%λ (v) (%λ (rest) (%if (is_pair v) ((leaves (head v)) ((leaves (tail v)) rest)) ((cons v) rest)))))
 (%define give (%λ (f) (%λ (xs) (%if (empty xs) f ((give (f (head xs))) (tail xs))))))

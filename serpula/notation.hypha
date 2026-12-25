@@ -41,7 +41,7 @@ def cut k r:
 | ⊤ = append before (append (let from = a + length before: let below = b + 1 - length after: if from < below | [[from, below, [[0, k]]]] | []) after)
 def joined ps
   | empty ps ∨ empty ps.tail = ps
-  | ⊤ = joined_to ps.head (second ps) (drop 2 ps)
+  | ⊤ = joined_to ps.head (1⌷ps) (drop 2 ps)
 def joined_to [a, b, s] [c, d, t] ps
   | a == c ∧ b == d = joined (cons [a, b, append s t] ps)
   | b == c ∧ s == t = joined (cons [a, d, s] ps)
@@ -61,7 +61,7 @@ def ascii_words = union [[95, 96]] (union digits letters)
 def classes = [["alnum", union digits letters], ["alpha", letters], ["ascii", [[0, 128]]], ["blank", [[9, 10], [32, 33]]], ["cntrl", [[0, 32], [127, 128]]]
   , ["digit", digits], ["graph", [[33, 127]]], ["lower", [[97, 123]]], ["print", [[32, 127]]], ["punct", [[33, 48], [58, 65], [91, 97], [123, 127]]]
   , ["space", spaces], ["upper", [[65, 91]]], ["word", ascii_words], ["xdigit", [[48, 58], [65, 71], [97, 103]]]]
-def class_named x cs = if empty cs | wrong ("no class " ++ x) | (if x == cs.head.head | second cs.head | class_named x cs.tail)
+def class_named x cs = if empty cs | wrong ("no class " ++ x) | (if x == cs.head.head | 1⌷cs.head | class_named x cs.tail)
 
 def on x f = member x f
 def matching f set
@@ -76,7 +76,7 @@ def folded f set:
   def new [near, one] = if empty (both_of ascii (union near one)) | [] | union near one
 | ¬ (on "i" f) = set
 | ¬ (on "u" f) = ascii
-| empty (without set [[0, 128], [383, 384], [8490, 8491]]) = union ascii (union (new pairs.head) (new (second pairs)))
+| empty (without set [[0, 128], [383, 384], [8490, 8491]]) = union ascii (union (new pairs.head) (new (1⌷pairs)))
 | ⊤ = let to = union set (folded_by set 0 1): union to (folded_by to 1 (0 - 1))
 def folded_by set is_back sign = all_of_them (concat (map (moved_by set is_back sign) (folds 0)))
 def moved_by set is_back sign [first_one, n, step, by]:
@@ -105,7 +105,7 @@ def counting from below = if from < below | cons from (counting (from + 1) below
 def hex_at p i n left:
   def d = hex (char p i)
 | left == 0 ∨ char p i == "}" ∧ left < 0 = [n, i]
-| d ∧ n < most = hex_at p (i + 1) (n * 16 + second d) (left - 1)
+| d ∧ n < most = hex_at p (i + 1) (n * 16 + 1⌷d) (left - 1)
 | ⊤ = wrong "no hexadecimal number"
 def code_at p i many = if char p i == "{" | (let [n, j] = hex_at p (i + 1) 0 (0 - 1): if n < most ∧ i + 1 < j | [n, j + 1] | wrong "no such character") | hex_at p i 0 many
 
@@ -115,7 +115,7 @@ def perl = [["d", digits], ["s", spaces], ["w", ascii_words]]
 def perl_not = [["D", digits], ["S", spaces], ["W", ascii_words]]
 def named x table = first (λ e → e.head == x) table
 def names = [["d", "gc=nd"], ["s", "=whitespace"], ["w", "=word"]]
-def lower c = let l = named c lowers: if l | second l | c
+def lower c = let l = named c lowers: if l | 1⌷l | c
 def lowers = zip (λ a b → [byte a, byte b]) (counting 65 91) (counting 97 123)
 def loose x i = let c = char x i: if c == "" | "" | (if member c ["_", "-", " "] | "" | lower c) ++ loose x (i + size c)
 def property_at p i
@@ -133,7 +133,7 @@ def property_of x:
 def property_with key x:
   def kinds = [["generalcategory", "gc"], ["script", "sc"], ["graphemeclusterbreak", "gcb"], ["wordbreak", "wb"], ["sentencebreak", "sb"]]
   def k = named key kinds
-  property ((if k | second k | key) ++ "=" ++ x) ∨ wrong ("no property " ++ key ++ "=" ++ x)
+  property ((if k | 1⌷k | key) ++ "=" ++ x) ∨ wrong ("no property " ++ key ++ "=" ++ x)
 def property_named x
   | x == "any" = [[0, most]]
   | x == "ascii" = [[0, 128]]
@@ -145,15 +145,15 @@ def escaped p i f:
   def c = char p i
   def after = i + size c
 | c == "" = wrong "a backslash at the end"
-| named c controls = [only (second (named c controls)), after]
-| named c spelled = let [n, j] = code_at p after (second (named c spelled)): [only n, j]
+| named c controls = [only (1⌷named c controls), after]
+| named c spelled = let [n, j] = code_at p after (1⌷named c spelled): [only n, j]
 | c == "p" ∨ c == "P":
     def [set, j] = property_at p after
     (if on "u" f | [(if c == "P" | not_in set | set), j] | wrong "\\p without Unicode")
-| on "u" f ∧ named c perl = [property (second (named c names)), after]
-| on "u" f ∧ named c perl_not = [not_in (property (second (first (λ n → n.head == lower c) names))), after]
-| named c perl = [second (named c perl), after]
-| named c perl_not = [not_in (second (named c perl_not)), after]
+| on "u" f ∧ named c perl = [property (1⌷named c names), after]
+| on "u" f ∧ named c perl_not = [not_in (property (1⌷first (λ n → n.head == lower c) names)), after]
+| named c perl = [1⌷named c perl, after]
+| named c perl_not = [not_in (1⌷named c perl_not), after]
 | is_word c = wrong ("\\" ++ c)
 | ⊤ = [only (code_of c), after]
 
@@ -200,7 +200,7 @@ def members p i0 f set so_far is_first:
   def op = named (part p i (i + 2)) operators
 | c == "" = wrong "no ]"
 | c == "]" ∧ ¬ is_first = [so_far set, i + 1]
-| op ∧ ¬ is_first = members p (i + 2) f [] ((second op) (so_far set)) ⊥
+| op ∧ ¬ is_first = members p (i + 2) f [] ((1⌷op) (so_far set)) ⊥
 | part p i (i + 2) == "[:" ∧ named_end p (i + 2) = members p (named_end p (i + 2) + 2) f (union (folded f (posix p (i + 2))) set) so_far ⊥
 | c == "[" = let [inner, j] = bracket p (i + 1) f: members p j f (union inner set) so_far ⊥
 | ⊤:
@@ -218,8 +218,8 @@ def posix p i = if char p i == "^" | not_in (posix p (i + 1)) | class_named (par
 
 def nullable r
   | r.head == "in" ∨ r.head == "set" = ⊥
-  | r.head == "." = nullable (second r) ∧ nullable (at 2 r)
-  | r.head == "|" = nullable (second r) ∨ nullable (at 2 r)
+  | r.head == "." = nullable (1⌷r) ∧ nullable (2⌷r)
+  | r.head == "|" = nullable (1⌷r) ∨ nullable (2⌷r)
   | ⊤ = ⊤
 def loop r lazily = [(if lazily | "*?" | "*"), r]
 def any_times r lazily = if nullable r | maybe_so (seq [r, loop r lazily]) lazily | loop r lazily

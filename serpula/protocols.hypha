@@ -2,7 +2,7 @@ use "../hypha/lists.hypha"
 use "regex.hypha"
 
 def live ts = filter (λ t → ¬ (accepts t)) ts
-def around f ts = map (λ t → [cons t.head.head (f t.head.tail), second t]) (live ts)
+def around f ts = map (λ t → [cons t.head.head (f t.head.tail), 1⌷t]) (live ts)
 def beside a b = if empty a | b | (if empty b | a | [["both", a, b]])
 def both_ways open r:
   def [a, b] = r.tail

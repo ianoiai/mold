@@ -13,5 +13,5 @@ def no_edge word = either [look word word, look (all_but word) (all_but word)]
 def all_but ranges = gaps (0 - 1) ranges
 def gaps from ranges
   | empty ranges = (if from < 1114112 | [[from, 1114112]] | [])
-  | from < head (head ranges) = cons [from, head (head ranges)] (gaps (at 1 (head ranges)) (tail ranges))
-  | ⊤ = gaps (at 1 (head ranges)) (tail ranges)
+  | from < ranges.head.head = cons [from, ranges.head.head] (gaps (1⌷ranges.head) (tail ranges))
+  | ⊤ = gaps (1⌷ranges.head) (tail ranges)

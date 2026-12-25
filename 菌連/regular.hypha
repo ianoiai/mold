@@ -11,7 +11,7 @@ def within from below c s:
 | is_unknown w = wait [w] (within from below c) ["in", c, from, below] s
 | kind w == "number" ∧ from ≤ w ∧ w < below = [s]
 | ⊤ = []
-def taken table k xs = any_way (map (way_taken table xs) (at k table))
+def taken table k xs = any_way (map (way_taken table xs) (k⌷table))
 def any_way gs = if empty gs | no | one_of gs.head (any_way gs.tail)
 def way_taken table xs [from, below, row]
   | row < 0 = xs ≐ []
@@ -22,7 +22,7 @@ def way_taken table xs [from, below, row]
 def matches text:
   def r = without_tags (parsed text [] 0).head
   def [table, starts] = compiled (how_for all_ways ⊥ ⊥ r []) (flat [r])
-  taken table (second starts.head)
+  taken table (1⌷starts.head)
 def without_tags r
   | r.head == "tag" = [""]
   | member r.head ["in", ""] = r

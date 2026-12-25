@@ -46,7 +46,7 @@ of regex is a line in a table. `phagy` turns it into an automaton for one regex,
     def number = some_of ["in", 48, 58]
     def range = seq [group 0 number, character 45, group 1 number]
     def range_in = phagy (λ t i → automaton bytes all_forms ⊥ (find range) (no_groups 2) i t)
-    def main _ = print (show_number (at 2 (range_in "pages 12-345" 0)))
+    def main _ = print (show_number (2⌷range_in "pages 12-345" 0))
 
 The answer is a list of where each group starts and ends, or `⊥`. `⊤` in place of the `⊥` above only asks if there is
 a match, and leaves less code. Nothing of the regex or the forms is left, and groups that aren't there cost nothing.
@@ -255,6 +255,7 @@ Everything after this only sees rows, and not regexes, forms or looks.
 `[which one it comes from, its row, what it notes]`. `moved` does what these say to the registers. `how` is `[forms, only yes or no?, does it go on for
 ever?, registers with nothing in them, looks, leap]`, where `looks` is `[]` if there are none, or `[forms, registers with nothing in them, reps]`. A text is what
 `source` says: `[has it ended at i?, the character at i, is it before another?, the next i, more than any character]`, where the first four are functions of the program.
+The records at the top of `regex.hypha` name the places in `how`, in a source and in the ways that `ways_from` gives.
 
 **Classes.** The character isn't known to phagy, but `class_of less c tree go` asks which class it is in, and what comes after is a function, `go k`, that gets a
 character of that class. So all of that is known, and is written once for each class: partial evaluation calls this The Trick (Jones, Gomard and Sestoft 1993). As

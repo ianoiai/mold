@@ -13,7 +13,7 @@ def value name t i:
   if part t i j == name | part t (k + 1) end | value name t (end + 1)
 def colon t i = if char t i == ":" | i | colon t (i + 1)
 def without_groups r
-  | r.head == "tag" ∧ 1 < second r = [""]
+  | r.head == "tag" ∧ 1 < 1⌷r = [""]
   | member r.head ["in", "tag", "look", ""] = r
   | ⊤ = cons r.head (map without_groups r.tail)
 def written r
@@ -32,7 +32,7 @@ def read_as pattern flags:
   | cons "bytes" (cons "" (cons "bytes" in_bytes))
 def by_class whole:
   def [r, _, n, table] = in_kinds whole.head 1114113
-  ["characters", table, "(characters table " ++ show n ++ ")", r, second whole]
+  ["characters", table, "(characters table " ++ show n ++ ")", r, 1⌷whole]
 def program t:
   def model = value "model" t 0
   def flags = append (if is_on "unicode" t | ["u"] | []) (if is_on "case-insensitive" t | ["i"] | [])
@@ -46,4 +46,4 @@ def program t:
   print ("def search = " ++ (if model == "grep" | "λ t i → ⊥" | automaton_of "⊥" (if all | r | without_groups r) (if all | groups | 1)))
   print ("def one = " ++ (if model == "grep" | automaton_of "⊤" (without_groups r) 1 | "λ t i → ⊥"))
   print ("def main _ = bench search one " ++ (if is_on "unicode" t | "⊤" | "⊥"))
-program (file_text (second (arguments 0)))
+program (file_text (1⌷arguments 0))

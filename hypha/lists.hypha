@@ -3,8 +3,6 @@ use "prelude.hypha"
 def is_pair v = kind v == "list" ∧ ¬ (empty v)
 infixr ⌷ ~over * ~over ++
 def ⌷ n xs = if n == 0 | head xs | (n - 1)⌷(tail xs)
-def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
-def second xs = head (tail xs)
 def last xs = if empty (tail xs) | head xs | last (tail xs)
 def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
 def length xs = if empty xs | 0 | 1 + length (tail xs)
@@ -15,7 +13,7 @@ def concat xss = if empty xss | [] | append (head xss) (concat (tail xss))
 def zip f xs ys = if empty xs | [] | cons (f (head xs) (head ys)) (zip f (tail xs) (tail ys))
 def every p xs = empty xs ∨ p (head xs) ∧ every p (tail xs)
 def first p xs = let ys = filter p xs: if empty ys | ⊥ | head ys
-def split p xs = if empty xs ∨ p (head xs) | [[], xs] | let r = split p (tail xs): [cons (head xs) (head r), second r]
+def split p xs = if empty xs ∨ p (head xs) | [[], xs] | let [ys, zs] = split p (tail xs): [cons (head xs) ys, zs]
 def once xs = if empty xs | [] | cons (head xs) (once (filter (λ x → x ≠ head xs) (tail xs)))
 def leaves v rest = if is_pair v | leaves (head v) (leaves (tail v) rest) | cons v rest
 def give f xs = if empty xs | f | give (f (head xs)) (tail xs)

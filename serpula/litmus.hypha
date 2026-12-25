@@ -14,7 +14,7 @@ def start t = [0, codes t, 0 - 1]
 def places m = if m == ⊥ ∨ m == [] | m | map (λ i → if i == ⊥ | i | i.head) m
 
 // a place in a text is how far it is and what comes after
-def listed = [λ _ i → empty (second i), λ _ i → (second i).head, λ a b → a < b, λ i → [i.head + 1, (second i).tail, (second i).head], 256, ⊥, λ _ i → at 2 i]
+def listed = [λ _ i → empty (1⌷i), λ _ i → (1⌷i).head, λ a b → a < b, λ i → [i.head + 1, (1⌷i).tail, (1⌷i).head], 256, ⊥, λ _ i → 2⌷i]
 def word = either [["in", 97, 123], ["in", 48, 58], character 95]
 def email = seq [group 1 (some_of word), character 64, group 2 (seq [some_of word, some_of (seq [character 46, some_of word])])]
 def ab = either [character 97, character 98]
@@ -23,7 +23,7 @@ def letter = [[97, 123]]
 def letters_only = some_of ["in", 97, 123]
 def after_a r = find (seq [many ab, character 97, r])
 def ten r = seq [r, r, r, r, r, r, r, r, r, r]
-def has_few r = (let how = how_for all_forms ⊤ ⊥ r []: let [table, starts] = compiled how (flat [r]): few_states table how most_states (map (λ s → [second s]) starts) [])
+def has_few r = (let how = how_for all_forms ⊤ ⊥ r []: let [table, starts] = compiled how (flat [r]): few_states table how most_states (map (λ s → [1⌷s]) starts) [])
 def many_states = after_a (ten ab)
 
 def on [f, g] t = agreed (places (f (start t))) (places (g (start t)))

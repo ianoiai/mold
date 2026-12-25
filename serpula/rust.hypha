@@ -6,26 +6,26 @@ use "toml.hypha"
 keywords "../spore/host.hypha"
 host arguments print show file_text part size char byte
 
-def got x test default = (let e = first (λ e → e.head == x) test: if e | second e | default)
-def listed limit = [λ _ i → empty (second i), λ _ i → second (second i).head, λ a b → a < b, following, limit, ⊥, λ _ i → at 2 i]
-def following i = let l = (second i).head: [i.head + at 2 l, (second i).tail, second l]
+def got x test default = (let e = first (λ e → e.head == x) test: if e | 1⌷e | default)
+def listed limit = [λ _ i → empty (1⌷i), λ _ i → 1⌷(1⌷i).head, λ a b → a < b, following, limit, ⊥, λ _ i → 2⌷i]
+def following i = let l = (1⌷i).head: [i.head + 2⌷l, (1⌷i).tail, 1⌷l]
 
 def unescaped cs
   | empty cs = []
   | cs.head ≠ 92 ∨ empty cs.tail = cons cs.head (unescaped cs.tail)
-  | second cs == 120 = cons (hex_in (at 2 cs) * 16 + hex_in (at 3 cs)) (unescaped (drop 4 cs))
-  | named (byte (second cs)) controls = cons (second (named (byte (second cs)) controls)) (unescaped (drop 2 cs))
-  | second cs == 92 = cons 92 (unescaped (drop 2 cs))
-  | second cs == 48 = cons 0 (unescaped (drop 2 cs))
+  | 1⌷cs == 120 = cons (hex_in (2⌷cs) * 16 + hex_in (3⌷cs)) (unescaped (drop 4 cs))
+  | named (byte (1⌷cs)) controls = cons (1⌷named (byte (1⌷cs)) controls) (unescaped (drop 2 cs))
+  | 1⌷cs == 92 = cons 92 (unescaped (drop 2 cs))
+  | 1⌷cs == 48 = cons 0 (unescaped (drop 2 cs))
   | ⊤ = cons 92 (unescaped cs.tail)
-def hex_in b = second (hex (byte b))
-def span m n = let a = at (2 * n) m: if a == ⊥ ∨ at (2 * n + 1) m == ⊥ | [] | [a.head, (at (2 * n + 1) m).head]
+def hex_in b = 1⌷hex (byte b)
+def span m n = let a = (2 * n)⌷m: if a == ⊥ ∨ (2 * n + 1)⌷m == ⊥ | [] | [a.head, ((2 * n + 1)⌷m).head]
 
 def all_parsed rs f n = if empty rs | [[], [], n] | (let [r, m] = parsed rs.head f n: let [qs, firsts, k] = all_parsed rs.tail f m: [cons r qs, cons n firsts, k])
 record search: regex groups codes end anchored whole forms how letters limit
-def ends_character s i = i == length s.codes ∨ let b = at i s.codes: b < 128 ∨ 192 ≤ b
+def ends_character s i = i == length s.codes ∨ let b = i⌷s.codes: b < 128 ∨ 192 ≤ b
 def search_from s forms how r i = matcher (listed s.limit) forms how r (no_groups s.groups) (place_at s.letters (0 - 1) i s.end) 0
-def place_at ls before i end = if empty ls ∨ i ≤ ls.head.head | [i, before_end ls end, before] | place_at ls.tail (second ls.head) i end
+def place_at ls before i end = if empty ls ∨ i ≤ ls.head.head | [i, before_end ls end, before] | place_at ls.tail (1⌷ls.head) i end
 def before_end ls end = if empty ls ∨ end ≤ ls.head.head | [] | cons ls.head (before_end ls.tail end)
 def letters_in bs i classes
   | empty bs = []
@@ -42,7 +42,7 @@ def found s i
   | ¬ (is_start s i) = ¬ s.anchored ∧ found s (i + 1)
   | ⊤ = kept_whole s i (search_from s s.forms s.how (if s.anchored | s.regex | find s.regex) i)
 def kept_whole s i m = if ¬ m ∨ is_whole s m | m | ¬ s.anchored ∧ found s (i + 1)
-def whole_of s m n = if at (2 * n) m == ⊥ ∨ at (2 * n + 1) m == ⊥ | whole_of s m (n + 1) | span m n
+def whole_of s m n = if (2 * n)⌷m == ⊥ ∨ (2 * n + 1)⌷m == ⊥ | whole_of s m (n + 1) | span m n
 def matches s i last limit:
   def m0 = limit < 1 ∨ found s i
 | m0 == ⊤ ∨ m0 == ⊥ = []
@@ -66,14 +66,14 @@ def is_whole s m = let [a, b] = whole_of s m 0: ¬ (s.whole ∧ a == b) ∨ ends
 def id_of m firsts n = (if span m firsts.head == [] | id_of m firsts.tail (n + 1) | [n, firsts.head])
 def told m firsts groups:
   def [id, from] = id_of m firsts 0
-  def below = (if length firsts == id + 1 | groups | at (id + 1) firsts)
+  def below = (if length firsts == id + 1 | groups | (id + 1)⌷firsts)
   [id, map (span m) (counting from below)]
 def wanted m
   | empty m = m
   | kind m.head == "number" = [0, [m]]
   | kind m.head == "list" ∧ ¬ (empty m.head) ∧ kind m.head.head == "string" = [got "id" m 0, got "spans" m [got "span" m []]]
   | ⊤ = [0, m]
-def alike want got = length want == length got ∧ every (λ x → x) (zip (λ w g → w.head == g.head ∧ take (length (second w)) (second g) == second w ∧ (length (second w) == 1 ∨ length (second w) == length (second g))) want got)
+def alike want got = length want == length got ∧ every (λ x → x) (zip (λ w g → w.head == g.head ∧ take (length (1⌷w)) (1⌷g) == 1⌷w ∧ (length (1⌷w) == 1 ∨ length (1⌷w) == length (1⌷g))) want got)
 
 def tried_as units rs flags breaks:
   def parsed_as u = attempt (λ _ → all_parsed rs (append (cons u flags) breaks) 0) (λ why → why)
@@ -81,7 +81,7 @@ def tried_as units rs flags breaks:
   if kept.head == "missing" ∧ ¬ (empty units.tail) | tried_as units.tail rs flags breaks | [units.head, kept]
 def ending_before c r
   | empty r ∨ kind r ≠ "list" = r
-  | r.head == "look" = ["look", second r, as_end c (at 2 r)]
+  | r.head == "look" = ["look", 1⌷r, as_end c (2⌷r)]
   | ⊤ = cons r.head (map (ending_before c) r.tail)
 def as_end c set:
   def inside = filter (λ [a, b] → a < b) (map (λ [a, b] → [(if a < 0 | 0 | a), b]) set)
@@ -115,7 +115,7 @@ def outcome test:
 def ends_of b = if kind b.head == "list" | [got "start" b 0, got "end" b 0] | b
 def said file test:
   def o = attempt (λ _ → outcome test) (λ why → ["wrong", why])
-  if o.head == "wrong" | show [o.head, file, got "name" test "", o.tail] | o.head ++ (if empty o.tail | "" | " " ++ second o)
+  if o.head == "wrong" | show [o.head, file, got "name" test "", o.tail] | o.head ++ (if empty o.tail | "" | " " ++ 1⌷o)
 
 def tried file = every (λ t → let _ = print (said file t): ⊤) (tables (file_text file) 0 "test")
 def all_tried = every tried (arguments 0).tail

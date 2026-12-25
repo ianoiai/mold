@@ -4,27 +4,27 @@ host byte
 
 def sets_of r rest
   | empty r ∨ ¬ (is_list r) = rest
-  | r.head == "set" = cons (second r) rest
-  | r.head == "look" = cons (second r) (cons (at 2 r) rest)
+  | r.head == "set" = cons (1⌷r) rest
+  | r.head == "look" = cons (1⌷r) (cons (2⌷r) rest)
   | ⊤ = sets_of_all r.tail rest
 def sets_of_all rs rest = if empty rs | rest | sets_of rs.head (sets_of_all rs.tail rest)
 def is_list x = kind x == "list"
 
-def past c set = if empty set ∨ c < second set.head | set | past c set.tail
+def past c set = if empty set ∨ c < 1⌷set.head | set | past c set.tail
 def is_inside c set = ¬ (empty set) ∧ set.head.head ≤ c
-def next_cut c sets best = if empty sets | best | next_cut c sets.tail (if empty sets.head | best | (let x = (if c < sets.head.head.head | sets.head.head.head | second sets.head.head): if x < best | x | best))
-def number_of x seen = if seen.head.head == x | second seen.head | number_of x seen.tail
+def next_cut c sets best = if empty sets | best | next_cut c sets.tail (if empty sets.head | best | (let x = (if c < sets.head.head.head | sets.head.head.head | 1⌷sets.head.head): if x < best | x | best))
+def number_of x seen = if seen.head.head == x | 1⌷seen.head | number_of x seen.tail
 def has x seen = ¬ (empty seen) ∧ (seen.head.head == x ∨ has x seen.tail)
 def sorted_out c end sets seen done:
   def here = map (past c) sets
   def kinds = map (is_inside c) here
   def known = if has kinds seen | seen | cons [kinds, length seen] seen
   def n = number_of kinds known
-  def more = if ¬ (empty done) ∧ second done.head == n | done | cons [c, n] done
+  def more = if ¬ (empty done) ∧ 1⌷done.head == n | done | cons [c, n] done
   def next = next_cut c here end
   if next < end | sorted_out next end here known more | [reverse known [], reverse more []]
 
-def in_classes known k = runs (map second (filter (λ e → at k e.head) known))
+def in_classes known k = runs (map (⌷ 1) (filter (λ e → k⌷e.head) known))
 def runs ns = if empty ns | [] | run_from ns.head (ns.head + 1) ns.tail
 def run_from low below ns
   | ¬ (empty ns) ∧ ns.head == below = run_from low (below + 1) ns.tail
@@ -32,23 +32,23 @@ def run_from low below ns
 def place x xs n = if xs.head == x | n | place x xs.tail (n + 1)
 def rewritten r sets known
   | empty r ∨ ¬ (is_list r) = r
-  | r.head == "set" = one_of (map (λ c → cons "in" c) (in_classes known (place (second r) sets 0)))
-  | r.head == "look" = ["look", around (second r) sets known, around (at 2 r) sets known]
+  | r.head == "set" = one_of (map (λ c → cons "in" c) (in_classes known (place (1⌷r) sets 0)))
+  | r.head == "look" = ["look", around (1⌷r) sets known, around (2⌷r) sets known]
   | ⊤ = cons r.head (map (λ x → rewritten x sets known) r.tail)
 def one_of rs = if empty rs | ["in", 0, 0] | (if empty rs.tail | rs.head | ["|", rs.head, one_of rs.tail])
 def around set sets known
   | empty set = set
   | ⊤ = append (if set.head.head < 0 | [[0 - 1, 0]] | []) (let cs = in_classes known (place set sets 0): if empty cs ∧ 0 ≤ set.head.head | [[0, 0]] | cs)
 
-def tree_of cs = if empty cs.tail | second cs.head | (let [a, b] = halves cs cs []: [b.head.head, tree_of a, tree_of b])
+def tree_of cs = if empty cs.tail | 1⌷cs.head | (let [a, b] = halves cs cs []: [b.head.head, tree_of a, tree_of b])
 def halves xs far before
   | empty far ∨ empty far.tail = [reverse before [], xs]
   | ⊤ = halves xs.tail far.tail.tail (cons xs.head before)
-def class_in tree c = if kind tree == "number" | tree | class_in (if c < tree.head | second tree | at 2 tree) c
+def class_in tree c = if kind tree == "number" | tree | class_in (if c < tree.head | 1⌷tree | 2⌷tree) c
 def ascii_first cs:
   def before = filter (λ c → c.head < 128) cs
   def after = filter (λ c → 128 ≤ c.head) cs
-  if empty after | tree_of before | [128, tree_of before, tree_of (if after.head.head == 128 | after | cons [128, second (last before)] after)]
+  if empty after | tree_of before | [128, tree_of before, tree_of (if after.head.head == 128 | after | cons [128, 1⌷last before] after)]
 
 def in_kinds r end:
   def sets = once (sets_of r [])
@@ -60,7 +60,7 @@ def table_of tree cuts n = if most_kinds < n | ⊥ | text_of (append (map (class
 def most_kinds = 104
 def cuts_beyond cs last
   | empty cs = [[128, last]]
-  | cs.head.head < 129 = cuts_beyond cs.tail (second cs.head)
+  | cs.head.head < 129 = cuts_beyond cs.tail (1⌷cs.head)
   | ⊤ = cons [128, last] cs
 def digits_of c = let [a, r] = divided c 10816 0: cons a (divided r 104 0)
 def divided n k q = if n < k | [q, n] | divided (n - k) k (q + 1)
