@@ -424,3 +424,34 @@ $ # faults
 $ echo nope > _nope.vau; digamma _nope.vau
 unbound: nope
 [1]
+$ cat > _hpack.hypha <<'end'
+> use "http2/hpack.hypha"
+> def digit n = letter (if n < 10 | 48 + n | 87 + n)
+> def hex t i = if i == size t | "" | join [digit (over (byte_at t i) 16), digit (rest_over (byte_at t i) 16), hex t (i + 1)]
+> def told fs = if empty fs | "" | join [fs.head.called, " ", fs.head.content, "; ", told fs.tail]
+> def there_and_back out in fs:
+>   def t = fields_out out fs
+>   print (hex t 0)
+>   print (told (fields_in in t))
+> def answer status date rest = cons (field ":status" status) (cons (field "cache-control" "private") (cons (field "date" date) (cons (field "location" "https://www.example.com") rest)))
+> def main _:
+>   def out = new_table void
+>   def in = new_table void
+>   resize_ours out 256
+>   resize in 256
+>   there_and_back out in (answer "302" "Mon, 21 Oct 2013 20:13:21 GMT" [])
+>   there_and_back out in (answer "307" "Mon, 21 Oct 2013 20:13:21 GMT" [])
+>   there_and_back out in (answer "200" "Mon, 21 Oct 2013 20:13:22 GMT" [field "content-encoding" "gzip"])
+> end
+> ran wasm _hpack.hypha | tee _hpack; ran js _hpack.hypha | cmp - _hpack
+3fe101488264025885aec3771a4b6196d07abe941054d444a8200595040b8166e082a62d1bff6e919d29ad171863c78f0b97c8e9ae82ae43d3
+:status 302; cache-control private; date Mon, 21 Oct 2013 20:13:21 GMT; location https://www.example.com; 
+4883640effc1c0bf
+:status 307; cache-control private; date Mon, 21 Oct 2013 20:13:21 GMT; location https://www.example.com; 
+88c16196d07abe941054d444a8200595040b8166e084a62d1bffc05a839bd9ab
+:status 200; cache-control private; date Mon, 21 Oct 2013 20:13:22 GMT; location https://www.example.com; content-encoding gzip; 
+$ compile js http2/server.hypha > _server.mjs; compile wasm http2/client.hypha > _client.wasm; mkfifo _wire
+> DIGAMMA=_client.wasm digamma localhost / /nope /bytes/200000 < _wire | DIGAMMA=_server.mjs digamma > _wire
+/ 200 17
+/nope 404 22
+/bytes/200000 200 200000

@@ -1,0 +1,134 @@
+use "../digamma/text.hypha"
+
+struct fault: about code                // about: the stream that is over, or [] if the connection is
+def broken code = error (fault [] code)
+def unreadable _ = broken 9
+
+struct reader: whole place
+def octets r n:
+  def i = r.place
+  if size r.whole - i < n
+  | unreadable void
+  | set_place r (i + n)
+    slice r.whole i (i + n)
+def octet r = byte_at (octets r 1) 0
+def natural r b full = let n = bits_and b full: if n < full | n | continued r n 1
+def continued r n unit:
+  def b = octet r
+  def m = n + bits_and b 127 * unit
+  if b < 128 | m | (if unit < 2097152 | continued r m (unit * 128) | unreadable void)
+def written n full above = if n < full | letter (above + n) | join [letter (above + full), rest_written (n - full)]
+def rest_written n = if n < 128 | letter n | join [letter (128 + rest_over n 128), rest_written (over n 128)]
+
+def lengths = "isxxxxxxxtzxxzxxxxxxxxzxxxxxxxxxbffhibdgffdgdbbbaaabbbbbbbcdkbhfibccccccccccccccccccccccdcdioijbkabababbbaccbbbabcbaabccccckgjixprpprrrsrssssststtrstssssqrsrsstrqprrssqsrrtqrssqqrqsrssprrrsrrsvvporsruvvvwwvtuoqvwwvwtqqvvxwwwptpqrqqsrruuttvsvwvvwwwwwxwwwwwvz"
+def coded l c = if c == size lengths | [] | (if byte_at lengths c == l | cons c (coded l (c + 1)) | coded l (c + 1))
+def by_length l = if l == 123 | [] | cons (coded l 0) (by_length (l + 1))
+def rows = cons [] (cons [] (cons [] (cons [] (by_length 97))))
+
+def weight i = if i == 7 | 1 | 2 * weight (i + 1)
+def bit t i = if bits_and (byte_at t (over i 8)) (weight (rest_over i 8)) == 0 | 0 | 1
+def set_bit t i = set_byte t (over i 8) (byte_at t (over i 8) + weight (rest_over i 8))
+def nth n xs = if empty xs or n < 0 | false | (if n == 0 | xs.head | nth (n - 1) xs.tail)
+def count xs = if empty xs | 0 | 1 + count xs.tail
+
+def unpacked t = unpacked_from t (new_text (over (size t * 8) 5)) 0 0 0 0 rows
+def unpack t to n i from last left:
+  def c = 2 * last + bit t i
+  def met = nth c left.head
+  if met == false
+  | unpacked_from t to n (i + 1) from (c - count left.head) left.tail
+  | (if met == 256 | unreadable void | set_byte to n met)
+    unpacked_from t to (n + 1) (i + 1) (i + 1) 0 rows
+def unpacked_from t to n i from last left
+  | i < 8 * size t = unpack t to n i from last left
+  | i - from < 8 and all_ones t from i = slice to 0 n
+  | otherwise = unreadable void
+def all_ones t i end = i == end or bit t i == 1 and all_ones t (i + 1) end
+
+def packed t:
+  def bits = length_packed t 0 0
+  def to = new_text (over (bits + 7) 8)
+  pack t 0 to 0
+  fill_ones to bits
+  to
+def length_packed t i n = if i == size t | n | length_packed t (i + 1) (n + size_of (byte_at t i))
+def size_of c = byte_at lengths c - 92
+def pack t k to i:
+  if k == size t
+  | void
+  | put_bits to i (code_of (byte_at t k) 0 rows) (size_of (byte_at t k))
+    pack t (k + 1) to (i + size_of (byte_at t k))
+def code_of c lowest left = let p = place_of c left.head 0: if p == false | code_of c (2 * (lowest + count left.head)) left.tail | lowest + p
+def place_of c xs n = if empty xs | false | (if xs.head == c | n | place_of c xs.tail (n + 1))
+def put_bits to i code n:
+  if n == 0
+  | void
+  | (if bits_and code 1 == 1 | set_bit to (i + n - 1) | void)
+    put_bits to i (over code 2) (n - 1)
+def fill_ones to i = if i == 8 * size to | void | (let _ = set_bit to i: fill_ones to (i + 1))
+
+def string r:
+  def b = octet r
+  def t = octets r (natural r b 127)
+  if b < 128 | t | unpacked t
+def as_string t = let p = packed t: if size t < size p | join [written (size t) 127 0, t] | join [written (size p) 127 128, p]
+
+def known_text = ":authority\n:method GET\n:method POST\n:path /\n:path /index.html\n:scheme http\n:scheme https\n:status 200\n:status 204\n:status 206\n:status 304\n:status 400\n:status 404\n:status 500\naccept-charset\naccept-encoding gzip, deflate\naccept-language\naccept-ranges\naccept\naccess-control-allow-origin\nage\nallow\nauthorization\ncache-control\ncontent-disposition\ncontent-encoding\ncontent-language\ncontent-length\ncontent-location\ncontent-range\ncontent-type\ncookie\ndate\netag\nexpect\nexpires\nfrom\nhost\nif-match\nif-modified-since\nif-none-match\nif-range\nif-unmodified-since\nlast-modified\nlink\nlocation\nmax-forwards\nproxy-authenticate\nproxy-authorization\nrange\nreferer\nrefresh\nretry-after\nserver\nset-cookie\nstrict-transport-security\ntransfer-encoding\nuser-agent\nvary\nvia\nwww-authenticate"
+struct field: called content
+def place_in t b i = if i == size t | false | (if byte_at t i == b | i | place_in t b (i + 1))
+def cut t b = let i = place_in t b 0: if i == false | field t "" | field (slice t 0 i) (slice t (i + 1) (size t))
+def pieces t b = let f = cut t b: cons f.called (if f.content.size == 0 | [] | pieces f.content b)
+def each_piece ts = if empty ts | [] | cons (cut ts.head 32) (each_piece ts.tail)
+def known = each_piece (pieces known_text 10)
+
+struct table: recent most changed       // recent: the newest first. changed: what the other side has to be told of its size
+def new_table _ = table [] 4096 ""
+def room_for f = 32 + size f.called + size f.content
+def newest fs room = if empty fs or room < room_for fs.head | [] | cons fs.head (newest fs.tail (room - room_for fs.head))
+def add_field to f = set_recent to (newest (cons f to.recent) to.most)
+def resize to n:
+  set_most to n
+  set_recent to (newest to.recent n)
+def resize_ours to n:
+  if n == to.most
+  | void
+  | resize to n
+    set_changed to (join [to.changed, written n 31 32])
+def looked_up in n = nth (n - 1) known or nth (n - 62) in.recent or unreadable void
+
+def most_of_fields = 65536
+def fields_in in t = read_fields in (reader t 0) true [] 0
+def read_fields in r at_start fs n:
+  (if most_of_fields < n | broken 11 | void)
+| r.place == size r.whole = backwards fs []
+| otherwise = read_field in r at_start fs n (octet r)
+def read_field in r at_start fs n b
+  | 31 < b and b < 64:
+      (if at_start | resize_theirs in (natural r b 31) | unreadable void)
+      read_fields in r true fs n
+  | otherwise:
+      def f = (if 127 < b | looked_up in (natural r b 127) | literal in r (natural r b (if 63 < b | 63 | 15)))
+      (if 63 < b and b < 128 | add_field in f | void)
+      read_fields in r false (cons f fs) (n + room_for f)
+def resize_theirs in n = if 4096 < n | unreadable void | resize in n
+def literal in r n:
+  def name = (if n == 0 | string r | (looked_up in n).called)
+  field name (string r)
+
+def fields_out to fs:
+  def news = to.changed
+  set_changed to ""
+  join (cons news (each_out to fs))
+def each_out to fs = if empty fs | [] | (let t = field_out to fs.head: cons t (each_out to fs.tail))
+def field_out to f = let n = found_in to f same_field: if n == false | literal_out to f (found_in to f same_name or 0) | written n 127 128
+def literal_out to f n:
+  def rest = join [(if n == 0 | as_string f.called | ""), as_string f.content]
+  if is_secret f.called
+  | join [written n 15 16, rest]
+  | add_field to f
+    join [written n 63 64, rest]
+def is_secret name = same_text name "authorization" or same_text name "cookie" or same_text name "set-cookie"
+def same_name f g = same_text f.called g.called
+def same_field f g = same_name f g and same_text f.content g.content
+def found_in to f same = find_field f same known 1 or find_field f same to.recent 62
+def find_field f same gs n = if empty gs | false | (if same f gs.head | n | find_field f same gs.tail (n + 1))

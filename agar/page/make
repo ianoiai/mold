@@ -3,7 +3,7 @@ set -e
 to=$(mkdir -p "$1" && cd "$1" && pwd)
 cd "$(dirname "$0")/../.."
 in_order() {
-	for d in README.md agar digamma mycelium fruiting hypha litmus phagy serpula wasm septa ⊢ 菌連 UΠ U≡ U□ UΓ U⇓ U÷ LICENSE build check .github; do
+	for d in README.md agar digamma mycelium fruiting hypha litmus phagy serpula wasm http2 septa ⊢ 菌連 UΠ U≡ U□ UΓ U⇓ U÷ LICENSE build check .github; do
 		git -c core.quotepath=off ls-files "$d" | grep 'README' || true
 		git -c core.quotepath=off ls-files "$d" | grep -v 'README\|woff2$' || true
 	done
