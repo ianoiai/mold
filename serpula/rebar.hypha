@@ -1,0 +1,32 @@
+use "../hypha/lists.hypha"
+use "regex.hypha"
+use "notation.hypha"
+keywords "../digamma/host.hypha"
+host arguments print show file_text part size char
+
+def value name t i:
+  def j = colon t i
+  def k = colon t (j + 1)
+  def end = k + 1 + (number_at t (j + 1) 0).head
+  if part t i j == name | part t (k + 1) end | value name t (end + 1)
+def colon t i = if char t i == ":" | i | colon t (i + 1)
+def without_groups r
+  | r.head == "tag" and 1 < second r = [""]
+  | r.head == "in" or r.head == "tag" or r.head == "" = r
+  | otherwise = cons r.head (map without_groups r.tail)
+def written r = if kind r == "list" | "[" ++ listed (map written r) ++ "]" | show r
+def listed xs = if empty xs | "" | xs.head ++ (if empty xs.tail | "" | ", " ++ listed xs.tail)
+def is_on name t = value name t 0 == "true"
+
+def program t:
+  def model = value "model" t 0
+  def flags = append (if is_on "unicode" t | ["u"] | []) (if is_on "case-insensitive" t | ["i"] | [])
+  def [r, groups] = parsed (value "pattern" t 0) flags 0
+  def all = model == "count-captures" or model == "grep-captures"
+  def automaton_of yes r n = "phagy (\\t i -> automaton bytes all_forms " ++ yes ++ " (find " ++ written r ++ ") (no_groups " ++ show n ++ ") i t)"
+  map (\f -> print ("use \"serpula/" ++ f ++ ".hypha\"")) ["regex", "bytes", "bench"]
+  print "keywords \"phagy/phagy.hypha\""
+  print ("def search = " ++ (if model == "grep" | "\\t i -> false" | automaton_of "false" (if all | r | without_groups r) (if all | groups | 1)))
+  print ("def one = " ++ (if model == "grep" | automaton_of "true" (without_groups r) 1 | "\\t i -> false"))
+  print ("def main _ = bench search one " ++ (if is_on "unicode" t | "true" | "false"))
+program (file_text (second (arguments 0)))
