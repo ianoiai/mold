@@ -1,0 +1,14 @@
+use "gloss.hypha"
+
+def html escaped x = html_of escaped x []
+def html_of escaped x rest
+  | is_box x = cons (opened x) (html_of escaped x.inside (cons (if x.form == "link" | "</a>" | "</span>") rest))
+  | kind x == "list" = (if empty x | rest | html_of escaped x.head (html_of escaped x.tail rest))
+  | x == "" = rest
+  | otherwise = append (escaped x) rest
+def opened x
+  | x.form == "link" = "<a href=\"#" ++ place x.target ++ "\">"
+  | x.form == "gloss" = "<span data-gloss=\"" ++ x.target ++ "\">"
+  | x.form == "group" = "<span class=\"group\" id=\"" ++ place x.target ++ "\">"
+  | otherwise = "<span class=\"" ++ x.form ++ "\">"
+def place at = if second at == false | at.head | at.head ++ ":" ++ show (second at)

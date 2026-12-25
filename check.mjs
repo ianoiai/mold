@@ -3,7 +3,7 @@ import { writeFileSync, readFileSync, rmSync } from 'node:fs'
 const node = (...a) => { const r = spawnSync('node', ['digamma/digamma.mjs', ...a], { encoding: 'utf8' }); return (r.stdout + r.stderr).trim() }
 let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
-for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha'])
+for (const f of ['mycelium/mycelium', 'fruiting/fruiting', 'hypha/language', 'hypha/hypha', 'agar/agar'])
   is(`${f} rewrites itself`, node('mycelium/rewrite.vau', f + '.myc'), readFileSync(`gen/${f.split('/')[1]}.vau`, 'utf8').trim())
 const files = readFileSync('build', 'utf8').match(/^files="(.*)"/m)[1].split(' ')
 for (const f of files)
@@ -23,9 +23,17 @@ for (const kind of ['wasm', 'js']) {
 writeFileSync('_t.hypha', 'use "digamma/text.hypha"\nkeywords "phagy/phagy.hypha"\ndef sum = phagy (\\t -> byte_at t 0 + byte_at t 1)\ndef main _ = print (show_number (sum "ab"))\n')
 writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--wasm', '_t.hypha']).stdout)
 is('phagy on instructions', spawnSync('node', ['digamma/digamma.mjs'], { env: { ...process.env, DIGAMMA: process.cwd() + '/_program.mjs' }, encoding: 'utf8' }).stdout, '195\n')
+// a drawing's text is its file, for every file, and names lead to where they are from
+const sources = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(f => f && !f.startsWith('gen/'))
+const page = spawnSync('node', ['digamma/digamma.mjs', 'gen/agar.vau', ...sources], { encoding: 'utf8', maxBuffer: 1e9 }).stdout.split('\n<h2 id="').slice(1)
+const drawn = sources.map((f, i) => (page[i] ?? '').slice((page[i] ?? '').indexOf('<pre>') + 5, (page[i] ?? '').lastIndexOf('</pre>')))
+is('drawings are their files', sources.filter((f, i) => drawn[i].replace(/<[^>]*>/g, '').replaceAll('&lt;', '<').replaceAll('&amp;', '&') !== readFileSync(f, 'utf8')).join(' '), '')
+is('ℕ in another file', drawn[sources.indexOf('UΓ/arithmetic.hypha')].includes('<a href="#UΠ/UΠ.hypha:5">ℕ</a>'), true)
+is('a parameter', drawn[sources.indexOf('hypha/prelude.hypha')].includes('<span class="local">f</span>'), true)
 rmSync('_program.mjs')
 const t = (want, src, prelude = 'use "hypha/prelude.hypha"\n') => { writeFileSync('_t.hypha', prelude + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha'), want) }
 t('("not a pair: 3")\n(1 2)\n7', 'attempt (\\_ -> head 3) (\\why -> [why])\nattempt (\\_ -> error [1, 2]) (\\why -> why)\nattempt (\\_ -> 7) (\\why -> why)')
+t('("a")\n"x: a gloss can\'t change text"\n"x: a gloss can\'t change text"', 'text_in (made_by "x" ["a", ""] (boxed "b" "a")) []\nattempt (\\_ -> made_by "x" ["a"] []) (\\why -> why)\nattempt (\\_ -> made_by "x" ["a", "b"] ["b", "a"]) (\\why -> why)', 'use "agar/gloss.hypha"\n')
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
 t('5', '1 * 2 + 3'); t('9', '10 - 3 + 2'); t('#t', '1 + 2 * 3 == 7'); t('"abc"', '"a" ++ "b" ++ "c"'); t('5', '10 - 3 - 2')
 t(e(2, 'no precedence between + and ++'), '1 + 2 ++ 3')

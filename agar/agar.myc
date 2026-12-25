@@ -1,0 +1,102 @@
+load "mycelium.vau"
+load "fruiting.vau"
+load "language.vau"
+
+define pieces:
+  λ (text i line start):
+    let ((from (past-blanks text i))):
+      let (((line2 start2) (new-lines text i from line start)) (to (past-token text from))):
+        cons:
+          list (substring text i from) (parts (substring text from to)) line2 (or (eq? i 0) (< line line2))
+          if (eq? to from) () (pieces text to line2 start2)
+define parts:
+  λ (word):
+    if (not (eq? (char word 0) "\"")) word:
+      list "\"" (substring word 1 (- (string-length word) 1)) "\""
+define leaf:
+  λ (t c):
+    if (or (eq? (char (text t) 0) "\"") (eq? (text t) "syntax"))
+    | atom t c
+    | then-more (list '%at (line t) (text t)) (next t) c
+define placed (with plain-table (list "%atom" (cons leaf never)))
+define groups-of:
+  λ (file):
+    put mycelium 'current-file file
+    parse (file-text file) placed
+
+define scope-of (λ (file) (car (or (kept file) (translate file))))
+define names-in:
+  λ (file ps):
+    let ((table (extend #f))):
+      if (ends-in? file ".hypha"):
+        let ((scope (scope-of file))):
+          map (λ ((_ word . _)) (if (built-in? word scope) (put table (string->symbol word) '("hypha/language.myc" #f)) void)) ps
+          point-all file file scope (extend #f) table
+        map (λ (from) (point-defines from table)) (list "mycelium/mycelium.myc" "fruiting/fruiting.myc" "hypha/language.myc" file)
+      table
+define built-in?:
+  λ (word scope):
+    if (not (eq? (kind word) "string")) #f:
+      let ((x (string->symbol word))) (and (is 'variable (meaning x hypha)) (eq? (meaning x scope) (meaning x hypha)))
+define point-all:
+  λ (file from scope seen table):
+    if (bound? (string->symbol from) seen) void:
+      let ((theirs (if (eq? file from) scope (car (load-hypha from))))):
+        put seen (string->symbol from) #t
+        map:
+          λ ((_ line . ts)):
+            cond
+            | (eq? (car ts) 'use): point-all file (beside from (second ts)) scope seen table
+            | (eq? (car ts) 'keywords): if (eq? file from) (point-keywords (beside from (second ts)) table) void
+            | (member (car ts) '(def macro record struct data)):
+                map (λ (x) (if (same-meaning x scope theirs) (put table x (list from line)) void)) (declared-by ts)
+            | else: void
+          parse-file from
+define same-meaning (λ (x s t) (and (symbol? x) (and (meaning x s) (eq? (meaning x s) (meaning x t)))))
+define point-keywords:
+  λ (file table):
+    map (λ ((name _)) (put table (string->symbol name) (list file #f))) (eval 'keywords (cdr (load-hypha file)))
+define point-defines:
+  λ (file table):
+    map:
+      λ ((_ line x . ts)):
+        if (and (is '%at x) (and (eq? (last x) "define") (is '%at (car ts))))
+        | put table (string->symbol (last (car ts))) (list file line)
+        | void
+      groups-of file
+define declared-by:
+  λ ((keyword name . more)):
+    cons name:
+      if (or (null? more) (not (is 'block (last more)))) ():
+        cond
+        | (eq? keyword 'data): constructors (last (last more))
+        | (member keyword '(record struct)): apply join-lists (map (λ ((_ _ . ts)) ts) (cdr (last more)))
+        | else: ()
+define constructors (λ (g) (if (is 'alts (last g)) (map (λ ((_ (_ _ x . _) . _)) x) (cdr (last g))) ()))
+define last (λ (xs) (if (null? (cdr xs)) (car xs) (last (cdr xs))))
+
+define ends-in?:
+  λ (t end): eq? (substring t (- (string-length t) (string-length end)) (string-length t)) end
+define escaped:
+  λ (t i from):
+    let ((c (char t i))):
+      cond
+      | (eq? c ""): list (substring t from i)
+      | (eq? c "<"): cons (substring t from i) (cons "&lt;" (escaped t (+ i 1) (+ i 1)))
+      | (eq? c "&"): cons (substring t from i) (cons "&amp;" (escaped t (+ i 1) (+ i 1)))
+      | else: escaped t (+ i (string-length c)) from
+define gloss-in (cdr (load-hypha "agar/gloss.hypha"))
+define html-in (cdr (load-hypha "agar/html.hypha"))
+define glossed:
+  λ (file):
+    if (or (ends-in? file ".hypha") (ends-in? file ".myc")):
+      let ((ps (pieces (file-text file) 0 1 0))):
+        ((((eval 'gloss_all gloss-in) file) (names-in file ps)) (groups-of file)) ps
+      file-text file
+define html (λ (x) (apply string-append (((eval 'html html-in) (λ (t) (escaped t 0 0))) x)))
+define _:
+  let ():
+    print (join (list "<!DOCTYPE html><meta charset=\"utf-8\"><title>agar</title><style>" (file-text "agar/agar.css") "</style>"))
+    map:
+      λ (file): print (join (list "<h2 id=\"" file "\">" file "</h2><pre>" (html (glossed file)) "</pre>"))
+      (arguments)

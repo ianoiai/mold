@@ -1,0 +1,135 @@
+use "../hypha/prelude.hypha"
+use "../⊢/formers.hypha"
+keywords "../⊢/notation.hypha"
+
+record piece: gap word line fresh
+record box: shape form target inside
+
+def boxed kind inside = box (symbol "%box") kind false inside
+def link target inside = box (symbol "%box") "link" target inside
+def is_box x = is "%box" x
+def is what x = kind x == "list" and not (empty x) and x.head == symbol what
+def each_boxed kind xs = map (boxed kind) xs
+
+former "rule":
+  gloss start lines = boxed "rule" [start, boxed "over" (each_boxed "premise" (but_last lines)), boxed "under" (last lines)]
+former "former":
+  gloss start lines = boxed "table" [start, each_boxed "row" lines]
+former "record" "struct":
+  gloss start lines = boxed "record" [start, each_boxed "row" lines]
+former "infixl" "infixr" "infix" "use" "keywords" "grammar" "syntax":
+  gloss start lines = boxed "aside" [start, lines]
+former "|":
+  gloss start lines = [start, boxed "cases" (each_boxed "row" lines)]
+def plain start lines = [start, lines]
+
+def made_by what before after
+  | not (text_in before [] == text_in after []) = error (what ++ ": a gloss can't change text")
+  | what == "" = after
+  | otherwise = box (symbol "%box") "gloss" what after
+def text_in x rest
+  | is_box x = text_in x.inside rest
+  | kind x == "list" = (if empty x | rest | text_in x.head (text_in x.tail rest))
+  | x == "" = rest
+  | otherwise = cons x rest
+
+def gloss_all file names gs ps = if empty gs | words names ps | top_group file names gs (upto gs.tail ps)
+def top_group file names gs parts:
+  def first = parts.head.head
+  def ps = cons (piece "" first.word first.line first.fresh) parts.head.tail
+  [gap_of first, box (symbol "%box") "group" [file, line_of gs.head] (gloss_of (without names (bound_in gs.head)) gs.head ps), gloss_all file names gs.tail (second parts)]
+def gloss_of names g ps = if empty (terms g) | words names ps | gloss_lines names g (own_lines g) ps
+def gloss_lines names g gs ps:
+  def parts = upto gs ps
+  def start = words names parts.head
+  def lines = lines_of (without names (nested gs)) gs (second parts)
+  def what = keyword_of g
+  made_by what [start, lines] (how what "gloss" plain start lines)
+def lines_of names gs ps
+  | empty gs = []
+  | otherwise = let parts = upto gs.tail ps: cons (gloss_of (without names (bound_in gs.head)) gs.head parts.head) (lines_of names gs.tail (second parts))
+def upto gs ps = if empty gs | [ps, []] | split (\p -> p.fresh and p.line == line_of gs.head) ps []
+
+def line_of g = second g
+def terms g = g.tail.tail
+def own_lines g
+  | is "block" (last (terms g)) = below g (last (terms g)).tail
+  | is "alts" (last (terms g)) = below g (map second (last (terms g)).tail)
+  | otherwise = []
+def below g gs = if empty gs or line_of gs.head == line_of g | [] | gs
+def keyword_of g
+  | is "alts" (last (terms g)) = "|"
+  | has "gloss" (terms g).head = last (terms g).head
+  | otherwise = after_equals (terms g)
+def after_equals ts
+  | empty ts.tail = ""
+  | is "%at" ts.head and last ts.head == "=" and has "gloss" (second ts) = last (second ts)
+  | otherwise = after_equals ts.tail
+def has what t = is "%at" t and answers what (last t)
+def answers what word = is_former word and not (how word what false == false)
+
+def words names ps
+  | empty ps = []
+  | ps.head.word == "(" and answers "call" (word_of ps.tail) = call names ps (closing ps.tail [ps.head] 1)
+  | otherwise = [gap_of ps.head, drawn names ps.head.word, words names ps.tail]
+def word_of ps = if empty ps or not (kind ps.head.word == "string") | "" | ps.head.word
+def call names ps parts:
+  def first = ps.head
+  def inside = words names (cons (piece "" [first.word] first.line false) parts.head.tail)
+  def what = word_of ps.tail
+  [gap_of first, made_by what inside (how what "call" false inside), words names (second parts)]
+def closing ps before n
+  | empty ps = [back before [], []]
+  | ps.head.word == ")" and n == 1 = [back before [ps.head], ps.tail]
+  | otherwise = closing ps.tail (cons ps.head before) (if ps.head.word == "(" | n + 1 | (if ps.head.word == ")" | n - 1 | n))
+def gap_of p = if p.fresh | boxed "gap" p.gap | p.gap
+def drawn names w
+  | kind w == "list" = (if empty w.tail | w | boxed "string" [boxed "quote" w.head, second w, boxed "quote" (last w)])
+  | w == "" = w
+  | bound (symbol w) names = (let at = eval (symbol w) names: if at == false | boxed "local" w | link at w)
+  | not (w < "0") and w < ":" = boxed "number" w
+  | symbolic w = boxed "sign" w
+  | is_letter w = boxed "name" w
+  | otherwise = w
+def is_letter w = not (w < "A") and w < "[" or not (w < "_") and w < "{" or "~" < w
+
+def without names xs = if empty xs | names | (let inside = extend names: let _ = map (\x -> put inside (symbol x) false) xs: inside)
+def nested gs = if empty gs | [] | append (named_by gs.head) (nested gs.tail)
+def named_by g = if not (empty (terms g) or empty (terms g).tail) and (is_word "def" (terms g).head or is_word "macro" (terms g).head) | [last (second (terms g))] | []
+def bound_in g = if empty (terms g) | [] | bound_by g
+def bound_by g:
+  def ts = if empty (own_lines g) | terms g | but_last (terms g)
+  if empty (named_by g) | binders ts | append (heads ts.tail.tail) (binders ts.tail.tail)
+def heads ts = if empty ts or not (is "%at" ts.head) or is_word "=" ts.head | [] | cons (last ts.head) (heads ts.tail)
+def is_word w t = is "%at" t and last t == w
+def binders ts
+  | empty ts = []
+  | is_word "\\" ts.head or is_word "ϝ" ts.head or is_word "λ" ts.head = append (until_arrow ts.tail) (binders ts.tail)
+  | is_word "let" ts.head = append (heads ts.tail) (binders ts.tail)
+  | is "parens" ts.head = append (telescoped (tail ts.head)) (append (inner_binders (tail ts.head)) (binders ts.tail))
+  | is "alts" ts.head = append (inner_binders (map second (tail ts.head))) (binders ts.tail)
+  | is "brackets" ts.head = append (inner_binders (tail ts.head)) (binders ts.tail)
+  | is "block" ts.head = append (inner_binders (tail ts.head)) (binders ts.tail)
+  | otherwise = binders ts.tail
+def inner_binders gs = if empty gs | [] | append (bound_in gs.head) (inner_binders gs.tail)
+def telescoped gs
+  | empty gs or empty (terms gs.head) or empty (terms gs.head).tail or not (is "block" (last (terms gs.head))) = []
+  | any (\t -> not (is "%at" t) or is_word "=" t or is_word "let" t) (but_last (terms gs.head)) = []
+  | otherwise = heads (but_last (terms gs.head))
+def all_words gs = if empty gs | [] | append (words_in (terms gs.head)) (all_words gs.tail)
+def words_in ts
+  | empty ts = []
+  | is "%at" ts.head = cons (last ts.head) (words_in ts.tail)
+  | is "parens" ts.head = append (all_words (tail ts.head)) (words_in ts.tail)
+  | otherwise = words_in ts.tail
+def until_arrow ts
+  | empty ts or is_word "->" ts.head = []
+  | is "%at" ts.head = cons (last ts.head) (until_arrow ts.tail)
+  | is "parens" ts.head = append (all_words (tail ts.head)) (until_arrow [])
+  | otherwise = []
+
+def second xs = xs.tail.head
+def last xs = if empty xs.tail | xs.head | last xs.tail
+def but_last xs = if empty xs.tail | [] | cons xs.head (but_last xs.tail)
+def back xs ys = if empty xs | ys | back xs.tail (cons xs.head ys)
+def split p xs before = if empty xs or p xs.head | [back before [], xs] | split p xs.tail (cons xs.head before)

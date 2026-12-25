@@ -1,0 +1,8 @@
+use "../hypha/prelude.hypha"
+use "gloss.hypha"
+keywords "../⊢/notation.hypha"
+
+record card: suit rank
+
+former "card":
+  call inside = boxed "card" inside
