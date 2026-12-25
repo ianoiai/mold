@@ -32,7 +32,10 @@ with, as long as actors don't `put` anything into environments.
 
 An actor has its turn until it waits. For loops that may never end, `keywords "actors/counting.hypha"` and a line `counted` make
 the functions after it count their calls: after 1000 the next actor goes on. Code from elsewhere doesn't count, nor
-do compiled primitives, and a mailbox can grow until memory runs out, which nothing catches.
+do compiled primitives.
+
+An actor with more than 1000 messages that it hasn't received dies of `"too much mail"`, like a process in Erlang that has a
+`max_heap_size`. There, a mailbox has no limit unless that is set.
 
 ## Without the actors
 
@@ -53,7 +56,8 @@ that send to each other become one loop, and a supervisor and those it starts be
 behaviours (Agha 1986). For that, there must be a limit to those ways. There is none, and `phagy` doesn't end, if
 
 - a supervisor never gives up and uses `spawn` for that, as an actor gets a new name then. `respawn` is fine,
-- a mailbox only grows, because of messages that nobody wants or turns that are too few,
+- a mailbox only grows, because of messages that nobody wants or turns that are too few: up to 1000 there is a way for each number of
+  messages, and what is left is some five times larger for each. An actor that receives all, and drops what it doesn't want, is fine,
 - it is `counted`, as nothing is known about the count.
 
 Actors are `started` first, as `phagy` gives up what it knows about a block that has become over three times as large.
@@ -83,6 +87,9 @@ but not for ever: it is a supervisor (Armstrong 2003).
 `spelled`, so that one can tell where it ends (Elias 1975): each digit comes after a `true`, and then there is a `false`. `children`
 is the last number. An actor that is started again counts from the start, so its children get their names again too, but not
 those that are still taken.
+
+**Mail.** `room` is how many more messages an actor can get without receiving any. It is a number, as measuring the mail each time
+takes too long. An actor can also die in the middle of its turn, by what it sends itself, so `slice` looks if it is still there.
 
 **What an actor can do.** `ask f` is for all of it: `f k me b` is the block after that, where the rest of the actor is `k`. `try` is
 `attempt`, for a `go` that does any of these. In `waiting me p k xs before b`, `xs` is what is still to look at, and `before` what `p`
