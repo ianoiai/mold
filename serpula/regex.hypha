@@ -161,7 +161,7 @@ def step t c regs best i s source how:
 | empty t.head = ending how won best
 | otherwise = and_then how won (onward t.head (map (with_places regs i) (at 1 t)) (best_of how won best) (if empty (at 2 t) | next_of source s i | at 5 source (at 2 t) i) s source how)
 
-def most_states = 100
+def most_states = 30
 def automaton source forms yes r regs i s:
   def start = flat [r]
   def fixed = how_for forms yes false r regs
