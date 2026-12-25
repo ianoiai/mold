@@ -34,13 +34,18 @@ def parts_of s p x
   | kind p == "symbol" = (if p == symbol "_" | [] | [[p, x]])
   | is_pair p = oops s "a pattern has names, texts, numbers and lists of them"
   | ⊤ = []
-def parts_along s ps x = if empty ps | [] | append (parts_of s ps.head (of "head" x)) (parts_along s ps.tail (of "tail" x))
+def parts_along s ps x
+  | empty ps = []
+  | is_rest ps.head = (if empty ps.tail | parts_of s ps.head.tail.head x | oops s "the rest of a list comes last in its pattern")
+  | ⊤ = append (parts_of s ps.head (of "head" x)) (parts_along s ps.tail (of "tail" x))
+def is_rest p = is_pair p ∧ p.head == symbol "…" ∧ length p == 2
 def checks_of p x
   | is "brackets" p = cons [of "==" (of "kind" x), "list"] (checks_along (map terms_in p.tail) x)
   | kind p == "symbol" = []
   | ⊤ = [[of "==" x, p]]
 def checks_along ps x
   | empty ps = [of "empty" x]
+  | is_rest ps.head = checks_of ps.head.tail.head x
   | ⊤ = cons (of "¬" (of "empty" x)) (append (checks_of ps.head (of "head" x)) (checks_along ps.tail (of "tail" x)))
 def with_parts parts s:
   map (λ p → variable s p.head) parts

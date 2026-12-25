@@ -205,7 +205,23 @@ litmus:          // lists in place of names, and match
     | y == 2 = "two"
     | ⊤ = y
     [h 1, h 5]
+  [1, [2, 3], []]:
+    def f [x, …xs] [_, …ys] = [x, xs, ys]
+    f [1, 2, 3] [4]
+  [1, 2, [3], [[4]]] = let [[a, b, …c], …d] = [[1, 2, 3], [4]]: [a, b, c, d]
+  ["none", [1, []], [1, [2, 3]]]:
+    def f xs = match xs
+      | [] = "none"
+      | [x, …xs] = [x, xs]
+    map f [[], [1], [1, 2, 3]]
+  ["pair", "more", "less"]:
+    def f xs = match xs
+      | [_, …[_]] = "pair"
+      | [_, _, …_] = "more"
+      | [_, …_] = "less"
+    map f [[1, 2], [1, 2, 3], [1]]
   fails "match needs alternatives" = match 1
+  fails "the rest of a list comes last in its pattern" = λ […xs, x] → x
   fails "a pattern has names, texts, numbers and lists of them" = λ [(f x)] → 1
 
 litmus:

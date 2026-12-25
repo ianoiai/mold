@@ -91,8 +91,14 @@ Where a name can stand, in a function, `def` or `let`, a list of names can stand
     let [q, r] = divided n 16: digit q ++ digit r
     map (λ [x, _] → x) pairs
 
+`…xs` at the end of a pattern is the rest of the list, so `[x, …xs]` is its head and its tail, and `…_` is a rest that isn't wanted:
+
+    def sum xs = match xs
+      | [x, …xs] = x + sum xs
+      | [] = 0
+
 `match` chooses by shape. A pattern is a list with names, texts, numbers and patterns in it, and fits a list as long as
-that with the same texts and numbers. After `∧` comes a test that can use the names. An alternative that doesn't start
+that with the same texts and numbers, or at least as long if the pattern ends in a rest. After `∧` comes a test that can use the names. An alternative that doesn't start
 with a list is a test, as elsewhere, so both can be mixed:
 
     def size c = match c
@@ -101,7 +107,8 @@ with a list is a test, as elsewhere, so both can be mixed:
       | ["if", c, a, b] = size c + size a + size b
       | ⊤ = 0
 
-Patterns are from Burstall's NPL (1977) and Hope (1980, with MacQueen and Sannella). Outside of `match` nothing is
+Patterns are from Burstall's NPL (1977) and Hope (1980, with MacQueen and Sannella). The rest is from
+Edinburgh's Prolog (Warren, Pereira and Pereira 1977), where it is `[X|Xs]`. Outside of `match` nothing is
 checked: `[a, b]` reads the first two places, as a record's fields do.
 
 ## Alternatives after definitions
