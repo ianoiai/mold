@@ -410,7 +410,7 @@ def going = symbol "%going"
 def on c = [going, c, rest]
 def with_rest e k = let inside = extend e: let _ = put inside rest k: inside
 def frame c e k = eval [symbol "%λ", [got], on c] (with_rest e k)
-def is_step c e = is_pair c and not (any (\n -> is_form n c) ["%λ", "%constant", "%of", "%from"]) and any (\x -> bound x e and may_shift (eval x e)) (names c [] [])
+def is_step c e = is_pair c and (if is_form "%define" c | is_step (at 2 c) e | not (any (\n -> is_form n c) ["%λ", "%constant", "%of", "%from"]) and any (\x -> bound x e and may_shift (eval x e)) (names c [] []))
 def step c e k
   | is_pair c and is_form "%begin" c = in_turn (tail c) [] e k
   | not (is_step c e) = k (eval c e)
