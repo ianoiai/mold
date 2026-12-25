@@ -19,9 +19,11 @@ Actors in hypha: mailboxes, links, and deaths that others hear of.
     send a [1, 2]
     receive (\m -> m.head == 1)     // waits for the first message like that. The others stay, in order
 
-One that fails dies, and so do those linked to it, unless they called `trap 0`: they get `["died", who, why]` as a message.
-Ending is a death too, `"done"`, that harms nobody. `link a`, `kill a why`, `yield 0` and `self 0` are the others. In an actor, use
-`try` and not `attempt` around code that does any of this: an `attempt` is a `reset`, which these can't get past.
+One that fails dies, and so do those linked to it, unless they called `trap 0`: they get `["died", who, why]` as a message. Ending
+is a death too, `"done"`, that harms nobody. After a death, `respawn who f` starts `f` under the name of the dead, so everyone who
+knew it reaches the new one (Akka does this too). It does nothing if `who` is alive. `link a`, `kill a why`, `yield 0` and `self 0`
+are the others. In an actor, use `try` and not `attempt` around code that does any of this: an `attempt` is a `reset`, which these
+can't get past.
 
 `begin f` is a block with one actor, and `turn b events n` is that block after some events, `[actor, message]` each, and at most
 n turns, with what was sent to devices. A device is what has a name and is not an actor, such as `"screen"`: whoever runs the block
@@ -42,17 +44,19 @@ Actors can be evaluated beforehand, by [`phagy`](../phagy), and these
       adder (total + m)
     def serve b events = if empty events | [] | step_of (uncounted_turn b [[first_one, events.head]] 20) events.tail
     def step_of r events = cons (second r) (serve r.head events)
-    phagy (\events -> serve (begin \_ -> adder 0) events)
+    def started = (uncounted_turn (begin \_ -> adder 0) [] 20).head
+    phagy (\events -> serve started events)
 
 leave two loops, with no block, mailbox or actor in them: one for while the adder lives, whose only argument besides the events is
 `total`, and one for when a brick has killed it. A message takes 0.3 µs instead of 5.4, both compiled. Two actors
 that send to each other become one loop, and a supervisor and those it starts become a loop for each way things can be: actors as
 behaviours (Agha 1986). For that, there must be a limit to those ways. There is none, and `phagy` doesn't end, if
 
-- a supervisor never gives up, as an actor that is started again gets a new name,
+- a supervisor never gives up and uses `spawn` for that, as an actor gets a new name then. `respawn` is fine,
 - a mailbox only grows, because of messages that nobody wants or turns that are too few,
 - it is `counted`, as nothing is known about the count.
 
+Actors are `started` first, as `phagy` gives up what it knows about a block that has become over three times as large.
 `uncounted_turn` is `turn` for when nothing in the block is `counted`.
 
 ## Example
@@ -71,9 +75,14 @@ but not for ever: it is a supervisor (Armstrong 2003).
 
 ## How it works: actors.hypha
 
-**A tree, by paths.** An actor's name is a path in a tree: a number in binary, the lowest digit first.
+**A tree, by paths.** An actor's name is a path in a tree.
 
 **A block of actors** is a value. The records say what is in it and in an actor.
+
+**Names.** An actor's name is that of who started it, and then its number there, in binary with the lowest digit first. It is
+`spelled`, so that one can tell where it ends (Elias 1975): each digit comes after a `true`, and then there is a `false`. `children`
+is the last number. An actor that is started again counts from the start, so its children get their names again too, but not
+those that are still taken.
 
 **What an actor can do.** `ask f` is for all of it: `f k me b` is the block after that, where the rest of the actor is `k`. `try` is
 `attempt`, for a `go` that does any of these. In `waiting me p k xs before b`, `xs` is what is still to look at, and `before` what `p`
