@@ -8,6 +8,7 @@ A type checker as hypha keywords: Martin-Löf type theory, with data types, and 
 | `Π (x y : A) (z : B) → C`, `A → B` | functions: `λ (x y : A) (z : B) → c`, and `f a` |
 | `def x : A = a` | a definition; see [below](#definitions) |
 | `data D: ...` | a data type; see [below](#data-types) |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold |
 
 A line that is just an expression shows its normal form and its type.
 

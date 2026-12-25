@@ -51,6 +51,7 @@ t('("a")\n"x: a gloss can\'t change text"\n"x: a gloss can\'t change text"', 'te
 const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
 for (const f of sources.filter(f => /litmus[^/]*\.hypha$/.test(f) && f !== 'litmus/litmus.hypha')) is(f, node('gen/hypha.vau', f).replaceAll('\n"ok"', ''), '"ok"')
 t('((4 "want" ("value" 5) "got" ("value" 3)) (5 "want" "a" "got" "_t.hypha:5: fruit: unbound nope") (6 "want" "a" "got" ("value" 1)))', 'keywords "litmus/litmus.hypha"\nlitmus:\n  5 = 1 + 2\n  fails "a" = nope\n  fails "a" = 1\n  6 = 6')
+t('((5 "want" ("value" "4 : ℕ") "got" ("value" "3 : ℕ")))', 'use "UΠ/UΠ.hypha"\nkeywords "litmus/litmus.hypha"\nlitmus:\n  "3 : ℕ" = 3\n  "4 : ℕ" = 3', '')
 t(e(2, 'missing body'), 'def x'); t(e(4, 'unbound nope'), 'def f x:\n  x\n  nope'); t('line 2: unexpected (', '(1 + 2'); t('line 3: unexpected 2', '[1,\n        2, 3]')
 writeFileSync('_u.hypha', 'use "hypha/prelude.hypha"\nrecord point: x y\n'); t('2', 'use "_u.hypha"\n(point 1 2).y'); t(e(3, 'y is already a field, in another place'), 'use "_u.hypha"\nrecord bad: y'); rmSync('_u.hypha')
 // lists in place of names, and match
@@ -88,10 +89,7 @@ writeFileSync('_t.hypha', 'let y = f [x, twice (f x)]\nf y')
 is('another language on the same pass', node('gen/hypha.vau', '_tiny.hypha').split('\n').at(-1), '((define y (f (%list x (+ (f x) (f x))))) (f y))')
 rmSync('_tiny.hypha'); rmSync('_t.hypha')
 
-// UΠ: the core, without paths, and with a type former from elsewhere: a unit type whose values are all the same
-const c = (want, src) => t(want, src, 'use "UΠ/UΠ.hypha"\n')
-c('"3 : ℕ"', 'def plus:\n  ℕ → ℕ → ℕ\n  | 0 n = n\n  | (suc m) n = suc (plus m n)\nplus 1 2')
-c('_t.hypha:2: fruit: unbound refl', 'refl 0'); c('_t.hypha:2: fruit: unbound ≡', 'ℕ ≡ ℕ')
+// UΠ with a type former from elsewhere: a unit type whose values are all the same
 writeFileSync('_u.hypha', `use "UΠ/rules.hypha"
 former "⊤":
   element _ _ _ = ["unit"]
@@ -237,80 +235,18 @@ is('shift past compiled code', ϝ(`(define of (λ (x) (eval x language)))
 (print (show (((of 'expression) ((((of 'new_scope) (of 'hypha)) runtime) "x")) (cdr (cdr (car (((of 'parse) "odd") (of 'plain_table))))))))`), '()')
 t('((* 2) 10)', 'def twice = operative \\xs e -> [symbol "*", 2, eval (head xs) e]\n[[symbol "*", 2], reset (\\_ -> 1 + shift \\k -> k (k 8))]')
 
-// U≡: what must be accepted, and what must not
-const m = (want, src) => t(want, src, 'use "U≡/U≡.hypha"\n')
-const no = why => `_t.hypha:2: ${why}`
+// the demos of the theories, whose other examples are in their litmus.hypha
 is('U≡ demo', node('gen/hypha.vau', 'U≡/demo.hypha').split('\n').join('|'), '"λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"|"3 : ℕ"|"5 : ℕ"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"9 : ℕ"|"λ x0 → suc (suc x0) : ℕ → ℕ"|"λ x0 → suc (ackermann 1 x0) : ℕ → ℕ"')
-const plus = 'def plus:\n  ℕ → ℕ → ℕ\n  | 0 n = n\n  | (suc m) n = suc (plus m n)\n'
-m('"4 : ℕ"', plus + 'plus 2 2'); m('"refl : 4 ≡ 4"', plus + 'def p : plus 2 2 ≡ 4 = refl 4\np'); m('_t.hypha:6: expected 4 ≡ 5, got 4 ≡ 4', plus + 'def p : plus 2 2 ≡ 5 = refl 4')
-m('"U 1 : U 2"', 'U 1'); m(no('expected U 0, got U 1'), 'def t : U 0 = U 0'); m('"(x0 : U 0) → x0 → x0 : U 1"', 'Π (A : U 0) → A → A')
-m(no('expected ℕ, got U 0'), 'suc ℕ'); m(no('not a function: this has type ℕ'), '3 4'); m(no('not a type: this has type ℕ'), 'λ (x : 3) → x')
-m(no('fruit: unbound y'), 'λ (x : ℕ) → y'); m(no('untyped expression'), 'suc [1]'); m(no('expected (x : A) →'), 'λ x → x')
-m('"5 : ℕ"', 'def k : Π (A : U 0) → A → ℕ → A = λ (A : U 0) → λ (x : A) → λ (A : ℕ) → x\nk ℕ 5 6')            // shadowing a type's name
-m('"refl : (λ x0 → suc x0) ≡ (λ x0 → suc x0)"', 'def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f\neta suc')
-const wrong = src => { writeFileSync('_t.hypha', 'use "U≡/U≡.hypha"\n' + src + '\n'); is(src, /expected .*, got /.test(node('gen/hypha.vau', '_t.hypha')), true) }
-const j = n => `coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → ${n})`                                    // stuck, but it keeps what it is stuck on
-wrong(`def bad : Π (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → ${j('x')} ≡ ${j('y')} = λ (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → refl (${j('x')})`)
-wrong('def bad : Π (a : ℕ) → Π (b : ℕ) → a ≡ b = λ (a : ℕ) → λ (b : ℕ) → refl a')
-wrong(plus + 'def bad : Π (n : ℕ) → plus n 0 ≡ n = λ (n : ℕ) → refl n')
-wrong('def bad : Π (A : U 0) → Π (B : U 0) → A → B = λ (A : U 0) → λ (B : U 0) → λ (x : A) → x')
-wrong('def bad : Π (n : ℕ) → n ≡ suc n = λ (n : ℕ) → refl n')
-wrong('def bad : (λ (x : ℕ) → x) ≡ (λ (x : ℕ) → suc x) = refl (λ (x : ℕ) → x)')
-
-// recursion: what covers everything and terminates, and what doesn't
-const d = (type, ...cases) => `def f:\n  ${type}\n` + cases.map(c => `  | ${c}\n`).join('')
-m('"13 : ℕ"', plus + d('ℕ → ℕ', '0 = 0', '1 = 1', '(suc (suc n)) = plus (f (suc n)) (f n)') + 'f 7')      // fibonacci
-m('"λ x0 → λ x1 → f x0 x1 : ℕ → ℕ → ℕ"', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) n = f n m') + 'f')          // swaps, but shrinks
-m('"λ x0 → x0 (λ x1 → x1) : ((ℕ → ℕ) → ℕ) → ℕ"', 'λ (g : (ℕ → ℕ) → ℕ) → g (λ (x : ℕ) → (λ (y : ℕ) → y) x)')
-m('"λ x0 → λ x1 → x0 x1 : (ℕ → ℕ) → ℕ → ℕ"', 'λ (g : ℕ → ℕ) → g')
-m('"λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"', 'λ (A : U 0) → λ (x : A) → (λ (y : A) → y) x')
-const ends = (want, src) => { writeFileSync('_t.hypha', 'use "U≡/U≡.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/:\d+: /, ': '), '_t.hypha: ' + want) }
-ends('f might not terminate', d('ℕ → ℕ', 'n = f n')); ends('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = f (suc n)'))
-ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', 'm n = f n m')); ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = f n'))
-ends('f might not terminate', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = 0', '(suc m) (suc n) = f (suc m) (suc n)'))
-ends('f might not terminate', 'def ap : (ℕ → ℕ) → ℕ → ℕ = λ (g : ℕ → ℕ) (n : ℕ) → g n\n' + d('ℕ → ℕ', '0 = 0', '(suc n) = ap f n'))
-ends("f doesn't cover every case", d('ℕ → ℕ', '0 = 0')); ends("f doesn't cover every case", d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = m', '(suc m) (suc (suc n)) = n'))
-m('"4 : ℕ"', d('ℕ → ℕ', '0 = 0', 'n.suc = n') + '4.f.suc'); ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('not a pattern for U 0', d('U 0 → ℕ', '0 = 0')); ends('every case needs the same number of patterns', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) = suc'))
-wrong(d('Π (n : ℕ) → n ≡ 0', '0 = refl 0', '(suc n) = refl 0'))
-// what stands before the colon is there in every case, and is no pattern
-m('"3 : ℕ"|"λ x0 → λ x1 → λ x2 → x1 : (x0 : U 0) → x0 → ℕ → x0"'.replace('|', '\n'), 'def add (n : ℕ) : ℕ → ℕ\n  | 0 = n\n  | (suc m) = suc (add n m)\nadd 2 1\ndef k (A : U 0) (x : A) : ℕ → A = λ (_ : ℕ) → x\nk')
-m('"λ x0 → λ x1 → add (suc x0) x1 : ℕ → ℕ → ℕ"', 'def add (n : ℕ) : ℕ → ℕ\n  | 0 = n\n  | (suc m) = add (suc n) m\nλ (m n : ℕ) → add (suc m) n')     // it can change
-ends('too many patterns for ℕ', 'def f (n : ℕ) : ℕ\n  | 0 = 0\n  | (suc m) = 0'); ends('f might not terminate', 'def f (n : ℕ) : ℕ → ℕ\n  | 0 = 0\n  | (suc m) = f m (suc m)')
-ends('expected def x : A = a', 'def x'); ends('expected def x : A = a', 'def x : ℕ'); ends('expected U 0, got U 1', 'def f (A : U 0) : U 0 = U 0')
-
-// paths and quotients
 is('paths', node('gen/hypha.vau', 'U≡/paths.hypha'), '"5 : ℕ"')
-m('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → refl : (x0 : ℕ) → (x1 : ℕ) → (x2 : ℕ) → (x0 ≡ x1) → (x2 ≡ x1) → suc x0 ≡ suc x2"', 'λ (a b c : ℕ) (p : a ≡ b) (q : c ≡ b) → under suc (p ∙ ~ q)')
-ends('expected b ≡ d, got c ≡ d', 'λ (a b c d : ℕ) (p : a ≡ b) (q : c ≡ d) → p ∙ q'); ends('not a path: this has type ℕ', '3 ∙ refl 3'); ends('not a function: this has type ℕ', 'under 3 (refl 3)')
-ends('expected ℕ ≡ ℕ, got ℕ ≡ ℕ', 'under (λ (A : U 1) → A) (refl ℕ)'); ends('expected 0, 1 or a variable from ⟨ i ⟩', 'refl 0 @ ~ 3')
-ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = f n ∙ ~ (f n) ∙ f n')); ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = under (λ (m : ℕ) → m) (f n)'))
-ends('f might not terminate', d('Π (n : ℕ) → suc n ≡ n', 'n = ~ (~ (f n))')); ends('expected a ≡ b, got b ≡ a', 'def p (a b : ℕ) (p : a ≡ b) : a ≡ b = ~ p')
-m('"λ x0 → λ x1 → refl : (x0 : ℕ → U 0) → (x1 : (x1 : ℕ) → x0 x1) → x1 0 ≡ x1 0"', 'λ (P : ℕ → U 0) (f : Π (n : ℕ) → P n) → under f (refl 0)')
-const pairs = 'data Pair:\n  U 0\n  | pair : ℕ → ℕ → Pair\n  | swap : Π (m n : ℕ) → pair m n ≡ pair n m\n'
-const first = (...cases) => pairs + 'def first:\n  Pair → ℕ\n  | (pair m n) = m\n' + cases.map(c => `  | ${c}\n`).join('')
-ends('expected m ≡ n, got m ≡ m', first('(swap m n) = refl m')); ends("first doesn't cover every case", first())
-ends('first might not terminate', first('(swap m n) = ⟨ i ⟩ first (swap m n @ i)'))                 // respecting swap because it respects swap
-ends('first might not terminate', pairs + 'def ap:\n  Π (f : Pair → ℕ) (m n : ℕ) → f (pair m n) ≡ f (pair n m)\n  λ (f : Pair → ℕ) (m n : ℕ) → ⟨ i ⟩ f (swap m n @ i)\n' + first('(swap m n) = ap first m n').slice(pairs.length))
-ends("a constructor can't take functions from its own data type", 'data Bad:\n  U 0\n  | bad : (Bad → ℕ) → Bad'); ends('big is too big for U 0', 'data Big:\n  U 0\n  | big : U 0 → Big')
-ends('expected 0 ≡ 1, got 0 ≡ 0', 'def x : 0 ≡ 1 = ⟨ i ⟩ 0'); ends('expected ℕ → ℕ, got ℕ', 'coe (⟨ i ⟩ ℕ → ℕ) 0 1 3'); ends('not a path: this has type ℕ', '2 @ 0')
-const vec = 'data Vec (A : U 0):\n  ℕ → U 0\n  | nil : Vec A 0\n  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\n'
-m('"2 : ℕ"', vec + 'def len:\n  Π (n : ℕ) → Vec ℕ n → ℕ\n  | _ nil = 0\n  | _ (cons n x xs) = suc (len n xs)\nlen 2 (cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)))')
-// a constructor's parameters can come from the type that is expected
-const three = `"cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)) : Vec ℕ 2"`
-m(three, vec + 'def v : Vec ℕ 2 = cons 1 7 (cons 0 8 nil)\nv'); m(three, vec + 'def v : Vec ℕ 2 = cons ℕ 1 7 (cons 0 8 (nil ℕ))\nv'); m(three, vec + 'cons ℕ 1 7 (cons 0 8 nil)')
-m('"(x0 : U 0) → Vec x0 0 : U 1"', vec + 'Π (A : U 0) → Vec A 0'); m('"λ x0 → nil x0 : (x0 : U 0) → Vec x0 0"', vec + 'nil')
-m('_t.hypha:6: expected Vec ℕ 1, got Vec ℕ 0', vec + 'def v : Vec ℕ 1 = nil'); m('_t.hypha:6: expected ℕ, got U 0', vec + 'def v : Vec ℕ 1 = cons 0 ℕ nil'); m('_t.hypha:6: expected U 0, got ℕ', vec + 'cons 0 7 nil')
-
-const ty = 'infixr ⇒\ndata Ty:\n  U 0\n  | 𝔹 : Ty\n  | ⇒ : Ty → Ty → Ty\n'                      // an infix constructor
-m('"(𝔹 ⇒ 𝔹) ⇒ (𝔹 ⇒ 𝔹) : Ty"', ty + '(𝔹 ⇒ 𝔹) ⇒ 𝔹 ⇒ 𝔹'); m('"𝔹 ⇒ 𝔹 : Ty"', ty + d('Ty → Ty', '𝔹 = 𝔹', '(A ⇒ 𝔹) = A', '(A ⇒ B ⇒ C) = B ⇒ C') + 'f (𝔹 ⇒ 𝔹 ⇒ 𝔹)')
-
-// what a constructor's type says about earlier patterns
-const same = 'data Same:\n  ℕ → ℕ → U 0\n  | same : Π (n : ℕ) → Same n n\ndata Next (n : ℕ):\n  ℕ → U 0\n  | next : Next n (suc n)\n'
-m('"3 : ℕ"', same + d('Π (m n : ℕ) → Same m n → ℕ', '_ _ (same k) = k') + 'f 3 3 (same 3)')
-m('"λ x0 → λ x1 → λ x2 → refl : (x0 : ℕ) → (x1 : ℕ) → Same x0 x1 → x0 ≡ x1"', same + d('Π (m n : ℕ) → Same m n → m ≡ n', '_ _ (same k) = refl k') + 'f')
-ends('this pattern is for n, not suc _', same + d('Π (n : ℕ) → Same n (suc n) → ℕ', '_ (same n) = n'))
-ends('this pattern is for suc n, not n', same + d('Π (n : ℕ) → Next n n → ℕ', 'n next = n'))
-ends('not a pattern for Next 0 1', same + d('Next 0 1 → ℕ', '(same n) = n')); ends('this constructor needs more patterns', d('ℕ → ℕ', 'suc = 0')); ends('too many patterns for ℕ', d('ℕ → ℕ', '(suc m n) = 0'))
+is('U□ demo', node('gen/hypha.vau', 'U□/demo.hypha').split('\n').join('|'), ['6 : ℕ', '6402373705728000 : ℕ', 'box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)', '8000 : ℕ',
+  'box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0) : □ (ℕ → ℕ)', '75 : ℕ', 'box (times 2 3) : □ ℕ'].map(x => `"${x}"`).join('|'))
+is('U÷ demo', node('gen/hypha.vau', 'U÷/demo.hypha').split('\n').join('|'), '"fin 3 0 irr : Fin 3"|"fin 4 1 irr : Fin 4"')
+is('菌連 demo', node('gen/hypha.vau', '菌連/demo.hypha').split('\n').join('|'), '((1 2 3))|((() (1 2)) ((1) (2)) ((1 2) ()))|(("show_list" ("show_list" "show_nat")))|(("λ" 0 ("λ" 1 ("λ" 2 (1 (0 2))))))|(("λ" 0 ("λ" 1 ("λ" 2 ((0 2) (1 2))))))|()')
+is('α菌連 demo', node('gen/hypha.vau', '菌連/α-demo.hypha').split('\n').join('|'), '(1)|()|(((a0 _1) "if" ("#" a0 _1)))|(("→" ("→" _0 _0) ("→" _0 _0)))')
+is('菌連 rules', node('gen/hypha.vau', '菌連/rules-demo.hypha').split('\n').join('|'), '(#t)|(((((cons ℕ) zero) zero) (nil ℕ)))|(((Vec ℕ) (suc zero)))|((%λ (x0) (%λ (x1) ((((cons x0) zero) x1) (nil x0)))))|()|()|(("U" 1))')
+is('菌連 proofs', node('gen/hypha.vau', '菌連/proofs.hypha').split('\n').join('|'), '"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"|"cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"')
+is('UΓ demo', node('gen/hypha.vau', 'UΓ/demo.hypha').split('\n').join('|'), ['box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)', 'λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ', 'λ x0 → plus x0 x0 : ℕ → ℕ', '7 : ℕ', '2 : ℕ', 'λ x0 → 1 : ℕ → ℕ', '8 : ℕ'].map(x => `"${x}"`).join('|'))
+is('UΓ solver', node('gen/hypha.vau', 'UΓ/solver-demo.hypha').split('\n').join('|'), ['λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → times (plus x0 x1) (plus x0 x1) ≡ plus (times x0 x0) (plus (plus (times x0 x1) (plus (times x0 x1) 0)) (times x1 x1))', 'λ x0 → λ x1 → unsolved : ℕ → ℕ → Unsolved'].map(x => `"${x}"`).join('|'))
 
 // normalization inside U≡: the proof, and versions of it that must fail
 const nbe = readFileSync('U≡/nbe.hypha', 'utf8')
@@ -324,191 +260,6 @@ broken('0 (~ i) (eval A x)', '0 (~ i) (eval B y)', 'expected P A x, got P B y')
 broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (B ⇒ A) (n_k1 A B x)', 'stability might not terminate')
 broken('  | (nf n e) = e', '  | (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
 
-// U□: code as a value, and repr
-is('U□ demo', node('gen/hypha.vau', 'U□/demo.hypha').split('\n').join('|'), ['6 : ℕ', '6402373705728000 : ℕ', 'box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)', '8000 : ℕ',
-  'box (λ x0 → plus (plus (times 1 x0) (times x0 1)) 0) : □ (ℕ → ℕ)', '75 : ℕ', 'box (times 2 3) : □ ℕ'].map(x => `"${x}"`).join('|'))
-const l = (want, src) => { writeFileSync('_t.hypha', 'use "U□/same.hypha"\nuse "U⇓/U⇓.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
-l("n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box n'); l('not code: this has type ℕ', '$ 3')
-l("$ can't use a variable of the code around it", 'def g : ℕ → □ ℕ = λ (n : ℕ) → box 0\nbox (λ (x : ℕ) → $ (g x))')
-l('expected box (plus 1 1) ≡ box 2, got box 2 ≡ box 2', 'def p : box (plus 1 1) ≡ box 2 = refl (box 2)'); l('"refl : 2 ≡ 2"', 'def p : $ (box (plus 1 1)) ≡ 2 = refl 2\np')
-l("f doesn't cover every case", d('□ ℕ → ℕ', '(box (plus a b)) = 0')); l('"2 : ℕ"|"λ x0 → $ x0 : □ ℕ → ℕ"', d('□ ℕ → ℕ', '(box e) = $ e') + 'f (box (plus 1 1))\nf')
-l('f might not terminate', d('□ ℕ → ℕ', 'c = f (box ($ c))')); l('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = $ (box (f 0))'))
-l('"box (λ x0 → λ x1 → plus x0 x1) : □ (ℕ → ℕ → ℕ)"', 'def c : □ (ℕ → ℕ → ℕ) = box (λ (x y : ℕ) → plus x y)\nbox (λ (y : ℕ) → $ c y)')          // no capture
-l('"box 1 : □ ℕ"|"box 0 : □ ℕ"', d('□ (ℕ → ℕ) → □ ℕ', '(box (λ (x : ℕ) → plus x x)) = box 1', 'c = box 0') + 'f (box (λ (y : ℕ) → plus y y))\nf (box (λ (y : ℕ) → plus y 0))')
-l('fruit: unbound x', d('□ (ℕ → ℕ) → □ ℕ', '(box (λ (x : ℕ) → plus a b)) = box (plus x 0)', 'c = box 0'))
-l('expected (x0 : □ ℕ) → f x0 ≡ 1, got □ ℕ → 1 ≡ 1', d('□ ℕ → ℕ', '(box zero) = 0', 'c = 1') + 'def p : Π (c : □ ℕ) → f c ≡ 1 = λ (c : □ ℕ) → refl 1')       // it isn't known not to be zero
-l('"box 3 : □ ℕ"', 'infixl ⊕\ndef ⊕:\n  ℕ → ℕ → ℕ\n  | m n = plus m n\n' + d('□ ℕ → □ ℕ', '(box (a ⊕ 0 ⊕ b)) = a', 'c = c') + 'f (box (3 ⊕ 0 ⊕ 5))')                                 // patterns are read like any code
-l('expected ℕ, got U 0', d('□ ℕ → ℕ', '(box (plus ℕ a)) = 0', 'c = 0')); l('expected ℕ, got □ ℕ', d('□ ℕ → ℕ', '(box (plus a a)) = 0', 'c = 0'))                                                 // a hole is only for one thing
-l("can't tell the type of a variable in this pattern", d('□ (0 ≡ 0) → ℕ', '(box (refl a)) = 0', 'c = 1'))
-l('"box (λ x0 → λ x1 → plus x1 x0) : □ (ℕ → ℕ → ℕ)"', 'def tw : □ (ℕ → ℕ → ℕ) → □ (ℕ → ℕ → ℕ) = λ (c : □ (ℕ → ℕ → ℕ)) → box (λ (x y : ℕ) → $ c y x)\ntw (tw (tw (box (λ (x y : ℕ) → plus x y))))')
-l('"λ x0 → 1 : □ ℕ → ℕ"|"λ x0 → 0 : □ ℕ → ℕ"|"λ x0 → f x0 : □ ℕ → ℕ"', d('□ ℕ → ℕ', '(box (plus a 0)) = 1', 'c = 0') + 'λ (d : □ ℕ) → f (box (plus ($ d) 0))\nλ (d : □ ℕ) → f (box (suc ($ d)))\nλ (d : □ ℕ) → f (box ($ d))')
-l('"box 7 : □ ℕ"', vec + d('Π (n : ℕ) → □ (Vec ℕ n) → □ ℕ', 'n (box (cons ℕ m x xs)) = x', 'n c = box 0') + 'f 1 (box (cons ℕ 0 7 (nil ℕ)))')
-l('"box (λ x0 → x0) : □ (ℕ → ℕ)"', 'def id : Π (A : □ (U 0)) → □ ($ A → $ A) = λ (A : □ (U 0)) → box (λ (x : $ A) → x)\nid (box ℕ)')
-l('"0 : ℕ"|"2 : ℕ"', 'repr plus (λ (m n) 0)\nrun (plus 1 1)\nplus 1 1'); l('expected 2 ≡ 0, got 0 ≡ 0', 'repr plus (λ (m n) 0)\ndef p : plus 1 1 ≡ 0 = refl 0')
-const bit = 'data Bit:\n  U 0\n  | o : Bit\n  | i : Bit\n', reprs = 'repr o false\nrepr i true\n', flip = 'def flip:\n  Bit → Bit\n  | o = i\n  | i = o\n'
-l('"i : Bit"', bit + flip + 'run (flip o)'); l('"#t : Bit"', bit + reprs + 'repr Bit (λ (b) (if b | i | o))\n' + flip + 'run (flip o)')
-l('repr Bit is missing, to take #f apart', bit + reprs + flip + 'run (flip o)'); l('"i : Bit"|"#t : Bit"', bit + flip + 'run (flip o)\n' + reprs + 'repr Bit (λ (b) (if b | i | o))\nrun (flip o)')   // from there on
-{ // definitions of a file that knows nothing of U□ run too
-  const l2 = (want, src) => { writeFileSync('_t.hypha', 'use "U□/same.hypha"\nuse "U⇓/U⇓.hypha"\nuse "U≡/paths.hypha"\n' + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').split('\n').join('|'), want) }
-  l2('"5 : ℕ"|"5 : ℕ"|"pair 2 3 : Pair"', 'run (plus 2 3)\nrun (total (pair 2 3))\nrun (pair 2 3)'); l2('"7 : ℕ"|"5 : ℕ"', 'repr plus (λ (m n) 7)\nrun (total (pair 2 3))\ntotal (pair 2 3)')
-}
-l("box can't use i", 'def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)')                                     // or 0 ≡ 1: they are different code
-l("box can't use i", '⟨ i ⟩ box ($ (box (refl 0 @ i)))')
-l('only a name can stand for code in a pattern, not $', d('□ ℕ → □ ℕ → □ ℕ', 'c (box (suc ($ c))) = c', 'c b = b'))
-l("can't tell the type of a variable in this pattern", d('□ (U 0) → ℕ', '(box (a ≡ b)) = $ a', 'c = 0')); l('"3 : ℕ"', d('□ (U 0) → ℕ', '(box (0 ≡ a)) = $ a', 'c = 0') + 'f (box (0 ≡ 3))')
-l("can't tell the type of a variable in this pattern", d('□ (U 0) → ℕ', '(box (_ ≡ _)) = 1', 'c = 0'))
-// code inside code
-l('"box (box 0) : □ (□ ℕ)"|"box 0 : □ ℕ"', 'box (box 0)\n$ (box (box 0))'); l('"λ x0 → box (box (suc ($ x0))) : □ ℕ → □ (□ ℕ)"', 'λ (c : □ ℕ) → box (box (suc ($ c)))')
-l("n is not code, so box can't use it", 'λ (n : ℕ) → box (box n)'); l("x is not code, so box can't use it", 'box (λ (x : ℕ) → box x)')
-l("$ can't use a variable of the code around it", 'box (λ (c : □ ℕ) → box ($ c))'); l("box can't use i", '⟨ i ⟩ box (box (refl 0 @ i))')
-l('"box 2 : □ ℕ"|"box 0 : □ ℕ"', 'def g : □ ℕ → ℕ = λ (c : □ ℕ) → 0\n' + d('□ ℕ → □ ℕ', '(box (g (box (suc a)))) = a', 'c = box 0') + 'f (box (g (box 3)))\nf (box (g (box 0)))')
-l('f might not terminate', d('ℕ → ℕ', '0 = 0', '(suc n) = $ ($ (box (box (f 0))))'))
-l("box can't use i", '⟨ i ⟩ ⟨ j ⟩ box (refl 0 @ i)'); l('"refl : box (λ x0 → x0) ≡ box (λ x0 → x0)"', '⟨ i ⟩ box (λ (x : ℕ) → x)')
-l("box can't use i", 'use "U÷/U÷.hypha"\ndef right:\n  Π (n : ℕ) → plus n 0 ≡ n\n  | 0 = refl 0\n  | (suc n) = ⟨ i ⟩ suc (right n @ i)\ndef p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i\n'
-  + '⟨ i ⟩ box (since (irr 0) (λ (m : ℕ) → $ (coe (⟨ j ⟩ □ ((p @ j) ≡ (p @ j))) 0 i (box (refl (λ (n : ℕ) → plus n 0))))))')          // i is only in a type that since writes down
-l('"λ x0 → λ x1 → λ x2 → refl : (x0 : □ ℕ) → (x1 : □ ℕ) → (x0 ≡ x1) → box (suc ($ x0)) ≡ box (suc ($ x1))"', 'def c : Π (a b : □ ℕ) → a ≡ b → box (suc ($ a)) ≡ box (suc ($ b)) = λ (a b : □ ℕ) (p : a ≡ b) → ⟨ i ⟩ box (suc ($ (p @ i)))\nc')
-l('"some (box 2 ≡ box 2) refl : Maybe (box 2 ≡ box 2)"|"none (box 2 ≡ box (plus 1 1)) : Maybe (box 2 ≡ box (plus 1 1))"', 'same (box 2) (box 2)\nsame (box 2) (box (plus 1 1))')
-l('"some (box (λ x0 → x0) ≡ box (λ x0 → x0)) refl : Maybe (box (λ x0 → x0) ≡ box (λ x0 → x0))"', 'same (box (λ (x : ℕ) → x)) (box (λ (y : ℕ) → y))')
-const is_same = 'def is:\n  Π (P : U 0) → Maybe P → ℕ\n  | P none = 0\n  | P (some p) = 1\ndef g : □ ℕ → □ ℕ → ℕ = λ (c d : □ ℕ) → is (c ≡ d) (same c d)\n'
-l('"0 : ℕ"|"1 : ℕ"|"λ x0 → 1 : □ ℕ → ℕ"', is_same + 'g (box 1) (box 2)\nrun (g (box 1) (box 1))\nλ (c : □ ℕ) → g (box (suc ($ c))) (box (suc ($ c)))')
-is('unknown code may be the same', /expected .*same_code.* ≡ 0, got/.test((writeFileSync('_t.hypha', 'use "U□/same.hypha"\nuse "U⇓/U⇓.hypha"\n' + is_same + 'def p : Π (c d : □ ℕ) → g c d ≡ 0 = λ (c d : □ ℕ) → refl 0\n'), node('gen/hypha.vau', '_t.hypha'))), true)
-l('expected □ ℕ, got □ (U 0)', 'same (box 2) (box ℕ)'); l('not code: this has type ℕ', 'same 2 2'); l('expected U 0, got U 1', 'same (box ℕ) (box ℕ)')
-l('expected ℕ, got U 0', 'data Sly:\n  U 0\n  | some : ℕ → Sly\nsame (box 2) (box 2)')                                                    // some and none can be anything, and are checked
-const list = 'data List (A : U 0):\n  U 0\n  | nil : List A\n  | cons : A → List A → List A\n', len = 'def len:\n  Π (A : U 0) → List A → ℕ\n  | A nil = 0\n  | A (cons x xs) = suc (len A xs)\ndef l : List ℕ = cons ℕ 5 (cons ℕ 6 (nil ℕ))\nrun l\nrun (len ℕ l)'
-l('"cons 5 (cons 6 nil) : List ℕ"|"2 : ℕ"', list + len)
-l('"(5 6) : List ℕ"|"2 : ℕ"', list + 'repr nil []\nrepr cons (λ (x xs) (cons x xs))\nrepr List (λ (xs) (if empty xs | nil | cons (head xs) (tail xs)))\n' + len)
-l('"pair 2 1 : Pair"|"4 : ℕ"', pairs + 'run (swap 1 2 @ 1)\nrun (coe (⟨ i ⟩ ℕ) 0 1 4)'); l('repr is for what is defined at the top', 'λ (c : □ ℕ) → repr c 0'); l('fruit: unbound nope', 'repr plus (λ (x) (x + nope))')
-// each theory by itself, over UΠ
-const only = (f, want, src) => { writeFileSync('_t.hypha', `use "${f}"\n` + plus + src + '\n'); is(`${f}: ${src}`, node('gen/hypha.vau', '_t.hypha').split('\n').join('|'), want) }
-const id = 'data Id (a : ℕ):\n  ℕ → U 0\n  | yes : Id a a\ndef cong:\n  Π (a b : ℕ) → Id a b → Id (suc a) (suc b)\n  | a _ yes = yes (suc a)\n'
-only('UΠ/UΠ.hypha', '"λ x0 → zero_right x0 : (x0 : ℕ) → Id (plus x0 0) x0"', id + 'def zero_right:\n  Π (n : ℕ) → Id (plus n 0) n\n  | 0 = yes 0\n  | (suc n) = cong (plus n 0) n (zero_right n)\nzero_right')
-only('U□/U□.hypha', '"box (λ x0 → plus x0 (plus x0 1)) : □ (ℕ → ℕ)"', 'def times:\n  ℕ → □ (ℕ → ℕ)\n  | 0 = box (λ (x : ℕ) → 1)\n  | (suc n) = box (λ (x : ℕ) → plus x ($ (times n) x))\ntimes 2')
-only('U□/U□.hypha', '_t.hypha:6: fruit: unbound ≡', 'def p : □ ℕ ≡ □ ℕ = 0'); only('U□/U□.hypha', '_t.hypha:6: fruit: unbound run', 'run 0')
-is('U÷ demo', node('gen/hypha.vau', 'U÷/demo.hypha').split('\n').join('|'), '"fin 3 0 irr : Fin 3"|"fin 4 1 irr : Fin 4"')
-const empty = 'data Empty:\n  U 0\n', bad = (type, how) => `def bad:\n  ${type}\n  ${how}`
-only('U÷/U÷.hypha', '_t.hypha:8: since is only for what is irrelevant itself, not ℕ', bad('÷ ℕ → ℕ', 'λ (p : ÷ ℕ) → since p (λ (n : ℕ) → n)'))
-only('U÷/U÷.hypha', '_t.hypha:10: bad might not terminate', empty + bad('ℕ → ÷ Empty', '| n = since (bad n) (λ (e : Empty) → irr e)'))            // what isn't evaluated still counts
-only('U÷/U÷.hypha', '_t.hypha:10: bad might not terminate', empty + bad('ℕ → ÷ Empty', '| n = since (irr 0) (λ (m : ℕ) → bad m)'))
-only('U÷/U÷.hypha', '_t.hypha:10: expected ÷ Empty, got ÷ ℕ', empty + bad('÷ Empty', 'irr 0'))
-// all of them together, in another order
-const every = (want, src) => only('U⇓/U⇓.hypha', want, 'use "U÷/U÷.hypha"\nuse "U□/U□.hypha"\nuse "U≡/U≡.hypha"\n' + src)
-// a type is formed as its former says: U 1 has U 0 and ℕ → U 0 in it, but not ℕ, though a type can be in any universe
-for (const p of ['(U 0) ℕ', 'ℕ (U 0)', '(U 0) (ℕ → ℕ)']) every('_t.hypha:9: expected U 1, got U 0', `Path (⟨ i ⟩ U 1) ${p}`)
-every('"U 0 ≡ (ℕ → U 0) : U 2"', 'Path (⟨ i ⟩ U 1) (U 0) (ℕ → U 0)'); every('"ℕ → U 0 : U 1"|"÷ (U 1) : U 2"|"□ (U 0 → U 3) : U 4"', 'ℕ → U 0\n÷ (U 1)\n□ (U 0 → U 3)')
-for (const p of ['□ 3', '÷ 3', '3 → ℕ', 'ℕ → 3', 'Path (⟨ i ⟩ 3) 0 0']) every('_t.hypha:9: not a type: this has type ℕ', p)
-every('"λ x0 → refl : ÷ (2 ≡ 3) → 2 ≡ 3"', 'λ (p : ÷ (2 ≡ 3)) → since p (λ (q : 2 ≡ 3) → q)')
-every('_t.hypha:9: since can\'t say which one x ≡ x is about', 'λ (p : ÷ ℕ) → since p (λ (n : ℕ) → refl n)')
-every('"λ x0 → λ x1 → λ x2 → λ x3 → irr : (x0 : U 0) → (x1 : U 0) → (x0 ≡ x1) → ÷ x0 → ÷ x1"', 'λ (A B : U 0) (p : A ≡ B) (x : ÷ A) → coe (⟨ i ⟩ ÷ (p @ i)) 0 1 x')
-every('"mk 2 irr refl : P"', 'data P:\n  U 0\n  | mk : Π (n : ℕ) → ÷ ℕ → n ≡ n → P\nrun (mk 2 (irr 3) (refl 2))')
-every('"U 1 : U 2"|"ℕ → ℕ : U 0"|"0 ≡ 0 : U 0"|"ℕ : U 0"', 'run (U 1)\nrun (ℕ → ℕ)\nrun (0 ≡ 0)\nrun ℕ')
-every('"1 : ℕ"', 'def f:\n  □ ℕ → ℕ\n  | (box (suc n)) = 1\n  | c = 0\nf (box 3)')
-only('U⇓/U⇓.hypha', '"1099511627776 : ℕ"', 'repr plus (λ (m n) (m + n))\ndef power:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = power n (plus m m)\nrun (power 40 1)'); only('U⇓/U⇓.hypha', '_t.hypha:6: fruit: unbound □', '□ ℕ')
-// 菌連: relations, run in any direction, and a search that is fair
-is('菌連 demo', node('gen/hypha.vau', '菌連/demo.hypha').split('\n').join('|'), '((1 2 3))|((() (1 2)) ((1) (2)) ((1 2) ()))|(("show_list" ("show_list" "show_nat")))|(("λ" 0 ("λ" 1 ("λ" 2 (1 (0 2))))))|(("λ" 0 ("λ" 1 ("λ" 2 ((0 2) (1 2))))))|()')
-const r = (want, src) => t(want, src, 'use "菌連/菌連.hypha"\n')
-r('((1 2))', 'solve 9 \\q -> fresh a b:\n  q ≐ [a, b]\n  [a, 2] ≐ [1, b]'); r('()', 'solve 9 \\q -> [q, q] ≐ [1, 2]'); r('(_0)', 'solve 9 \\q -> yes')
-r('()', 'solve 9 \\q -> q ≐ ["f", q]')                                                   // or it would contain itself
-r('(1 2)', 'def forever q = fresh x: forever q\nsolve 2 \\q -> either\n  | forever q\n  | q ≐ 1\n  | q ≐ 2')
-r('(5)', 'def f s = fresh x:\n  x ≐ 5\n  s ≐ x\nsolve 9 \\q -> f q')                              // the names fresh uses are its own
-r('((1 2) (1 3))', 'solve 9 \\q -> fresh x y:\n  q ≐ [x, y]\n  x ≐ 1\n  either\n  | y ≐ 2\n  | y ≐ 3')
-// names, as forms on top: x ↦ b is the same for any name
-is('α菌連 demo', node('gen/hypha.vau', '菌連/α-demo.hypha').split('\n').join('|'), '(1)|()|(((a0 _1) "if" ("#" a0 _1)))|(("→" ("→" _0 _0) ("→" _0 _0)))')
-t('(#f)', 'solve 1 \\q -> q ≐ is_former "%λ"', 'use "菌連/菌連.hypha"\n')                       // which the core knows nothing of
-const α = (want, src) => t(want, src, 'use "菌連/α菌連.hypha"\n')
-α('(_0)', 'solve 9 \\q -> new a b: (a ↦ b ↦ [a, b]) ≐ (b ↦ a ↦ [b, a])'); α('()', 'solve 9 \\q -> new a b: (a ↦ b ↦ a) ≐ (a ↦ b ↦ b)')
-α('()', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ [1, a]'); α('((%λ (a0) (1 a0)))', 'solve 9 \\q -> new a:\n  a # q\n  q ≐ (a ↦ [1, a])')
-α('()', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (b ↦ a)'); α('(b0)', 'solve 9 \\q -> new a b: (a ↦ q) ≐ (a ↦ b)')
-α('(((a0 _1) "if" ("#" a0 _1)))', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    q ≐ [a, t]')
-α('()', 'solve 9 \\q -> fresh t:\n  new a:\n    a # t\n    [t, q] ≐ [q, a]')
-// calls, on top of names: ≐ is up to β and η, and unknown functions of variables have one best answer, others many
-const calls = (want, src) => t(want, src, 'use "菌連/calling.hypha"\n')
-calls('((%λ (y0) (f1 (y0 y0))))', 'solve_calls 9 \\q -> new x f:\n  x # q\n  q · x ≐ f · (x · x)')
-calls('((%λ (y0) (suc1 y0)) (%λ (y0) (suc1 m2)))', 'solve_calls 9 \\q -> new suc m: q · m ≐ suc · m')
-calls('(_0)', 'solve_calls 9 \\q -> new f x: (x ↦ f · x) ≐ f'); calls('()', 'solve_calls 9 \\q -> new f g: (g ↦ f · g) ≐ g')
-calls('((%λ (y0) ((g1 y0) y0)))', 'solve_calls 9 \\q -> new x n m g: with x q (n ↦ x · n) ≐ (m ↦ g · m · m)')
-calls('()', 'solve_calls 9 \\q -> new x n: with x q (n ↦ x) ≐ (n ↦ n)')
-// typing rules as relations: they check, infer and find, for terms as they are written
-is('菌連 rules', node('gen/hypha.vau', '菌連/rules-demo.hypha').split('\n').join('|'), '(#t)|(((((cons ℕ) zero) zero) (nil ℕ)))|(((Vec ℕ) (suc zero)))|((%λ (x0) (%λ (x1) ((((cons x0) zero) x1) (nil x0)))))|()|()|(("U" 1))')
-const rules = (want, src) => t(want, src, 'use "菌連/vectors.hypha"\n')
-rules('()', 'checks names (cons_ ℕ zero zero (nil ℕ)) (vec ℕ zero)'); rules('()', 'infers names (fn \\x -> x · x)'); rules('()', 'infers names (symbol "free")')
-rules('()', 'checks names (fn \\x -> (fn \\_ -> zero) · (x · zero)) (to ℕ ℕ)')                      // thrown away, under a binder
-rules('((%λ (x0) x0))', 'checks names (fn \\x -> (fn \\_ -> x) · (suc x)) (to ℕ ℕ)')
-rules('()', 'checks names (pi U0 \\a -> a) U0'); rules('(("U" 1))', 'infers names (pi U0 \\a -> to a a)'); rules('()', 'infers names (pi zero \\_ -> ℕ)')
-rules('()', 'checks names (fn \\x -> x) (to zero zero)'); rules('()', 'are_types [[symbol "x", zero]]')       // what isn't a type has no terms
-rules('((%λ (x0) (%λ (x1) x1)))', 'checks names ((fn \\_ -> fn \\A -> fn \\x -> x) · zero) (pi U0 \\A -> to A A)')   // the types of A and x are known late
-rules('(((((cons ℕ) (suc zero)) zero) ((((cons ℕ) zero) zero) (nil ℕ))))', 'finds 7 names (vec ℕ (suc (suc zero)))')
-rules('()', 'finds 3 names (pi U0 \\A -> A)')
-// f is used twice, so when the second Π needs its universe, that is an unknown with a substitution to do. It has to be waited for
-rules('((("Π" ("Π" ℕ (%λ (y0) ("U" (_1 y2 "↔" y0)))) (%λ (x3) ("U" (_4 x5 "↔" x3)))) "if" ("#" x5 _1) ("larger" 0 (_1 y2 "↦" zero) _6) ("typed" ("U" (_1 y2 "↔" x7)) ("U" _8)) ("larger" 0 _8 _9) ("larger" 0 _6 _4)))',
-  'infers names (fn \\f -> pi (vec ℕ ((fn \\_ -> zero) · (f · zero))) \\_ -> pi ℕ \\_ -> f · zero)')
-// find: search for UΠ, which checks what is found
-is('菌連 proofs', node('gen/hypha.vau', '菌連/proofs.hypha').split('\n').join('|'), '"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"|"cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"|"λ x0 → refl : (x0 : ℕ) → plus x0 0 ≡ x0"')
-const finds = (want, src, before = '') => t(want, src, 'use "U□/same.hypha"\nkeywords "菌連/find.hypha"\n' + before)
-finds('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x3 x5 (x4 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1 → x2) → (x0 → x1) → x0 → x2"', 'def s : Π (A B C : U 0) → (A → B → C) → (A → B) → A → C = find\ns')
-finds('_t.hypha:3: found nothing for (x0 : U 0) → (x1 : U 0) → ((x0 → x1) → x0) → x0', 'def peirce : Π (A B : U 0) → ((A → B) → A) → A = find')
-finds('_t.hypha:3: found nothing for (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1', 'def same : Π (m n : ℕ) → m ≡ n = find')
-// types that can only be computed once something else is found: a goal's, and a variable's
-const later = 'data T:\n  ℕ → U 0\n  | t : Π (n : ℕ) → T n\ndata Is:\n  ℕ → U 0\n  | three : Is 3\ndata D:\n  ℕ → U 0\n  | five : D 5\ndata Both (A B : U 0):\n  U 0\n  | both : A → B → Both A B\ndata Done:\n  U 0\n  | done : Done\n'
-finds('"done : Done"', 'def skip:\n  Π (n : ℕ) → T n → ℕ → ℕ\n  | 0 v m = m\n  | (suc n) v m = m\ndef start:\n  Π (k : ℕ) → (Π (v : T k) → Both (D (skip k v 5)) (Is k)) → Done\n  λ (k : ℕ) (f : Π (v : T k) → Both (D (skip k v 5)) (Is k)) → done\ndef found : Done = find start both five three\nfound', later)
-finds('"done : Done"', 'def pick:\n  ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = m\ndef start:\n  Π (k : ℕ) → (D (pick k 5) → Both (D 5) (Is k)) → Done\n  λ (k : ℕ) (f : D (pick k 5) → Both (D 5) (Is k)) → done\ndef found : Done = find start both three\nfound', later)
-// types as arguments, each by the rule of its former
-const wrap = 'data Wrap (A : U 0):\n  U 0\n  | wrap : A → Wrap A\n'
-finds('"wrap (□ ℕ) (box 0) : Wrap (□ ℕ)"', 'def t : Π (c : □ ℕ) → Wrap (□ ℕ) = find wrap\ndef c : □ ℕ = box 0\ndef u : Wrap (□ ℕ) = find wrap c\nu', wrap)
-finds('"λ x0 → wrap ((x1 : ℕ) → x1 ≡ x1) (λ x1 → refl) : ((x0 : ℕ) → x0 ≡ x0) → Wrap ((x1 : ℕ) → x1 ≡ x1)"', 'def t : Π (p : Π (n : ℕ) → n ≡ n) → Wrap (Π (n : ℕ) → n ≡ n) = find wrap\nt', wrap)
-t('"λ x0 → wrap (÷ ℕ) irr : ÷ ℕ → Wrap (÷ ℕ)"', 'use "U÷/U÷.hypha"\nkeywords "菌連/find.hypha"\n' + wrap + 'def t : ÷ ℕ → Wrap (÷ ℕ) = find wrap\nt', '')
-finds("_t.hypha:3: n is not code, so box can't use it", 'def f : ℕ → □ ℕ = λ (n : ℕ) → box ((λ (x : ℕ) → x) (find))')
-finds('_t.hypha:4: f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = find f').trimEnd())
-// UΓ: code with variables
-is('UΓ demo', node('gen/hypha.vau', 'UΓ/demo.hypha').split('\n').join('|'), ['box (λ x0 → plus 2 x0) : □ (ℕ → ℕ)', 'λ x0 → λ x1 → 2 : ℕ → ℕ → ℕ', 'λ x0 → plus x0 x0 : ℕ → ℕ', '7 : ℕ', '2 : ℕ', 'λ x0 → 1 : ℕ → ℕ', '8 : ℕ'].map(x => `"${x}"`).join('|'))
-const g = (want, src) => { writeFileSync('_t.hypha', 'use "UΓ/UΓ.hypha"\nuse "U≡/U≡.hypha"\n' + plus + src + '\n'); is(src, node('gen/hypha.vau', '_t.hypha').replace(/^_t.hypha:\d+: /m, '').split('\n').join('|'), want) }
-g('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → refl : (x0 : □ (U 0)) → (x1 : □ (U 0)) → (x2 : U 0) → (x3 : □ ($ x0 → x2)) → (x4 : □ ($ x1 → $ x0)) → (x5 : $ x1) → $ x3 ($ x4 x5) ≡ $ x3 ($ x4 x5)"',
-  'def p : Π (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → eval Δ A (subst Γ Δ A c r) d ≡ eval Γ A c (eval Δ ($ Γ) r d) = λ (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → refl ($ c ($ r d))\np')
-g('"box (λ x0 → suc (plus x0 x0)) : □ (ℕ → ℕ)"', 'subst (box ℕ) (box ℕ) ℕ (box (λ (x : ℕ) → suc x)) (box (λ (x : ℕ) → plus x x))')
-g('expected □ (None → ℕ), got □ (ℕ → ℕ)', 'eval (box None) ℕ (box (λ (x : ℕ) → x))'); g('expected □ (U 0), got □ (U 1)', 'box (U 0) ⊢ ℕ')
-// ⇝: operatives
-const o = (want, src) => g(want, 'def value : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → $ c r\ndata Seen:\n  U 1\n  | seen : Π (Γ : Ctx) → Γ ⊢ ℕ → Seen\ndef look : ℕ ⇝ Seen = ϝ Γ (c : ℕ) r → seen Γ c\n' + src)
-o('"seen (box None) (box (λ x0 → 3)) : Seen"|"λ x0 → seen (box ℕ) (box (λ x1 → suc x1)) : ℕ → Seen"', 'look 3\nλ (x : ℕ) → look (suc x)')
-o('"λ x0 → seen (box ℕ) (box (λ x1 → value (box ℕ) (box (λ x2 → plus x2 x2)) x1)) : ℕ → Seen"', 'λ (x : ℕ) → look (value (plus x x))')
-o('"λ x0 → seen (box None) (box (λ x1 → suc ($ x0))) : □ ℕ → Seen"', 'λ (c : □ ℕ) → look (suc ($ c))')                              // $ is as in box
-o('"λ x0 → λ x1 → x0 (box ℕ) (box (λ x2 → suc x2)) x1 : (ℕ ⇝ ℕ) → ℕ → ℕ"', 'λ (f : ℕ ⇝ ℕ) (x : ℕ) → f (suc x)')
-o('"(ℕ ⇝ ℕ) ⇝ ℕ : U 1"|"ℕ ⇝ ℕ → ℕ : U 1"', '(ℕ ⇝ ℕ) ⇝ ℕ\nℕ ⇝ ℕ → ℕ'); o('"3 : ℕ"', '(ϝ Γ (c : ℕ) r → λ (x : ℕ) → plus x ($ c r)) 1 2')
-o('"refl : seen (box None) (box (λ x0 → 4)) ≡ seen (box None) (box (λ x0 → 4))"', 'def on : ℕ ⇝ Seen = ϝ Γ (c : ℕ) r → look ($ c r)\ndef p : on (suc 3) ≡ look (suc 3) = refl (look (suc 3))\np')   // passed on as it is
-// an operand means the same in its environment, whatever its variables are, and in operands of operands
-const means = (xs, a) => o('', `def p : Π ${xs} → ${a('value')} ≡ ${a('')} = λ ${xs} → refl (${a('')})`)
-means('(x y z : ℕ)', f => `${f} (plus z (${f} (plus y (${f} (plus x z)))))`)
-means('(A : Ctx) (x : $ A) (f : $ A → ℕ)', f => `${f} (${f} (f x))`)
-o('', vec + 'def p : Π (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → value (value (f n v)) ≡ f n v = λ (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → refl (f n v)')
-o('"λ x0 → λ x1 → plus x0 x1 : ℕ → ℕ → ℕ"', 'def And : ℕ = 0\nλ (x y : ℕ) → value (plus x y)')
-// a pattern can decide what a variable is, here that m is n
-o('"seen (box ℕ) (box (λ x0 → plus x0 x0)) : Seen"', same.split('data Next')[0] + 'def f:\n  Π (m n : ℕ) → Same m n → Seen\n  | m n (same k) = look (plus m n)\nf 3 3 (same 3)')
-// calls in patterns
-o('"box 3 : □ ℕ"|"box 9 : □ ℕ"', d('□ ℕ → □ ℕ', '(box (value a)) = a', 'c = box 9') + 'f (box (value 3))\nf (box 3)'); o('"box 6 : □ ℕ"', d('□ (ℕ → ℕ) → □ ℕ', '(box (λ (x : ℕ) → value a)) = box ($ a 5)', 'c = box 9') + 'f (box (λ (y : ℕ) → value (suc y)))')
-o('a name in this pattern would be for code of only some variables', d('□ (ℕ → ℕ → ℕ) → ℕ', '(box (λ (x y : ℕ) → value a)) = 1', 'c = 0'))
-// what an operative gives can depend on all it gets
-o('"λ x0 → λ x1 → λ x2 → x1 : ϝ x0 (x1 : ℕ) x2 ⇝ □ ($ x0 → ℕ)"|"λ x0 → box (λ x1 → suc x1) : ℕ → □ (ℕ → ℕ)"', 'def quoted : ϝ Γ (c : ℕ) r ⇝ Γ ⊢ ℕ = ϝ Γ (c : ℕ) r → c\nquoted\nλ (x : ℕ) → quoted (suc x)')
-o('"λ x0 → λ x1 → refl : (ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0) → (x1 : ℕ) → suc x1 ≡ 0"|"ℕ ⇝ U 1 : U 2"', 'λ (f : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0) (x : ℕ) → f (suc x)\nϝ Γ (c : ℕ) r ⇝ U 1')
-o('expected ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0, got ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ $ x1 x2', 'def bad : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0 = ϝ Γ (c : ℕ) r → refl ($ c r)'); o('not a type: this has type ℕ', 'ϝ Γ (c : ℕ) r ⇝ 3')
-// a solver, as an operative that gives a proof
-is('UΓ solver', node('gen/hypha.vau', 'UΓ/solver-demo.hypha').split('\n').join('|'), ['λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → times (plus x0 x1) (plus x0 x1) ≡ plus (times x0 x0) (plus (plus (times x0 x1) (plus (times x0 x1) 0)) (times x1 x1))', 'λ x0 → λ x1 → unsolved : ℕ → ℕ → Unsolved'].map(x => `"${x}"`).join('|'))
-const v = (want, src) => { writeFileSync('_t.hypha', 'use "UΓ/solver.hypha"\nuse "UΓ/arithmetic.hypha"\n' + src + '\n'); is(src, want.test(node('gen/hypha.vau', '_t.hypha')), true) }
-v(/^"λ x0 → λ x1 → λ x2 → refl : .* ≡ plus x0 \(plus x1 x2\)"$/m, 'λ (x y z : ℕ) → prove (plus (plus x y) z ≟ plus x (plus y z))')
-v(/expected .* ≡ plus x0 0, got/, 'def p : Π (x : ℕ) → x ≡ plus x 0 = λ (x : ℕ) → refl x')                       // without it
-v(/expected .* ≡ suc x0, got .*Unsolved/, 'def p : Π (x : ℕ) → plus x 0 ≡ suc x = λ (x : ℕ) → prove (plus x 0 ≟ suc x)')
-v(/^"λ x0 → λ x1 → refl : .* ≡ .*"$/m, 'λ (f : ℕ → ℕ) (x : ℕ) → prove (plus (f x) (plus x (f 0)) ≟ plus (plus (f 0) (f x)) x)')   // anything else is an unknown
-v(/^"λ x0 → λ x1 → λ x2 → λ x3 → refl : .*"$/m, 'λ (a b c d : ℕ) → prove (plus (plus a b) (plus c d) ≟ plus d (plus (plus c b) a))')
-v(/ → refl : /, 'λ (x y : ℕ) → prove (times (plus x y) (times (plus x y) (plus x y)) ≟ plus (times x (times x x)) (plus (times 3 (times x (times x y))) (plus (times 3 (times x (times y y))) (times y (times y y)))))')
-v(/^"λ x0 → λ x1 → refl : .*"\n"refl : 12 ≡ 12"\n"λ x0 → refl : .* ≡ 0"$/, 'λ (f : ℕ → ℕ) (x : ℕ) → prove (times (f x) (suc x) ≟ plus (f x) (times x (f x)))\nprove (times 3 4 ≟ 12)\nλ (x : ℕ) → prove (times x 0 ≟ 0)')
-v(/^"λ x0 → λ x1 → unsolved : .*"\n"λ x0 → unsolved : .*"$/, 'λ (x y : ℕ) → prove (times (plus x y) (plus x y) ≟ plus (times x x) (times y y))\nλ (x : ℕ) → prove (times x x ≟ times x (times x x))')
-v(/ → refl : /, 'λ (a b c d e f : ℕ) → prove (plus a (plus b (plus c (plus d (plus e (plus f 8))))) ≟ plus 8 (plus f (plus e (plus d (plus c (plus b a))))))')   // in seconds, not minutes
-v(/unsolved : .* → Unsolved"\n.*unsolved : .* → Unsolved"\n"unsolved : Unsolved"$/, 'λ (f : ℕ → ℕ) (x : ℕ) → prove (plus (f x) x ≟ plus (f 0) x)\nλ (x : ℕ) → prove (plus x x ≟ x)\nprove (2 ≟ 3)')
-// what must not be: telling equal things apart, by the operand or by the types of its variables
-o("box can't use i", 'λ (n : ℕ) (p : n ≡ 0) → ⟨ i ⟩ look (p @ i)')
-o("box can't use i", 'data T (f : ℕ → ℕ):\n  U 0\n  | t : T f\ndef right:\n  Π (n : ℕ) → plus n 0 ≡ n\n  | 0 = refl 0\n  | (suc n) = ⟨ i ⟩ suc (right n @ i)\ndef p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i\n⟨ i ⟩ λ (x : T (p @ i)) (h : T (p @ i) → ℕ) → look (h x)')
-o('expected ℕ → ℕ, got ℕ ⇝ ℕ', '(λ (f : ℕ → ℕ) → f 1) value'); o('expected ℕ, got U 0', 'value ℕ')                              // a function can't look
-o('an operand can only use variables of types in U 0, not A : U 0', 'λ (A : U 0) (x : A) (f : A → ℕ) → value (f x)')
-o("the type of an operand can't depend on a variable in it: x ≡ x", 'def any : Π (A : U 0) → A ⇝ A = λ (A : U 0) → ϝ Γ (c : A) r → $ c r\nλ (x : ℕ) → any (x ≡ x) (refl x)')
-o('expected ϝ Γ (c : A) r →', 'ϝ (c : ℕ) r → 0'); o("r is not code, so box can't use it", 'ϝ Γ (c : ℕ) r → box ($ c r)')
-o('f might not terminate', 'data Empty:\n  U 0\n' + d('ℕ → Empty', 'n = (ϝ Γ (c : Empty) r → $ c r) (f n)')); o("a constructor can't take functions from its own data type", 'data Bad:\n  U 1\n  | bad : (Bad ⇝ ℕ) → Bad')
 // actors: what they send to "o", in the first turns
 const acts = (want, body, more = '') => t(want, `def any_mail _ = true\ndef all n = if n == 0 | 0 | (let m = receive any_mail: let _ = send "o" m: all (n - 1))\n${more}\nmap (\\m -> m.tail.head) (turn (begin \\_ -> ${body}) [] 100).tail.head`,
   'use "actors/actors.hypha"\nkeywords "actors/counting.hypha"\ngrammar "hypha/ops.hypha" infixl infixr infix\n')

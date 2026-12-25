@@ -1,0 +1,126 @@
+use "UΓ.hypha"
+use "../U≡/U≡.hypha"
+keywords "../litmus/litmus.hypha"
+
+def plus : ℕ → ℕ → ℕ
+  | 0 n = n
+  | (suc m) n = suc (plus m n)
+
+litmus:
+  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → refl : (x0 : □ (U 0)) → (x1 : □ (U 0)) → (x2 : U 0) → (x3 : □ ($ x0 → x2)) → (x4 : □ ($ x1 → $ x0)) → (x5 : $ x1) → $ x3 ($ x4 x5) ≡ $ x3 ($ x4 x5)":
+    def p : Π (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → eval Δ A (subst Γ Δ A c r) d ≡ eval Γ A c (eval Δ ($ Γ) r d) = λ (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → refl ($ c ($ r d))
+    p
+  "box (λ x0 → suc (plus x0 x0)) : □ (ℕ → ℕ)" = subst (box ℕ) (box ℕ) ℕ (box (λ (x : ℕ) → suc x)) (box (λ (x : ℕ) → plus x x))
+  fails "expected □ (None → ℕ), got □ (ℕ → ℕ)" = eval (box None) ℕ (box (λ (x : ℕ) → x))
+  fails "expected □ (U 0), got □ (U 1)" = box (U 0) ⊢ ℕ
+
+def value : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → $ c r
+data Seen : U 1
+  | seen : Π (Γ : Ctx) → Γ ⊢ ℕ → Seen
+def look : ℕ ⇝ Seen = ϝ Γ (c : ℕ) r → seen Γ c
+
+litmus:
+  "seen (box None) (box (λ x0 → 3)) : Seen" = look 3
+  "λ x0 → seen (box ℕ) (box (λ x1 → suc x1)) : ℕ → Seen" = λ (x : ℕ) → look (suc x)
+  "λ x0 → seen (box ℕ) (box (λ x1 → value (box ℕ) (box (λ x2 → plus x2 x2)) x1)) : ℕ → Seen" = λ (x : ℕ) → look (value (plus x x))
+  // $ is as in box
+  "λ x0 → seen (box None) (box (λ x1 → suc ($ x0))) : □ ℕ → Seen" = λ (c : □ ℕ) → look (suc ($ c))
+  "λ x0 → λ x1 → x0 (box ℕ) (box (λ x2 → suc x2)) x1 : (ℕ ⇝ ℕ) → ℕ → ℕ" = λ (f : ℕ ⇝ ℕ) (x : ℕ) → f (suc x)
+  "(ℕ ⇝ ℕ) ⇝ ℕ : U 1" = (ℕ ⇝ ℕ) ⇝ ℕ
+  "ℕ ⇝ ℕ → ℕ : U 1" = ℕ ⇝ ℕ → ℕ
+  "3 : ℕ" = (ϝ Γ (c : ℕ) r → λ (x : ℕ) → plus x ($ c r)) 1 2
+  "refl : seen (box None) (box (λ x0 → 4)) ≡ seen (box None) (box (λ x0 → 4))":
+    // passed on as it is
+    def on : ℕ ⇝ Seen = ϝ Γ (c : ℕ) r → look ($ c r)
+    def p : on (suc 3) ≡ look (suc 3) = refl (look (suc 3))
+    p
+  // an operand means the same in its environment, whatever its variables are, and in operands of operands
+  "0 : ℕ":
+    def p : Π (x y z : ℕ) → value (plus z (value (plus y (value (plus x z))))) ≡ plus z (plus y (plus x z)) = λ (x y z : ℕ) → refl (plus z (plus y (plus x z)))
+    0
+  "0 : ℕ":
+    def p : Π (A : Ctx) (x : $ A) (f : $ A → ℕ) → value (value (f x)) ≡ f x = λ (A : Ctx) (x : $ A) (f : $ A → ℕ) → refl (f x)
+    0
+
+data Vec (A : U 0) : ℕ → U 0
+  | nil : Vec A 0
+  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
+
+litmus:
+  "0 : ℕ":
+    def p : Π (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → value (value (f n v)) ≡ f n v = λ (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → refl (f n v)
+    0
+  "λ x0 → λ x1 → plus x0 x1 : ℕ → ℕ → ℕ":
+    def And : ℕ = 0
+    λ (x y : ℕ) → value (plus x y)
+
+// a pattern can decide what a variable is, here that m is n
+data Same : ℕ → ℕ → U 0
+  | same : Π (n : ℕ) → Same n n
+
+litmus:
+  "seen (box ℕ) (box (λ x0 → plus x0 x0)) : Seen":
+    def f : Π (m n : ℕ) → Same m n → Seen
+      | m n (same k) = look (plus m n)
+    f 3 3 (same 3)
+
+def f : □ ℕ → □ ℕ
+  | (box (value a)) = a
+  | c = box 9
+
+litmus:
+  "box 3 : □ ℕ" = f (box (value 3))
+  "box 9 : □ ℕ" = f (box 3)
+  "box 6 : □ ℕ":
+    def f : □ (ℕ → ℕ) → □ ℕ
+      | (box (λ (x : ℕ) → value a)) = box ($ a 5)
+      | c = box 9
+    f (box (λ (y : ℕ) → value (suc y)))
+  fails "a name in this pattern would be for code of only some variables":
+    def f : □ (ℕ → ℕ → ℕ) → ℕ
+      | (box (λ (x y : ℕ) → value a)) = 1
+      | c = 0
+
+// what an operative gives can depend on all it gets
+def quoted : ϝ Γ (c : ℕ) r ⇝ Γ ⊢ ℕ = ϝ Γ (c : ℕ) r → c
+
+litmus:
+  "λ x0 → λ x1 → λ x2 → x1 : ϝ x0 (x1 : ℕ) x2 ⇝ □ ($ x0 → ℕ)" = quoted
+  "λ x0 → box (λ x1 → suc x1) : ℕ → □ (ℕ → ℕ)" = λ (x : ℕ) → quoted (suc x)
+  "λ x0 → λ x1 → refl : (ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0) → (x1 : ℕ) → suc x1 ≡ 0" = λ (f : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0) (x : ℕ) → f (suc x)
+  "ℕ ⇝ U 1 : U 2" = ϝ Γ (c : ℕ) r ⇝ U 1
+  fails "expected ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0, got ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ $ x1 x2":
+    def bad : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0 = ϝ Γ (c : ℕ) r → refl ($ c r)
+  fails "not a type: this has type ℕ" = ϝ Γ (c : ℕ) r ⇝ 3
+  // equal things can't be told apart, by the operand or by the types of its variables
+  fails "box can't use i" = λ (n : ℕ) (p : n ≡ 0) → ⟨ i ⟩ look (p @ i)
+
+data T (f : ℕ → ℕ) : U 0
+  | t : T f
+
+litmus:
+  fails "box can't use i":
+    def right : Π (n : ℕ) → plus n 0 ≡ n
+      | 0 = refl 0
+      | (suc n) = ⟨ i ⟩ suc (right n @ i)
+    def p : (λ (n : ℕ) → plus n 0) ≡ (λ (n : ℕ) → n) = ⟨ i ⟩ λ (n : ℕ) → right n @ i
+    ⟨ i ⟩ λ (x : T (p @ i)) (h : T (p @ i) → ℕ) → look (h x)
+  // a function can't look
+  fails "expected ℕ → ℕ, got ℕ ⇝ ℕ" = (λ (f : ℕ → ℕ) → f 1) value
+  fails "expected ℕ, got U 0" = value ℕ
+  fails "an operand can only use variables of types in U 0, not A : U 0" = λ (A : U 0) (x : A) (f : A → ℕ) → value (f x)
+  fails "the type of an operand can't depend on a variable in it: x ≡ x":
+    def any : Π (A : U 0) → A ⇝ A = λ (A : U 0) → ϝ Γ (c : A) r → $ c r
+    λ (x : ℕ) → any (x ≡ x) (refl x)
+  fails "expected ϝ Γ (c : A) r →" = ϝ (c : ℕ) r → 0
+  fails "r is not code, so box can't use it" = ϝ Γ (c : ℕ) r → box ($ c r)
+
+data Empty : U 0
+
+litmus:
+  fails "f might not terminate":
+    def f : ℕ → Empty
+      | n = (ϝ Γ (c : Empty) r → $ c r) (f n)
+  fails "a constructor can't take functions from its own data type":
+    data Bad : U 1
+      | bad : (Bad ⇝ ℕ) → Bad

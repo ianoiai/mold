@@ -14,6 +14,11 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`notation.hypha`](notation.hypha), [`naming.hypha`](naming.hypha) | the keywords `fresh`, `either` and `new` |
 | [`demo.hypha`](demo.hypha), [`α-demo.hypha`](α-demo.hypha), [`rules-demo.hypha`](rules-demo.hypha), [`proofs.hypha`](proofs.hypha) | examples |
 | [`vectors.hypha`](vectors.hypha) | numbers and vectors, as names with types, for the rules to be about |
+| [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`litmus-α.hypha`](litmus-α.hypha) | those of names |
+| [`litmus-calling.hypha`](litmus-calling.hypha) | of calls |
+| [`litmus-rules.hypha`](litmus-rules.hypha) | of typing rules |
+| [`litmus-find.hypha`](litmus-find.hypha) | and of `find` |
 
     node digamma/digamma.mjs gen/hypha.vau 菌連/demo.hypha
 
