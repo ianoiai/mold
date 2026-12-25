@@ -72,7 +72,8 @@ def shapes = written [["point", to N (to L P)], ["across", to P N], ["up", to P 
 def pairs a b = to N (to (to a a) (to (to b b) (to a (to b (to (to a (to b N)) N)))))
 def program names d _ = (solve 1 \t -> typed d names t (to N (to L N))).head
 def named n names = symbol ("x" ++ show (length names + n))
-// the same relation, for programs that are partly there: what catches shift and faults, and a loop with two states
+// the same relation, for programs that are partly there: what catches shift and faults, and a loop with two states,
+// and functions that call themselves and each other, up to three times, with a value in between
 def caught names d _:
   def [x, xs] = [named 0 names, named 1 names]
   (solve 1 \t -> fresh f c:
@@ -84,3 +85,18 @@ def loop names types d _:
   (solve 1 \t -> fresh f g a b end:
     t ≐ [symbol "%λ", [named 0 all], [symbol "%λ", [named 1 all], [[[[[[symbol "two", named 0 all], f], g], a], b], end]]]
     typed d all t (to N (to L N))).head
+def recursive names d _:
+  def [x, xs, _, f, y, g, n] = map (\i -> named i names) [0, 1, 2, 3, 4, 5, 6]
+  def λ v c = [symbol "%λ", [v], c]
+  def before = append [[0, N], [xs, L], [x, N]] names
+  def known = append [[n, N], [y, N], [0, N], [0, N]] before
+  def again f = [f, [[symbol "-", n], 1]]
+  def function code = fresh end step:
+    code ≐ λ n [symbol "%if", [[symbol "<", n], 1], end, [symbol "%if", [[symbol "<", 3], n], end, step]]
+    typed 0 known end N
+    typed d (append [[again f, N], [again g, N]] known) step N
+  (solve 1 \t -> fresh a b c:
+    t ≐ λ x (λ xs [symbol "reset", λ (symbol "_") [[symbol "%λ", [], [symbol "%define", f, a], [symbol "%define", y, b], [symbol "%define", g, c], [[symbol "+", [f, x]], [g, y]]]]])
+    function a
+    typed d before b N
+    function c).head
