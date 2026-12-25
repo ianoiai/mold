@@ -22,6 +22,8 @@ $ echo 1
 1
 end
 same() { [ "$1" = "$2" ] || { echo "$1"; exit 1; }; }
+who='%an <%ae>, %cn <%ce>' phi='phi <phi@amartia.online>'
+same "$(git -C "$mold" log --format="$who made %h" origin/main..HEAD 2> /dev/null | grep -v "^$phi, $phi made")" ""
 same "$(run wrong)" 'FAIL echo 1
   got  1
   want 2

@@ -68,6 +68,8 @@ process, so an actor sends its command to `"sh"`, and that is printed. The shell
 prints, and then says whose it was, which `line` reads and an actor hears. An actor whose command prints something else dies of that. The
 foreman hears of it, as a supervisor does (Armstrong 2003), and tells all of them in the order of the file.
 
+**Whose commits.** Before that, `check` names each commit since `origin/main` whose author or committer isn't phi, and stops.
+
 **What isn't mold.** If mold were broken, it could also say that all is well. So `check` is a shell script, which asks for three things:
 
 | | |
