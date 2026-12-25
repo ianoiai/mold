@@ -21,6 +21,8 @@ button:active{background:#0c0c0c;color:#e9e7dc}button:disabled{color:#8a8b80;cur
 .room{display:flex;gap:16px}.stack{display:flex;flex-direction:column;gap:16px;flex:none}
 .dir{flex:1 0 auto;padding:0 12px 12px;border:2px solid #0c0c0c;background:#a3a69a}.dir .dir{background:#b7b9ae}.dir .dir .dir{background:#c8cabf}
 .dir h3{font:400 28px/44px "Times New Roman",Times,serif;margin:0;height:44px;white-space:nowrap}
+.dir>h3{cursor:pointer}.dir>h3::before{content:"\2212  "}.dir.small>h3::before{content:"+ "}
+.dir.small{flex:none;padding-bottom:0}.dir.small>.room{display:none}.measuring .dir.small>.room{display:flex}
 .stack>article{width:var(--col);flex:none}
 #outlines{display:none}.far #outlines{display:block}
 #outlines span{position:absolute;border:calc(var(--one)*1.5px) solid #0c0c0c;overflow:hidden}

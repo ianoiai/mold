@@ -40,15 +40,21 @@ def group_in x = let g = around x ".group": if empty g | [] | g
 
 def minimize a yes:
   class a "small" yes
-  keep_as "mold-small" (as_array (map file_of (keep is_small articles)))
+  keep_as "mold-small" (as_array (map name_of (all everything "article.small,.dir.small")))
+def name_of x = if is_dir x | text_of (title_of x) | file_of x
 def nothing _ = void
-def settle change as:
+def settle change as = settle_by (seen_title (if empty chosen.file | as.head | chosen.file)) change as
+def settle_by e change as:
   class sheet "map" false
-  steady (title_of (if empty chosen.file | as.head | chosen.file)) (\_ -> let _ = change 0: let _ = measure as: let _ = arrange 0: zoom now.z)
+  steady e (\_ -> let _ = change 0: let _ = measure as: let _ = arrange 0: zoom now.z)
   draw_strings 0
+def reveal a = if is_small a or not (is_seen a) | settle (\_ -> opened a) [a] | void
+def opened a:
+  minimize a false
+  if is_seen a | void | (let _ = class (shut a) "small" false: opened a)
 def go_to e:
   def a = around e "article"
-  if is_small a | settle (\_ -> minimize a false) [a] | void
+  reveal a
   pick a (group_in e)
   show_at e
 

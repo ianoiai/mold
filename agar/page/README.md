@@ -50,7 +50,9 @@ order and their width, as they are there to be read, so boxes aren't cut to fit 
 files on stacks, each on the first that has room, in a box about as wide as high, and then does the same with the boxes. What stays
 empty is about a third.
 
-`settle` does this again when a file gets another height, and `steady` scrolls so that the file it is about doesn't move.
+`settle` does this again when a file gets another height, and `steady` scrolls so that the file it is about doesn't move. A press on the
+title of a directory minimizes it: `shut x` is the outermost closed one that `x` is in, or `x`, and its title stands for all that is in it, also
+as the end of strings. Going to something in it opens it.
 
 The painted picture is made anew after each `settle`, or at once if it is needed first, also during a pinch. So `paint_all` asks the browser
 how large things look, as `z` only changes when the fingers let go.

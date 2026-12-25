@@ -9,7 +9,12 @@ def press_near e x:
   def a = around x "article"
   def word = around x "a,.local,.name"
   if empty word | void | stop e
-  if empty a | unselect 0 | (if empty (around x "h2") | press_source a (group_in x) word | press_title a)
+  if empty a | press_outside (around x ".dir>h3") | (if empty (around x "h2") | press_source a (group_in x) word | press_title a)
+def press_outside h = if empty h | unselect 0 | press_dir h (around h ".dir")
+def press_dir h d:
+  settle_by h (\_ -> minimize d (not (is_small d))) []
+  def out = minus (get (box_of wall) "left") (get (box_of h) "left")
+  if is_small d and below 0 out | scroll_by (minus 0 (plus out 8)) 0 | void
 def press_title a:
   pick a []
   settle (\_ -> minimize a (not (is_small a))) [a]
@@ -84,7 +89,7 @@ def on_press id f = on (by_id id) "click" f
 def minimize_all _:
   def yes = switch "small"
   put (by_id "small") "textContent" (if yes | "Open all" | "Minimize all")
-  settle (\_ -> let _ = each (\a -> class a "small" yes) articles: minimize articles.head yes) articles
+  settle (\_ -> let _ = each (\a -> class a "small" yes) (if yes | articles | all everything "article,.dir"): minimize articles.head yes) articles
 def strings_or_not _:
   def yes = switch "lines"
   draw_strings 0
@@ -103,12 +108,12 @@ def start _:
   put (by_id "pixels") "selectedIndex" now.pixels
   style everything "--col" (now.column ++ "px")
   def small = remembered "mold-small"
-  if empty small | void | each (\a -> class a "small" (call small "includes" [file_of a])) articles
   each (\a -> call (by_id "go") "add" [new "Option" [file_of a]]) articles
   each note_text articles
   wait (call (get page "fonts") "load" ["13px Iosevka"])
   if remembered "mold-menu" == false | (let _ = switch "menu": menu_or_not 0) | void
   plant 0
+  if empty small | void | each (\x -> class x "small" (call small "includes" [name_of x])) (joined articles (keep is_dir (list_of (call dirs "values" []))))
   settle nothing articles
   zoom (reading_size 0)
   on sheet "click" press
@@ -126,7 +131,7 @@ def start _:
   on_press "in" (\_ -> zoom (times now.z 16 / 10))
   on_press "out" (\_ -> zoom (times now.z 10 / 16))
   on (by_id "go") "change" (\e -> go_to (title_of (article (get (get e "target") "value"))))
-  on_press "edit" (\_ -> edit chosen.file chosen.group)
+  on_press "edit" (\_ -> let _ = reveal chosen.file: edit chosen.file chosen.group)
   on_press "run" (\_ -> run [])
   on_press "inner" (\_ -> if pressed "inner" | say "" | inner_run 0)
   on_press "close" unselect
@@ -141,4 +146,5 @@ def start _:
   def before = remembered "mold-changes"
   if empty before | void | each (change_kept before) articles
   put page "ready" true
-def open_first e = if empty e | void | go_to e
+def open_first e = if empty e | void | show_first e (around e "article")
+def show_first e a = if is_small a or not (is_seen a) | show_at (seen_title a) | go_to e

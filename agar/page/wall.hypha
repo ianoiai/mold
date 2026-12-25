@@ -19,6 +19,9 @@ def source_of a = get a "lastElementChild"
 def tall a = get a "tall"
 def broad a = get a "broad"
 def is_small a = classed a "small"
+def shut x = let d = around (get x "parentElement") ".dir.small": if empty d | x | shut d
+def is_seen x = x == shut x
+def seen_title x = title_of (shut x)
 
 def measure as:
   class everything "measuring" true
@@ -54,7 +57,8 @@ def frame = 60
 def gap = 16
 struct stack: held_items high_now room_for
 def arrange _:
-  def most = fold larger (call math "sqrt" [times (area_of articles) (height 0 / width 0)]) (map tall articles)
+  def seen = keep is_seen articles
+  def most = fold larger (call math "sqrt" [times (area_of seen) (height 0 / width 0)]) (map tall seen)
   lay (plus most (times 2 frame)) (height 0 / width 0) everything
   set_wide now (get everything "offsetWidth")
   set_high now (get everything "offsetHeight")
@@ -68,8 +72,9 @@ def lay most ratio e:
   def high = smaller most (fold larger (call math "sqrt" [times (area_of items) ratio]) (map tall items))
   def stacks = fold (\ss x -> stacked x high ss) [] (joined (keep (\x -> not (is_dir x)) items) (broadest_first (keep is_dir items)))
   fill (map (\s -> back s.held_items []) stacks) (get e "lastElementChild")
-  put e "tall" (plus frame (fold larger 0 (map high_now stacks)))
-  put e "broad" (plus 24 (fold (\n s -> plus n (plus s.room_for gap)) 0 stacks))
+  def high_all = plus frame (fold larger 0 (map high_now stacks))
+  def broad_all = plus 24 (fold (\n s -> plus n (plus s.room_for gap)) 0 stacks)
+  set e (if is_small e | ["tall", 48, "broad", now.column] | ["tall", high_all, "broad", broad_all])
 def stacked x high ss
   | empty ss = [stack [x] (plus (tall x) gap) (broad x)]
   | fits x high ss.head = let _ = pile x ss.head: ss
@@ -96,7 +101,7 @@ def all_same xs ys = if empty xs or empty ys | empty xs and empty ys | xs.head =
 def outline _:
   def from = box_of everything
   def scale = scale_seen from
-  call outlines "replaceChildren" (map (outline_of from scale) (keep (\d -> not (is_dir_alone (get d "items"))) (all everything ".dir")))
+  call outlines "replaceChildren" (map (outline_of from scale) (keep (\d -> is_seen d and not (is_small d or is_dir_alone (get d "items"))) (all everything ".dir")))
 def is_dir_alone items = empty items.tail and is_dir items.head
 def scale_seen from = get from "width" / get everything "offsetWidth"
 def outline_of from scale d:
@@ -176,6 +181,7 @@ def paint_all _:
   def k = now.shrunk / scale
   style map_of_all "transform" (scaled (now.z / now.shrunk))
   blocks pen "#a3a69a" (get from "left") (get from "top") k 1 (all everything ".dir")
+  blocks pen "#0c0c0c" (get from "left") (get from "top") k (3 / 10) (all everything ".dir.small>h3")
   each (paint_article pen (get from "left") (get from "top") k) articles
 def paint_article pen x y k a:
   blocks pen "#0c0c0c" x y k (3 / 10) [title_of a]
