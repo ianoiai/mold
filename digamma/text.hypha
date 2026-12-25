@@ -11,10 +11,11 @@ def filled t i ts:
   | t
   | copy_text t i ts.head 0 (size ts.head)
     filled t (i + size ts.head) ts.tail
+def clamped n i = if i < 0 | 0 | (if n < i | n | i)
 def slice t i j:
-  def from = if i < 0 | 0 | i
-  def end = if size t < j | size t | j
-  def s = new_text (if end < from | 0 | end - from)
+  def end = clamped (size t) j
+  def from = clamped end i
+  def s = new_text (end - from)
   copy_text s 0 t from (size s)
   s
 def character t i = let b = (if i < size t and not (i < 0) | byte_at t i | 0): slice t i (i + (if b < 192 | 1 | (if b < 224 | 2 | (if b < 240 | 3 | 4))))
