@@ -13,7 +13,7 @@ const text = x => x.replace(/<[^>]*>/g, '').replaceAll('&lt;', '<').replaceAll('
 // a drawing's text is its file, for every file, and names lead to where they are from
 is('drawings are their files', [...drawn].filter(([f, x]) => text(x) !== readFileSync(f, 'utf8')).map(([f]) => f).join(' '), '')
 is('and so is what it keeps of gen/', [...kept].filter(([f, x]) => text(x) !== readFileSync(f, 'utf8')).map(([f]) => f).join(' '), '')
-const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(f => f && (!f.startsWith('gen/') || f.endsWith('.vau')))
+const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(f => f && !f.endsWith('.woff2') && (!f.startsWith('gen/') || f.endsWith('.vau')))
 is('every file is there', files.filter(f => !drawn.has(f) && !kept.has(f)).join(' '), '')
 is('nothing is left to fill in', page.startsWith('<!DOCTYPE html>') && !/@(page|looks|files|kept)@/.test(page.slice(0, 200) + page.slice(-400)), true)
 is('the page is a program', (await import(resolve(dir, 'page.js'))).default.length, 2)

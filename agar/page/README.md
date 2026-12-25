@@ -15,6 +15,7 @@ All of mold on one wall, in a browser: to zoom, to follow names, and to change. 
 | [`say.hypha`](say.hypha) | the line below, switches, and what the browser remembers |
 | [`dom.hypha`](dom.hypha) | the browser, as instructions |
 | [`page.html`](page.html), [`page.css`](page.css) | what is there before the program |
+| [`iosevka/`](iosevka) | the font: Iosevka 5.3.1 (Renzhi Li 2015), half as wide as it is high, cut down to what mold's source needs |
 | [`host.js`](host.js) | runs `gen/digamma.wasm` in a worker, with files from memory |
 
 `host.js` is JavaScript by hand: WASI, as `digamma/digamma.mjs` gets it from node.
