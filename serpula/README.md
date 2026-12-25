@@ -164,7 +164,8 @@ the same as one before can't win, and none can after one that has nothing left. 
 without what they repeat.
 
 **Looks.** What comes before is known when a look is opened, so `open` has it as `last`, and drops a thread whose look doesn't want it.
-What comes after isn't known yet: `next` is what a thread asks of it, `[]` or `[ranges]`. `met` leaves of the next letter only what
+What comes after isn't known yet: `next` is what a thread asks of it, `[]` or `[ranges]`. A thread is dropped if one
+before it has the same left and asks for no more, which also ends a loop that has gone around on nothing. `met` leaves of the next letter only what
 these allow. If nothing is left to match, they are a third entry of the thread, which then only `may_accept`: `won_at c` has
 the registers if `c` is what comes next, and `up_to c` the threads that are preferred to it.
 

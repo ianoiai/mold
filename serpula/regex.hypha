@@ -18,11 +18,12 @@ def open forms threads last i seen
   | empty threads = []
   | otherwise = opened forms (head (head threads)) (at 1 (head threads)) (tail (tail (head threads))) (tail threads) last i seen
 def opened forms left g next others last i seen
-  | member (cons next left) seen = open forms others last i seen
+  | any (covers next left) seen = open forms others last i seen
   | empty left = cons (cons [] (cons g next)) (if empty next | [] | rest_of forms left next others last i seen)
   | head (head left) == "in" = append (met left g next) (rest_of forms left next others last i seen)
   | head (head left) == "look" = rest_of forms left next (if in_any (at 1 (head left)) last | seen_by (tail left) g next (at 2 (head left)) others | others) last i seen
   | otherwise = ways (form_of (head (head left)) forms) forms left g next others last i seen
+def covers next left before = tail before == left and (empty (head before) or not (empty next) and common_ranges (head next) (head (head before)) == head next)
 def rest_of forms left next others last i seen = open forms others last i (cons (cons next left) seen)
 def ways form forms left g next others last i seen
   | kind (at 2 form) == "function" = (let [opened, over] = (at 2 form) (\l -> open forms [[l, g]] last i []) (head left): append (map (\t -> [append (head t) (tail left), second t]) opened) (rest_of forms left next (if over | cons [tail left, g] others | others) last i seen))
