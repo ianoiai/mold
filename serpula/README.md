@@ -44,6 +44,19 @@ phagy about 0.2 s for an email address. Over `most_states` it leaves a table and
 time, but only 7 MB a second where the automaton does 200. `matcher` has no limit. A loop around something that can match
 nothing, like `(a?)*`, can differ from other engines in its groups.
 
+`yes` says what to give, and `forms` what counts as a match:
+
+| | |
+|---|---|
+| `false` | the match that is preferred |
+| `true` | is there one? |
+| `"first"` | the registers as soon as anything matches: `a+` only takes one |
+| `"every"` | a list of the registers at each place where a match ends, the first one first; `[]` if there is none |
+| `all_ways` in place of `all_forms` | a match doesn't stop what is less preferred: with `false`, the longest wins, and with `"every"`, all ends are there |
+
+With `find`, each end has the match that starts first. `"every"` with `all_ways` and many regexes is what Hyperscan does (Wang et al. 2019): a
+`group` around each tells which it was.
+
 In a program for wasm, `cons` and `==` are instructions, which phagy leaves in the program. A regex there is made with lists and
 the functions below, or phagy never ends.
 
@@ -170,11 +183,15 @@ down to `[next state, its registers, what to do, what is won]`. Registers are wr
 or `"here"`, so `with_marks` opens threads that have those. A row is made of known things only, so ϝ makes it as it is,
 and all that phagy evaluates is `state`, `from_row` and `step`. As `state` is `stay`, it doesn't look for loops. That is most of the time it took.
 
+**Many matches.** `every` puts the registers of a match before what the rest of the search gives: `and_then how won rest`. A list
+of them in the arguments would grow, and phagy would write a state again for each length. `all_ways` has a form named `""`, for
+when nothing is left: `open` goes on after a thread like that if the table `goes_on`.
+
 **Looks.** What comes before is known when a look is opened, so `open` has it as `last`, and drops a thread whose look doesn't want it.
 What comes after isn't known yet: `next` is what a thread asks of it, `[]` or `[ranges]`. A thread is dropped if one
 before it has the same left and asks for no more, which also ends a loop that has gone around on nothing. `met` leaves of the next letter only what
 these allow. If nothing is left to match, they are a third entry of the thread, which then only `may_accept`: `won_at c` has
-the registers if `c` is what comes next, and `up_to c` the threads that are preferred to it.
+the registers of those if `c` is what comes next, and `up_to c` the threads that are preferred to it.
 
 A state is `[last | what the threads have left]`, as the same threads can open differently after different characters. Owens,
 Reppy and Turon (2009) make derivatives by classes of characters, and this does so for the character before, too: `reps` has
@@ -202,9 +219,11 @@ states in `todo` until there are none left, or more than `room`.
 each thread that `open` makes, in order of preference, `[from, below, row after it, the registers it notes]`. The row is -1 where
 nothing is left, and `[]` stands for no registers. If such a way has a range, that is what a look asks of what comes next. `pieces`
 parts a range where a look afterwards could tell its characters apart. This is Thompson's simulation (1968), with a register list per thread as in
-Pike's: `simulate rows yes regs i s`, the sixth entry of `source`, has to be a function that phagy leaves alone.
+Pike's: `simulate rows wanted regs i s`, the sixth entry of `source`, has to be a function that phagy leaves alone. `wanted` is 1 to stop
+at the first match, 2 for every one, and 0 for the one that is preferred. With `all_ways` the row is -2 in place of -1, so what is less
+preferred goes on.
 
 In [`bytes.hypha`](bytes.hypha) that is `simulated`, which is `simulate` out of a cell, as phagy can't know what is in one.
 `follow rows yes regs row others new best i t` goes through the ways in `row`, then through the threads in `others`, and collects
 those after the next character in `new`, the last one first. A way that nothing is left after is the best match so far, and drops
-`others`. The program's functions have the names of wasm's instructions here, so this is written out in those.
+`others`; `has_won` is for `all_ways`, where another way could end at the same place. The program's functions have the names of wasm's instructions here, so this is written out in those.
