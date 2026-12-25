@@ -6,8 +6,12 @@ def pieces t i line start:
   def from = past_blanks t i
   def [line_now, start_now] = new_lines t i from line start
   def to = past_token t from
-  cons [part t i from, quoted (part t from to), line_now, i == 0 or line < line_now] (if to == from | [] | pieces t to line_now start_now)
-def quoted w = if char w 0 == "\"" | ["\"", part w 1 (size w - 1), "\""] | w
+  cons [gap_in t i from i, quoted (part t from to), line_now, i == 0 or line < line_now] (if to == from | [] | pieces t to line_now start_now)
+def gap_in t i to from
+  | not (i < to) = part t from to
+  | char t i == "/" = let end = past (\c -> not (c == "\n")) t i: [part t from i, [part t i end], gap_in t end to end]
+  | otherwise = gap_in t (i + 1) to from
+def quoted w = if char w 0 == "\"" and 1 < size w | ["\"", part w 1 (size w - 1), "\""] | w
 def leaf t c = if char t.text 0 == "\"" or t.text == "syntax" | atom t c | then_more [symbol "%at", t.line, t.text] (next t) c
 def placed = extended plain_table [["%atom", rule leaf alone]]
 def groups_of file:
@@ -17,9 +21,10 @@ def groups_of file:
 def names_in file ps:
   def table = extend false
   def scope = (kept file or translate file).head
-  map (\p -> if kind (second p) == "string" | point_given (symbol (second p)) scope table | []) ps
+  given_names ps scope table
   point_all file scope (extend false) table file
   table
+def given_names ps scope table = map (\p -> if kind (second p) == "string" | point_given (symbol (second p)) scope table | []) ps
 def point_given x scope table:
   if bound x hypha and agree hypha scope x
   | put table x ["hypha/language.hypha", bound x language_lines and eval x language_lines, sort_of x scope]
@@ -65,7 +70,24 @@ def escaped t i from:
 | otherwise = escaped t (i + size c) from
 def drawing x = eval (symbol x) (values_of "agar/html.hypha")
 def html_text x = joined "" (drawing "html" (\t -> escaped t 0 0) x)
-def glossed file:
+def anywhere = new_scope hypha hypha ""
+def code t:
+  def ps = pieces t 0 1 0
+  def table = extend false
+  given_names ps anywhere table
+  drawing "coded" table ps
+def readme t i from fresh:
+  def c = char t i
+| c == "" = [part t from i]
+| fresh and part t i (i + 4) == "    " = code_until (past (\c -> not (c == "\n")) t i) t i from
+| c == "`" = code_until (past (\c -> not (c == "`" or c == "\n")) t (i + 1)) t (i + 1) from
+| otherwise = readme t (i + size c) from (c == "\n")
+def code_until end t i from = [part t from i, code (part t i end), readme t (end + size (char t end)) end (char t end == "\n")]
+def glossed file
+  | ends_in ".md" file = readme (file_text file) 0 0 true
+  | ends_in ".vau" file = code (file_text file)
+  | otherwise = glossed_groups file
+def glossed_groups file:
   if ends_in ".hypha" file
   | def ps = pieces (file_text file) 0 1 0
     drawing "gloss_all" file (names_in file ps) (groups_of file) ps

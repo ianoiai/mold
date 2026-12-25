@@ -83,7 +83,9 @@ def closing ps before n
   | empty ps = [reverse before [], []]
   | ps.head.word == ")" and n == 1 = [reverse before [ps.head], ps.tail]
   | otherwise = closing ps.tail (cons ps.head before) (if ps.head.word == "(" | n + 1 | (if ps.head.word == ")" | n - 1 | n))
-def gap_of p = if p.fresh | boxed "gap" p.gap | p.gap
+def coded names ps = boxed "code" (words names ps)
+def gap_of p = let gap = noted p.gap: if p.fresh | boxed "gap" gap | gap
+def noted gap = if kind gap == "string" | gap | [gap.head, boxed "comment" (second gap), noted (last gap)]
 def drawn names w
   | kind w == "list" = (if empty w.tail | w | boxed "string" [boxed "quote" w.head, second w, boxed "quote" (last w)])
   | w == "" = w
@@ -92,6 +94,7 @@ def drawn names w
   | answers "word" w = made_by w w (how w "word" false w)
   | bound (symbol w) names = link (eval (symbol w) names) w
   | not (w < "0") and w < ":" = boxed "number" w
+  | w == "(" or w == ")" or w == "[" or w == "]" = boxed "bracket" w
   | symbolic w = boxed "sign" w
   | is_letter w = boxed "name" w
   | otherwise = w
