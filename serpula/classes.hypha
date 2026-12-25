@@ -3,51 +3,51 @@ keywords "../spore/host.hypha"
 host byte
 
 def sets_of r rest
-  | empty r or not (is_list r) = rest
+  | empty r ∨ ¬ (is_list r) = rest
   | r.head == "set" = cons (second r) rest
   | r.head == "look" = cons (second r) (cons (at 2 r) rest)
-  | otherwise = sets_of_all r.tail rest
+  | ⊤ = sets_of_all r.tail rest
 def sets_of_all rs rest = if empty rs | rest | sets_of rs.head (sets_of_all rs.tail rest)
 def is_list x = kind x == "list"
 
-def past c set = if empty set or c < second set.head | set | past c set.tail
-def is_inside c set = not (empty set) and not (c < set.head.head)
+def past c set = if empty set ∨ c < second set.head | set | past c set.tail
+def is_inside c set = ¬ (empty set) ∧ set.head.head ≤ c
 def next_cut c sets best = if empty sets | best | next_cut c sets.tail (if empty sets.head | best | (let x = (if c < sets.head.head.head | sets.head.head.head | second sets.head.head): if x < best | x | best))
 def number_of x seen = if seen.head.head == x | second seen.head | number_of x seen.tail
-def has x seen = not (empty seen) and (seen.head.head == x or has x seen.tail)
+def has x seen = ¬ (empty seen) ∧ (seen.head.head == x ∨ has x seen.tail)
 def sorted_out c end sets seen done:
   def here = map (past c) sets
   def kinds = map (is_inside c) here
   def known = if has kinds seen | seen | cons [kinds, length seen] seen
   def n = number_of kinds known
-  def more = if not (empty done) and second done.head == n | done | cons [c, n] done
+  def more = if ¬ (empty done) ∧ second done.head == n | done | cons [c, n] done
   def next = next_cut c here end
   if next < end | sorted_out next end here known more | [reverse known [], reverse more []]
 
-def in_classes known k = runs (map second (filter (\e -> at k e.head) known))
+def in_classes known k = runs (map second (filter (λ e → at k e.head) known))
 def runs ns = if empty ns | [] | run_from ns.head (ns.head + 1) ns.tail
 def run_from low below ns
-  | not (empty ns) and ns.head == below = run_from low (below + 1) ns.tail
-  | otherwise = cons [low, below] (runs ns)
+  | ¬ (empty ns) ∧ ns.head == below = run_from low (below + 1) ns.tail
+  | ⊤ = cons [low, below] (runs ns)
 def place x xs n = if xs.head == x | n | place x xs.tail (n + 1)
 def rewritten r sets known
-  | empty r or not (is_list r) = r
-  | r.head == "set" = one_of (map (\c -> cons "in" c) (in_classes known (place (second r) sets 0)))
+  | empty r ∨ ¬ (is_list r) = r
+  | r.head == "set" = one_of (map (λ c → cons "in" c) (in_classes known (place (second r) sets 0)))
   | r.head == "look" = ["look", around (second r) sets known, around (at 2 r) sets known]
-  | otherwise = cons r.head (map (\x -> rewritten x sets known) r.tail)
+  | ⊤ = cons r.head (map (λ x → rewritten x sets known) r.tail)
 def one_of rs = if empty rs | ["in", 0, 0] | (if empty rs.tail | rs.head | ["|", rs.head, one_of rs.tail])
 def around set sets known
   | empty set = set
-  | otherwise = append (if set.head.head < 0 | [[0 - 1, 0]] | []) (let cs = in_classes known (place set sets 0): if empty cs and not (set.head.head < 0) | [[0, 0]] | cs)
+  | ⊤ = append (if set.head.head < 0 | [[0 - 1, 0]] | []) (let cs = in_classes known (place set sets 0): if empty cs ∧ 0 ≤ set.head.head | [[0, 0]] | cs)
 
 def tree_of cs = if empty cs.tail | second cs.head | (let [a, b] = halves cs cs []: [b.head.head, tree_of a, tree_of b])
 def halves xs far before
-  | empty far or empty far.tail = [reverse before [], xs]
-  | otherwise = halves xs.tail far.tail.tail (cons xs.head before)
+  | empty far ∨ empty far.tail = [reverse before [], xs]
+  | ⊤ = halves xs.tail far.tail.tail (cons xs.head before)
 def class_in tree c = if kind tree == "number" | tree | class_in (if c < tree.head | second tree | at 2 tree) c
 def ascii_first cs:
-  def before = filter (\c -> c.head < 128) cs
-  def after = filter (\c -> not (c.head < 128)) cs
+  def before = filter (λ c → c.head < 128) cs
+  def after = filter (λ c → 128 ≤ c.head) cs
   if empty after | tree_of before | [128, tree_of before, tree_of (if after.head.head == 128 | after | cons [128, second (last before)] after)]
 
 def in_kinds r end:
@@ -56,12 +56,12 @@ def in_kinds r end:
   def tree = ascii_first cs
   [rewritten r sets known, tree, length known, table_of tree cs (length known)]
 
-def table_of tree cuts n = if most_kinds < n | false | text_of (append (map (class_in tree) (numbers 0 128)) (concat (map (\[c, n] -> append (digits_of c) [n]) (cuts_beyond cuts 0))))
+def table_of tree cuts n = if most_kinds < n | ⊥ | text_of (append (map (class_in tree) (numbers 0 128)) (concat (map (λ [c, n] → append (digits_of c) [n]) (cuts_beyond cuts 0))))
 def most_kinds = 104
 def cuts_beyond cs last
   | empty cs = [[128, last]]
   | cs.head.head < 129 = cuts_beyond cs.tail (second cs.head)
-  | otherwise = cons [128, last] cs
+  | ⊤ = cons [128, last] cs
 def digits_of c = let [a, r] = divided c 10816 0: cons a (divided r 104 0)
 def divided n k q = if n < k | [q, n] | divided (n - k) k (q + 1)
 def numbers from below = if from < below | cons from (numbers (from + 1) below) | []

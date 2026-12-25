@@ -7,7 +7,7 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 | [`start.vau`](start.vau) | what is there before hypha: ϝ's functions by hypha's names, and a loader for `gen/` |
 | [`hypha.hypha`](hypha.hypha) | the command: runs, rewrites, translates and compiles files |
 | [`language.hypha`](language.hypha) | the language |
-| [`prelude.hypha`](prelude.hypha) | operators, with their precedence, and `$`, `∘`, `and` and `or` |
+| [`prelude.hypha`](prelude.hypha) | operators, with their precedence, and `$`, `∘`, `∧` and `∨` |
 | [`lists.hypha`](lists.hypha) | the prelude, and what most files want of lists: `at`, `last`, `take`, `split`, `zip` and others |
 | [`ops.hypha`](ops.hypha) | what `infixl`, `infixr` and `infix` mean |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, by [`litmus:`](../litmus) |
@@ -31,12 +31,12 @@ From [`hypha-demo.hypha`](hypha-demo.hypha), without operators:
 
     def fact n
       | == n 0 = 1
-      | otherwise = * n (fact (- n 1))
+      | ⊤ = * n (fact (- n 1))
     fact 5                       // 120
 
-    macro or2 a b = (\t -> if t | t | b) a
+    macro or2 a b = (λ t → if t | t | b) a
     def t = 5
-    or2 false (or2 false t)      // 5
+    or2 ⊥ (or2 ⊥ t)      // 5
 
 From [`ops-demo.hypha`](ops-demo.hypha), with them. Names can be operators too:
 
@@ -49,6 +49,20 @@ From [`ops-demo.hypha`](ops-demo.hypha), with them. Names can be operators too:
     10 minus 3 - 2               // 5
 
     (+ 1) ∘ (* 2) $ 5            // 11
+
+## Symbols
+
+| | |
+|---|---|
+| `⊤`, `⊥` | true and false. A last alternative is `⊤`, as nothing else is left |
+| `¬ a`, `a ∧ b`, `a ∨ b` | not, and, or. `¬` is a function, so it takes one term: `¬ (a ∧ b)`. The others look at `b` only if they need it |
+| `a ≠ b`, `a ≤ b` | `¬ (a == b)`, `¬ (b < a)` |
+| `x ∈ xs` | is something in the list equal to `x`? |
+| `λ x y → a` | a function |
+
+`⊤`, `⊥` and `¬` are tokens of their own, so `¬⊤` needs no space, and they are not infix. `∈` is Peano's (1889), `∨` is from Whitehead and
+Russell (1910), `∧` and `¬` are Heyting's (1930), and `λ` is Church's (1932). In the theories, `⊤` can be a type, as in Agda (Norell 2007), and then
+hides this one: a proposition that is true, and a type with a proof.
 
 ## Fields
 
@@ -75,17 +89,17 @@ hides it, and a field hides what had its name before, such as hypha's `variable`
 Where a name can stand, in a function, `def` or `let`, a list of names can stand too, and `_` is what isn't wanted:
 
     let [q, r] = divided n 16: digit q ++ digit r
-    map (\[x, _] -> x) pairs
+    map (λ [x, _] → x) pairs
 
 `match` chooses by shape. A pattern is a list with names, texts, numbers and patterns in it, and fits a list as long as
-that with the same texts and numbers. After `and` comes a test that can use the names. An alternative that doesn't start
+that with the same texts and numbers. After `∧` comes a test that can use the names. An alternative that doesn't start
 with a list is a test, as elsewhere, so both can be mixed:
 
     def size c = match c
       | kind c == "symbol" = 1
-      | ["let", _, v, b] and simple v = size b
+      | ["let", _, v, b] ∧ simple v = size b
       | ["if", c, a, b] = size c + size a + size b
-      | otherwise = 0
+      | ⊤ = 0
 
 Patterns are from Burstall's NPL (1977) and Hope (1980, with MacQueen and Sannella). Outside of `match` nothing is
 checked: `[a, b]` reads the first two places, as a record's fields do.
@@ -97,7 +111,7 @@ Alternatives can follow the block of a definition, and use what it defines:
     def sign x:
       def y = x - 1
     | y < 0 = "small"
-    | otherwise = "large"
+    | ⊤ = "large"
 
 ## Extending hypha
 
@@ -128,12 +142,12 @@ line that is just an expression.
 
 ## ϝ in hypha
 
-`ϝ x y e -> b` is an operative: `x` and `y` are its operands as code, already rewritten to S-expressions, and
+`ϝ x y e → b` is an operative: `x` and `y` are its operands as code, already rewritten to S-expressions, and
 `e` is the environment it is used in. `eval c e` runs code. An ordinary function that is given an operative
 passes on its own code, so this is for programs about code. `operative f` is one that gets all its operands at
 once: `f xs e`, with `xs` a list.
 
-`reset (\_ -> e)` and `shift (\k -> e)` are ϝ's, as functions, and so are `noted f x`, `note f` and `closure f`.
+`reset (λ _ → e)` and `shift (λ k → e)` are ϝ's, as functions, and so are `noted f x`, `note f` and `closure f`.
 
 ## How it works: ops.hypha
 
@@ -155,7 +169,7 @@ This is written in plain, prefix hypha. A fact is `[keyword, operator, "~", kind
 
 | | |
 |---|---|
-| `ϝ x y e -> b` | gets its operands as code, one at a time, then the caller's environment |
+| `ϝ x y e → b` | gets its operands as code, one at a time, then the caller's environment |
 | `macro` | a function of delayed arguments, under a name of its own |
 | `record p: a b ...` | `[a, b, ...]`, made by `p a b ...`, and functions `a`, `b` ... to read it. Records can share a field where it means the same: the same place in the list |
 | `syntax` | does nothing more, as the parser has already applied it |

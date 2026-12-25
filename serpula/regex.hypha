@@ -1,58 +1,58 @@
 use "../hypha/lists.hypha"
 use "skip.hypha"
 
-def member x xs = if empty xs | false | (if x == head xs | true | member x (tail xs))
+def member x xs = if empty xs | ⊥ | (if x == head xs | ⊤ | member x (tail xs))
 def set n v xs = if n == 0 | cons v (tail xs) | cons (head xs) (set (n - 1) v (tail xs))
 def form_of x forms = if x == head (head forms) | head forms | form_of x (tail forms)
 
-def plain = [["|", false, [[1], [2]]], ["*", false, [[1, 0], []]]]
-def lazy = ["*?", false, [[], [1, 0]]]
-def tag = ["tag", true, [[]]]
+def plain = [["|", ⊥, [[1], [2]]], ["*", ⊥, [[1, 0], []]]]
+def lazy = ["*?", ⊥, [[], [1, 0]]]
+def tag = ["tag", ⊤, [[]]]
 
 def flat rs
   | empty rs = []
   | rs.head.head == "." = flat (append rs.head.tail rs.tail)
   | rs.head.head == "" = flat rs.tail
-  | otherwise = cons rs.head (flat rs.tail)
+  | ⊤ = cons rs.head (flat rs.tail)
 
 def open forms threads last i seen
   | empty threads = []
-  | otherwise = opened forms (head (head threads)) (at 1 (head threads)) (tail (tail (head threads))) (tail threads) last i seen
+  | ⊤ = opened forms (head (head threads)) (at 1 (head threads)) (tail (tail (head threads))) (tail threads) last i seen
 def opened forms left g next others last i seen
-  | empty left = cons (cons [] (cons g next)) (if empty next and not (goes_on forms) | [] | rest_of forms left next others last i seen)
+  | empty left = cons (cons [] (cons g next)) (if empty next ∧ ¬ (goes_on forms) | [] | rest_of forms left next others last i seen)
   | any (covers next left) seen = open forms others last i seen
   | head (head left) == "in" = append (met left g next) (rest_of forms left next others last i seen)
   | head (head left) == "look" = rest_of forms left next (if in_any (at 1 (head left)) last | seen_by (tail left) g next (at 2 (head left)) others | others) last i seen
-  | otherwise = ways (form_of (head (head left)) forms) forms left g next others last i seen
-def goes_on forms = any (\f -> head f == "") forms
-def covers next left before = tail before == left and (empty (head before) or not (empty next) and common_ranges (head next) (head (head before)) == head next)
+  | ⊤ = ways (form_of (head (head left)) forms) forms left g next others last i seen
+def goes_on forms = any (λ f → head f == "") forms
+def covers next left before = tail before == left ∧ (empty (head before) ∨ ¬ (empty next) ∧ common_ranges (head next) (head (head before)) == head next)
 def rest_of forms left next others last i seen = open forms others last i (cons (cons next left) seen)
 def ways form forms left g next others last i seen
-  | kind (at 2 form) == "function" = (let [opened, over] = (at 2 form) (\l -> open forms [[l, g]] last i []) (head left): append (map (\t -> [append (head t) (tail left), second t]) opened) (rest_of forms left next (if over | cons [tail left, g] others | others) last i seen))
-  | otherwise = in_turn form forms left g next others last i seen
+  | kind (at 2 form) == "function" = (let [opened, over] = (at 2 form) (λ l → open forms [[l, g]] last i []) (head left): append (map (λ t → [append (head t) (tail left), second t]) opened) (rest_of forms left next (if over | cons [tail left, g] others | others) last i seen))
+  | ⊤ = in_turn form forms left g next others last i seen
 def in_turn form forms left g next others last i seen:
   def r = head left
-  def way w = append (flat (map (\n -> if n == 0 | r | at n r) w)) (tail left)
+  def way w = append (flat (map (λ n → if n == 0 | r | at n r) w)) (tail left)
   def new = if at 1 form | set (at 1 r) i g | g
-  rest_of forms left next (append (map (\w -> cons (way w) (cons new next)) (at 2 form)) others) last i seen
+  rest_of forms left next (append (map (λ w → cons (way w) (cons new next)) (at 2 form)) others) last i seen
 
-def in_any ranges c = empty ranges or any (\r -> is_in r c) ranges
-def is_in r c = not (c < head r) and c < at 1 r
-def common_ranges xs ys = filter (\r -> head r < at 1 r) (concat (map (\x -> map (\y -> [larger (head x) (head y), smaller (at 1 x) (at 1 y)]) ys) xs))
+def in_any ranges c = empty ranges ∨ any (λ r → is_in r c) ranges
+def is_in r c = head r ≤ c ∧ c < at 1 r
+def common_ranges xs ys = filter (λ r → head r < at 1 r) (concat (map (λ x → map (λ y → [larger (head x) (head y), smaller (at 1 x) (at 1 y)]) ys) xs))
 def next_of source s i = if empty (drop 8 source) | at 3 source i | (at 8 source) s i
 def smaller a b = if a < b | a | b
 def seen_by left g next after others:
   def both = if empty after | next | (if empty next | [after] | [common_ranges after (head next)])
-  if not (empty both) and empty (head both) | others | cons (cons left (cons g both)) others
+  if ¬ (empty both) ∧ empty (head both) | others | cons (cons left (cons g both)) others
 def met left g next
   | empty next = [[left, g]]
-  | otherwise = map (\r -> [cons (append ["in", head r, at 1 r] (drop 3 (head left))) (tail left), g]) (common_ranges [take 2 (tail (head left))] (head next))
-def accepts t = empty (head t) and empty (tail (tail t))
+  | ⊤ = map (λ r → [cons (append ["in", head r, at 1 r] (drop 3 (head left))) (tail left), g]) (common_ranges [take 2 (tail (head left))] (head next))
+def accepts t = empty (head t) ∧ empty (tail (tail t))
 def may_accept t = empty (head t)
-def ends_at c t = may_accept t and in_any (at 2 t) c
+def ends_at c t = may_accept t ∧ in_any (at 2 t) c
 def left_by how c ts
-  | goes_on (head how) = filter (\t -> not (may_accept t)) ts
-  | otherwise = up_to c ts
+  | goes_on (head how) = filter (λ t → ¬ (may_accept t)) ts
+  | ⊤ = up_to c ts
 def up_to c ts = if empty ts | [] | (if may_accept (head ts) | (if in_any (at 2 (head ts)) c | [] | up_to c (tail ts)) | cons (head ts) (up_to c (tail ts)))
 def won_at c ts = map second (filter (ends_at c) ts)
 def ranges_of t = if may_accept t | at 2 t | [range t]
@@ -60,173 +60,173 @@ def range t = tail (head (head t))
 def does t = tail (tail (range t))
 def after c ts seen
   | empty ts = []
-  | c < head (range (head ts)) or not (c < at 1 (range (head ts))) or member (tail (head (head ts))) seen = after c (tail ts) seen
-  | otherwise = (let rest = tail (head (head ts)): cons [rest, at 1 (head ts)] (after c (tail ts) (cons rest seen)))
+  | c < head (range (head ts)) ∨ at 1 (range (head ts)) ≤ c ∨ member (tail (head (head ts))) seen = after c (tail ts) seen
+  | ⊤ = (let rest = tail (head (head ts)): cons [rest, at 1 (head ts)] (after c (tail ts) (cons rest seen)))
 
 def insert key x xs
   | empty xs = [x]
   | key x == key (head xs) = xs
   | key x < key (head xs) = cons x xs
-  | otherwise = cons (head xs) (insert key x (tail xs))
+  | ⊤ = cons (head xs) (insert key x (tail xs))
 def cuts ts = ends_of (concat (map ranges_of ts))
-def ends_of rs = if empty rs | [] | insert (\x -> x) (head (head rs)) (insert (\x -> x) (at 1 (head rs)) (ends_of (tail rs)))
+def ends_of rs = if empty rs | [] | insert (λ x → x) (head (head rs)) (insert (λ x → x) (at 1 (head rs)) (ends_of (tail rs)))
 def leaf how c live = let ts = left_by how c live: let new = after c ts []: [new, deeds c ts, won_at c live, seen_as (at 4 how) (map head new) c]
 def deeds c ts
   | empty ts = []
-  | c < head (range (head ts)) or not (c < at 1 (range (head ts))) = deeds c (tail ts)
-  | otherwise = (let more = deeds c (tail ts): if member (does (head ts)) more | more | cons (does (head ts)) more)
+  | c < head (range (head ts)) ∨ at 1 (range (head ts)) ≤ c = deeds c (tail ts)
+  | ⊤ = (let more = deeds c (tail ts): if member (does (head ts)) more | more | cons (does (head ts)) more)
 def needed how live xs = needed_after how live (leaf how 0 live) xs
 def needed_after how live so_far xs
   | empty xs = []
-  | otherwise = (let here = leaf how (head xs) live: let more = needed_after how live here (tail xs): if here == so_far | more | cons (head xs) more)
-def from_where yes live = map (\t -> cons (head t) (cons (if yes | [] | cons (head t) (tail (tail t))) (tail (tail t)))) live
-def sorted ts = if empty ts | [] | insert (\t -> show (head t)) (head ts) (sorted (tail ts))
+  | ⊤ = (let here = leaf how (head xs) live: let more = needed_after how live here (tail xs): if here == so_far | more | cons (head xs) more)
+def from_where yes live = map (λ t → cons (head t) (cons (if yes | [] | cons (head t) (tail (tail t))) (tail (tail t)))) live
+def sorted ts = if empty ts | [] | insert (λ t → show (head t)) (head ts) (sorted (tail ts))
 
-def only_whether how = second how == true
-def stops how = only_whether how or second how == "first"
-def at_first how = if second how == "every" | [] | false
-def best_of how won best = if empty won or second how == "every" | best | head won
+def only_whether how = second how == ⊤
+def stops how = only_whether how ∨ second how == "first"
+def at_first how = if second how == "every" | [] | ⊥
+def best_of how won best = if empty won ∨ second how == "every" | best | head won
 def and_then how won rest = if second how == "every" | append won rest | rest
 def ending how won best = and_then how won (best_of how won best)
 def how_for forms yes stays r regs:
-  def blank = map (\_ -> false) regs
+  def blank = map (λ _ → ⊥) regs
   def asked = asked_before r []
   [forms, yes, stays, blank, (if empty asked | [] | [forms, blank, reps asked])]
-def reps ranges = cons (0 - 1) (filter (\c -> 0 - 1 < c) (ends_of ranges))
+def reps ranges = cons (0 - 1) (filter (λ c → 0 - 1 < c) (ends_of ranges))
 def asked_before r rest
-  | not (is_pair r) = rest
+  | ¬ (is_pair r) = rest
   | head r == "look" = append (at 1 r) rest
-  | otherwise = asked_before (head r) (asked_before (tail r) rest)
+  | ⊤ = asked_before (head r) (asked_before (tail r) rest)
 def seen_as looks lefts c
-  | empty looks = false
-  | otherwise = (let here = opened_after looks lefts c: show (first (\x -> opened_after looks lefts x == here) (at 2 looks)))
-def seen looks last = if empty looks | false | first (\c -> show c == last) (at 2 looks)
-def opened_after looks lefts c = open (head looks) (map (\l -> [l, second looks]) lefts) c true []
+  | empty looks = ⊥
+  | ⊤ = (let here = opened_after looks lefts c: show (first (λ x → opened_after looks lefts x == here) (at 2 looks)))
+def seen looks last = if empty looks | ⊥ | first (λ c → show c == last) (at 2 looks)
+def opened_after looks lefts c = open (head looks) (map (λ l → [l, second looks]) lefts) c ⊤ []
 
 def run room source how threads last best i s:
   def ts = open (head how) threads (seen (at 4 how) last) i []
-  def live = filter (\t -> not (accepts t)) ts
+  def live = filter (λ t → ¬ (accepts t)) ts
   def won = map second (filter accepts ts)
   def now = if at 2 how | i | best_of how won best
-| empty live or stops how and not (empty won) = and_then how won now
+| empty live ∨ stops how ∧ ¬ (empty won) = and_then how won now
 | at 0 source s i = and_then how won (ending how (won_at (0 - 1) live) now)
-| otherwise = and_then how won $ decide room source how (tree how live 0 (needed how (from_where (only_whether how or at 2 how) live) (filter (\c -> 0 < c and c < at 4 source) (cuts_for (at 4 how) live)))) (at 1 source s i) now i s
+| ⊤ = and_then how won $ decide room source how (tree how live 0 (needed how (from_where (only_whether how ∨ at 2 how) live) (filter (λ c → 0 < c ∧ c < at 4 source) (cuts_for (at 4 how) live)))) (at 1 source s i) now i s
 def cuts_for looks live = if empty looks | cuts live | append_cuts (at 2 looks) (cuts live)
-def append_cuts xs ys = if empty xs | ys | insert (\x -> x) (head xs) (append_cuts (tail xs) ys)
+def append_cuts xs ys = if empty xs | ys | insert (λ x → x) (head xs) (append_cuts (tail xs) ys)
 
 def tree how live low xs = if empty xs | [to (at 2 how) live (leaf how low live)] | branch how live low (halves xs xs [])
 def branch how live low r = let x = head (at 1 r): [x, tree how live low (at 0 r), tree how live x (tail (at 1 r))]
-def to stays live l = [(if stays and empty (head l) | live | head l), only (at 1 l), at 2 l, at 3 l]
+def to stays live l = [(if stays ∧ empty (head l) | live | head l), only (at 1 l), at 2 l, at 3 l]
 def only ds = if empty ds | [] | (if empty (tail ds) | head ds | error ("two things to do at once: " ++ show ds))
 def decide room source how t c best i s
-  | not (empty (tail t)) = (if at 2 source c (head t) | decide room source how (at 1 t) c best i s | decide room source how (at 2 t) c best i s)
-  | empty (head (head t)) or stops how and not (empty (at 2 (head t))) = ending how (at 2 (head t)) best
-  | otherwise = and_then how (at 2 (head t)) $ run room source how (if only_whether how | sorted (head (head t)) | head (head t)) (at 3 (head t)) (best_of how (at 2 (head t)) best) (if empty (at 1 (head t)) | next_of source s i | at 5 source (at 1 (head t)) i) s
+  | ¬ (empty (tail t)) = (if at 2 source c (head t) | decide room source how (at 1 t) c best i s | decide room source how (at 2 t) c best i s)
+  | empty (head (head t)) ∨ stops how ∧ ¬ (empty (at 2 (head t))) = ending how (at 2 (head t)) best
+  | ⊤ = and_then how (at 2 (head t)) $ run room source how (if only_whether how | sorted (head (head t)) | head (head t)) (at 3 (head t)) (best_of how (at 2 (head t)) best) (if empty (at 1 (head t)) | next_of source s i | at 5 source (at 1 (head t)) i) s
 def halves xs far before
-  | empty far or empty (tail far) = [reverse before [], xs]
-  | otherwise = halves (tail xs) (tail (tail far)) (cons (head xs) before)
+  | empty far ∨ empty (tail far) = [reverse before [], xs]
+  | ⊤ = halves (tail xs) (tail (tail far)) (cons (head xs) before)
 
 def matcher source forms yes r regs i s:
-  def how = how_for forms yes false r regs
-  after_what source (at 4 how) (\last -> run 1000000 source how [[flat [r], regs]] last (at_first how) i s) (flat [r]) i s
-def after_what source looks go left i s = if empty looks | go false | among (at 2 source) looks go left (at 2 looks) (at 6 source s i)
+  def how = how_for forms yes ⊥ r regs
+  after_what source (at 4 how) (λ last → run 1000000 source how [[flat [r], regs]] last (at_first how) i s) (flat [r]) i s
+def after_what source looks go left i s = if empty looks | go ⊥ | among (at 2 source) looks go left (at 2 looks) (at 6 source s i)
 def among less looks go left cs c = if empty (tail cs) | go (seen_as looks [left] (head cs)) | (if less c (second cs) | go (seen_as looks [left] (head cs)) | among less looks go left (tail cs) c)
 
-def with_marks lefts n width = if empty lefts | [] | cons [lefts.head, map (\r -> [n, r]) (below width 0)] (with_marks lefts.tail (n + 1) width)
+def with_marks lefts n width = if empty lefts | [] | cons [lefts.head, map (λ r → [n, r]) (below width 0)] (with_marks lefts.tail (n + 1) width)
 def below n i = if i == n | [] | cons i (below n (i + 1))
 def row how width state:
   def ts = open how.head (with_marks state.tail 0 width) (seen (at 4 how) state.head) "here" []
-  def live = filter (\t -> not (accepts t)) ts
+  def live = filter (λ t → ¬ (accepts t)) ts
   def won = map second (filter accepts ts)
-| empty live or stops how and not (empty won) = [won, [], []]
-| otherwise = [won, won_at (0 - 1) live, planned how (tree how live 0 (needed how (from_where (only_whether how) live) (filter (\c -> 0 < c and c < 256) (cuts_for (at 4 how) live))))]
+| empty live ∨ stops how ∧ ¬ (empty won) = [won, [], []]
+| ⊤ = [won, won_at (0 - 1) live, planned how (tree how live 0 (needed how (from_where (only_whether how) live) (filter (λ c → 0 < c ∧ c < 256) (cuts_for (at 4 how) live))))]
 def planned how t
-  | not (empty t.tail) = [t.head, planned how (at 1 t), planned how (at 2 t)]
-  | stops how and not (empty (at 2 t.head)) = next_row [] t.head
-  | otherwise = next_row (if only_whether how | sorted t.head.head | t.head.head) t.head
+  | ¬ (empty t.tail) = [t.head, planned how (at 1 t), planned how (at 2 t)]
+  | stops how ∧ ¬ (empty (at 2 t.head)) = next_row [] t.head
+  | ⊤ = next_row (if only_whether how | sorted t.head.head | t.head.head) t.head
 def next_row ts l = [(if empty ts | [] | cons (at 3 l) (map head ts)), map second ts, second l, at 2 l]
 
-def with_places regs i m = map (\x -> if x == false | false | (if x == "here" | i | at (second x) (at (head x) regs))) m
+def with_places regs i m = map (λ x → if x == ⊥ | ⊥ | (if x == "here" | i | at (second x) (at (head x) regs))) m
 def state lefts regs best i s source how = stay (from_row (row how (length regs.head) lefts) regs best i s source how)
 def from_row r regs best i s source how:
   def won = map (with_places regs i) r.head
   def now = best_of how won best
 | empty (at 2 r) = and_then how won now
 | at 0 source s i = and_then how won (ending how (map (with_places regs i) (at 1 r)) now)
-| otherwise = and_then how won (step (at 2 r) (at 1 source s i) regs now i s source how)
+| ⊤ = and_then how won (step (at 2 r) (at 1 source s i) regs now i s source how)
 def step t c regs best i s source how:
-  def is_leaf = not (empty (drop 3 t))
+  def is_leaf = ¬ (empty (drop 3 t))
   def won = if is_leaf | map (with_places regs i) (at 3 t) | []
-| not is_leaf = (if at 2 source c (head t) | step (at 1 t) c regs best i s source how | step (at 2 t) c regs best i s source how)
+| ¬ is_leaf = (if at 2 source c (head t) | step (at 1 t) c regs best i s source how | step (at 2 t) c regs best i s source how)
 | empty t.head = ending how won best
-| otherwise = and_then how won (onward t.head (map (with_places regs i) (at 1 t)) (best_of how won best) (if empty (at 2 t) | next_of source s i | at 5 source (at 2 t) i) s source how)
+| ⊤ = and_then how won (onward t.head (map (with_places regs i) (at 1 t)) (best_of how won best) (if empty (at 2 t) | next_of source s i | at 5 source (at 2 t) i) s source how)
 
 def most_states = 30
 def automaton source forms yes r regs i s:
   def start = flat [r]
-  def fixed = how_for forms yes false r regs
+  def fixed = how_for forms yes ⊥ r regs
   def jump = jump_for source fixed start
   def how = append fixed [jump]
   if few_states how most_states (first_states how start) []
-  | set_off source start regs i s (if empty jump | append (take 5 source) (if empty (at 4 how) and empty (drop 8 source) | [] | cons false (cons (at 6 source) (cons [] (drop 8 source)))) | source) how
+  | set_off source start regs i s (if empty jump | append (take 5 source) (if empty (at 4 how) ∧ empty (drop 8 source) | [] | cons ⊥ (cons (at 6 source) (cons [] (drop 8 source)))) | source) how
   | by_rows source how start (derivatives how (first_states how start) []) regs i s
 def set_off source start regs i s kept how
-  | not (empty (at 5 how)) = leap [regs] i s kept how
-  | otherwise = after_what source (at 4 how) (\last -> state [last, start] [regs] (at_first how) i s kept how) start i s
-def onward lefts regs best i s source how = if not (empty (at 5 how)) and lefts.tail == [(at 5 how).head] | leap regs i s source how | state lefts regs best i s source how
+  | ¬ (empty (at 5 how)) = leap [regs] i s kept how
+  | ⊤ = after_what source (at 4 how) (λ last → state [last, start] [regs] (at_first how) i s kept how) start i s
+def onward lefts regs best i s source how = if ¬ (empty (at 5 how)) ∧ lefts.tail == [(at 5 how).head] | leap regs i s source how | state lefts regs best i s source how
 def leap regs i s source how = stay (landed (jumped source (at 5 how).tail i s) regs s source how)
 def jumped source plan i s = (at 7 source) (at 0 plan) (at 1 plan) (at 2 plan) (at 3 plan) (at 4 plan) i s
 def landed i regs s source how
-  | at 2 source i 0 = false
-  | otherwise = after_what source (at 4 how) (\last -> state [last, (at 5 how).head] regs false i s source how) (at 5 how).head i s
+  | at 2 source i 0 = ⊥
+  | ⊤ = after_what source (at 4 how) (λ last → state [last, (at 5 how).head] regs ⊥ i s source how) (at 5 how).head i s
 def jump_for source how start
-  | empty (drop 7 source) or at 7 source == [] or not (start.head == ["*?", ["in", 0, 1114112]]) or goes_on how.head or second how == "every" = []
-  | otherwise = (let plan = skip_for (beginnings how (first_states how start.tail) most_ahead): if empty plan | [] | cons start plan)
+  | empty (drop 7 source) ∨ at 7 source == [] ∨ start.head ≠ ["*?", ["in", 0, 1114112]] ∨ goes_on how.head ∨ second how == "every" = []
+  | ⊤ = (let plan = skip_for (beginnings how (first_states how start.tail) most_ahead): if empty plan | [] | cons start plan)
 def beginnings how states n:
   def ts = concat (map (opened_in how) states)
-  if n == 0 or empty ts or any may_accept ts | [] | cons (map (\t -> take 2 (range t)) ts) (beginnings how (once (concat (map (\t -> map (at 2) (pieces how t)) ts))) (n - 1))
+  if n == 0 ∨ empty ts ∨ any may_accept ts | [] | cons (map (λ t → take 2 (range t)) ts) (beginnings how (once (concat (map (λ t → map (at 2) (pieces how t)) ts))) (n - 1))
 def by_rows source how start known regs i s:
   def table = rows how known
-  def jump = if empty (at 5 how) or not (empty (at 4 how)) | [] | (at 5 how).tail
-  after_what source (at 4 how) (\last -> at 5 source table (if stops how | 1 | (if second how == "every" | 2 | 0)) jump (row_number (show [last, start]) known 0) regs i s) start i s
-def first_states how left = if empty (at 4 how) | [[false, left]] | once (map (\c -> [seen_as (at 4 how) [left] c, left]) (at 2 (at 4 how)))
+  def jump = if empty (at 5 how) ∨ ¬ (empty (at 4 how)) | [] | (at 5 how).tail
+  after_what source (at 4 how) (λ last → at 5 source table (if stops how | 1 | (if second how == "every" | 2 | 0)) jump (row_number (show [last, start]) known 0) regs i s) start i s
+def first_states how left = if empty (at 4 how) | [[⊥, left]] | once (map (λ c → [seen_as (at 4 how) [left] c, left]) (at 2 (at 4 how)))
 def few_states how room todo known
-  | empty todo = true
+  | empty todo = ⊤
   | member (head todo) known = few_states how room (tail todo) known
-  | room == 0 = false
-  | otherwise = few_states how (room - 1) (append (next_states how (opened_in how (head todo))) (tail todo)) (cons (head todo) known)
+  | room == 0 = ⊥
+  | ⊤ = few_states how (room - 1) (append (next_states how (opened_in how (head todo))) (tail todo)) (cons (head todo) known)
 def opened_in how state = opened_after [head how, at 3 how, []] (tail state) (seen (at 4 how) (head state))
 def next_states how ts:
-  def live = filter (\t -> not (accepts t)) ts
+  def live = filter (λ t → ¬ (accepts t)) ts
   def next c:
     def l = leaf how c live
-    if stops how and not (empty (at 2 l)) | [false] | cons (at 3 l) (map head (if only_whether how | sorted (head l) | head l))
-  if stops how and any accepts ts | [] | once (map next (cons 0 (filter (\c -> 0 < c) (cuts_for (at 4 how) live))))
+    if stops how ∧ ¬ (empty (at 2 l)) | [⊥] | cons (at 3 l) (map head (if only_whether how | sorted (head l) | head l))
+  if stops how ∧ any accepts ts | [] | once (map next (cons 0 (filter (λ c → 0 < c) (cuts_for (at 4 how) live))))
 
-def machine source forms r i s = run 1000000 source (how_for forms false true r []) [[flat [r], []]] false false i s
+def machine source forms r i s = run 1000000 source (how_for forms ⊥ ⊤ r []) [[flat [r], []]] ⊥ ⊥ i s
 
 def derivatives how todo known
   | empty todo = known
   | is_listed (show (head todo)) known = derivatives how (tail todo) known
-  | otherwise = derivatives how (append (concat (map (\t -> if may_accept t | [] | map (\p -> at 2 p) (pieces how t)) (opened_in how (head todo)))) (tail todo)) (append known [[show (head todo), head todo]])
-def is_listed x known = not (empty known) and (known.head.head == x or is_listed x known.tail)
+  | ⊤ = derivatives how (append (concat (map (λ t → if may_accept t | [] | map (λ p → at 2 p) (pieces how t)) (opened_in how (head todo)))) (tail todo)) (append known [[show (head todo), head todo]])
+def is_listed x known = ¬ (empty known) ∧ (known.head.head == x ∨ is_listed x known.tail)
 def row_number x known n = if known.head.head == x | n | row_number x known.tail (n + 1)
-def rows how known = map (\d -> concat (map (item how known) (opened_in how (second d)))) known
+def rows how known = map (λ d → concat (map (item how known) (opened_in how (second d)))) known
 def item how known t:
-  def notes = if any (\x -> x) (at 1 t) | at 1 t | []
+  def notes = if any (λ x → x) (at 1 t) | at 1 t | []
   def end = if goes_on how.head | 0 - 2 | 0 - 1
   if accepts t
   | [[0, 0, end, notes]]
   | if may_accept t
-    | map (\r -> [head r, at 1 r, end, notes]) (at 2 t)
-    | map (\p -> [at 0 p, at 1 p, row_number (show (at 2 p)) known 0, notes]) (pieces how t)
+    | map (λ r → [head r, at 1 r, end, notes]) (at 2 t)
+    | map (λ p → [at 0 p, at 1 p, row_number (show (at 2 p)) known 0, notes]) (pieces how t)
 def pieces how t:
   def looks = at 4 how
   def from = head (range t)
   def below = at 1 (range t)
   def left = tail (head t)
   def in_pieces from xs = if empty xs | [[from, below, [seen_as looks [left] from, left]]] | cons [from, head xs, [seen_as looks [left] from, left]] (in_pieces (head xs) (tail xs))
-  in_pieces from (if empty looks | [] | filter (\x -> from < x and x < below) (at 2 looks))
+  in_pieces from (if empty looks | [] | filter (λ x → from < x ∧ x < below) (at 2 looks))
 def index x xs n = if x == head xs | n | index x (tail xs) (n + 1)
 
 def all_forms = cons tag (cons lazy plain)
@@ -239,4 +239,4 @@ def some_of r = [".", r, many r]
 def maybe r = ["|", r, [""]]
 def group n r = seq [["tag", 2 * n], r, ["tag", 2 * n + 1]]
 def find r = [".", ["*?", ["in", 0, 1114112]], r]
-def no_groups n = if n == 0 | [] | cons false (cons false (no_groups (n - 1)))
+def no_groups n = if n == 0 | [] | cons ⊥ (cons ⊥ (no_groups (n - 1)))

@@ -21,30 +21,30 @@ messages:
   124 stat (fid[4]) → (about[s])
   126 wstat (fid[4] about[s]) → ()
 
-def kind_of n = let k = first_with (\k -> k.number_of_kind == n) kinds: if empty k | error "no such message" | k
+def kind_of n = let k = first_with (λ k → k.number_of_kind == n) kinds: if empty k | error "no such message" | k
 def ones k = if k == 0 | "" | join [letter 255, ones (k - 1)]
 def little n k = if k == 0 | "" | (let q = round_down (float_div n 256): join [letter (int_of (float_sub n (float_mul q 256))), little (number q) (k - 1)])
 def little_in t i k = if k == 0 | 0 | add (byte_at t i) (multiply 256 (little_in t (i + 1) (k - 1)))
 
 def each f xs = if empty xs | [] | (let x = f xs.head: cons x (each f xs.tail))
-def is_many b = 57 < b and b < 97
+def is_many b = 57 < b ∧ b < 97
 def parts_out layout xs = join (all_out layout 0 xs)
 def all_out layout j xs = if j == size layout | [] | cons (one_out (byte_at layout j) xs.head) (all_out layout (j + 1) xs.tail)
 def one_out b x
   | b < 58 = (if x == void | ones (b - 48) | little x (b - 48))
   | b == 113 = x
   | is_many b = join [little (count x) 2, join (each (one_out (b + 32)) x)]
-  | otherwise = join [little (size x) (if b == 100 | 4 | 2), x]
+  | ⊤ = join [little (size x) (if b == 100 | 4 | 2), x]
 
 def parts_in layout t = all_in layout 0 t 0
 def all_in layout j t i
   | j == size layout = (if i == size t | [] | malformed void)
-  | otherwise = (let [x, end] = one_in (byte_at layout j) t i: cons x (all_in layout (j + 1) t end))
+  | ⊤ = (let [x, end] = one_in (byte_at layout j) t i: cons x (all_in layout (j + 1) t end))
 def one_in b t i
   | b < 58 = let s = piece t i (b - 48): [(if same_text s (ones (size s)) | void | little_in s 0 (size s)), i + size s]
   | b == 113 = [piece t i 13, i + 13]
   | is_many b = many_in (b + 32) (count_in t i 2) t (i + 2)
-  | otherwise = let k = (if b == 100 | 4 | 2): let s = piece t (i + k) (count_in t i k): [s, i + k + size s]
+  | ⊤ = let k = (if b == 100 | 4 | 2): let s = piece t (i + k) (count_in t i k): [s, i + k + size s]
 def many_in b n t i = if n == 0 | [[], i] | (let [x, next] = one_in b t i: let [xs, end] = many_in b (n - 1) t next: [cons x xs, end])
 def count_in t i k = little_in (piece t i k) 0 k
 def piece t i n = if less (size t - i) n | malformed void | slice t i (i + n)
@@ -55,7 +55,7 @@ def send w type tag parts:
   say w [little (size t + 4) 4, t]
 def next_message w:
   def n = little_in (input w 4) 0 4
-  (if less n 7 or less w.longest n | error "a message of the wrong size" | void)
+  (if less n 7 ∨ less w.longest n | error "a message of the wrong size" | void)
   def t = input w (n - 4)
   def [tag] = parts_in "2" (slice t 1 3)
   message (byte_at t 0) tag (slice t 3 (size t))

@@ -1,11 +1,9 @@
-"1028106447-555715711"
-((#%group 1 grammar "ops.hypha" infixl infixr infix) (#%group 3 infixl * ~ over +) (#%group 4 infixl + ~ over ==) (#%group 5 infixl - ~ like +) (#%group 6 infixr ++ ~ over ==) (#%group 7 infix ==) (#%group 8 infix < ~ like ==) (#%group 9 infix ≠ ~ like ==) (#%group 10 infix ≤ ~ like ==) (#%group 11 infix ∈ ~ like ==) (#%group 12 infixr ∧ ~ like and) (#%group 13 infixr ∨ ~ like or) (#%group 14 infixr and ~ over or ~ under ==) (#%group 15 infixr or ~ under ==) (#%group 16 infixr $ ~ under or) (#%group 17 infixr ∘ ~ over $) (#%group 19 def $ f x) (#%group 20 def ∘ f g x) (#%group 22 macro and a b) (#%group 23 macro or a b) (#%group 24 macro ∧ a b) (#%group 25 macro ∨ a b) (#%group 26 macro ≠ a b) (#%group 27 macro ≤ a b) (#%group 28 def ∈ x xs))
+"569341737-807457269"
+((#%group 1 grammar "ops.hypha" infixl infixr infix) (#%group 3 infixl * ~ over +) (#%group 4 infixl + ~ over ==) (#%group 5 infixl - ~ like +) (#%group 6 infixr ++ ~ over ==) (#%group 7 infix ==) (#%group 8 infix < ~ like ==) (#%group 9 infix ≠ ~ like ==) (#%group 10 infix ≤ ~ like ==) (#%group 11 infix ∈ ~ like ==) (#%group 12 infixr ∧ ~ over ∨ ~ under ==) (#%group 13 infixr ∨ ~ under ==) (#%group 14 infixr $ ~ under ∨) (#%group 15 infixr ∘ ~ over $) (#%group 17 def $ f x) (#%group 18 def ∘ f g x) (#%group 20 macro ∧ a b) (#%group 21 macro ∨ a b) (#%group 22 macro ≠ a b) (#%group 23 macro ≤ a b) (#%group 24 def ∈ x xs))
 (%define $ (%λ (f) (%λ (x) (f x))))
 (%define ∘ (%λ (f) (%λ (g) (%λ (x) (f (g x))))))
-(%define %macro-and (%λ (a b) (%if (a) (b) false)))
-(%define %macro-or (%λ (a b) ((%λ (t) (%if t t (b))) (a))))
-(%define %macro-∧ (%λ (a b) (%if (a) (b) false)))
+(%define %macro-∧ (%λ (a b) (%if (a) (b) ⊥)))
 (%define %macro-∨ (%λ (a b) ((%λ (t) (%if t t (b))) (a))))
-(%define %macro-≠ (%λ (a b) (not ((== (a)) (b)))))
-(%define %macro-≤ (%λ (a b) (not ((< (b)) (a)))))
+(%define %macro-≠ (%λ (a b) (¬ ((== (a)) (b)))))
+(%define %macro-≤ (%λ (a b) (¬ ((< (b)) (a)))))
 (%define ∈ (%λ (x) (%λ (xs) ((any (== x)) xs))))

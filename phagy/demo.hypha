@@ -2,12 +2,12 @@ use "../hypha/prelude.hypha"
 keywords "phagy.hypha"
 
 def power x n = if n == 0 | 1 | x * power x (n - 1)
-def cube = phagy (\x -> power x 3)
+def cube = phagy (λ x → power x 3)
 cube 5
 
 def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
 def look x env = if head (head env) == x | at 1 (head env) | look x (tail env)
-def set x v env = map (\p -> if head p == x | [x, v] | p) env
+def set x v env = map (λ p → if head p == x | [x, v] | p) env
 def operator o a b
   | o == "+" = a + b
   | o == "-" = a - b
@@ -16,13 +16,13 @@ def operator o a b
 def value e env
   | kind e == "number" = e
   | kind e == "string" = look e env
-  | otherwise = operator (head e) (value (at 1 e) env) (value (at 2 e) env)
+  | ⊤ = operator (head e) (value (at 1 e) env) (value (at 2 e) env)
 def run statements env next
   | empty statements = next env
-  | otherwise = step (head statements) env (\env -> run (tail statements) env next)
+  | ⊤ = step (head statements) env (λ env → run (tail statements) env next)
 def step s env next
   | head s == "set" = next (set (at 1 s) (value (at 2 s) env) env)
-  | otherwise = while s env next
+  | ⊤ = while s env next
 def while s env next:
   def loop env = if value (at 1 s) env | run (at 2 s) env loop | next env
   loop env

@@ -1,7 +1,7 @@
 use "../spore/text.hypha"
 grammar "../hypha/ops.hypha" infixl infixr infix
 
-infix when ~under or
+infix when ~under ∨
 macro when a c = if c | a | void
 
 struct wire: unread unsent longest
@@ -13,18 +13,18 @@ def flush w:
 def input w n:
   if size w.unread < n
   | flush w
-    def more = read_part 0 32768 or ""
+    def more = read_part 0 32768 ∨ ""
     (if size more == 0 | error "the other side is gone" | set_unread w (join [w.unread, more]))
     input w n
   | def t = w.unread
     set_unread w (slice t n (size t))
     slice t 0 n
 
-def same_number a b = a == b or not (a == void or b == void or less a b or less b a)
+def same_number a b = a == b ∨ ¬ (a == void ∨ b == void ∨ less a b ∨ less b a)
 def least a b = if less a b | a | b
 def put_last x xs = backwards (backwards xs []) [x]
 def without p xs = if empty xs | [] | (if p xs.head | without p xs.tail | cons xs.head (without p xs.tail))
 def first_with p xs = if empty xs | [] | (if p xs.head | xs.head | first_with p xs.tail)
-def first_few n xs = if n == 0 or empty xs | [] | cons xs.head (first_few (n - 1) xs.tail)
-def nth n xs = if empty xs or n < 0 | false | (if n == 0 | xs.head | nth (n - 1) xs.tail)
+def first_few n xs = if n == 0 ∨ empty xs | [] | cons xs.head (first_few (n - 1) xs.tail)
+def nth n xs = if empty xs ∨ n < 0 | ⊥ | (if n == 0 | xs.head | nth (n - 1) xs.tail)
 def count xs = if empty xs | 0 | 1 + count xs.tail

@@ -4,47 +4,47 @@ host char part size read beside
 
 record token: text line column is_first touches later       // is_first: of its line. later: gives the token after it
 def next t = t.later 0
-def is what t = is_pair t and head t == symbol what
-def is_one xs = is_pair xs and empty (tail xs)
+def is what t = is_pair t ∧ head t == symbol what
+def is_one xs = is_pair xs ∧ empty (tail xs)
 
 def within c ranges i:
-  if not (i < size ranges)
-  | false
+  if size ranges ≤ i
+  | ⊥
   | def from = char ranges i
     def to = char ranges (i + size from)
-    (if c < from or to < c | within c ranges (i + size from + size to) | true)
+    (if c < from ∨ to < c | within c ranges (i + size from + size to) | ⊤)
 def is_digit c = within c "09" 0
 def symbolic s = within (char s 0) "!!#'*+-/:?@@\\\\^^{~¡«®¿××÷÷‐⁞⁺⁾₊₎₠₿←⊣⊦⯿、〃〈〠" 0
 def alone_always c = within c "¬¬⊤⊥" 0
-def is_letter c = if "~" < c | not (symbolic c or alone_always c) | within c "AZ__az" 0
-def past is_good t i = let c = char t i: if c == "" or not (is_good c) | i | past is_good t (i + size c)
+def is_letter c = if "~" < c | ¬ (symbolic c ∨ alone_always c) | within c "AZ__az" 0
+def past is_good t i = let c = char t i: if c == "" ∨ ¬ (is_good c) | i | past is_good t (i + size c)
 def past_blanks t i
   | within (char t i) "\t " 0 = past_blanks t (i + 1)
-  | part t i (i + 2) == "//" = past_blanks t (past (\c -> not (c == "\n")) t i)
-  | otherwise = i
+  | part t i (i + 2) == "//" = past_blanks t (past (λ c → c ≠ "\n") t i)
+  | ⊤ = i
 def past_string t i start:
   def c = char t i
 | c == "" = start
 | c == "\"" = i + 1
-| otherwise = past_string t (i + (if c == "\\" | 2 | size c)) start
+| ⊤ = past_string t (i + (if c == "\\" | 2 | size c)) start
 def past_token t i:
   def c = char t i
 | c == "" = i
 | is_digit c = past is_digit t i
-| is_letter c = past (\c -> is_letter c or is_digit c or c == "'") t i
+| is_letter c = past (λ c → is_letter c ∨ is_digit c ∨ c == "'") t i
 | symbolic c = (let j = past symbolic t i: let k = before_colons t i j: if i == k | j | k)
 | c == "\"" = past_string t (i + 1) (i + 1)
-| otherwise = i + size c
-def before_colons t i j = if i < j and part t (j - 1) j == ":" | before_colons t i (j - 1) | j
+| ⊤ = i + size c
+def before_colons t i j = if i < j ∧ part t (j - 1) j == ":" | before_colons t i (j - 1) | j
 def new_lines t i j line start
-  | not (i < j) = [line, start]
+  | j ≤ i = [line, start]
   | part t i (i + 1) == "\n" = new_lines t (i + 1) j (line + 1) (i + 1)
-  | otherwise = new_lines t (i + 1) j line start
+  | ⊤ = new_lines t (i + 1) j line start
 def lex t i line start first:
   def from = past_blanks t i
   def [line_now, start_now] = new_lines t i from line start
   def to = past_token t from
-  token (part t from to) line_now (from - start_now) (first or line < line_now) (from == i) \_ -> lex t to line_now start_now false
+  token (part t from to) line_now (from - start_now) (first ∨ line < line_now) (from == i) λ _ → lex t to line_now start_now ⊥
 def stray t = error ("line " ++ show t.line ++ ": unexpected " ++ (if t.text == "" | "end of file" | t.text))
 
 record place: table left stops
@@ -52,56 +52,56 @@ record rule: terms_of goes_on
 def look_up x table = let s = symbol x: eval (if bound s table | s | any_atom) table
 def any_atom = symbol "%atom"
 def rule_for t c = look_up t.text c.table
-def is_end t c = rule_for t c == "end" or c.stops t
-def never _ = false
-def alone _ _ = false
+def is_end t c = rule_for t c == "end" ∨ c.stops t
+def never _ = ⊥
+def alone _ _ = ⊥
 
 def groups t least left c
   | is_end t c = [[], t]
   | rule_for t c == "separator" = groups (next t) least left c
-  | t.is_first and (not (least < t.column) or left and t.column < left) = [[], t]
-  | t.is_first and left and left < t.column = stray t
-  | otherwise:
-      def here = left or t.column
+  | t.is_first ∧ (t.column ≤ least ∨ left ∧ t.column < left) = [[], t]
+  | t.is_first ∧ left ∧ left < t.column = stray t
+  | ⊤:
+      def here = left ∨ t.column
       def [ts, u] = terms t (place c.table here c.stops)
       def g = cons (symbol "#%group") (cons t.line ts)
       def [gs, v] = groups u least here (place (learnt g c.table) here c.stops)
       [cons g gs, v]
 def terms t c = (rule_for t c).terms_of t c
-def more t c = if is_end t c or rule_for t c == "separator" or t.is_first and not ((rule_for t c).goes_on t c) | [[], t] | terms t c
+def more t c = if is_end t c ∨ rule_for t c == "separator" ∨ t.is_first ∧ ¬ ((rule_for t c).goes_on t c) | [[], t] | terms t c
 def then_more x t c:
   if is_field t
   | then_more [symbol "parens", [symbol "#%group", t.line, head (read (next t).text), x]] (next (next t)) c
   | let [ts, u] = more t c: [cons x ts, u]
-def is_field t = t.text == "." and t.touches and (next t).touches and is_letter (char (next t).text 0)
+def is_field t = t.text == "." ∧ t.touches ∧ (next t).touches ∧ is_letter (char (next t).text 0)
 def atom t c = then_more (meant t.text) (next t) c
-def meant w = if is_digit (char w 0) or char w 0 == "\"" | head (read w) | symbol w
+def meant w = if is_digit (char w 0) ∨ char w 0 == "\"" | head (read w) | symbol w
 def block t c:
-  def [gs, u] = groups (next t) c.left false c
+  def [gs, u] = groups (next t) c.left ⊥ c
   def [ts, v] = if is_bar u | more u c | [[], u]
   [cons (cons (symbol "block") gs) ts, v]
 def nest kind close t c:
-  def [gs, u] = groups (next t) (0 - 1) false (place c.table 0 never)
+  def [gs, u] = groups (next t) (0 - 1) ⊥ (place c.table 0 never)
   if u.text == close | then_more (cons (symbol kind) gs) (next u) c | stray (if u.text == "" | t | u)
 def is_bar t = t.text == "|"
 def alts t at c:
-  if not (is_bar t) or t.is_first and not (t.column == at)
+  if ¬ (is_bar t) ∨ t.is_first ∧ t.column ≠ at
   | [[], t]
-  | def ends t = c.stops t or is_bar t and (not t.is_first or not (at < t.column))
-    def [gs, u] = groups (next t) at false (place c.table at ends)
+  | def ends t = c.stops t ∨ is_bar t ∧ (¬ t.is_first ∨ t.column ≤ at)
+    def [gs, u] = groups (next t) at ⊥ (place c.table at ends)
     def [bs, v] = alts u at c
     [cons (cons (symbol "block") gs) bs, v]
 def all_alts t c = let [bs, u] = alts t t.column c: [[cons (symbol "alts") bs], u]
 
 def extended table rules:
   def new = extend table
-  map (\[x, r] -> put new (symbol x) r) rules
+  map (λ [x, r] → put new (symbol x) r) rules
   new
-def plain_table = extended false [["%atom", rule atom alone], [":", rule block alone], ["(", rule (nest "parens" ")") alone], ["[", rule (nest "brackets" "]") alone]
-  , [")", "end"], ["]", "end"], ["", "end"], [",", "separator"], [";", "separator"], ["`", rule (\t _ -> stray t) alone], ["\"", rule (\t _ -> stray t) alone]
-  , ["|", rule all_alts (\t c -> not (t.column < c.left))]]
-def reading = extend false
+def plain_table = extended ⊥ [["%atom", rule atom alone], [":", rule block alone], ["(", rule (nest "parens" ")") alone], ["[", rule (nest "brackets" "]") alone]
+  , [")", "end"], ["]", "end"], ["", "end"], [",", "separator"], [";", "separator"], ["`", rule (λ t _ → stray t) alone], ["\"", rule (λ t _ → stray t) alone]
+  , ["|", rule all_alts (λ t c → c.left ≤ t.column)]]
+def reading = extend ⊥
 def learnt g table = match tail (tail g)
-  | [word, name] and word == symbol "syntax" = eval (symbol "extend_table") (eval (symbol "load") reading (beside (eval (symbol "file") reading) name)) table
-  | otherwise = table
-def parse t table = let [gs, u] = groups (lex t 0 1 0 true) (0 - 1) false (place table 0 never): if u.text == "" | gs | stray u
+  | [word, name] ∧ word == symbol "syntax" = eval (symbol "extend_table") (eval (symbol "load") reading (beside (eval (symbol "file") reading) name)) table
+  | ⊤ = table
+def parse t table = let [gs, u] = groups (lex t 0 1 0 ⊤) (0 - 1) ⊥ (place table 0 never): if u.text == "" | gs | stray u

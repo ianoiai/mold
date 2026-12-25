@@ -5,7 +5,7 @@ def ∘ f g x = f (g x)
 
 def fact n
   | == n 0 = 1
-  | otherwise = * n (fact (- n 1))
+  | ⊤ = * n (fact (- n 1))
 fact 5
 
 def f x:
@@ -19,10 +19,10 @@ if == 1 1
   | "b"
 | "c"
 
-macro or2 a b = (\t -> if t | t | b) a
+macro or2 a b = (λ t → if t | t | b) a
 def t = 5
-or2 false (or2 false t)
-def g if = or2 false if
+or2 ⊥ (or2 ⊥ t)
+def g if = or2 ⊥ if
 g 7
 def map f xs = xs
-map (\x -> + x 1) [1, + 1 1]
+map (λ x → + x 1) [1, + 1 1]

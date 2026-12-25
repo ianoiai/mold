@@ -6,14 +6,14 @@ def outlines = by_id "outlines"
 
 def arrange _:
   treemap 0
-  set_stale now true
+  set_stale now ⊤
   outline 0
   if same now.pixels 0 | void | later paint 300
 def outline _:
   def from = box_of everything
   def scale = scale_seen from
-  call outlines "replaceChildren" (map (outline_of from scale) (keep (\d -> is_seen d and not (is_small d or is_dir_alone (get d "items"))) (all everything ".dir")))
-def is_dir_alone items = empty items.tail and is_dir items.head
+  call outlines "replaceChildren" (map (outline_of from scale) (keep (λ d → is_seen d ∧ ¬ (is_small d ∨ is_dir_alone (get d "items"))) (all everything ".dir")))
+def is_dir_alone items = empty items.tail ∧ is_dir items.head
 def scale_seen from = get from "width" / get everything "offsetWidth"
 def outline_of from scale d:
   def r = box_of d
@@ -44,7 +44,7 @@ def zoom_whole _:
   scroll_from (minus (times now.wide now.z) (width 0) / 2) (minus (times now.high now.z) (height 0) / 2)
 def looks_far yes:
   class sheet "far" yes
-  looks_painted (yes and not (same now.pixels 0))
+  looks_painted (yes ∧ ¬ (same now.pixels 0))
 def looks_painted yes:
   if yes | paint 0 | void
   class sheet "map" yes
@@ -59,7 +59,7 @@ def show_zoom _:
   style sheet "--top" (now.top ++ "px")
   style sheet "--k" (call math "pow" [now.z, minus 0 (3 / 4)])
   style sheet "--one" (1 / now.z)
-  each (\e -> style e "transform" (scaled now.z)) [strings, outlines, everything]
+  each (λ e → style e "transform" (scaled now.z)) [strings, outlines, everything]
   style map_of_all "transform" (scaled (now.z / now.shrunk))
   style sheet "width" (plus (times now.wide now.z) (times 2 now.left) ++ "px")
   style sheet "height" (plus (times now.high now.z) (times 2 now.top) ++ "px")
@@ -77,13 +77,13 @@ def reading_size _ = smaller 1 (width 0 / plus now.column 16)
 
 def set_level n:
   set_pixels now n
-  set_stale now true
+  set_stale now ⊤
   looks_far (is_far now.z)
   show_zoom 0
 
 def paint _ = if now.stale | paint_all 0 | void
 def paint_all _:
-  set_stale now false
+  set_stale now ⊥
   set_shrunk now (smaller (35 / 100) ((if same now.pixels 2 | 500 | 2200) / larger now.wide now.high))
   set map_of_all ["width", call math "ceil" [times now.wide now.shrunk], "height", call math "ceil" [times now.high now.shrunk]]
   def pen = call map_of_all "getContext" ["2d"]
@@ -96,8 +96,8 @@ def paint_all _:
   each (paint_article pen (get from "left") (get from "top") k) articles
 def paint_article pen x y k a:
   blocks pen "#0c0c0c" x y k (3 / 10) [title_of a]
-  if is_small a | void | paint_source (\q colour part -> blocks pen colour x y k part (all (source_of a) q))
-  if is_small a or not (empty (all a ".group")) | void | blocks pen "#74776a" x y k (1 / 2) [ranged (source_of a)]
+  if is_small a | void | paint_source (λ q colour part → blocks pen colour x y k part (all (source_of a) q))
+  if is_small a ∨ ¬ (empty (all a ".group")) | void | blocks pen "#74776a" x y k (1 / 2) [ranged (source_of a)]
 def paint_source parts:
   parts ".rule,.record,.card,.table>.row" "#e9e7dc" 1
   parts ".local,.name" "#5d6054" (7 / 10)
@@ -108,13 +108,13 @@ def ranged e:
   def r = call page "createRange" []
   call r "selectNodeContents" [e]
   r
-wasm any any float float float -> none: block "" "for(const r of b.getClientRects())if(r.width)a.fillRect((r.left-c)*e,(r.top-d+r.height*(1-a.part)/2)*e,Math.max(1,r.width*e),Math.max(.8,r.height*a.part*e))"
+wasm any any float float float → none: block "" "for(const r of b.getClientRects())if(r.width)a.fillRect((r.left-c)*e,(r.top-d+r.height*(1-a.part)/2)*e,Math.max(1,r.width*e),Math.max(.8,r.height*a.part*e))"
 def blocks pen colour x y k part es:
   set pen ["fillStyle", colour, "part", part]
-  each (\e -> block pen e x y k) es
+  each (λ e → block pen e x y k) es
 
 struct gesture: held grown moved_x moved_y from_x from_y waiting
-def hand = gesture false 1 0 0 0 0 false
+def hand = gesture ⊥ 1 0 0 0 0 ⊥
 def move ratio x y dx dy:
   if hand.held | void | hold 0
   def to = bounded (times now.z (times hand.grown ratio)) / now.z
@@ -123,25 +123,25 @@ def move ratio x y dx dy:
   set_moved_x hand (plus dx (there hand.moved_x (plus x hand.from_x)))
   set_moved_y hand (plus dy (there hand.moved_y (plus y hand.from_y)))
   set_grown hand to
-  if hand.waiting | void | (let _ = set_waiting hand true: next_frame follow)
+  if hand.waiting | void | (let _ = set_waiting hand ⊤: next_frame follow)
 def hold _:
-  set_held hand true
+  set_held hand ⊤
   set_grown hand 1
   set_moved_x hand 0
   set_moved_y hand 0
   set_from_x hand (minus (get wall "scrollLeft") now.left)
   set_from_y hand (minus (get wall "scrollTop") now.top)
-  class sheet "moving" true
+  class sheet "moving" ⊤
 def follow _:
-  set_waiting hand false
+  set_waiting hand ⊥
   if hand.held | follow_to (times now.z hand.grown) | void
 def follow_to z:
-  if same now.pixels 0 | void | (if classed sheet "map" | (if below (64 / 100) z | looks_painted false | void) | (if below z (48 / 100) | looks_painted true | void))
+  if same now.pixels 0 | void | (if classed sheet "map" | (if below (64 / 100) z | looks_painted ⊥ | void) | (if below z (48 / 100) | looks_painted ⊤ | void))
   style sheet "transform" (words ["translate(", hand.moved_x, "px,", hand.moved_y, "px) ", scaled hand.grown])
 def drop _ = if hand.held | dropped 0 | void
 def dropped _:
-  set_held hand false
-  class sheet "moving" false
+  set_held hand ⊥
+  class sheet "moving" ⊥
   style sheet "transform" ""
   set_z now (times now.z hand.grown)
   zoom_at now.z 0 0

@@ -5,38 +5,38 @@ def lights = lit [] []
 
 def line_of g = number (call (call (get g "id") "split" [":"]) "at" [minus 0 1])
 def groups_of a = all a ".group"
-def group_at a line = fold (\before g -> if below line (line_of g) | before | g) [] (groups_of a)
+def group_at a line = fold (λ before g → if below line (line_of g) | before | g) [] (groups_of a)
 
-def alike t place q = keep (\y -> same (text_of y) (text_of t)) (all place q)
+def alike t place q = keep (λ y → same (text_of y) (text_of t)) (all place q)
 def same_as t
   | matches t "a" = alike t everything (words ["a[data-to=\"", escaped (attribute t "data-to"), "\"]"])
   | matches t ".local" = alike t (around t ".group") ".local"
-  | otherwise = alike t (around t "article") ".name"
+  | ⊤ = alike t (around t "article") ".name"
 def home_of t places
   | matches t "a" = home_at (call (attribute t "data-to") "split" [":"]) places
   | matches t ".local" = places.head
-  | otherwise = []
+  | ⊤ = []
 def home_at to places:
   def a = article (get to "0")
   if empty a | [] | (if missing (get to "1") | title_of a | home_in a (group_at a (number (get to "1"))) places)
 def home_in a g places
   | empty g = title_of a
-  | otherwise = first_or g (keep (\y -> holds g y) places)
+  | ⊤ = first_or g (keep (λ y → holds g y) places)
 def first_or x xs = if empty xs | x | xs.head
 
 def light t:
-  each (\x -> class x "used" false) lights.places
+  each (λ x → class x "used" ⊥) lights.places
   set_places lights (if empty t | [] | same_as t)
   set_home lights (if empty t | [] | home_of t lights.places)
-  each (\x -> class x "used" true) lights.places
+  each (λ x → class x "used" ⊤) lights.places
 def about_lit go_to = if empty lights.places | say "" | about_places lights.places.head (count lights.places) go_to
 def about_places t n go_to:
   def said = words [text_of t, ": ", n, (if same n 1 | " place" | " places"), from_of t]
-  def way = if empty lights.home | [] | [["Go to its definition", \_ -> go_to lights.home]]
+  def way = if empty lights.home | [] | [["Go to its definition", λ _ → go_to lights.home]]
   say_with said (joined way (if same n 1 | [] | [["See all places", zoom_whole]]))
 def from_of t
   | matches t ".local" = ", a local name"
-  | not (matches t "a") = " in this file. Its meaning is not known"
-  | otherwise = in_files (count_files lights.places) t
+  | ¬ (matches t "a") = " in this file. Its meaning is not known"
+  | ⊤ = in_files (count_files lights.places) t
 def in_files n t = words [" in ", n, (if same n 1 | " file" | " files"), ", from ", attribute t "data-to"]
-def count_files places = get (new "Set" [as_array (map (\x -> file_of (around x "article")) places)]) "size"
+def count_files places = get (new "Set" [as_array (map (λ x → file_of (around x "article")) places)]) "size"

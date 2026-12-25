@@ -3,18 +3,18 @@ use "../hypha/lists.hypha"
 def protocol s ts:
   def [called, lines] = [ts.head, tail (last ts)]
   def [heard, others_too] = split (== (symbol "⇄")) (but_last ts.tail)
-  def both = not (empty others_too)
-  def letters = if both | append heard (append (map (\x -> symbol ("say_" ++ name x)) heard) others_too.tail) | heard
+  def both = ¬ (empty others_too)
+  def letters = if both | append heard (append (map (λ x → symbol ("say_" ++ name x)) heard) others_too.tail) | heard
   def inside = enter s
   def [others, equations] = split is_equation lines
   variable s called
   map (variable inside) letters
-  if both | declare inside (symbol "dual") (\_ ts -> [[symbol "dual_by", length heard], ts]) | false
-  map (\g -> declare inside (at 2 g) (\_ ts -> [listed ["to", name (at 2 g)], ts])) equations
+  if both | declare inside (symbol "dual") (λ _ ts → [[symbol "dual_by", length heard], ts]) | ⊥
+  map (λ g → declare inside (at 2 g) (λ _ ts → [listed ["to", name (at 2 g)], ts])) equations
   def body = block inside (cons (symbol "block") (append others (if empty equations | [] | [[symbol "#%group", second equations.head, brackets (map equation equations)]])))
-  def given = zip (\_ i -> listed ["in", i, i + 1]) letters (below (length letters) 0)
+  def given = zip (λ _ i → listed ["in", i, i + 1]) letters (below (length letters) 0)
   [[symbol "%define", called, [symbol "%λ", [symbol "_"], listed [listed (map name letters), over letters given body]]], []]
-def is_equation g = not (empty (drop 3 g)) and at 3 g == symbol "="
+def is_equation g = ¬ (empty (drop 3 g)) ∧ at 3 g == symbol "="
 def equation g = [symbol "#%group", second g, brackets [[symbol "#%group", second g, name (at 2 g)], append [symbol "#%group", second g] (drop 4 g)]]
 def brackets gs = cons (symbol "brackets") gs
 def over xs vs body = if empty xs | body | [[symbol "%λ", [xs.head], over xs.tail vs.tail body], vs.head]

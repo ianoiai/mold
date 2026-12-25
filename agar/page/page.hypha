@@ -1,6 +1,6 @@
 use "inspect.hypha"
 
-def press e = if not (empty (around (get e "target") ".plain")) | void | (if below now.z (45 / 100) | press_far e | press_near e (get e "target"))
+def press e = if ¬ (empty (around (get e "target") ".plain")) | void | (if below now.z (45 / 100) | press_far e | press_near e (get e "target"))
 def press_far e:
   def w = box_of wall
   stop e
@@ -12,14 +12,14 @@ def press_near e x:
   if empty a | press_outside (around x ".dir>h3") | (if empty (around x "h2") | press_source a (group_in x) word | press_title a)
 def press_outside h = if empty h | unselect 0 | press_dir h (around h ".dir")
 def press_dir h d:
-  settle_by h (\_ -> minimize d (not (is_small d))) []
+  settle_by h (λ _ → minimize d (¬ (is_small d))) []
   back_in_sight h d
 def back_in_sight h x:
   def out = minus (get (box_of wall) "left") (get (box_of h) "left")
-  if is_small x and below 0 out | scroll_by (minus 0 (plus out 8)) 0 | void
+  if is_small x ∧ below 0 out | scroll_by (minus 0 (plus out 8)) 0 | void
 def press_title a:
   pick a []
-  settle (\_ -> minimize a (not (is_small a))) [a]
+  settle (λ _ → minimize a (¬ (is_small a))) [a]
   back_in_sight (title_of a) a
 def press_source a g word:
   pick a g
@@ -30,25 +30,25 @@ def unselect _:
   light []
   draw_strings 0
   say ""
-def explain _ = if pressed "inspect" and not (empty chosen.group) | inspect chosen.group | about_lit go_to
+def explain _ = if pressed "inspect" ∧ ¬ (empty chosen.group) | inspect chosen.group | about_lit go_to
 
 struct pull: thing started value
 def pulled = pull [] 0 0
 def pull_down e:
   def x = around (get e "target") ".number,.card"
-  if empty x or below now.z (1 / 2) or not (empty (around x ".plain")) | void | pull_from e x
+  if empty x ∨ below now.z (1 / 2) ∨ ¬ (empty (around x ".plain")) | void | pull_from e x
 def pull_from e x:
   set_thing pulled x
   set_started pulled (get e "clientY")
   set_value pulled (number (text_of x))
   stop e
-def pull_on e = if empty pulled.thing or matches pulled.thing ".card" | void | put pulled.thing "textContent" (larger 0 (plus pulled.value (round (minus pulled.started (get e "clientY") / 6))))
+def pull_on e = if empty pulled.thing ∨ matches pulled.thing ".card" | void | put pulled.thing "textContent" (larger 0 (plus pulled.value (round (minus pulled.started (get e "clientY") / 6))))
 def let_go e:
   def x = pulled.thing
   set_thing pulled []
   if empty x | void | (if matches x ".card" | drop_card x (call page "elementFromPoint" [get e "clientX", get e "clientY"]) | commit (around x "article"))
 def drop_card x there = if missing there | void | swap_cards x (around there ".card")
-def swap_cards x y = if empty y or x == y | void | swapped x y (around x "article") (around y "article")
+def swap_cards x y = if empty y ∨ x == y | void | swapped x y (around x "article") (around y "article")
 def swapped x y a b:
   def inside = get y "innerHTML"
   put y "innerHTML" (get x "innerHTML")
@@ -57,7 +57,7 @@ def swapped x y a b:
   if a == b | void | commit a
 
 struct pinching: apart mid_x mid_y going
-def pinch = pinching 1 0 0 false
+def pinch = pinching 1 0 0 ⊥
 def two e:
   def a = get (get e "touches") "0"
   def b = get (get e "touches") "1"
@@ -72,16 +72,16 @@ def pinch_down e = if has_two e | pinch_from e | void
 def pinch_from e:
   stop e
   set_thing pulled []
-  set_going pinch true
+  set_going pinch ⊤
   two e
-def pinch_on e = if has_two e and pinch.going | pinch_to e pinch.apart pinch.mid_x pinch.mid_y | void
+def pinch_on e = if has_two e ∧ pinch.going | pinch_to e pinch.apart pinch.mid_x pinch.mid_y | void
 def pinch_to e before x y:
   stop e
   two e
   move (pinch.apart / before) x y (minus pinch.mid_x x) (minus pinch.mid_y y)
 def pinch_up e:
-  if has_two e or not pinch.going | void | (let _ = set_going pinch false: drop 0)
-def wheel e = if get e "ctrlKey" or get e "metaKey" | wheel_to e (box_of wall) | void
+  if has_two e ∨ ¬ pinch.going | void | (let _ = set_going pinch ⊥: drop 0)
+def wheel e = if get e "ctrlKey" ∨ get e "metaKey" | wheel_to e (box_of wall) | void
 def wheel_to e w:
   stop e
   move (call math "exp" [get e "deltaY" / minus 0 200]) (minus (get e "clientX") (get w "left")) (minus (get e "clientY") (get w "top")) 0 0
@@ -92,7 +92,7 @@ def on_press id f = on (by_id id) "click" f
 def minimize_all _:
   def yes = switch "small"
   put (by_id "small") "textContent" (if yes | "Open all" | "Minimize all")
-  settle (\_ -> let _ = each (\a -> class a "small" yes) (if yes | articles | all everything "article,.dir"): minimize articles.head yes) articles
+  settle (λ _ → let _ = each (λ a → class a "small" yes) (if yes | articles | all everything "article,.dir"): minimize articles.head yes) articles
 def strings_or_not _:
   def yes = switch "lines"
   draw_strings 0
@@ -100,23 +100,23 @@ def strings_or_not _:
 def inner_run _:
   run ["--rewrite"]
   switch "inner"
-def menu_or_not _ = steady everything (\_ -> let _ = class (get page "body") "bare" (not (pressed "menu")): resized 0)
+def menu_or_not _ = steady everything (λ _ → let _ = class (get page "body") "bare" (¬ (pressed "menu")): resized 0)
 
 def main _ = safely start 0
 def start _:
   set_column now (if below (width 0) 700 | 430 | 680)
-  each (\name -> call (by_id "pixels") "add" [new "Option" [name]]) ["Text from afar", "Pixels", "Big pixels"]
+  each (λ name → call (by_id "pixels") "add" [new "Option" [name]]) ["Text from afar", "Pixels", "Big pixels"]
   def level = remembered "mold-pixels"
   set_pixels now (if empty level | (if get (call world "matchMedia" ["(pointer:coarse)"]) "matches" | 1 | 0) | level)
   put (by_id "pixels") "selectedIndex" now.pixels
   style everything "--col" (now.column ++ "px")
   def small = remembered "mold-small"
-  each (\a -> call (by_id "go") "add" [new "Option" [file_of a]]) articles
+  each (λ a → call (by_id "go") "add" [new "Option" [file_of a]]) articles
   each note_text articles
   wait (call (get page "fonts") "load" ["13px Iosevka"])
-  if remembered "mold-menu" == false | (let _ = switch "menu": menu_or_not 0) | void
+  if remembered "mold-menu" == ⊥ | (let _ = switch "menu": menu_or_not 0) | void
   plant 0
-  if empty small | void | each (\x -> class x "small" (call small "includes" [name_of x])) (joined articles (keep is_dir (list_of (call dirs "values" []))))
+  if empty small | void | each (λ x → class x "small" (call small "includes" [name_of x])) (joined articles (keep is_dir (list_of (call dirs "values" []))))
   settle nothing articles
   zoom (reading_size 0)
   on sheet "click" press
@@ -125,21 +125,21 @@ def start _:
   on world "pointerup" let_go
   on wall "touchstart" pinch_down
   on wall "touchmove" pinch_on
-  each (\what -> on wall what pinch_up) ["touchend", "touchcancel"]
+  each (λ what → on wall what pinch_up) ["touchend", "touchcancel"]
   on wall "gesturestart" stop
   on wall "wheel" wheel
   on_press "whole" zoom_whole
-  on (by_id "pixels") "change" (\e -> let n = get (get e "target") "selectedIndex": let _ = keep_as "mold-pixels" n: set_level n)
+  on (by_id "pixels") "change" (λ e → let n = get (get e "target") "selectedIndex": let _ = keep_as "mold-pixels" n: set_level n)
   on world "resize" resized
-  on_press "in" (\_ -> zoom (times now.z 16 / 10))
-  on_press "out" (\_ -> zoom (times now.z 10 / 16))
-  on (by_id "go") "change" (\e -> go_to (title_of (article (get (get e "target") "value"))))
-  on_press "edit" (\_ -> let _ = reveal chosen.file: edit chosen.file chosen.group)
-  on_press "run" (\_ -> run [])
-  on_press "inner" (\_ -> if pressed "inner" | say "" | inner_run 0)
+  on_press "in" (λ _ → zoom (times now.z 16 / 10))
+  on_press "out" (λ _ → zoom (times now.z 10 / 16))
+  on (by_id "go") "change" (λ e → go_to (title_of (article (get (get e "target") "value"))))
+  on_press "edit" (λ _ → let _ = reveal chosen.file: edit chosen.file chosen.group)
+  on_press "run" (λ _ → run [])
+  on_press "inner" (λ _ → if pressed "inner" | say "" | inner_run 0)
   on_press "close" unselect
-  on_press "menu" (\_ -> let _ = switch "menu": let _ = keep_as "mold-menu" (pressed "menu"): menu_or_not 0)
-  on_press "inspect" (\_ -> let _ = switch "inspect": explain 0)
+  on_press "menu" (λ _ → let _ = switch "menu": let _ = keep_as "mold-menu" (pressed "menu"): menu_or_not 0)
+  on_press "inspect" (λ _ → let _ = switch "inspect": explain 0)
   on_press "lines" strings_or_not
   on_press "small" minimize_all
   on_press "back" undo
@@ -148,6 +148,6 @@ def start _:
   start_mold 0
   def before = remembered "mold-changes"
   if empty before | void | each (change_kept before) articles
-  put page "ready" true
+  put page "ready" ⊤
 def open_first e = if empty e | void | show_first e (around e "article")
-def show_first e a = if is_small a or not (is_seen a) | show_at (seen_title a) | go_to e
+def show_first e a = if is_small a ∨ ¬ (is_seen a) | show_at (seen_title a) | go_to e

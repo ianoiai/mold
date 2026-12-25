@@ -1,12 +1,12 @@
 use "http2.hypha"
 
 def get authority path s:
-  say_fields s [field ":method" "GET", field ":scheme" "http", field ":authority" authority, field ":path" path] true
+  say_fields s [field ":method" "GET", field ":scheme" "http", field ":authority" authority, field ":path" path] ⊤
   def status = status_heard s
-  def n = status and size_heard s 0
-  tell (join [path, " ", (if n == false | "was broken off" | join [status, " ", show_number n])])
-def status_heard s = let fs = hear s: if fs == false | false | (if is_info fs | status_heard s | content_of ":status" fs)
-def size_heard s n = let t = hear s: if t == false | false | (if empty t | n | size_heard s (n + (if is_text t | size t | 0)))
+  def n = status ∧ size_heard s 0
+  tell (join [path, " ", (if n == ⊥ | "was broken off" | join [status, " ", show_number n])])
+def status_heard s = let fs = hear s: if fs == ⊥ | ⊥ | (if is_info fs | status_heard s | content_of ":status" fs)
+def size_heard s n = let t = hear s: if t == ⊥ | ⊥ | (if empty t | n | size_heard s (n + (if is_text t | size t | 0)))
 def tell t = write 2 (join [t, "\n"]) 0
 def gets authority paths = if empty paths | [] | cons (get authority paths.head) (gets authority paths.tail)
 def main _ = let given_to = arguments void: ask (gets given_to.head given_to.tail)

@@ -3,98 +3,98 @@ use "text.hypha"
 struct symbol: label code_of            // code_of: its hash
 struct environment: names up            // names: a tree of bindings, in the order of hashes
 struct binding: key bound_to lower higher
-struct operative: acts made             // acts: operands -> environment -> value. made: what ϝ or macro made it from, or false
+struct operative: acts made             // acts: operands → environment → value. made: what ϝ or macro made it from, or ⊥
 struct applicative: of said             // evaluates operands, then acts as `of`. So does a function of WebAssembly
 
 def look t h b
   | empty b = b
-  | not (h == b.key.code_of) = look t h (if h < b.key.code_of | b.lower | b.higher)
-  | otherwise = (if same_text t b.key.label | b | look t h b.higher)
+  | h ≠ b.key.code_of = look t h (if h < b.key.code_of | b.lower | b.higher)
+  | ⊤ = (if same_text t b.key.label | b | look t h b.higher)
 def own s e = look s.label s.code_of e.names
 def find s e = if empty e | e | (let b = own s e: if empty b | find s e.up | b)
 def put e s v = if s == ignore | void | put_in e s v (own s e)
 def put_in e s v b:
-  (if not (empty b) | set_bound_to b v | (if empty e.names | set_names e (binding s v [] []) | hang (binding s v [] []) e.names))
+  (if ¬ (empty b) | set_bound_to b v | (if empty e.names | set_names e (binding s v [] []) | hang (binding s v [] []) e.names))
   void
 def hang new b
   | new.key.code_of < b.key.code_of = (if empty b.lower | set_lower b new | hang new b.lower)
-  | otherwise = (if empty b.higher | set_higher b new | hang new b.higher)
+  | ⊤ = (if empty b.higher | set_higher b new | hang new b.higher)
 def symbols = environment [] []
 def intern t:
   def h = hash t 31 0 7
   def b = look t h symbols.names
   if empty b | (let s = symbol t h: let _ = put symbols s s: s) | b.key
 def extend e = environment [] (if is_environment e | e | [])
-def is_bound s e = not (empty (find s e))
+def is_bound s e = ¬ (empty (find s e))
 def value s e = let b = find s e: if empty b | complain "unbound" s | b.bound_to
 def import from to = import_all from.names to
 def import_all b to = if empty b | void | (let _ = put to b.key b.bound_to: let _ = import_all b.lower to: import_all b.higher to)
 def described why = if is_wrong why | join ["expected ", why.what, ", got ", show why.got] | why
 def explained why = if is_text why | why | show why
 def uncaught why = failed (explained why)
-def attempted f bad = attempt (\_ -> call_all f []) (\why -> call_all bad [why])
+def attempted f bad = attempt (λ _ → call_all f []) (λ why → call_all bad [why])
 def complain why x = error (join [why, ": ", show x])
 def bind p v e
   | is_symbol p = (let _ = put e p v: e)
   | empty p = (if empty v | e | complain "too many operands" v)
-  | not (is_pair p) = complain "bad parameter" p
+  | ¬ (is_pair p) = complain "bad parameter" p
   | is_pair v = bind p.tail v.tail (bind p.head v.head e)
-  | otherwise = complain "missing operand" p
+  | ⊤ = complain "missing operand" p
 def ignore = intern "_"
 
 struct site: rest operands seen acting  // a call, and what it was the last time its operator was an operative
 def code x
-  | is_symbol x = \e -> value x e
-  | not (is_pair x) = \_ -> x
-  | not (empty x.kept) = x.kept
-  | otherwise = let c = call (code x.head) (site x.tail [] void void): let _ = set_kept x c: c
-def call operator here = \e -> called here (operator e) e
+  | is_symbol x = λ e → value x e
+  | ¬ (is_pair x) = λ _ → x
+  | ¬ (empty x.kept) = x.kept
+  | ⊤ = let c = call (code x.head) (site x.tail [] void void): let _ = set_kept x c: c
+def call operator here = λ e → called here (operator e) e
 def called here f e
   | is_combiner f:
       (if empty here.operands | set_operands here (each here.rest) | void)
       call_all f (here.operands e)
   | here.seen == f = here.acting e
-  | otherwise:
+  | ⊤:
       def c = (if is_operative f | f.acts here.rest | complain "not a combiner" f)
       set_seen here f
       set_acting here c
       c e
-def is_combiner f = is_function f or is_applicative f
+def is_combiner f = is_function f ∨ is_applicative f
 def each xs
-  | empty xs = \_ -> []
-  | otherwise = let a = code xs.head: let d = each xs.tail: \e -> (let v = a e: cons v (d e))
+  | empty xs = λ _ → []
+  | ⊤ = let a = code xs.head: let d = each xs.tail: λ e → (let v = a e: cons v (d e))
 def body xs
-  | empty xs = \_ -> void
+  | empty xs = λ _ → void
   | empty xs.tail = code xs.head
-  | otherwise = let first = code xs.head: let rest = body xs.tail: \e -> (let _ = first e: rest e)
+  | ⊤ = let first = code xs.head: let rest = body xs.tail: λ e → (let _ = first e: rest e)
 def evaluate x e = code x e
 
 def made_by_ϝ xs:
   def ps = xs.head
   def ep = xs.tail.head
   def run = body xs.tail.tail
-  \e -> operative (\vs caller -> run (bind ep caller (bind ps vs (extend e)))) (cons (cons ps xs.tail.tail) e)
-def defining xs = let c = code (first xs.tail): \e -> (let _ = bind xs.head (c e) e: void)
+  λ e → operative (λ vs caller → run (bind ep caller (bind ps vs (extend e)))) (cons (cons ps xs.tail.tail) e)
+def defining xs = let c = code (first xs.tail): λ e → (let _ = bind xs.head (c e) e: void)
 def choosing xs:
   def test = code xs.head
   def yes = code xs.tail.head
   def no = body xs.tail.tail
-  \e -> if test e | yes e | no e
+  λ e → if test e | yes e | no e
 def choosing_first xs:
   def a = code xs.head
   def b = code xs.tail.head
-  \e -> (let v = a e: if v | v | b e)
-def quoting xs = \_ -> xs.head
-def resetting xs = let run = body xs: \e -> reset \_ -> run e
-def shifting xs = let run = body xs.tail: \e -> shift \k -> run (bind xs.head (by_list \vs -> k (first vs)) (extend e))
-def loading xs = \e -> (let _ = load (beside program.inside xs.head) e: void)
+  λ e → (let v = a e: if v | v | b e)
+def quoting xs = λ _ → xs.head
+def resetting xs = let run = body xs: λ e → reset λ _ → run e
+def shifting xs = let run = body xs.tail: λ e → shift λ k → run (bind xs.head (by_list λ vs → k (first vs)) (extend e))
+def loading xs = λ e → (let _ = load (beside program.inside xs.head) e: void)
 def specials _ = [["ϝ", made_by_ϝ], ["define", defining], ["if", choosing], ["or", choosing_first], ["quote", quoting], ["reset", resetting], ["shift", shifting], ["load", loading]]
-def macro f = operative (\xs -> let kept_code = cell []: \e -> expanded f xs kept_code e) f
+def macro f = operative (λ xs → let kept_code = cell []: λ e → expanded f xs kept_code e) f
 def expanded f xs kept_code e:
   (if empty kept_code.inside | set_inside kept_code (code (if is_operative f | f.acts xs e | call_all f (each xs e))) | void)
   kept_code.inside e
 
-wasm any int -> none: set_arity ["set", "function", 2, 0]
+wasm any int → none: set_arity ["set", "function", 2, 0]
 def by_list f:
   set_arity f 0
   f
@@ -102,17 +102,17 @@ def first vs = if empty vs | void | vs.head
 def others vs = if empty vs | vs | vs.tail
 def call_all f vs
   | is_applicative f = f.of.acts vs []
-  | not (is_function f) = complain "not a combiner" f
+  | ¬ (is_function f) = complain "not a combiner" f
   | arity f == 0 = exactly1 f vs
-  | otherwise = apply1 f (first vs)
+  | ⊤ = apply1 f (first vs)
 def call_each f vss = if empty vss | f | call_each (call_all f vss.head) vss.tail
-def at_once f = by_list \vs -> (let v = first vs: let r = others vs: if arity f == 1 | exactly1 f v | (if arity f == 2 | exactly2 f v (first r) | exactly3 f v (first r) (first (others r))))
+def at_once f = by_list λ vs → (let v = first vs: let r = others vs: if arity f == 1 | exactly1 f v | (if arity f == 2 | exactly2 f v (first r) | exactly3 f v (first r) (first (others r))))
 def car p = if is_pair p | p.head | complain "not a pair" p
 def cdr p = if is_pair p | p.tail | complain "not a pair" p
-def equal a b = same a b or is_pair a and is_pair b and equal a.head b.head and equal a.tail b.tail
-def same a b = a == b or is_text a and is_text b and same_text a b or is_float a and is_float b and float_same a b
+def equal a b = same a b ∨ is_pair a ∧ is_pair b ∧ equal a.head b.head ∧ equal a.tail b.tail
+def same a b = a == b ∨ is_text a ∧ is_text b ∧ same_text a b ∨ is_float a ∧ is_float b ∧ float_same a b
 def kind x
-  | empty x or is_pair x = "list"
+  | empty x ∨ is_pair x = "list"
   | is_symbol x = "symbol"
   | is_combiner x = "function"
   | is_operative x = "operative"
@@ -120,15 +120,15 @@ def kind x
   | is_text x = "string"
   | is_number x = "number"
   | x == void = "undefined"
-  | otherwise = "boolean"
+  | ⊤ = "boolean"
 def is_null x = empty x
 def length_of t = size t
 def label_of s = if is_symbol s | s.label | complain "not a symbol" s
-def wrap f = applicative f false
-def unwrap f = if is_applicative f | f.of | operative (\vs _ -> call_all f vs) false
+def wrap f = applicative f ⊥
+def unwrap f = if is_applicative f | f.of | operative (λ vs _ → call_all f vs) ⊥
 def noted f x = applicative (unwrap f) x
-def note f = is_applicative f and f.said
-def closure f = if is_applicative f | f.of.made | is_operative f and f.made
+def note f = is_applicative f ∧ f.said
+def closure f = if is_applicative f | f.of.made | is_operative f ∧ f.made
 def is_ϝ x = is_operative x
 def is_name x = is_symbol x
 def read_text t = let r = read t 0: if r.tail < size t | error "unexpected )" | r.head
@@ -139,21 +139,21 @@ def primitives _ = [["+", add], ["-", subtract], ["*", multiply], ["<", less], [
   , ["eval", evaluate], ["wrap", wrap], ["unwrap", unwrap], ["macro", macro], ["noted", noted], ["note", note], ["closure", closure]
   , ["extend", extend], ["put", put], ["bound?", is_bound], ["import", import], ["symbol->string", label_of], ["string->symbol", intern]
   , ["string-length", length_of], ["substring", slice], ["char", character], ["byte", letter], ["read", read_text], ["show", show], ["error", error], ["attempt", attempted]
-  , ["print", print], ["write", written], ["file-text", needed], ["line", \_ -> line_from 0 []], ["beside", beside], ["digest", digest], ["arguments", told], ["program", \_ -> program.inside], ["generated", generated], ["compiled", compiled]]
+  , ["print", print], ["write", written], ["file-text", needed], ["line", λ _ → line_from 0 []], ["beside", beside], ["digest", digest], ["arguments", told], ["program", λ _ → program.inside], ["generated", generated], ["compiled", compiled]]
 def is_a_pair x = is_pair x
 
 def is_blank b = b < 33
-def ends_word b = is_blank b or b == 40 or b == 41 or b == 39 or b == 59 or b == 34
-def past p t i = if i < size t and p (byte_at t i) | past p t (i + 1) | i
+def ends_word b = is_blank b ∨ b == 40 ∨ b == 41 ∨ b == 39 ∨ b == 59 ∨ b == 34
+def past p t i = if i < size t ∧ p (byte_at t i) | past p t (i + 1) | i
 def skipped t i:
-  def j = past (\b -> is_blank b) t i
-  if j < size t and byte_at t j == 59 | skipped t (past (\b -> not (b == 10)) t j) | j
-def word_end t i = past (\b -> not (ends_word b)) t i
+  def j = past (λ b → is_blank b) t i
+  if j < size t ∧ byte_at t j == 59 | skipped t (past (λ b → b ≠ 10) t j) | j
+def word_end t i = past (λ b → ¬ (ends_word b)) t i
 def read t i0:
   def i = skipped t i0
-  if i == size t or byte_at t i == 41
+  if i == size t ∨ byte_at t i == 41
   | cons [] i
-  | if byte_at t i == 46 and word_end t i == i + 1 and skipped t (i + 1) < size t
+  | if byte_at t i == 46 ∧ word_end t i == i + 1 ∧ skipped t (i + 1) < size t
     | (let r = datum t (i + 1): cons r.head (skipped t r.tail))
     | (let r = datum t i: let rest = read t r.tail: cons (cons r.head rest.head) rest.tail)
 def datum t i0:
@@ -165,13 +165,13 @@ def datum_from t i b
   | b == 41 = error "unexpected )"
   | b == 39 = let r = datum t (i + 1): cons [intern "quote", r.head] r.tail
   | b == 34 = read_string t (i + 1) (i + 1) []
-  | otherwise = let j = word_end t i: cons (atom (slice t i j)) j
-def atom t = if same_text t "#t" or same_text t "⊤" | true | (if same_text t "#f" or same_text t "⊥" | false | (let n = number_in t: if is_number n | n | intern t))
+  | ⊤ = let j = word_end t i: cons (atom (slice t i j)) j
+def atom t = if same_text t "⊤" | ⊤ | (if same_text t "⊥" | ⊥ | (let n = number_in t: if is_number n | n | intern t))
 def read_string t from i parts
-  | not (i < size t) = ended void
+  | size t ≤ i = ended void
   | byte_at t i == 34 = cons (join (backwards (cons (slice t from i) parts) [])) (i + 1)
-  | not (byte_at t i == 92) = read_string t from (i + 1) parts
-  | otherwise = let b = byte_at t (i + 1): read_string t (i + 2) (i + 2) (cons (letter (if b == 110 | 10 | (if b == 116 | 9 | b))) (cons (slice t from i) parts))
+  | byte_at t i ≠ 92 = read_string t from (i + 1) parts
+  | ⊤ = let b = byte_at t (i + 1): read_string t (i + 2) (i + 2) (cons (letter (if b == 110 | 10 | (if b == 116 | 9 | b))) (cons (slice t from i) parts))
 
 def show x = join (shown x [])
 def shown x rest
@@ -180,16 +180,16 @@ def shown x rest
   | is_symbol x = cons x.label rest
   | is_number x = cons (show_number x) rest
   | is_text x = cons "\"" (escaped x 0 0 rest)
-  | x == true or x == false = cons (if x | "#t" | "#f") rest
-  | otherwise = cons (join ["#<", (if x == void | "void" | (if is_combiner x | "applicative" | kind x)), ">"]) rest
+  | x == ⊤ ∨ x == ⊥ = cons (if x | "⊤" | "⊥") rest
+  | ⊤ = cons (join ["#<", (if x == void | "void" | (if is_combiner x | "applicative" | kind x)), ">"]) rest
 def shown_rest x rest
   | empty x = cons ")" rest
   | is_pair x = cons " " (shown x.head (shown_rest x.tail rest))
-  | otherwise = cons " . " (shown x (cons ")" rest))
+  | ⊤ = cons " . " (shown x (cons ")" rest))
 def escaped t from i rest
   | i == size t = cons (slice t from i) (cons "\"" rest)
-  | byte_at t i == 34 or byte_at t i == 92 or byte_at t i == 10 = cons (slice t from i) (cons (if byte_at t i == 10 | "\\n" | join ["\\", letter (byte_at t i)]) (escaped t (i + 1) (i + 1) rest))
-  | otherwise = escaped t from (i + 1) rest
+  | byte_at t i == 34 ∨ byte_at t i == 92 ∨ byte_at t i == 10 = cons (slice t from i) (cons (if byte_at t i == 10 | "\\n" | join ["\\", letter (byte_at t i)]) (escaped t (i + 1) (i + 1) rest))
+  | ⊤ = escaped t from (i + 1) rest
 
 struct place: sought home found
 def held p:
@@ -206,16 +206,16 @@ def compiled stamp forms e:
 def known_file key rs = if empty rs | rs | (if same_text key rs.head.head | rs.head | known_file key rs.tail)
 def replaced forms fs e = if empty forms | forms | cons (replaced_form forms.head fs e) (replaced forms.tail fs e)
 def replaced_form x fs e:
-  def f = if is_pair x and (x.head == intern "define" or x.head == intern "%define") | function_for x.tail.head fs | []
-  if empty f | x | [x.head, x.tail.head, applicative (operative (\vs _ -> call_all f vs) (cons x.tail.tail.head.tail e)) false]
+  def f = if is_pair x ∧ (x.head == intern "define" ∨ x.head == intern "%define") | function_for x.tail.head fs | []
+  if empty f | x | [x.head, x.tail.head, applicative (operative (λ vs _ → call_all f vs) (cons x.tail.tail.head.tail e)) ⊥]
 def function_for x fs = if empty fs | fs | (if fs.head.head == x | fs.head.tail | function_for x fs.tail)
 
 def program = cell ""
 def program_arguments = cell []
 def generated f:
   def root = above (directory program.inside)
-  starts f root and file_text (join [root, "gen/", slice f (size root) (after_last 46 f (size f)), "vau"])
-def needed f = file_text f or error (join ["no such file: ", f])
+  starts f root ∧ file_text (join [root, "gen/", slice f (size root) (after_last 46 f (size f)), "vau"])
+def needed f = file_text f ∨ error (join ["no such file: ", f])
 def load f e = body (read_text (needed f)) e
 def ground = extend []
 def prelude = "
@@ -225,18 +225,18 @@ def prelude = "
 (define map (λ (f xs) (if (null? xs) () (cons (f (car xs)) (map f (cdr xs))))))
 (define let (macro (ϝ (bindings . body) _ (cons (cons λ (cons (map car bindings) body)) (map (λ ((_ x)) x) bindings)))))
 (define cond (macro (ϝ ((test . body) . more) _ (list if test (list (cons λ (cons () body))) (cons cond more)))))
-(define else #t)
-(define void (if #f #f))
-(define not (λ (x) (eq? x #f)))
-(define and (macro (ϝ (a b) _ (list if a b #f))))
+(define else ⊤)
+(define void (if ⊥ ⊥))
+(define not (λ (x) (eq? x ⊥)))
+(define and (macro (ϝ (a b) _ (list if a b ⊥))))
 (define append (λ (xs ys) (if (null? xs) ys (cons (car xs) (append (cdr xs) ys)))))
 (define apply (λ (f xs) (eval (cons (unwrap f) xs) (here))))"
 def fill rs f = if empty rs | void | (let _ = put ground (intern rs.head.head) (f rs.head.tail.head): fill rs.tail f)
 def main compiled_files:
   set_inside files compiled_files
-  fill (specials void) \f -> operative f false
+  fill (specials void) λ f → operative f ⊥
   fill (primitives void) at_once
-  put ground (intern "string-append") (by_list \ts -> join ts)
+  put ground (intern "string-append") (by_list λ ts → join ts)
   def e = extend ground
   body (compiled "" (read_text prelude) e) e
   run (arguments void) (extend e)
@@ -251,11 +251,11 @@ def prompt e:
   def t = line_from 0 []
   if same_text t ""
   | print ""
-  | attempt (\_ -> run_all (read_text t) e) (\why -> print (explained why))
+  | attempt (λ _ → run_all (read_text t) e) (λ why → print (explained why))
     prompt e
 def run_all xs e:
   if empty xs
   | void
-  | def v = reset \_ -> evaluate xs.head e
+  | def v = reset λ _ → evaluate xs.head e
     (if v == void | void | print (show v))
     run_all xs.tail e

@@ -11,53 +11,53 @@ record argument: sort worth                                 // worth : sort
 record constructor_shape: maker parameters inner view siblings
 record clause_of: expected outcome                          // patterns, and the right side as a function of their variables
 
-def tag v = if kind v == "list" and not (empty v) | head v | kind v
+def tag v = if kind v == "list" ∧ ¬ (empty v) | head v | kind v
 
 def type = ["U", "any"]
 def builtin x = reference x
 
 former "Π":
-  arguments t = [argument type t.domain, argument ["Π", t.domain, \_ -> type] t.family]
-  element t args end = \a -> element (t.family a) (append args [argument t.domain a]) end
-  read t v k = under t.domain k (\x -> quote (t.family x) (v x))
+  arguments t = [argument type t.domain, argument ["Π", t.domain, λ _ → type] t.family]
+  element t args end = λ a → element (t.family a) (append args [argument t.domain a]) end
+  read t v k = under t.domain k (λ x → quote (t.family x) (v x))
   same t a b k = let x = variable_of t.domain (symbol ("x" ++ show k)): same (t.family x) (a x) (b x) (k + 1)
   wrong = "a function"
 
-def element t args end = how (tag t) "element" (\t args end -> end t args) t args end
-def unquote t u = element t [] \t args -> ["stuck", \k -> call (u k) args k, t]
+def element t args end = how (tag t) "element" (λ t args end → end t args) t args end
+def unquote t u = element t [] λ t args → ["stuck", λ k → call (u k) args k, t]
 def quote t v k = how (tag t) "read" read_data t v k
 def read_data t v k
   | tag v == "stuck" = v.unstuck k
   | tag v == "made" = call v.atom v.operands k
   | is_former (tag v) = data (cons (head v) (codes (arguments v) k))
-  | otherwise = data v
-def arguments v = if tag v == "made" | v.operands | how (tag v) "arguments" (\_ -> []) v
-def codes args k = map (\a -> quote a.sort a.worth k) args
+  | ⊤ = data v
+def arguments v = if tag v == "made" | v.operands | how (tag v) "arguments" (λ _ → []) v
+def codes args k = map (λ a → quote a.sort a.worth k) args
 def data v = cons (symbol "%list") v
 def call f args k = if empty args | f | call [f, quote (head args).sort (head args).worth k] (tail args) k
 def under t k f = let x = symbol ("x" ++ show k): lambda x (f (variable_of t x) (k + 1))
 def lambda x b = [symbol "%λ", [x], b]
 def abstracted xs c = if empty xs | c | lambda (head xs) (abstracted (tail xs) c)
 def as_constant v = [symbol "%constant", v]
-def variable_of t x = unquote t (\_ -> x)
+def variable_of t x = unquote t (λ _ → x)
 
 def equal t a b = same t a b (fresh 0 * 1000)
-def same t a b k = a == b or how (tag t) "same" same_data t a b k
+def same t a b k = a == b ∨ how (tag t) "same" same_data t a b k
 def same_data t a b k
-  | not (tag a == tag b) = false
+  | tag a ≠ tag b = ⊥
   | tag a == "stuck" = a.unstuck k == b.unstuck k
-  | tag a == "made" = a.atom == b.atom and same_each a.operands b.operands k
-  | otherwise = is_former (tag a) and same_each (arguments a) (arguments b) k
+  | tag a == "made" = a.atom == b.atom ∧ same_each a.operands b.operands k
+  | ⊤ = is_former (tag a) ∧ same_each (arguments a) (arguments b) k
 def same_each as bs k
-  | empty as or empty bs = empty as and empty bs
-  | otherwise = same (head as).sort (head as).worth (head bs).worth k and same_each (tail as) (tail bs) k
+  | empty as ∨ empty bs = empty as ∧ empty bs
+  | ⊤ = same (head as).sort (head as).worth (head bs).worth k ∧ same_each (tail as) (tail bs) k
 
-def rigid t x info = element t [] \_ args -> ["made", x, args, info]
+def rigid t x info = element t [] λ _ args → ["made", x, args, info]
 
 def clauses f size cs args t:
   if size == 0
   | choose (call f args) cs (map worth args) t
-  | \a -> clauses f (size - 1) cs (append args [argument t.domain a]) (t.family a)
+  | λ a → clauses f (size - 1) cs (append args [argument t.domain a]) (t.family a)
 def choose u cs vs t:
   let m = match_all (head cs).expected vs:
     if m == "no"
@@ -69,4 +69,4 @@ def match p v
   | p == "x" = [v]
   | kind p == "function" = p v
   | tag v == "stuck" = "stuck"
-  | otherwise = let w = p.view v: (if p.maker == w.atom | match_all p.inner (map worth (drop p.parameters w.operands)) | "no")
+  | ⊤ = let w = p.view v: (if p.maker == w.atom | match_all p.inner (map worth (drop p.parameters w.operands)) | "no")

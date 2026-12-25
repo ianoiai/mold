@@ -27,7 +27,7 @@ def write_ways ways i end:
   if empty ways
   | end
   | def way = ways.head
-    def whatever = state_after way < 0 and is_always way
+    def whatever = state_after way < 0 ∧ is_always way
     set_word i (if whatever | 0 - 1 | way.head)
     set_word (i + 4) (if whatever | 1073741823 | way.tail.head)
     set_word (i + 8) (state_after way)
@@ -48,7 +48,7 @@ def mark_cuts ways classes limit:
   | mark_cut classes ways.head.head limit
     mark_cut classes ways.head.tail.head limit
     mark_cuts ways.tail classes limit
-def mark_cut classes x limit = if 0 < x and x < limit | set_word (classes + 4 * x) 1 | void
+def mark_cut classes x limit = if 0 < x ∧ x < limit | set_word (classes + 4 * x) 1 | void
 def mark_all rows classes limit:
   if empty rows
   | void
@@ -69,11 +69,11 @@ def dirty steps k n w end changed:
     | def next = word_at (steps + 8 * k)
       dirty steps (k + 1) n (next + 4) (next + 4 + 16 * word_at next) changed
   | def to = word_at (w + 8)
-    if to < 0 or word_at (steps + 8 * to + 4) == 1 or word_at (w + 12) == 0 and word_at (steps + 8 * k - 4) == 0
+    if to < 0 ∨ word_at (steps + 8 * to + 4) == 1 ∨ word_at (w + 12) == 0 ∧ word_at (steps + 8 * k - 4) == 0
     | dirty steps k n (w + 16) end changed
     | set_word (steps + 8 * to + 4) 1
-      dirty steps k n (w + 16) end true
-def dirty_all steps n = if dirty steps 0 n 0 0 false | dirty_all steps n | void
+      dirty steps k n (w + 16) end ⊤
+def dirty_all steps n = if dirty steps 0 n 0 0 ⊥ | dirty_all steps n | void
 
 def write_quick table quick classes b:
   if b == 128
@@ -104,14 +104,14 @@ def clear i end:
   | void
   | set_word i 0
     clear (i + 4) end
-def is_full m = m.until < m.free and not (has_more_room m)
+def is_full m = m.until < m.free ∧ ¬ (has_more_room m)
 def has_more_room m:
-  if empty m.spare and how_many m.rooms 0 == most_rooms
-  | false
+  if empty m.spare ∧ how_many m.rooms 0 == most_rooms
+  | ⊥
   | (if empty m.spare | set_rooms m (cons (new_region (room + 8 * m.need)) m.rooms) | void)
     (if empty m.spare | use_room m m.rooms.head | use_room m m.spare.head)
     (if empty m.spare | void | set_spare m m.spare.tail)
-    true
+    ⊤
 def begin_again m:
   start_over m
   has_more_room m
@@ -123,11 +123,11 @@ def start_over m:
   set_spare m m.rooms
 
 def hash_of i end h = if i == end | bits_and h (heads_count - 1) | hash_of (i + 4) end (h * 31 + word_at i)
-def same_words a b end = a == end or word_at a == word_at b and same_words (a + 4) (b + 4) end
+def same_words a b end = a == end ∨ word_at a == word_at b ∧ same_words (a + 4) (b + 4) end
 def known_state found n s
   | s == 0 = 0
-  | word_at (word_at s) == n and same_words found (word_at s + 4) (found + 4 * n) = s
-  | otherwise = known_state found n (word_at (s + 4))
+  | word_at (word_at s) == n ∧ same_words found (word_at s + 4) (found + 4 * n) = s
+  | ⊤ = known_state found n (word_at (s + 4))
 def copy_words from to end:
   if from == end
   | to
@@ -159,14 +159,14 @@ def threads_on steps marks found wanted x r stamp p end j n w last:
     | def ways = word_at (steps + 8 * word_at p)
       threads_on steps marks found wanted x r stamp (p + 4) end (j + 1) n (ways + 4) (ways + 4 + 16 * word_at ways)
   | def to = word_at (w + 8)
-    if x < word_at w or not (x < word_at (w + 4)) or not (to < 0) and word_at (marks + 4 * to) == stamp
+    if x < word_at w ∨ word_at (w + 4) ≤ x ∨ 0 ≤ to ∧ word_at (marks + 4 * to) == stamp
     | threads_on steps marks found wanted x r stamp p end j n (w + 16) last
     | if to < 0
       | if word_at (r + 4) < 0
         | set_word (r + 4) j
           set_word (r + 8) (word_at (w + 12))
         | void
-        if to == 0 - 1 or wanted == 1
+        if to == 0 - 1 ∨ wanted == 1
         | n
         | threads_on steps marks found wanted x r stamp p end j n (w + 16) last
       | set_word (marks + 4 * to) stamp
@@ -181,12 +181,12 @@ def new_step m s e:
   set_word r 0
   set_word (r + 4) (0 - 1)
   def n = threads_on m.steps m.marks m.found m.wanted (word_at (m.letters + (e - s - 8))) r m.stamp (p + 4) (p + 4 + 4 * word_at p) (0 - 1) 0 0 0
-  def won = not (word_at (r + 4) < 0)
+  def won = 0 ≤ word_at (r + 4)
   set_free m (r + 12 + 8 * n)
-  def next = if n == 0 or won and m.wanted == 1 | 0 | state_of m n
+  def next = if n == 0 ∨ won ∧ m.wanted == 1 | 0 | state_of m n
   set_word r next
   set_word (e + m.stride) r
-  set_word e (if next == 0 or n == 1 and word_at m.found == m.begins | 0 - r | (if won | next + 1 | next))
+  set_word e (if next == 0 ∨ n == 1 ∧ word_at m.found == m.begins | 0 - r | (if won | next + 1 | next))
 
 def run_on log quick classes ends table t stop i s:
   def c = if i < stop | word_at (quick + 4 * byte_at t i) | ends
@@ -248,15 +248,15 @@ def go_on m log table t from bases regs best i s:
   def e = word_at 128
   def state = word_at 132
   def is_new = word_at e == 0
-  if not (here < stop) and stop < size t
+  if stop ≤ here ∧ stop < size t
   | from_here m log table t from bases regs best here state
-  | if is_new and is_full m
+  | if is_new ∧ is_full m
     | from_here m log table t from bases regs best here state
     | if is_new
       | new_step m state e
         go_on m log table t from bases regs best here state
       | def r = 0 - word_at e
-        if not (word_at r == 0)
+        if word_at r ≠ 0
         | land m table t regs (here + 1)
         | if word_at (r + 4) < 0
           | best_so_far m log from bases regs best
@@ -264,10 +264,10 @@ def go_on m log table t from bases regs best i s:
 def land m table t regs i:
   def j = jump_on m.jump t i
   if j < 0
-  | false
+  | ⊥
   | (if is_full m | begin_again m | void)
     set_word 136 (0 - 1)
-    go_on m (logs.inside - 4 * j) table t j [regs] regs false j (state_with m m.begins)
+    go_on m (logs.inside - 4 * j) table t j [regs] regs ⊥ j (state_with m m.begins)
 def jump_on plan t i:
   def [width, n, far, fits, most] = plan
   skip_to width n far fits most i t
@@ -285,13 +285,13 @@ def logs = cell 0
 def machines = cell []
 def machine_for ms table limit rows sort jump k regs
   | empty ms = (let m = new_lazy table limit rows sort jump k regs: let _ = set_inside machines (cons m machines.inside): m)
-  | ms.head.known_rows == rows and ms.head.wanted == sort = ms.head
-  | otherwise = machine_for ms.tail table limit rows sort jump k regs
+  | ms.head.known_rows == rows ∧ ms.head.wanted == sort = ms.head
+  | ⊤ = machine_for ms.tail table limit rows sort jump k regs
 def match_lazily table limit rows sort jump k regs i t:
   def m = machine_for machines.inside table limit rows sort jump k regs
   (if logs.inside == 0 | set_inside logs (new_region (4 * log_room + 16)) | void)
   if empty jump
   | (if is_full m | begin_again m | void)
     set_word 136 (0 - 1)
-    go_on m (logs.inside - 4 * i) table t i [regs] regs false i (state_with m k)
+    go_on m (logs.inside - 4 * i) table t i [regs] regs ⊥ i (state_with m k)
   | land m table t regs i

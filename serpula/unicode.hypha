@@ -3,28 +3,28 @@ keywords "../spore/host.hypha"
 host char part size byte file_text
 
 def table = "gen/serpula/unicode.txt"
-def read = extend false
-def once_read name read_it = let x = symbol name: let _ = (if bound x read | false | put read x (read_it 0)): eval x read
-def text _ = once_read "text" \_ -> file_text table
+def read = extend ⊥
+def once_read name read_it = let x = symbol name: let _ = (if bound x read | ⊥ | put read x (read_it 0)): eval x read
+def text _ = once_read "text" λ _ → file_text table
 
-def digit_at t i = let c = char t i: if c == "" or c < "0" or "9" < c | false | first (\d -> d.head == c) digits
+def digit_at t i = let c = char t i: if c == "" ∨ c < "0" ∨ "9" < c | ⊥ | first (λ d → d.head == c) digits
 def digits = [["0", 0], ["1", 1], ["2", 2], ["3", 3], ["4", 4], ["5", 5], ["6", 6], ["7", 7], ["8", 8], ["9", 9]]
 def number_from t i n = let d = digit_at t i: if d | number_from t (i + 1) (n * 10 + second d) | [n, i]
 def number t i = if char t i == "-" | (let [n, j] = number_from t (i + 1) 0: [0 - n, j]) | number_from t i 0
 def numbers t i end = if i < end | (let [n, j] = number t i: cons n (numbers t (j + 1) end)) | []
 
 def word_end t i = if char t i == " " | i | word_end t (i + 1)
-def is_name t i = not (char t i == "-") and not (digit_at t i)
+def is_name t i = char t i ≠ "-" ∧ ¬ (digit_at t i)
 def after_names t i = if is_name t i | after_names t (word_end t i + 1) | i
-def has_name x t i = is_name t i and (part t i (i + size x + 1) == x ++ " " or has_name x t (word_end t i + 1))
+def has_name x t i = is_name t i ∧ (part t i (i + size x + 1) == x ++ " " ∨ has_name x t (word_end t i + 1))
 def line_of x t i:
   def [n, j] = number_from t i 0
-| i == size t = false
+| i == size t = ⊥
 | has_name x t (j + 1) = [after_names t (j + 1), j + 1 + n]
-| otherwise = line_of x t (j + n + 2)
-def listed x = let l = line_of x (text 0) 0: l and numbers (text 0) l.head (second l)
+| ⊤ = line_of x t (j + n + 2)
+def listed x = let l = line_of x (text 0) 0: l ∧ numbers (text 0) l.head (second l)
 def in_ranges at_least ns = if empty ns | [] | (let from = at_least + ns.head: let below = from + second ns: cons [from, below] (in_ranges below (drop 2 ns)))
-def property x = once_read x \_ -> (let ns = listed x: ns and in_ranges 0 ns)
+def property x = once_read x λ _ → (let ns = listed x: ns ∧ in_ranges 0 ns)
 
 def in_fours ns = if empty ns | [] | cons (take 4 ns) (in_fours (drop 4 ns))
-def folds _ = once_read "folds" \_ -> in_fours (listed "folds")
+def folds _ = once_read "folds" λ _ → in_fours (listed "folds")

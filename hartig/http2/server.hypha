@@ -3,15 +3,15 @@ use "http2.hypha"
 def many t n = if n == 0 | "" | (let h = many t (over n 2): join [h, h, if rest_over n 2 == 0 | "" | t])
 def answer s:
   def fs = hear s
-  def path = content_of ":path" fs or ""
+  def path = content_of ":path" fs ∨ ""
   if same_text (content_of ":method" fs) "POST"
-  | say_fields s [field ":status" "200"] false
+  | say_fields s [field ":status" "200"] ⊥
     echo s
   | rest_of s
-    (if starts path "/bytes/" | told s "200" (many "." (number_in (slice path 7 (size path)) or 0)) | (if same_text path "/" | told s "200" "hello from hypha\n" | told s "404" "there is nothing here\n"))
-def rest_of s = let t = hear s: if t == false or empty t | void | rest_of s
+    (if starts path "/bytes/" | told s "200" (many "." (number_in (slice path 7 (size path)) ∨ 0)) | (if same_text path "/" | told s "200" "hello from hypha\n" | told s "404" "there is nothing here\n"))
+def rest_of s = let t = hear s: if t == ⊥ ∨ empty t | void | rest_of s
 def told s status t:
-  say_fields s [field ":status" status, field "content-type" "text/plain", field "content-length" (show_number (size t))] false
-  say_text s t true
-def echo s = let t = hear s: if empty t | say_text s "" true | (let _ = (if is_text t | say_text s t false | void): echo s)
+  say_fields s [field ":status" status, field "content-type" "text/plain", field "content-length" (show_number (size t))] ⊥
+  say_text s t ⊤
+def echo s = let t = hear s: if empty t | say_text s "" ⊤ | (let _ = (if is_text t | say_text s t ⊥ | void): echo s)
 def main _ = serve answer

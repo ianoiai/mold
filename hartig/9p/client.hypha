@@ -14,7 +14,7 @@ def done t what xs
   | same_text what "make" = (let _ = make_file t xs.head xs.tail.head "": xs.tail.tail)
   | same_text what "folder" = (let _ = make_folder t xs.head xs.tail.head: xs.tail.tail)
   | same_text what "remove" = (let _ = remove_file t xs.head: xs.tail)
-  | otherwise = error (join ["what is ", what])
+  | ⊤ = error (join ["what is ", what])
 def told_entry e:
   def [_, _, _, _, high, _, _, length, name, _, _, _] = e
   tell (join [name, if high < 32768 | join [" ", show_number length] | "/"])

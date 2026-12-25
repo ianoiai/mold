@@ -3,9 +3,9 @@ use "code.hypha"
 
 def same_code t m yes no a b
   | equal t a b = yes
-  | is_known a and is_known b = no
-  | otherwise = unquote m (call (reference "same_code") [argument type t, argument type m, argument m yes, argument m no, argument t a, argument t b])
-def is_known v = not (is_unknown v) and all_known v.contents
+  | is_known a ∧ is_known b = no
+  | ⊤ = unquote m (call (reference "same_code") [argument type t, argument type m, argument m yes, argument m no, argument t a, argument t b])
+def is_known v = ¬ (is_unknown v) ∧ all_known v.contents
 def same_rule s a b:
   def t = must_be s "□" (type_of s a)
   def c = expect s t b

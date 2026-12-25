@@ -2,14 +2,14 @@ use "../菌連/菌連.hypha"
 use "../litmus/laws.hypha"
 
 // goals in an order that is chosen, depth first: in a fair search, what takes the fewest steps would win
-def any_of gs s = if empty gs | [] | (let i = choose (length gs): or_after ((at i gs) s) (\_ -> any_of (append (take i gs) (drop (i + 1) gs)) s))
+def any_of gs s = if empty gs | [] | (let i = choose (length gs): or_after ((at i gs) s) (λ _ → any_of (append (take i gs) (drop (i + 1) gs)) s))
 def or_after a b
   | empty a = b
-  | kind a == "function" = \_ -> or_after (a 0) b
-  | otherwise = cons a.head (or_after a.tail b)
+  | kind a == "function" = λ _ → or_after (a 0) b
+  | ⊤ = cons a.head (or_after a.tail b)
 
 def to a b = ["→", a, b]
-def is_to x = is_pair x and x.head == "→"
+def is_to x = is_pair x ∧ x.head == "→"
 def typed d names t type = either
   | fresh a b body:
       type ≐ to a b
@@ -21,14 +21,14 @@ def binds x d names t a b body = fresh y:
 def plain d names t type s
   | is_to (walk s type) = []
   | d == 0 = leaf names t type s
-  | choose 4 == 0 = or_after (leaf names t type s) (\_ -> deep d names t type s)
-  | otherwise = deep d names t type s
+  | choose 4 == 0 = or_after (leaf names t type s) (λ _ → deep d names t type s)
+  | ⊤ = deep d names t type s
 // a type can be a function of one that isn't known yet
 def type_of g = if kind (second g) == "function" | (second g) (unknown_ 0) | second g
-def leaf names t type = any_of (map (\g -> applied 0 names g.head (type_of g) t type) names)
+def leaf names t type = any_of (map (λ g → applied 0 names g.head (type_of g) t type) names)
 def deep d names t type:
-  def functions = filter (\g -> kind (second g) == "function" or is_to (second g)) names
-  any_of (append (map (\g -> applied d names g.head (type_of g) t type) functions) [branch d names t type, redex d names t type, defined d names t type, leaf names t type])
+  def functions = filter (λ g → kind (second g) == "function" ∨ is_to (second g)) names
+  any_of (append (map (λ g → applied d names g.head (type_of g) t type) functions) [branch d names t type, redex d names t type, defined d names t type, leaf names t type])
 def applied d names f has t type = either
   | has ≐ type
     t ≐ f
@@ -37,7 +37,7 @@ def applied d names f has t type = either
       has ≐ to a b
       applied d names [f, x] b t type
       typed (d - 1) names x a
-def deeper d has s = if d == 0 or not (is_to (walk s has)) | [] | [s]
+def deeper d has s = if d == 0 ∨ ¬ (is_to (walk s has)) | [] | [s]
 def redex d names t type = fresh a f x:
   any_of (map (≐ a) [N, L, P, to N N])
   t ≐ [f, x]
@@ -60,43 +60,43 @@ def B = "B"
 def P = "P"
 def W = "W"
 def U = "U"            // of what is given, but not looked at
-def written = map (\[x, t] -> [(if kind x == "string" | symbol x | x), t])
-def there = written [[0, N], [1, N], [2, N], [[symbol "%list"], L], ["true", B], ["false", B], ["not", to B B]
+def written = map (λ [x, t] → [(if kind x == "string" | symbol x | x), t])
+def there = written [[0, N], [1, N], [2, N], [[symbol "%list"], L], ["⊤", B], ["⊥", B], ["¬", to B B]
   , ["+", to N (to N N)], ["*", to N (to N N)], ["-", to N (to N N)], ["<", to N (to N B)], ["==", to N (to N B)]
   , ["cons", to N (to L L)], ["head", to L N], ["tail", to L L], ["empty", to L B]
-  , ["fold", \a -> to (to N (to a a)) (to a (to L a))], ["times", \a -> to N (to (to a a) (to a a))], ["gather", to (to N N) (to L L)]]
+  , ["fold", λ a → to (to N (to a a)) (to a (to L a))], ["times", λ a → to N (to (to a a) (to a a))], ["gather", to (to N N) (to L L)]]
 // the answer of all that shift can reach is a number
-def faults = written [["error", \a -> to N a], ["attempt", to (to U N) (to (to W N) N)], ["told", to W N]]
-def effects = written [["reset", to (to U N) N], ["shift", \a -> to (to (to a N) N) a]]
+def faults = written [["error", λ a → to N a], ["attempt", to (to U N) (to (to W N) N)], ["told", to W N]]
+def effects = written [["reset", to (to U N) N], ["shift", λ a → to (to (to a N) N) a]]
 def shapes = written [["point", to N (to L P)], ["across", to P N], ["up", to P L], ["split", to L (to N (to (to N (to L N)) N))], ["shape", to L N]]
 def pairs a b = to N (to (to a a) (to (to b b) (to a (to b (to (to a (to b N)) N)))))
-def program names d _ = (solve 1 \t -> typed d names t (to N (to L N))).head
+def program names d _ = (solve 1 λ t → typed d names t (to N (to L N))).head
 def named n names = symbol ("x" ++ show (length names + n))
 // the same relation, for programs that are partly there: what catches shift and faults, and a loop with two states,
 // and functions that call themselves and each other, up to three times, with a value in between
 def caught names d _:
   def [x, xs] = [named 0 names, named 1 names]
-  (solve 1 \t -> fresh f c:
+  (solve 1 λ t → fresh f c:
     any_of [c ≐ [symbol "reset", f], c ≐ [[symbol "attempt", f], symbol "told"]]
     t ≐ [symbol "%λ", [x], [symbol "%λ", [xs], c]]
     typed d (append [[xs, L], [x, N]] names) f (to U N)).head
 def loop names types d _:
   def all = cons [symbol "two", pairs (one_from types) (one_from types)] names
-  (solve 1 \t -> fresh f g a b end:
+  (solve 1 λ t → fresh f g a b end:
     t ≐ [symbol "%λ", [named 0 all], [symbol "%λ", [named 1 all], [[[[[[symbol "two", named 0 all], f], g], a], b], end]]]
     typed d all t (to N (to L N))).head
 def recursive names d _:
-  def [x, xs, _, f, y, g, n] = map (\i -> named i names) [0, 1, 2, 3, 4, 5, 6]
-  def λ v c = [symbol "%λ", [v], c]
+  def [x, xs, _, f, y, g, n] = map (λ i → named i names) [0, 1, 2, 3, 4, 5, 6]
+  def fn v c = [symbol "%λ", [v], c]
   def before = append [[0, N], [xs, L], [x, N]] names
   def known = append [[n, N], [y, N], [0, N], [0, N]] before
   def again f = [f, [[symbol "-", n], 1]]
   def function code = fresh end step:
-    code ≐ λ n [symbol "%if", [[symbol "<", n], 1], end, [symbol "%if", [[symbol "<", 3], n], end, step]]
+    code ≐ fn n [symbol "%if", [[symbol "<", n], 1], end, [symbol "%if", [[symbol "<", 3], n], end, step]]
     typed 0 known end N
     typed d (append [[again f, N], [again g, N]] known) step N
-  (solve 1 \t -> fresh a b c:
-    t ≐ λ x (λ xs [symbol "reset", λ (symbol "_") [[symbol "%λ", [], [symbol "%define", f, a], [symbol "%define", y, b], [symbol "%define", g, c], [[symbol "+", [f, x]], [g, y]]]]])
+  (solve 1 λ t → fresh a b c:
+    t ≐ fn x (fn xs [symbol "reset", fn (symbol "_") [[symbol "%λ", [], [symbol "%define", f, a], [symbol "%define", y, b], [symbol "%define", g, c], [[symbol "+", [f, x]], [g, y]]]]])
     function a
     typed d before b N
     function c).head

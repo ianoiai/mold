@@ -1,11 +1,11 @@
-"270814312-307560536"
+"496670819-1037024351"
 ((#%group 1 use "../Π/rules.hypha") (#%group 12 def irr) (#%group 13 def since) (#%group 15 def irr_rule) (#%group 18 def since_rule s p f) (#%group 28 def keywords))
 (%use "../Π/rules.hypha")
 (%define %÷-arguments (%λ (t) (%list (%list type ((at 1) t)))))
 (%define %÷-element (%λ (_) (%λ (_) (%λ (_) (%list "irr")))))
 (%define %÷-read (%λ (_) (%λ (_) (%λ (_) (data (%list "irr"))))))
-(%define %÷-same (%λ (_) (%λ (_) (%λ (_) (%λ (_) true)))))
-(%define %÷-irrelevant true)
+(%define %÷-same (%λ (_) (%λ (_) (%λ (_) (%λ (_) ⊤)))))
+(%define %÷-irrelevant ⊤)
 (%define %÷-cast (%λ (_) (%λ (_) (%λ (x) x))))
 (%define %÷-text (%λ (d) ((++ "÷ ") ((inside 0) ((at 1) d)))))
 (%define %÷-wrong "irrelevant")
@@ -13,5 +13,5 @@
 (%define irr (%ϝ (_) _ (%list "irr")))
 (%define since (%ϝ (b) _ (%ϝ (_) _ (%ϝ (_) e ((%λ (t) ((unquote t) (%λ (k) (((quote t) (someone t)) k)))) ((eval b) e))))))
 (%define irr_rule (%λ (s) (%λ (a) ((((infer s) a) "") (%λ (A) ((typed ((%λ (a) (%list (reference "irr") a)) (as_code a))) (%list "÷" A)))))))
-(%define since_rule (%λ (s) (%λ (p) (%λ (f) ((%λ () (%define a ((at 1) (((must_be s) "÷") ((type_of s) p)))) (%define t (((must_be s) "Π") ((type_of s) f))) (%define g (((expect s) (%list "Π" a ((at 2) t))) f)) (%define x (unique (symbol "x"))) (%define b (((at 2) t) ((variable_of a) x))) (%macro-or (%λ () (((how (tag b)) "irrelevant") false)) (%λ () ((complain s) ((++ "since is only for what is irrelevant itself, not ") (type_text b))))) (%macro-and (%λ () ((mentions x) (((quote type) b) 0))) (%λ () ((complain s) ((++ "since can't say which one ") ((++ (type_text b)) " is about"))))) ((typed ((applied (reference "since")) (%list (((quote type) b) 0) (code p) (code g)))) b)))))))
+(%define since_rule (%λ (s) (%λ (p) (%λ (f) ((%λ () (%define a ((at 1) (((must_be s) "÷") ((type_of s) p)))) (%define t (((must_be s) "Π") ((type_of s) f))) (%define g (((expect s) (%list "Π" a ((at 2) t))) f)) (%define x (unique (symbol "x"))) (%define b (((at 2) t) ((variable_of a) x))) (%macro-∨ (%λ () (((how (tag b)) "irrelevant") ⊥)) (%λ () ((complain s) ((++ "since is only for what is irrelevant itself, not ") (type_text b))))) (%macro-∧ (%λ () ((mentions x) (((quote type) b) 0))) (%λ () ((complain s) ((++ "since can't say which one ") ((++ (type_text b)) " is about"))))) ((typed ((applied (reference "since")) (%list (((quote type) b) 0) (code p) (code g)))) b)))))))
 (%define keywords (%list (%list "÷" ((forming "÷") 1)) (%list "irr" ((reading 1) irr_rule)) (%list "since" ((reading 2) since_rule))))

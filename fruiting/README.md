@@ -30,7 +30,7 @@ What a name means is an object, and `same` and `agree` ask whether it is that on
 ## How it works
 
 **Terms.** `expression` rewrites a group's terms, all of them. `fruit` rewrites as much as it can, where `last` is the operator
-waiting for this operand, or `false`; that is `fruit_after`. A keyword may use both sides as an infix operator, with terms already rewritten; `infix` calls it
+waiting for this operand, or `⊥`; that is `fruit_after`. A keyword may use both sides as an infix operator, with terms already rewritten; `infix` calls it
 with the rest.
 
 **Operators.** `ask` is the grammar's verdict on two operators, remembered by both names until its facts change. The same names

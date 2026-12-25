@@ -20,9 +20,9 @@ the others live on.
 `septa/septa.hypha` has actors (Hewitt, Bishop and Steiger 1973) with Erlang's faults (Armstrong 2003), and nothing for them in
 ϝ or the host:
 
-    let a = spawn (\_ -> ...)        // linked to the one that starts it
+    let a = spawn (λ _ → ...)        // linked to the one that starts it
     send a [1, 2]
-    receive (\m -> m.head == 1)     // waits for the first message like that. The others stay, in order
+    receive (λ m → m.head == 1)     // waits for the first message like that. The others stay, in order
 
 One that fails dies, and so do those linked to it, unless they called `trap 0`: they get `["died", who, why]` as a message. Ending
 is a death too, `"done"`, that harms nobody. After a death, `respawn who f` starts `f` under the name of the dead, so everyone who
@@ -52,8 +52,8 @@ Actors can be evaluated beforehand, by [`phagy`](../phagy), and these
       adder (total + m)
     def serve b events = if empty events | [] | step_of (uncounted_turn b [[first_one, events.head]] 20) events.tail
     def step_of r events = cons (second r) (serve r.head events)
-    def started = (uncounted_turn (begin \_ -> adder 0) [] 20).head
-    phagy (\events -> serve started events)
+    def started = (uncounted_turn (begin λ _ → adder 0) [] 20).head
+    phagy (λ events → serve started events)
 
 leave two loops, with no block, mailbox or actor in them: one for while the adder lives, whose only argument besides the events is
 `total`, and one for when a brick has killed it. A message takes 0.3 µs instead of 5.4, both compiled. Two actors
@@ -89,7 +89,7 @@ but not for ever: it is a supervisor (Armstrong 2003).
 **A block of actors** is a value. The records say what is in it and in an actor.
 
 **Names.** An actor's name is that of who started it, and then its number there, in binary with the lowest digit first. It is
-`spelled`, so that one can tell where it ends (Elias 1975): each digit comes after a `true`, and then there is a `false`. `children`
+`spelled`, so that one can tell where it ends (Elias 1975): each digit comes after a `⊤`, and then there is a `⊥`. `children`
 is the last number. An actor that is started again counts from the start, so its children get their names again too, but not
 those that are still taken.
 

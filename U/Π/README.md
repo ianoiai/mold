@@ -75,14 +75,14 @@ means is what its former says; see [`⊢/`](../../⊢). What it doesn't say is a
 | `read t v k` | normal code for `v : t` |
 | `same t a b k` | are `a`, `b : t` equal? |
 | `text d`, `grade` | normal code for a type, which is the list `d`, as text; and 2 if it is infix, 1 if a call |
-| `irrelevant` | true if all values of such a type are equal |
+| `irrelevant` | `⊤` if all values of such a type are equal |
 | `wrong` | what something should have been, if it has no such type |
 | `pattern s t p` | what the pattern `p` for a `t` is, if it isn't a name or a constructor |
 | `apply s f a` | what `f a` is, for `f` of such a type, if it isn't a function |
 | `makes s t` | for a type that a constructor can have: the data type `D ...` that `t` is about |
-| `respects t` | for a function `f` on that, into the types `u x`: `\u f ->` the type `f` has to take `t` to |
+| `respects t` | for a function `f` on that, into the types `u x`: `λ u f →` the type `f` has to take `t` to |
 
-A pattern of another kind is a `read_pattern`, whose shape is `["other", code for a function like match, [], false, [["anything
+A pattern of another kind is a `read_pattern`, whose shape is `["other", code for a function like match, [], ⊥, [["anything
 else", 0]]]`.
 
 ## How it works: values.hypha

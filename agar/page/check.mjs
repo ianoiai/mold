@@ -19,6 +19,6 @@ is('nothing is left to fill in', page.startsWith('<!DOCTYPE html>') && !/@(page|
 is('the page is a program', (await import(resolve(dir, 'page.js'))).default.length, 2)
 is("a pattern's names are drawn as names", /<span class="local">v<\/span>, <span class="local">b<\/span><span class="bracket">\]<\/span> <span class="sign">=<\/span>/.test(drawn.get('wasm/core.hypha')), true)
 is('ℕ in another file', drawn.get('U/Γ/arithmetic.hypha').includes('<a data-to="U/Π/Π.hypha:5">ℕ</a>'), true)
-is('names by what they are', ['<a class="keyword" data-to="hypha/language.hypha:n">def</a>', '<a class="operator" data-to="hypha/prelude.hypha:n">and</a>', '<a class="builtin" data-to="hypha/language.hypha">empty</a>', '<span class="constant">true</span>'].filter(x => !drawn.get('U/Π/rules.hypha').replace(/:\d+"/g, ':n"').includes(x)).join(' '), '')
+is('names by what they are', ['<a class="keyword" data-to="hypha/language.hypha:n">def</a>', '<a class="operator" data-to="hypha/prelude.hypha:n">∧</a>', '<a class="builtin" data-to="hypha/language.hypha">empty</a>', '<span class="constant">⊤</span>'].filter(x => !drawn.get('U/Π/rules.hypha').replace(/:\d+"/g, ':n"').includes(x)).join(' '), '')
 is('a parameter', drawn.get('hypha/prelude.hypha').includes('<span class="local">f</span>'), true)
 console.log(ok, 'ok')

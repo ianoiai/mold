@@ -1,10 +1,10 @@
-"963099183-234719947"
+"292322412-1036241452"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 3 def formers) (#%group 4 def how x what usual) (#%group 5 def looked_up what table usual) (#%group 6 def is_former x) (#%group 7 def named x) (#%group 8 def says xs what answer) (#%group 9 def say what answer x))
 (%use "../hypha/prelude.hypha")
-(%define formers (extend false))
+(%define formers (extend ⊥))
 (%define how (%λ (x) (%λ (what) (%λ (usual) (%if (is_former x) (((looked_up (symbol what)) ((eval (named x)) formers)) usual) usual)))))
 (%define looked_up (%λ (what) (%λ (table) (%λ (usual) (%if ((bound what) table) ((eval what) table) usual)))))
 (%define is_former (%λ (x) ((bound (named x)) formers)))
 (%define named (%λ (x) (%if ((== (kind x)) "string") (symbol x) x)))
 (%define says (%λ (xs) (%λ (what) (%λ (answer) ((map ((say what) answer)) xs)))))
-(%define say (%λ (what) (%λ (answer) (%λ (x) ((%λ () (%define table (%if (is_former x) ((eval (named x)) formers) (extend false))) (((put table) (symbol what)) answer) (((put formers) (named x)) table)))))))
+(%define say (%λ (what) (%λ (answer) (%λ (x) ((%λ () (%define table (%if (is_former x) ((eval (named x)) formers) (extend ⊥))) (((put table) (symbol what)) answer) (((put formers) (named x)) table)))))))

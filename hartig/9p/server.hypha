@@ -13,7 +13,7 @@ def pipe name:
       slice t 0 n
   def writes _ _ _ t:
     set_inside texts (put_last t texts.inside)
-    set_inside readers (without (\r -> not (is_waiting r)) readers.inside)
+    set_inside readers (without (λ r → ¬ (is_waiting r)) readers.inside)
     if empty readers.inside
     | void
     | def r = readers.inside.head

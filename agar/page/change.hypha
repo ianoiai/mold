@@ -11,9 +11,9 @@ def start_mold _:
   give_files (joined articles (all page "[data-kept]"))
   tell ["wasm", wait (call (wait (call world "fetch" ["spore.wasm"])) "arrayBuffer" [])]
 def tell xs = call to_mold.worker "postMessage" [object xs]
-def give_files es = tell ["files", object (fold (\xs e -> cons (attribute e "data-file") (cons (text_in e) xs)) [] es)]
+def give_files es = tell ["files", object (fold (λ xs e → cons (attribute e "data-file") (cons (text_in e) xs)) [] es)]
 def text_in e = if matches e "article" | text_of (source_of e) | text_of e
-def mold args = shift \k -> asks k args
+def mold args = shift λ k → asks k args
 def asks k args:
   set_asked to_mold (plus to_mold.asked 1)
   call answers "set" [to_mold.asked, called_back (safely k)]
@@ -28,14 +28,14 @@ def lasted r = round (get r "took")
 struct choice: file group
 def chosen = choice [] []
 def pick a g:
-  each (\e -> class e "here" false) (all page ".here")
+  each (λ e → class e "here" ⊥) (all page ".here")
   set_file chosen a
   set_group chosen g
   put (by_id "go") "value" (file_of a)
-  class (first_or (title_of a) (if empty g | [] | [g])) "here" true
+  class (first_or (title_of a) (if empty g | [] | [g])) "here" ⊤
   def ends end = call (file_of a) "endsWith" [end]
-  each (\id -> put (by_id id) "disabled" (not (ends ".hypha"))) ["run", "inner"]
-  put (by_id "edit") "disabled" (empty g and ends ".hypha")
+  each (λ id → put (by_id id) "disabled" (¬ (ends ".hypha"))) ["run", "inner"]
+  put (by_id "edit") "disabled" (empty g ∧ ends ".hypha")
 def group_in x = let g = around x ".group": if empty g | [] | g
 
 def minimize a yes:
@@ -45,13 +45,13 @@ def name_of x = if is_dir x | text_of (title_of x) | file_of x
 def nothing _ = void
 def settle change as = settle_by (seen_title (if empty chosen.file | as.head | chosen.file)) change as
 def settle_by e change as:
-  class sheet "map" false
-  steady e (\_ -> let _ = change 0: let _ = measure as: let _ = arrange 0: zoom now.z)
+  class sheet "map" ⊥
+  steady e (λ _ → let _ = change 0: let _ = measure as: let _ = arrange 0: zoom now.z)
   draw_strings 0
-def reveal a = if is_small a or not (is_seen a) | settle (\_ -> opened a) [a] | void
+def reveal a = if is_small a ∨ ¬ (is_seen a) | settle (λ _ → opened a) [a] | void
 def opened a:
-  minimize a false
-  if is_seen a | void | (let _ = class (shut a) "small" false: opened a)
+  minimize a ⊥
+  if is_seen a | void | (let _ = class (shut a) "small" ⊥: opened a)
 def go_to e:
   def a = around e "article"
   reveal a
@@ -60,30 +60,30 @@ def go_to e:
 
 def note_text a = let t = text_of (source_of a): set a ["given", t, "written", t]
 def written_text a = get a "written"
-def is_changed a = not (same (get a "given") (written_text a))
+def is_changed a = ¬ (same (get a "given") (written_text a))
 def changed_ones _ = keep is_changed articles
 def show_drawing html a = put (source_of a) "innerHTML" html
 def shown_parts out = list_of (call (call ("\n" ++ out) "split" ["\n<h2 id=\""]) "slice" [1])
 def pre_in x = call x "slice" [plus (call x "indexOf" ["<pre>"]) 5, call x "lastIndexOf" ["</pre>"]]
 def draw as:
-  each (\a -> class a "busy" true) as
+  each (λ a → class a "busy" ⊤) as
   def r = mold (cons "gen/agar.vau" (cons "--parts" (map file_of as)))
-  def wrong = not (same (get r "wrong") "")
-  each (\a -> let _ = class a "busy" false: let _ = class a "wrong" wrong: class a "changed" (is_changed a)) as
+  def wrong = ¬ (same (get r "wrong") "")
+  each (λ a → let _ = class a "busy" ⊥: let _ = class a "wrong" wrong: class a "changed" (is_changed a)) as
   if wrong | say (words [(if empty as.tail | file_of as.head | "One of these"), ": ", get r "wrong"]) | redraw (shown_parts (get r "out")) as
-  if wrong | false | lasted r
+  if wrong | ⊥ | lasted r
 def redraw parts as:
-  both (\x a -> show_drawing (pre_in x) a) parts as
+  both (λ x a → show_drawing (pre_in x) a) parts as
   measure as
-  set_stale now true
+  set_stale now ⊤
   if classed sheet "map" | paint 0 | void
-def both f xs ys = if empty xs or empty ys | void | (let _ = f xs.head ys.head: both f xs.tail ys.tail)
+def both f xs ys = if empty xs ∨ empty ys | void | (let _ = f xs.head ys.head: both f xs.tail ys.tail)
 
 def write_text a t:
   put a "written" t
   tell ["files", object [file_of a, t]]
   put (by_id "back") "disabled" (empty (changed_ones 0))
-  keep_as "mold-changes" (object (fold (\xs b -> cons (file_of b) (cons (written_text b) xs)) [] (changed_ones 0)))
+  keep_as "mold-changes" (object (fold (λ xs b → cons (file_of b) (cons (written_text b) xs)) [] (changed_ones 0)))
   if same (file_of a) "agar/agar.css" | set (by_id "looks") ["textContent", t] | void
 def change a t = if same t (written_text a) | void | changes a t
 def changes a t:
@@ -91,30 +91,30 @@ def changes a t:
   set_latest to_mold (plus to_mold.latest 1)
   def mine = to_mold.latest
   def took = draw [a]
-  if took == false | void | drawn_again a mine took
+  if took == ⊥ | void | drawn_again a mine took
 def drawn_again a mine took:
   def but = if same (file_of a) "agar/agar.hypha" | " Changes to agar.hypha itself only count after ./build." | ""
   say (words [file_of a, " drawn again by mold in ", took, " ms.", but])
   def draws_all = call (new "RegExp" ["^(agar/(gloss|html)\\.hypha|⊢/(formers|notation))"]) "test" [file_of a]
-  if draws_all | draw_others (parted (keep (\b -> not (a == b)) articles)) 0 mine | void
+  if draws_all | draw_others (parted (keep (λ b → a ≠ b) articles)) 0 mine | void
   light []
   settle nothing [a]
 def in_sight a:
   def w = box_of wall
   def r = box_of a
-  not (is_small a) and below (get w "left") (get r "right") and below (get r "left") (get w "right") and below (get w "top") (get r "bottom") and below (get r "top") (get w "bottom")
-def parted as = joined (chunks 1 (keep in_sight as)) (chunks 12 (keep (\a -> not (in_sight a)) as))
+  ¬ (is_small a) ∧ below (get w "left") (get r "right") ∧ below (get r "left") (get w "right") ∧ below (get w "top") (get r "bottom") ∧ below (get r "top") (get w "bottom")
+def parted as = joined (chunks 1 (keep in_sight as)) (chunks 12 (keep (λ a → ¬ (in_sight a)) as))
 def chunks n as = if empty as | [] | cons (first n as) (chunks n (after n as))
-def first n xs = if empty xs or same n 0 | [] | cons xs.head (first (minus n 1) xs.tail)
-def after n xs = if empty xs or same n 0 | xs | after (minus n 1) xs.tail
+def first n xs = if empty xs ∨ same n 0 | [] | cons xs.head (first (minus n 1) xs.tail)
+def after n xs = if empty xs ∨ same n 0 | xs | after (minus n 1) xs.tail
 def draw_others lots n mine
-  | not (mine == to_mold.latest) = void
+  | mine ≠ to_mold.latest = void
   | empty lots = say "What draws changed, and everything is drawn again."
-  | otherwise = let _ = say (words ["What draws changed, so everything is drawn again: ", n, " of ", minus (count articles) 1, "."]): (if draw lots.head == false | void | draw_others lots.tail (plus n (count lots.head)) mine)
+  | ⊤ = let _ = say (words ["What draws changed, so everything is drawn again: ", n, " of ", minus (count articles) 1, "."]): (if draw lots.head == ⊥ | void | draw_others lots.tail (plus n (count lots.head)) mine)
 
 def undo _:
   def as = changed_ones 0
-  each (\a -> write_text a (get a "given")) as
+  each (λ a → write_text a (get a "given")) as
   set_latest to_mold (plus to_mold.latest 1)
   draw as
   settle nothing articles
@@ -125,19 +125,19 @@ def commit a = change a (text_of (source_of a))
 def edit a g:
   def e = if empty g | source_of a | g
   def was = text_of e
-  class e "plain" true
+  class e "plain" ⊤
   put e "contentEditable" "plaintext-only"
   call e "focus" []
   say "Editing the text itself. Ctrl+Enter or a press elsewhere keeps it, Escape does not."
-  set e ["onblur", called_back (safely (\_ -> edited a e was true)), "onkeydown", called_back (safely (typed a e was))]
+  set e ["onblur", called_back (safely (λ _ → edited a e was ⊤)), "onkeydown", called_back (safely (typed a e was))]
 def typed a e was k:
   call k "stopPropagation" []
-  if same (get k "key") "Escape" | (let _ = stop k: edited a e was false) | void
-  if same (get k "key") "Enter" and (get k "ctrlKey" or get k "metaKey") | (let _ = stop k: edited a e was true) | void
+  if same (get k "key") "Escape" | (let _ = stop k: edited a e was ⊥) | void
+  if same (get k "key") "Enter" ∧ (get k "ctrlKey" ∨ get k "metaKey") | (let _ = stop k: edited a e was ⊤) | void
 def edited a e was yes:
   set e ["onblur", [], "onkeydown", [], "contentEditable", "false"]
   call e "removeAttribute" ["contenteditable"]
-  class e "plain" false
+  class e "plain" ⊥
   if yes | commit a | (if same (text_of e) was | void | unedited a)
 def unedited a:
   put (source_of a) "textContent" (written_text a)

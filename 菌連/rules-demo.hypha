@@ -3,8 +3,8 @@ use "vectors.hypha"
 are_types names
 checks names (cons_ ℕ zero zero (nil ℕ)) (vec ℕ (suc zero))
 infers names (cons_ ℕ zero zero (nil ℕ))
-finds 8 names (pi U0 \A -> to A (vec A (suc zero)))
+finds 8 names (pi U0 λ A → to A (vec A (suc zero)))
 
-checks names ((fn \_ -> zero) · (zero · zero)) ℕ
+checks names ((fn λ _ → zero) · (zero · zero)) ℕ
 checks names U0 U0
 infers names U0

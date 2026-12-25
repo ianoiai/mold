@@ -2,78 +2,78 @@ use "../hypha/lists.hypha"
 use "../⊢/⊢.hypha"
 
 def unknowns = symbol "unknown"
-def is_form v = is_pair v and kind (head v) == "symbol" and is_former (head v)
+def is_form v = is_pair v ∧ kind (head v) == "symbol" ∧ is_former (head v)
 
-def all_unknown = extend false
+def all_unknown = extend ⊥
 def unknown_ _:
   def x = symbol ("?%" ++ show (fresh 0))
-  put all_unknown x true
+  put all_unknown x ⊤
   x
-def is_unknown v = kind v == "symbol" and bound v all_unknown
+def is_unknown v = kind v == "symbol" ∧ bound v all_unknown
 def walk s v
   | is_unknown v = (if bound v s | walk s (eval v s) | v)
-  | is_form v = how (head v) "walk" (\_ v -> v) s v
-  | otherwise = v
+  | is_form v = how (head v) "walk" (λ _ v → v) s v
+  | ⊤ = v
 def bind x v s:
   def e = extend s
   put e x v
-  how unknowns "known" (\_ e -> [e]) x e
+  how unknowns "known" (λ _ e → [e]) x e
 
 def ≐ a b s = meet (walk s a) (walk s b) s
 def meet a b s
   | a == b = [s]
   | is_unknown a = become a b (occurs s a b) s
   | is_unknown b = meet b a s
-  | is_form a and how (head a) "solve" false = how (head a) "solve" false a b s
-  | is_form b and how (head b) "solve" false = meet b a s
-  | is_form a = how (head a) "meet" (\_ _ -> no) a b s
+  | is_form a ∧ how (head a) "solve" ⊥ = how (head a) "solve" ⊥ a b s
+  | is_form b ∧ how (head b) "solve" ⊥ = meet b a s
+  | is_form a = how (head a) "meet" (λ _ _ → no) a b s
   | is_form b = meet b a s
-  | is_pair a and is_pair b = then (≐ (head a) (head b) s) (≐ (tail a) (tail b))
-  | otherwise = []
+  | is_pair a ∧ is_pair b = then (≐ (head a) (head b) s) (≐ (tail a) (tail b))
+  | ⊤ = []
 def become x b found
-  | found == true = no
-  | found == false = bind x b
-  | otherwise = how unknowns "cycle" (\_ _ -> no) x b
+  | found == ⊤ = no
+  | found == ⊥ = bind x b
+  | ⊤ = how unknowns "cycle" (λ _ _ → no) x b
 def occurs s x t = occurs_in s x (walk s t)
 def occurs_in s x w
-  | is_form w = how (head w) "occurs" (\s x w -> occurs s x (tail w)) s x w
+  | is_form w = how (head w) "occurs" (λ s x w → occurs s x (tail w)) s x w
   | is_pair w = worse (occurs s x (head w)) (occurs s x (tail w))
-  | otherwise = w == x
-def worse a b = if b == true | b | a or b
+  | ⊤ = w == x
+def worse a b = if b == ⊤ | b | a ∨ b
 
 def or_else a b
   | empty a = b
-  | kind a == "function" = \_ -> or_else b (a 0)
-  | otherwise = cons (head a) (or_else (tail a) b)
+  | kind a == "function" = λ _ → or_else b (a 0)
+  | ⊤ = cons (head a) (or_else (tail a) b)
 def then a g
   | empty a = []
-  | kind a == "function" = \_ -> then (a 0) g
-  | otherwise = or_else (g (head a)) (then (tail a) g)
+  | kind a == "function" = λ _ → then (a 0) g
+  | ⊤ = or_else (g (head a)) (then (tail a) g)
 def both f g s = then (f s) g
 def one_of f g s = or_else (f s) (g s)
 def yes s = [s]
 def no s = []
 def take n a
-  | n == 0 or empty a = []
+  | n == 0 ∨ empty a = []
   | kind a == "function" = take n (a 0)
-  | otherwise = cons (head a) (take (n - 1) (tail a))
+  | ⊤ = cons (head a) (take (n - 1) (tail a))
 
-def solve n f = let q = unknown_ 0: map (answer q) (take n (f q (extend false)))
+def solve n f = let q = unknown_ 0: map (answer q) (take n (f q (extend ⊥)))
 def answer q s:
-  def labels = extend false
+  def labels = extend ⊥
   put labels (symbol "count") 0
   def a = filled labels s q
-  def conditions = how unknowns "conditions" (\_ _ -> []) labels s
+  def conditions = how unknowns "conditions" (λ _ _ → []) labels s
   if empty conditions | a | append [a, "if"] conditions
 
 def filled labels s t = filled_in labels s (walk s t)
 def filled_in labels s w
-  | is_form w = how (head w) "filled" (\in w -> map in (tail w)) (filled labels s) w
+  | is_form w = how (head w) "filled" (λ in w → map in (tail w)) (filled labels s) w
   | is_pair w = cons (filled labels s (head w)) (filled labels s (tail w))
-  | kind w == "symbol" and bound (symbol "count") labels and not (stem (name w) == name w or stem (name w) == "") = label labels w
-  | otherwise = w
+  | kind w == "symbol" ∧ bound (symbol "count") labels ∧ ¬ (stem (name w) == name w ∨ stem (name w) == "") = label labels w
+  | ⊤ = w
 def label labels x:
   if bound x labels
-  | false
+  | ⊥
   | let n = eval (symbol "count") labels: let _ = put labels (symbol "count") (n + 1): put labels x (symbol ((if is_unknown x | "_" | stem (name x)) ++ show n))
   eval x labels

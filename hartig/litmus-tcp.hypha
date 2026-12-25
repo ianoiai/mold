@@ -6,19 +6,19 @@ keywords "../phagy/phagy.hypha"
 keywords "../litmus/litmus.hypha"
 
 def [states, steps] = diagram 0
-def figure = map (\[a, x, b, deeds] -> append [at a states, x, at b states] deeds) (filter (\[a, x, b, _] -> not (a == b or x == "rst" and at b states == "CLOSED")) steps)
+def figure = map (λ [a, x, b, deeds] → append [at a states, x, at b states] deeds) (filter (λ [a, x, b, _] → ¬ (a == b ∨ x == "rst" ∧ at b states == "CLOSED")) steps)
 
 def script = [["passive"], ["segment", "SYN", 100, 0, 0], ["segment", "ACK", 101, 301, 0], ["segment", "ACK", 101, 301, 5]
   , ["segment", "ACK", 90, 301, 5], ["send", 7], ["close"], ["segment", "FIN ACK", 106, 309, 0], ["timeout"]]
-def control = phagy (\ended letter next act i -> machine [ended, letter, \a b -> a < b, next, 256, act] connection.forms_in connection.life i 0)
+def control = phagy (λ ended letter next act i → machine [ended, letter, λ a b → a < b, next, 256, act] connection.forms_in connection.life i 0)
 def compiled [ended, letter, _, next, _, act] i = control ended letter next act i
 
 // two that are actors: each tells the other, and the wire
-def any_mail _ = true
-def end first peer = tcp plainly (\_ -> [receive any_mail, 0]) (\m _ -> let _ = send peer m: send "wire" [first, m.tail]) first 0
+def any_mail _ = ⊤
+def end first peer = tcp plainly (λ _ → [receive any_mail, 0]) (λ m _ → let _ = send peer m: send "wire" [first, m.tail]) first 0
 def both_ends _:
-  let b = spawn (\_ -> end 300 (receive any_mail)):
-    let a = spawn (\_ -> end 100 b):
+  let b = spawn (λ _ → end 300 (receive any_mail)):
+    let a = spawn (λ _ → end 100 b):
       send b a
       relay a b
 def relay a b = let m = receive any_mail: let _ = send (if m.head == "a" | a | b) m.tail: relay a b
@@ -26,15 +26,15 @@ def serve b events = if empty events | [] | step_of (turn b [[first_one, events.
 def step_of r events = cons (map second (second r)) (serve r.head events.tail)
 
 litmus:
-  true:                                // RFC 9293, figure 5, without the RSTs that close
+  ⊤:                                // RFC 9293, figure 5, without the RSTs that close
     def edges = [["CLOSED", "passive", "LISTEN"], ["CLOSED", "active", "SYN_SENT", "syn"], ["LISTEN", "send", "SYN_SENT", "syn"], ["LISTEN", "close", "CLOSED"], ["LISTEN", "syn", "SYN_RCVD", "synack"]
       , ["SYN_SENT", "close", "CLOSED"], ["SYN_SENT", "syn", "SYN_RCVD", "synack"], ["SYN_SENT", "synack", "ESTAB", "ack"], ["SYN_RCVD", "close", "FINWAIT_1", "fin"], ["SYN_RCVD", "acked", "ESTAB"], ["SYN_RCVD", "rst", "LISTEN"]
       , ["ESTAB", "close", "FINWAIT_1", "fin"], ["ESTAB", "fin", "CLOSE_WAIT", "ack"], ["FINWAIT_1", "acked", "FINWAIT_2"], ["FINWAIT_1", "fin", "CLOSING", "ack"], ["CLOSE_WAIT", "close", "LAST_ACK", "fin"]
       , ["FINWAIT_2", "fin", "TIME_WAIT", "ack"], ["CLOSING", "acked", "TIME_WAIT"], ["LAST_ACK", "acked", "CLOSED"], ["TIME_WAIT", "timeout", "CLOSED"]]
-    every (\e -> member e edges) figure and every (\e -> member e figure) edges
+    every (λ e → member e edges) figure ∧ every (λ e → member e figure) edges
   // SYN, data, some that is out of order, data back, and a FIN that has the ACK of ours with it
   [["segment", "SYN ACK", 300, 101, 0], ["segment", "ACK", 301, 106, 0], ["segment", "ACK", 301, 106, 7], ["segment", "FIN ACK", 308, 106, 0], ["segment", "ACK", 309, 107, 0]] = answers plainly 300 script
-  true = answers compiled 300 script == answers plainly 300 script
+  ⊤ = answers compiled 300 script == answers plainly 300 script
   [[], [[100, ["SYN", 100, 0, 0]], [300, ["SYN ACK", 300, 101, 0]], [100, ["ACK", 101, 301, 0]]]
    , [[100, ["ACK", 101, 301, 5]], [300, ["ACK", 301, 106, 0]]]
    , [[100, ["FIN ACK", 106, 301, 0]], [300, ["ACK", 301, 107, 0]]]

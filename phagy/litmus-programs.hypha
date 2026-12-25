@@ -11,14 +11,14 @@ record point: across up
 def told why = if kind why == "number" | why | 7
 def split xs none some = match xs
   | [] = none
-  | [x, y] and x < y = some y [x]
-  | otherwise = some xs.head xs.tail
+  | [x, y] ∧ x < y = some y [x]
+  | ⊤ = some xs.head xs.tail
 def shape xs = match xs
   | [] = 0
   | [_] = 1
   | [0, x, 0] = x
-  | [x, _, y] and x == y = 3
-  | otherwise = 4
+  | [x, _, y] ∧ x == y = 3
+  | ⊤ = 4
 
 litmus:          // well-typed programs give the same after phagy, or fail in the same way
   [] = programs_agree random 20 1

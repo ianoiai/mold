@@ -45,10 +45,10 @@ of regex is a line in a table. `phagy` turns it into an automaton for one regex,
     keywords "phagy/phagy.hypha"
     def number = some_of ["in", 48, 58]
     def range = seq [group 0 number, character 45, group 1 number]
-    def range_in = phagy (\t i -> automaton bytes all_forms false (find range) (no_groups 2) i t)
+    def range_in = phagy (λ t i → automaton bytes all_forms ⊥ (find range) (no_groups 2) i t)
     def main _ = print (show_number (at 2 (range_in "pages 12-345" 0)))
 
-The answer is a list of where each group starts and ends, or `false`. `true` in place of the `false` above only asks if there is
+The answer is a list of where each group starts and ends, or `⊥`. `⊤` in place of the `⊥` above only asks if there is
 a match, and leaves less code. Nothing of the regex or the forms is left, and groups that aren't there cost nothing.
 
 Some regexes need very many states: `(a|b)*a`, and then n times `(a|b)`, needs 2^n. `automaton` counts them first, which takes
@@ -61,11 +61,11 @@ nothing, like `(a?)*`, can differ from other engines in its groups.
 
 | | |
 |---|---|
-| `false` | the match that is preferred |
-| `true` | is there one? |
+| `⊥` | the match that is preferred |
+| `⊤` | is there one? |
 | `"first"` | the registers as soon as anything matches: `a+` only takes one |
 | `"every"` | a list of the registers at each place where a match ends, the first one first; `[]` if there is none |
-| `all_ways` in place of `all_forms` | a match doesn't stop what is less preferred: with `false`, the longest wins, and with `"every"`, all ends are there |
+| `all_ways` in place of `all_forms` | a match doesn't stop what is less preferred: with `⊥`, the longest wins, and with `"every"`, all ends are there |
 
 With `find`, each end has the match that starts first. `"every"` with `all_ways` and many regexes is what Hyperscan does (Wang et al. 2019): a
 `group` around each tells which it was.
@@ -80,7 +80,7 @@ the functions below, or phagy never ends.
 | `many r`, `some_of r`, `maybe r` | `r` any number of times; at least once; or not at all |
 | `group n r` | `r`, with where it starts in register `2 * n`, and where it ends in the next one |
 | `find r` | `r` here or further on |
-| `matcher source forms yes r regs i s` | the registers, or `[]` if there are none, of the match at `i` in `s` that is preferred; false if there is none |
+| `matcher source forms yes r regs i s` | the registers, or `[]` if there are none, of the match at `i` in `s` that is preferred; ⊥ if there is none |
 | `automaton source forms yes r regs i s` | the same, for use under phagy with a known regex, with a limit on the states. `source` needs a sixth entry |
 
 **Graphs.** `graph forms letters names r` is what the automaton of `r` can do: `[names, steps]`, where a step is `[state, letter, state after it, deeds]`,
@@ -119,7 +119,7 @@ and `R` as in `(?i)`, and four more:
 | `"c"` | the regex is over whole characters: a set of them is `["set", ranges]`, for `in_kinds` below |
 
     use "serpula/notation.hypha"
-    let [r, n] = parsed "([a-z]+)@" ["u", "8"] 0: matcher source all_forms false (find r) (no_groups n) i s
+    let [r, n] = parsed "([a-z]+)@" ["u", "8"] 0: matcher source all_forms ⊥ (find r) (no_groups n) i s
 
 If it can't, it stops with `["wrong", why]`, or with `["missing", what]`: Unicode's `\b` needs `"c"`, and with `"c"` a byte that isn't
 ASCII can't be asked for. Names of groups are read, but not kept.
@@ -140,7 +140,7 @@ only two. `in_kinds r 1114113` sorts all characters into such classes, as flex d
 - `by_class`, the regex over the numbers of `n` classes, which leaves as small an automaton as one for ASCII,
 - `tree`, for `class_in tree c`,
 - `table`, the same as a text, for `characters table n` in place of `bytes` in a program for wasm: a byte for each character of ASCII and four for each
-  place where the class changes further on. For `\w` that is 6 KB. It is `false` with more than 104 classes.
+  place where the class changes further on. For `\w` that is 6 KB. It is `⊥` with more than 104 classes.
 
 An ASCII character is looked up, and any other is decoded and searched for, in about 11 steps. What isn't UTF-8 is the character 1114112, one for each
 byte, which only `\b` counts as something: no word. Places are still counted in bytes, and a search
@@ -151,7 +151,7 @@ held, how many need what is missing, and each that is wrong. Two are missing: th
 matcher as it is, not for what phagy leaves of it. `regex-lite.toml` is left out: it is for another engine, and contradicts the others.
 
 `said` in `rust.hypha` is a line for a test. `matches` finds one match after another: an empty one right after the last doesn't count, and
-one inside a character only does if the test says `utf8 = false`. A test is matched by characters, or by bytes if it says so, and the other
+one inside a character only does if the test says `utf8 = ⊥`. A test is matched by characters, or by bytes if it says so, and the other
 way if the first can't. Its place is how far it is, the letters after it, each `[where, class, bytes]`, and the one before. A search that ends before the
 text does still sees the letter after it, so there the end counts as that letter (`ending_before`).
 

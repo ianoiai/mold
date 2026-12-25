@@ -1,4 +1,4 @@
-"86652296-998989180"
+"424059308-512784176"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 4 record pause (block (#%group 4 on goal shown))) (#%group 5 def pauses) (#%group 6 def waiting s) (#%group 7 def is_unsolved s) (#%group 8 def with_waiting ps s) (#%group 12 def wait xs f what s) (#%group 13 def wake x s) (#%group 17 def each f xs s) (#%group 21 def matters labels p) (#%group 23 def surely f s) (#%group 24 def same_length xs ys))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")
@@ -11,11 +11,11 @@
 (%define is_unsolved (%λ (s) ((any (%λ (p) ((== (head (shown p))) "≐"))) (waiting s))))
 (%define with_waiting (%λ (ps) (%λ (s) ((%λ () (%define e (extend s)) (((put e) pauses) ps) e)))))
 (%define wait (%λ (xs) (%λ (f) (%λ (what) (%λ (s) (%list ((with_waiting ((cons (((pause xs) f) what)) (waiting s))) s)))))))
-(%define wake (%λ (x) (%λ (s) ((%λ () (%define waited (%λ (p) ((any (%λ (y) ((== y) x))) (on p)))) (%define ps ((filter waited) (waiting s))) (%if (empty ps) (%list s) (((each (%λ (p) (goal p))) ps) ((with_waiting ((filter (%λ (p) (not (waited p)))) (waiting s))) s))))))))
+(%define wake (%λ (x) (%λ (s) ((%λ () (%define waited (%λ (p) ((any (%λ (y) ((== y) x))) (on p)))) (%define ps ((filter waited) (waiting s))) (%if (empty ps) (%list s) (((each (%λ (p) (goal p))) ps) ((with_waiting ((filter (%λ (p) (¬ (waited p)))) (waiting s))) s))))))))
 (%define each (%λ (f) (%λ (xs) (%λ (s) (%if (empty xs) (%list s) ((then ((f (head xs)) s)) ((each f) (tail xs))))))))
 (%define %unknown-known wake)
 (%define %unknown-conditions (%λ (labels) (%λ (s) ((map (%λ (p) ((map ((filled labels) s)) (shown p)))) ((filter (matters labels)) (waiting s))))))
 (%begin ((((%from "⊢/notation.hypha" says) (%list "unknown")) "known") %unknown-known) ((((%from "⊢/notation.hypha" says) (%list "unknown")) "conditions") %unknown-conditions))
-(%define matters (%λ (labels) (%λ (p) (%macro-or (%λ () (not ((== (head (shown p))) "#"))) (%λ () (not ((any (%λ (x) (%macro-and (%λ () ((== (kind x)) "symbol")) (%λ () (not ((bound x) labels)))))) (tail (shown p)))))))))
-(%define surely (%λ (f) (%λ (s) ((%λ (r) (%if (empty r) false (%if ((same_length (waiting (head r))) (waiting s)) true "maybe"))) (f s)))))
-(%define same_length (%λ (xs) (%λ (ys) (%if (%macro-or (%λ () (empty xs)) (%λ () (empty ys))) (%macro-and (%λ () (empty xs)) (%λ () (empty ys))) ((same_length (tail xs)) (tail ys))))))
+(%define matters (%λ (labels) (%λ (p) (%macro-∨ (%λ () (%macro-≠ (%λ () (head (shown p))) (%λ () "#"))) (%λ () (¬ ((any (%λ (x) (%macro-∧ (%λ () ((== (kind x)) "symbol")) (%λ () (¬ ((bound x) labels)))))) (tail (shown p)))))))))
+(%define surely (%λ (f) (%λ (s) ((%λ (r) (%if (empty r) ⊥ (%if ((same_length (waiting (head r))) (waiting s)) ⊤ "maybe"))) (f s)))))
+(%define same_length (%λ (xs) (%λ (ys) (%if (%macro-∨ (%λ () (empty xs)) (%λ () (empty ys))) (%macro-∧ (%λ () (empty xs)) (%λ () (empty ys))) ((same_length (tail xs)) (tail ys))))))

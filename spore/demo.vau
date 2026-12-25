@@ -3,8 +3,8 @@
 
 (define or2 (ϝ (a b) e (let ((t (eval a e))) (if t t (eval b e)))))
 (define t 5)
-(or2 #f t)
-(define g (λ (if) (or2 #f if)))
+(or2 ⊥ t)
+(define g (λ (if) (or2 ⊥ if)))
 (g 7)
 (define let1 (ϝ (x v body) e (eval (list let (list (list x v)) body) e)))
 (let1 y 5 (+ y 1))

@@ -5,27 +5,27 @@ host char size part read byte
 def value t i0:
   def i = blank t i0
   def c = char t i
-| part t i (i + 3) == "'''" or part t i (i + 3) == "\"\"\"" = long t (if char t (i + 3) == "\n" | i + 4 | i + 3) (part t i (i + 3))
-| c == "'" or c == "\"" = long t (i + 1) c
+| part t i (i + 3) == "'''" ∨ part t i (i + 3) == "\"\"\"" = long t (if char t (i + 3) == "\n" | i + 4 | i + 3) (part t i (i + 3))
+| c == "'" ∨ c == "\"" = long t (i + 1) c
 | c == "[" = values t (i + 1) []
 | c == "{" = entries t (i + 1) "}" []
-| otherwise = let j = word_end t i: [(let w = part t i j: if w == "true" | true | (if w == "false" | false | (read w).head)), j]
+| ⊤ = let j = word_end t i: [(let w = part t i j: if w == "true" | ⊤ | (if w == "false" | ⊥ | (read w).head)), j]
 def blank t i:
   def c = char t i
-| c == " " or c == "\n" or c == "\t" or c == "," = blank t (i + 1)
+| c == " " ∨ c == "\n" ∨ c == "\t" ∨ c == "," = blank t (i + 1)
 | c == "#" = blank t (line_end t i)
-| otherwise = i
-def line_end t i = if char t i == "\n" or char t i == "" | i | line_end t (i + size (char t i))
+| ⊤ = i
+def line_end t i = if char t i == "\n" ∨ char t i == "" | i | line_end t (i + size (char t i))
 def word_end t i = let c = char t i: if member c [" ", "\n", ",", "]", "}", "=", "", "\t"] | i | word_end t (i + size c)
-def member x xs = not (empty xs) and (x == xs.head or member x xs.tail)
+def member x xs = ¬ (empty xs) ∧ (x == xs.head ∨ member x xs.tail)
 def values t i0 done:
   def i = blank t i0
 | char t i == "]" = [reverse done [], i + 1]
-| otherwise = let [v, j] = value t i: values t j (cons v done)
+| ⊤ = let [v, j] = value t i: values t j (cons v done)
 def entries t i0 end done:
   def i = blank t i0
 | char t i == end = [reverse done [], i + (if end == "" | 0 | 1)]
-| otherwise:
+| ⊤:
     def j = word_end t i
     def [v, k] = value t (blank t j + 1)
     entries t k end (cons [part t i j, v] done)
@@ -36,10 +36,10 @@ def long_from t from i quote parts:
   def before = cons (part t from i) parts
 | part t i (i + size quote) == quote = [joined before "", i + size quote]
 | c == "" = error "a string without an end"
-| c == "\\" and char quote 0 == "\"":
+| c == "\\" ∧ char quote 0 == "\"":
     def [x, j] = escape t (i + 1)
     long_from t j j quote (cons x before)
-| otherwise = long_from t from (i + size c) quote parts
+| ⊤ = long_from t from (i + size c) quote parts
 def joined ts after = if empty ts | after | joined ts.tail (ts.head ++ after)
 def escape t i:
   def c = char t i
@@ -51,7 +51,7 @@ def escape t i:
 | c == "u" = [encoded (code_in_hex t (i + 1) (i + 5) 0), i + 5]
 | c == "U" = [encoded (code_in_hex t (i + 1) (i + 9) 0), i + 9]
 | c == "\n" = ["", blank t i]
-| otherwise = [c, i + 1]
+| ⊤ = [c, i + 1]
 def code_in_hex t i j n = if i == j | n | code_in_hex t (i + 1) j (n * 16 + digit (char t i) "0123456789abcdef0123456789ABCDEF" 0)
 def digit c ds n = if char ds n == c | (if n < 16 | n | n - 16) | digit c ds (n + 1)
 def encoded n = if n < 128 | byte n | (if n < 2048 | lead n 192 64 | (if n < 65536 | lead n 224 4096 | lead n 240 262144))
@@ -63,9 +63,9 @@ def tables t i0 name:
   def j = line_end t i
 | char t i == "" = []
 | part t i j == "[[" ++ name ++ "]]" = (let k = next_table t j name: cons (entries (part t j k) 0 "" []).head (tables t k name))
-| otherwise = tables t j name
+| ⊤ = tables t j name
 def next_table t i name:
   def j = blank t i
 | char t j == "" = j
 | part t j (j + size name + 4) == "[[" ++ name ++ "]]" = j
-| otherwise = (let [_, k] = value t (blank t (word_end t j) + 1): next_table t k name)
+| ⊤ = (let [_, k] = value t (blank t (word_end t j) + 1): next_table t k name)

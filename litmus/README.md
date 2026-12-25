@@ -44,7 +44,7 @@ a block is only good for being refused: what is computed later looks for it in t
 `rewritten e` is the code that `e` is rewritten to, as `--rewrite` prints it, but as a list, so an example can be about code too:
 
     litmus:
-      "(%λ (x) ((+ 1) x))" = show $ rewritten \x -> 1 + x
+      "(%λ (x) ((+ 1) x))" = show $ rewritten λ x → 1 + x
 
 With `phagy`, that is what is left of a program.
 
@@ -87,13 +87,13 @@ is a value of that kind:
 
     use "../litmus/laws.hypha"
     def list_of g = if choose 4 == 0 | [] | (let x = g 0: cons x (list_of g))
-    def lists _ = list_of (\_ -> choose 100)
+    def lists _ = list_of (λ _ → choose 100)
     litmus:
-      [] = law (random 100 1) lists \xs -> reverse (reverse xs []) [] == xs
+      [] = law (random 100 1) lists λ xs → reverse (reverse xs []) [] == xs
 
 `law` gives `[]` if it holds, and otherwise the smallest value that it could find for which it doesn't, with the choices that lead to it:
 
-    ["not for", [1, 0], "which gives", false, "again [1, 1, 1, 0, 0]"]
+    ["not for", [1, 0], "which gives", ⊥, "again [1, 1, 1, 0, 0]"]
 
 | | |
 |---|---|

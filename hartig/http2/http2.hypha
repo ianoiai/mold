@@ -13,7 +13,7 @@ struct connection serving:
   said_to = 0 - 1                      // a client's streams are 1, 3, 5 ...
 struct stream home id:
   go deed waiting arrived = []
-  all_heard all_said lost no_body = false
+  all_heard all_said lost no_body = ⊥
   to_say = home.first_window           // windows
   to_hear = 65535
   due = void                           // what is left of content-length
@@ -22,7 +22,7 @@ struct frame: type flags about_id payload
 def big n k = if k == 0 | "" | (let q = round_down (float_div n 256): join [big (number q) (k - 1), letter (int_of (float_sub n (float_mul q 256)))])
 def big_in t i j n = if i == j | n | big_in t (i + 1) j (add (multiply n 256) (byte_at t i))
 def id_in t i = big_in t (i + 1) (i + 4) (bits_and (byte_at t i) 127)
-def is_odd n = not (same_number n (multiply 2 (number (round_down (float_div n 2)))))
+def is_odd n = ¬ (same_number n (multiply 2 (number (round_down (float_div n 2)))))
 def largest = add (multiply 2 1073741823) 1
 def most_streams = 100
 def each_of xs f = if empty xs | void | (let _ = f xs.head: each_of xs.tail f)
@@ -34,37 +34,37 @@ def next_frame c:
   broken 6 when c.line.longest < n
   frame (byte_at h 3) (byte_at h 4) (id_in h 5) (input c.line n)
 
-def is_ours c n = if c.serving == false | is_odd n | not (is_odd n)
+def is_ours c n = if c.serving == ⊥ | is_odd n | ¬ (is_odd n)
 def is_idle c n = less (if is_ours c n | c.said_to | c.heard_to) n
-def stream_of c n = first_with (\s -> same_number s.id n) c.streams
+def stream_of c n = first_with (λ s → same_number s.id n) c.streams
 def refuse s why = error (fault s why)
 def missing c n:
-  def g = first_with (\g -> same_number g.head n) c.gone
+  def g = first_with (λ g → same_number g.head n) c.gone
   if empty g | broken 1 | (if g.tail | void | broken 5)
 
-def control = phagy (\heard next act i -> live_stream (\_ _ -> false) heard (\a b -> a < b) next act i)
-def next_letter _ s = shift \k -> set_go s k
+def control = phagy (λ heard next act i → live_stream (λ _ _ → ⊥) heard (λ a b → a < b) next act i)
+def next_letter _ s = shift λ k → set_go s k
 def acted _ s:
   s.deed void
   s
 def unwanted s = refuse s (if s.all_heard | 5 | 1)
 def give s x f:
   set_deed s f
-  reset \_ -> s.go x
+  reset λ _ → s.go x
 def new_stream c n:
   def s = stream c n
   set_streams c (put_last s c.streams)
-  reset \_ -> (let _ = control next_letter unwanted acted s: ended_stream c s)
+  reset λ _ → (let _ = control next_letter unwanted acted s: ended_stream c s)
   s
 def ended_stream c s:
-  set_streams c (without (\x -> x == s) c.streams)
-  forget c s.id false
+  set_streams c (without (λ x → x == s) c.streams)
+  forget c s.id ⊥
   open_wanted c
-def forget c n ours = if empty (first_with (\g -> same_number g.head n) c.gone) | set_gone c (cons (cons n ours) (first_few 200 c.gone)) | void
+def forget c n ours = if empty (first_with (λ g → same_number g.head n) c.gone) | set_gone c (cons (cons n ours) (first_few 200 c.gone)) | void
 def turn_away c n why:
   send c 3 0 n (big why 4)
-  forget c n true
-def lose s = give s reset_letter \_ -> (let _ = set_lost s true: wake s)
+  forget c n ⊤
+def lose s = give s reset_letter λ _ → (let _ = set_lost s ⊤: wake s)
 def reset_stream s why:
   turn_away s.home s.id why
   lose s
@@ -77,12 +77,12 @@ def ours = phagy (letter_of "say_info")
 def ending x last = if last | x + 1 | x
 
 def wake s = if empty s.waiting | void | set_ready s.home (put_last s s.home.ready)
-def pause s = shift \k -> set_waiting s k
-def wait_turn s = shift \k -> (let _ = set_waiting s k: wake s)
+def pause s = shift λ k → set_waiting s k
+def wait_turn s = shift λ k → (let _ = set_waiting s k: wake s)
 def go_on s:
   def k = s.waiting
   set_waiting s []
-  if empty k | void | attempt (\_ -> k void) (\_ -> done_with s)
+  if empty k | void | attempt (λ _ → k void) (λ _ → done_with s)
 def run_ready c:
   if empty c.ready
   | void
@@ -91,28 +91,28 @@ def run_ready c:
     go_on s
     run_ready c
 def begin s f:
-  set_waiting s \_ -> (let _ = f s: done_with s)
+  set_waiting s λ _ → (let _ = f s: done_with s)
   wake s
-def done_with s = if s.lost or s.all_heard and s.all_said | void | reset_stream s (if not s.all_said | 2 | (if s.home.serving == false | 8 | 0))
+def done_with s = if s.lost ∨ s.all_heard ∧ s.all_said | void | reset_stream s (if ¬ s.all_said | 2 | (if s.home.serving == ⊥ | 8 | 0))
 
 def hear s:
-  if not (empty s.arrived)
+  if ¬ (empty s.arrived)
   | def x = s.arrived.head
     set_arrived s s.arrived.tail
     (if is_text x | make_room s (size x) | void)
     x
   | (if s.lost | told_once s | (if s.all_heard | [] | (let _ = pause s: hear s)))
-def told_once s = if s.go == false | still_there s | (let _ = set_go s false: false)
+def told_once s = if s.go == ⊥ | still_there s | (let _ = set_go s ⊥: ⊥)
 def still_there s = if s.lost | error "the stream is over" | void
 def make_room s n:
-  if s.all_heard or s.lost or n == 0
+  if s.all_heard ∨ s.lost ∨ n == 0
   | void
   | set_to_hear s (add s.to_hear n)
     send s.home 8 0 s.id (big n 4)
 def say_fields s fs last:
   still_there s
-  set_no_body s true when same_text (content_of ":method" fs or "") "HEAD"
-  give s (ours + (if is_info fs | info_letter | ending head_letter last)) \_ -> (let _ = set_all_said s last: send_block s.home 1 (if last | 1 | 0) s.id (fields_out s.home.encoder fs))
+  set_no_body s ⊤ when same_text (content_of ":method" fs ∨ "") "HEAD"
+  give s (ours + (if is_info fs | info_letter | ending head_letter last)) λ _ → (let _ = set_all_said s last: send_block s.home 1 (if last | 1 | 0) s.id (fields_out s.home.encoder fs))
 def send_block c kind bits n t:
   if size t < 16385
   | send c kind (bits + 4) n t
@@ -121,11 +121,11 @@ def send_block c kind bits n t:
 def say_text s t last:
   still_there s
   def n = if size t == 0 | 0 | least (least (size t) 16384) (least s.to_say s.home.window)
-| size t == 0 and not last = void
-| 0 < size t and less n 1 = (let _ = pause s: say_text s t last)
-| otherwise = say_part s t last n (last and n == size t)
+| size t == 0 ∧ ¬ last = void
+| 0 < size t ∧ less n 1 = (let _ = pause s: say_text s t last)
+| ⊤ = say_part s t last n (last ∧ n == size t)
 def say_part s t last n end:
-  give s (ours + ending data_letter end) \_ -> (let _ = set_all_said s end: send s.home 0 (if end | 1 | 0) s.id (slice t 0 n))
+  give s (ours + ending data_letter end) λ _ → (let _ = set_all_said s end: send s.home 0 (if end | 1 | 0) s.id (slice t 0 n))
   set_to_say s (subtract s.to_say n)
   set_window s.home (subtract s.home.window n)
   if n == size t
@@ -133,52 +133,52 @@ def say_part s t last n end:
   | wait_turn s
     say_text s (slice t n (size t)) last
 
-def has f bits = not (bits_and f.flags bits == 0)
-def must f on_stream n = if (f.about_id == 0) == on_stream | broken 1 | (if n < 0 or size f.payload == n | void | broken 6)
+def has f bits = bits_and f.flags bits ≠ 0
+def must f on_stream n = if (f.about_id == 0) == on_stream | broken 1 | (if n < 0 ∨ size f.payload == n | void | broken 6)
 def unpadded f more:
   def t = f.payload
   def from = more + (if has f 8 | 1 | 0)
-  def to = size t - (if has f 8 and 0 < size t | byte_at t 0 | 0)
+  def to = size t - (if has f 8 ∧ 0 < size t | byte_at t 0 | 0)
   if size t < from | broken 6 | (if to < from | broken 1 | slice t from to)
 def handle c f
   | f.type == 0 = heard_data c f
   | f.type == 1 = heard_head c f
-  | f.type == 2 = must f true 5
+  | f.type == 2 = must f ⊤ 5
   | f.type == 3 = heard_reset c f
   | f.type == 4 = heard_settings c f
-  | f.type == 5 or f.type == 9 = broken 1
+  | f.type == 5 ∨ f.type == 9 = broken 1
   | f.type == 6 = heard_ping c f
   | f.type == 7 = heard_goodbye c f
   | f.type == 8 = heard_window c f
-  | otherwise = void
+  | ⊤ = void
 
 def arrive s x last:
   set_all_heard s last
-  (if is_text x and size x == 0 | void | set_arrived s (put_last x s.arrived))
+  (if is_text x ∧ size x == 0 | void | set_arrived s (put_last x s.arrived))
   wake s
 def heard_data c f:
-  must f true (0 - 1)
+  must f ⊤ (0 - 1)
   def t = unpadded f 0
   def n = size f.payload
   (if n == 0 | void | send c 8 0 0 (big n 4))
   def s = stream_of c f.about_id
-  if empty s | missing c f.about_id | give s (ending data_letter (has f 1)) \_ -> took_data s t n (has f 1)
+  if empty s | missing c f.about_id | give s (ending data_letter (has f 1)) λ _ → took_data s t n (has f 1)
 def took_data s t n last:
   (if less s.to_hear n | refuse s 3 | set_to_hear s (subtract s.to_hear n))
-  (if s.due == false | void | set_due s (subtract s.due (size t)))
+  (if s.due == ⊥ | void | set_due s (subtract s.due (size t)))
   refuse s 1 when is_due s last
   arrive s t last
   make_room s (n - size t)
-def is_due s last = not (s.due == false) and (less s.due 0 or last and less 0 s.due)
+def is_due s last = s.due ≠ ⊥ ∧ (less s.due 0 ∨ last ∧ less 0 s.due)
 
 def whole_block c f t:
-  if most_of_fields < size t | broken 11 | (if has f 4 | t | (let more = next_frame c: if more.type == 9 and same_number more.about_id f.about_id | whole_block c more (join [t, more.payload]) | broken 1))
+  if most_of_fields < size t | broken 11 | (if has f 4 | t | (let more = next_frame c: if more.type == 9 ∧ same_number more.about_id f.about_id | whole_block c more (join [t, more.payload]) | broken 1))
 def heard_head c f:
-  must f true (0 - 1)
+  must f ⊤ (0 - 1)
   def fs = fields_in c.decoder (whole_block c f (unpadded f (if has f 32 | 5 | 0)))
   def n = f.about_id
   def s = stream_of c n
-  if not (empty s) | took_fields s fs (has f 1) | (if is_ours c n or not (is_idle c n) or c.serving == false | missing c n | asked c n fs (has f 1))
+  if ¬ (empty s) | took_fields s fs (has f 1) | (if is_ours c n ∨ ¬ (is_idle c n) ∨ c.serving == ⊥ | missing c n | asked c n fs (has f 1))
 def asked c n fs last:
   set_heard_to c n
   if count c.streams < most_streams
@@ -187,26 +187,26 @@ def asked c n fs last:
     took_fields s fs last
   | turn_away c n 7
 def took_fields s fs last:
-  def info = s.home.serving == false and s.due == void and is_info fs
-  give s (if info | info_letter | ending head_letter last) \_ -> took_checked s fs last info
+  def info = s.home.serving == ⊥ ∧ s.due == void ∧ is_info fs
+  give s (if info | info_letter | ending head_letter last) λ _ → took_checked s fs last info
 def took_checked s fs last info:
-  (if is_message fs (if not (s.due == void) | empty_fields | (if s.home.serving == false | is_response | is_request)) | void | refuse s 1)
-  (if info or not (s.due == void) | void | set_due s (if s.no_body or same_text (content_of ":status" fs or "") "304" | false | length_said fs))
-  refuse s 1 when last and is_due s last
+  (if is_message fs (if s.due ≠ void | empty_fields | (if s.home.serving == ⊥ | is_response | is_request)) | void | refuse s 1)
+  (if info ∨ s.due ≠ void | void | set_due s (if s.no_body ∨ same_text (content_of ":status" fs ∨ "") "304" | ⊥ | length_said fs))
+  refuse s 1 when last ∧ is_due s last
   arrive s fs last
 def empty_fields fs = empty fs
 
 def heard_reset c f:
-  must f true 4
+  must f ⊤ 4
   def s = stream_of c f.about_id
-  if not (empty s) | lose s | (if is_idle c f.about_id | broken 1 | void)
+  if ¬ (empty s) | lose s | (if is_idle c f.about_id | broken 1 | void)
 def heard_ping c f:
-  must f false 8
+  must f ⊥ 8
   if has f 1 | void | send c 6 1 0 f.payload
 def heard_settings c f:
-  must f false (0 - 1)
+  must f ⊥ (0 - 1)
   def n = size f.payload
-  if not (rest_over n 6 == 0) or has f 1 and not (n == 0)
+  if rest_over n 6 ≠ 0 ∨ has f 1 ∧ n ≠ 0
   | broken 6
   | (if has f 1 | void | (let _ = heard_each c f.payload 0: send c 4 1 0 ""))
 def heard_each c t i:
@@ -216,70 +216,70 @@ def heard_each c t i:
     heard_each c t (i + 6)
 def setting c k v
   | k == 1 = resize_ours c.encoder (least v 4096)
-  | k == 2 and less (if c.serving == false | 0 | 1) v = broken 1
+  | k == 2 ∧ less (if c.serving == ⊥ | 0 | 1) v = broken 1
   | k == 3:
       set_at_most c v
       open_wanted c
-  | k == 4 and less largest v = broken 3
+  | k == 4 ∧ less largest v = broken 3
   | k == 4:
       def change = subtract v c.first_window
       set_first_window c v
-      each_of c.streams \s -> widen s change []
-  | k == 5 and (less v 16384 or less 16777215 v) = broken 1
-  | otherwise = void
+      each_of c.streams λ s → widen s change []
+  | k == 5 ∧ (less v 16384 ∨ less 16777215 v) = broken 1
+  | ⊤ = void
 def widen s n blamed:
   (if less largest (add s.to_say n) | refuse blamed 3 | set_to_say s (add s.to_say n))
   wake s
 def heard_window c f:
-  must f (not (f.about_id == 0)) 4
+  must f (f.about_id ≠ 0) 4
   def n = id_in f.payload 0
   def s = stream_of c f.about_id
-  broken 1 when n == 0 and empty s
+  broken 1 when n == 0 ∧ empty s
   if f.about_id == 0
   | (if less largest (add c.window n) | broken 3 | set_window c (add c.window n))
     each_of c.streams wake
-  | (if not (empty s) | (if n == 0 | refuse s 1 | widen s n s) | (if is_idle c f.about_id | broken 1 | void))
+  | (if ¬ (empty s) | (if n == 0 | refuse s 1 | widen s n s) | (if is_idle c f.about_id | broken 1 | void))
 def heard_goodbye c f:
-  must f false (0 - 1)
+  must f ⊥ (0 - 1)
   broken 6 when size f.payload < 8
   set_at_most c 0
   set_wanted c []
-  each_of c.streams \s -> (if is_ours c s.id and less (id_in f.payload 0) s.id | lose s | void)
+  each_of c.streams λ s → (if is_ours c s.id ∧ less (id_in f.payload 0) s.id | lose s | void)
 
 def steps c:
   run_ready c
-  if c.serving == false and empty c.streams and empty c.wanted
+  if c.serving == ⊥ ∧ empty c.streams ∧ empty c.wanted
   | say_goodbye c 0
   | def f = next_frame c
-    attempt (\_ -> handle c f) (\why -> if is_fault why and not (empty why.about) | reset_stream why.about why.code | error why)
+    attempt (λ _ → handle c f) (λ why → if is_fault why ∧ ¬ (empty why.about) | reset_stream why.about why.code | error why)
     steps c
 def say_goodbye c why:
   send c 7 0 0 (join [big c.heard_to 4, big why 4])
   flush c.line
 def first_steps c:
   def f = next_frame c
-  if f.type == 4 and not (has f 1)
+  if f.type == 4 ∧ ¬ (has f 1)
   | set_at_most c largest
     handle c f
     open_wanted c
     steps c
   | broken 1
-def talk c = attempt (\_ -> first_steps c) (\why -> if is_text why | flush c.line | say_goodbye c (if is_fault why | why.code | 2))
+def talk c = attempt (λ _ → first_steps c) (λ why → if is_text why | flush c.line | say_goodbye c (if is_fault why | why.code | 2))
 
 def new_line = join [letter 13, "\n"]
 def greeting = join ["PRI * HTTP/2.0", new_line, new_line, "SM", new_line, new_line]
 def serve f:
   def c = connection f
   send c 4 0 0 (join [big 3 2, big most_streams 4, big 6 2, big most_of_fields 4])
-  if attempt (\_ -> same_text (input c.line (size greeting)) greeting) (\_ -> false) | talk c | say_goodbye c 1
+  if attempt (λ _ → same_text (input c.line (size greeting)) greeting) (λ _ → ⊥) | talk c | say_goodbye c 1
 def ask fs:
-  def c = connection false
+  def c = connection ⊥
   say c.line [greeting]
   send c 4 0 0 (join [big 2 2, big 0 4])
   set_wanted c fs
   talk c
 def open_wanted c:
-  if empty c.wanted or not (less (count c.streams) c.at_most)
+  if empty c.wanted ∨ ¬ (less (count c.streams) c.at_most)
   | void
   | def f = c.wanted.head
     set_wanted c c.wanted.tail

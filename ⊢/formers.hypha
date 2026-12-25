@@ -1,12 +1,12 @@
 use "../hypha/prelude.hypha"
 
-def formers = extend false
+def formers = extend ⊥
 def how x what usual = if is_former x | looked_up (symbol what) (eval (named x) formers) usual | usual
 def looked_up what table usual = if bound what table | eval what table | usual
 def is_former x = bound (named x) formers
 def named x = if kind x == "string" | symbol x | x
 def says xs what answer = map (say what answer) xs
 def say what answer x:
-  def table = if is_former x | eval (named x) formers | extend false
+  def table = if is_former x | eval (named x) formers | extend ⊥
   put table (symbol what) answer
   put formers (named x) table

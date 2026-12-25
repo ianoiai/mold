@@ -84,11 +84,11 @@ for an unknown. Without a count in `labels`, names stay as they are.
 
 Goals can wait until one of the unknowns they are `on` is known. They are part of the state; `shown` is what to print for one, if
 it still waits in an answer. `is_unsolved s` asks whether an equation still waits. `surely f s` is what `f`, which has one answer
-at most, says already: true or false, or `"maybe"` if it would have to wait.
+at most, says already: ⊤ or ⊥, or `"maybe"` if it would have to wait.
 
 ## How it works: names.hypha
 
-`x ↦ b` is what hypha rewrites `\x -> b` to, so its code is a term. There are more questions about forms, for what is here:
+`x ↦ b` is what hypha rewrites `λ x → b` to, so its code is a term. There are more questions about forms, for what is here:
 
 | | |
 |---|---|
@@ -166,7 +166,7 @@ checked first, since running what has no type can go wrong.
 The names in `ctx` have to be in `s` for types that mention them to run. One whose type isn't known yet is left out by `caught_up`,
 and tried again for the next thing to prove. The others are given to `UΠ` once, and from then on their types are normal too.
 
-**Checking what was found.** `checked s t c` is `c : t`, or false. Every type is given by a rule or, for a name, by its definition;
+**Checking what was found.** `checked s t c` is `c : t`, or ⊥. Every type is given by a rule or, for a name, by its definition;
 what is here only finds which rule. Rules complain about what is wrong, and a search must go on, so it is also found out here
 first. What a type is made from is found in the same order as `formed` checks it. A `λ` needs to be told its type, and the former
 says what types arguments have.

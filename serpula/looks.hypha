@@ -15,4 +15,4 @@ def all_but ranges = gaps (0 - 1) ranges
 def gaps from ranges
   | empty ranges = (if from < 1114112 | [[from, 1114112]] | [])
   | from < head (head ranges) = cons [from, head (head ranges)] (gaps (at 1 (head ranges)) (tail ranges))
-  | otherwise = gaps (at 1 (head ranges)) (tail ranges)
+  | ⊤ = gaps (at 1 (head ranges)) (tail ranges)

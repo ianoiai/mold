@@ -13,21 +13,21 @@ def value name t i:
   if part t i j == name | part t (k + 1) end | value name t (end + 1)
 def colon t i = if char t i == ":" | i | colon t (i + 1)
 def without_groups r
-  | r.head == "tag" and 1 < second r = [""]
+  | r.head == "tag" ∧ 1 < second r = [""]
   | member r.head ["in", "tag", "look", ""] = r
-  | otherwise = cons r.head (map without_groups r.tail)
+  | ⊤ = cons r.head (map without_groups r.tail)
 def written r
   | kind r == "list" = "[" ++ listed (map written r) ++ "]"
   | r == nowhere = "nowhere"
-  | otherwise = show r
+  | ⊤ = show r
 def listed xs = if empty xs | "" | xs.head ++ (if empty xs.tail | "" | ", " ++ listed xs.tail)
 def is_on name t = value name t 0 == "true"
 
 def most_ranges = 16
 def read_as pattern flags:
-  def in_bytes = attempt (\_ -> parsed pattern flags 0) (\why -> why)
-  def whole = (if member "u" flags | attempt (\_ -> parsed pattern (cons "c" flags) 0) (\_ -> [[""], 0]) | [[""], 0])
-  if in_bytes.head == "missing" or any (\s -> most_ranges < length s) (sets_of whole.head [])
+  def in_bytes = attempt (λ _ → parsed pattern flags 0) (λ why → why)
+  def whole = (if member "u" flags | attempt (λ _ → parsed pattern (cons "c" flags) 0) (λ _ → [[""], 0]) | [[""], 0])
+  if in_bytes.head == "missing" ∨ any (λ s → most_ranges < length s) (sets_of whole.head [])
   | by_class whole
   | cons "bytes" (cons "" (cons "bytes" in_bytes))
 def by_class whole:
@@ -38,12 +38,12 @@ def program t:
   def flags = append (if is_on "unicode" t | ["u"] | []) (if is_on "case-insensitive" t | ["i"] | [])
   def pattern = value "pattern" t 0
   def [letters, table, source, r, groups] = read_as pattern flags
-  def all = model == "count-captures" or model == "grep-captures"
-  def automaton_of yes r n = "phagy (\\t i -> automaton " ++ source ++ " all_forms " ++ yes ++ " (find " ++ written r ++ ") (no_groups " ++ show n ++ ") i t)"
-  map (\f -> print ("use \"serpula/" ++ f ++ ".hypha\"")) ["regex", "looks", letters, "bench"]
+  def all = model == "count-captures" ∨ model == "grep-captures"
+  def automaton_of yes r n = "phagy (λ t i → automaton " ++ source ++ " all_forms " ++ yes ++ " (find " ++ written r ++ ") (no_groups " ++ show n ++ ") i t)"
+  map (λ f → print ("use \"serpula/" ++ f ++ ".hypha\"")) ["regex", "looks", letters, "bench"]
   print "keywords \"phagy/phagy.hypha\""
   map print (if table == "" | [] | ["def table_text = " ++ show table, "def table = (cell table_text).inside"])
-  print ("def search = " ++ (if model == "grep" | "\\t i -> false" | automaton_of "false" (if all | r | without_groups r) (if all | groups | 1)))
-  print ("def one = " ++ (if model == "grep" | automaton_of "true" (without_groups r) 1 | "\\t i -> false"))
-  print ("def main _ = bench search one " ++ (if is_on "unicode" t | "true" | "false"))
+  print ("def search = " ++ (if model == "grep" | "λ t i → ⊥" | automaton_of "⊥" (if all | r | without_groups r) (if all | groups | 1)))
+  print ("def one = " ++ (if model == "grep" | automaton_of "⊤" (without_groups r) 1 | "λ t i → ⊥"))
+  print ("def main _ = bench search one " ++ (if is_on "unicode" t | "⊤" | "⊥"))
 program (file_text (second (arguments 0)))

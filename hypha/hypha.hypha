@@ -2,13 +2,13 @@ use "language.hypha"
 keywords "../spore/host.hypha"
 host version print write base runtime beside
 
-def print_all xs = map (\x -> print (show x)) xs
+def print_all xs = map (λ x → print (show x)) xs
 def run file:
   def [_, xs] = translate file
   def e = own file
-  map (\x -> let v = eval x e: if kind v == "undefined" | [] | print (show v)) xs
-def functions xs = map (at 1) (filter (\x -> is_function x) xs)
-def is_function x = is "%define" x and is "%λ" (at 2 x)
+  map (λ x → let v = eval x e: if kind v == "undefined" | [] | print (show v)) xs
+def functions xs = map (at 1) (filter (λ x → is_function x) xs)
+def is_function x = is "%define" x ∧ is "%λ" (at 2 x)
 def to_compile file:
   def [s, e] = load_hypha file
   [get "stamp" s ++ version, e, functions (get "code" s)]
@@ -22,4 +22,4 @@ def main args
   | args.head == "--wasm" = program (eval (symbol "wasm_for") (values_of "wasm/wasm.hypha")) (second args) args.tail.tail
   | args.head == "--js" = program (eval (symbol "js_for") (values_of "wasm/js.hypha")) (second args) args.tail.tail
   | args.head == "--left" = program (eval (symbol "left_for") (values_of "wasm/core.hypha")) (second args) args.tail.tail
-  | otherwise = run args.head
+  | ⊤ = run args.head

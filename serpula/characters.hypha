@@ -4,6 +4,6 @@ use "bytes.hypha"
 use "lazy.hypha"
 
 def after_character t i = i + width_at t i
-def simulate_by_class table count rows wanted jump k regs i t = if wanted == 2 | every_by (\t i -> if i < size t | class_at table t i | 0 - 1) after_character rows k regs i t | match_lazily table count rows wanted jump k regs i t
+def simulate_by_class table count rows wanted jump k regs i t = if wanted == 2 | every_by (λ t i → if i < size t | class_at table t i | 0 - 1) after_character rows k regs i t | match_lazily table count rows wanted jump k regs i t
 def simulated_by_class = (cell simulate_by_class).inside
-def characters table count = [ended, class_at table, before, next, count, \rows wanted jump k regs i t -> simulated_by_class table count rows wanted jump k regs i t, class_before table, [], after_character]
+def characters table count = [ended, class_at table, before, next, count, λ rows wanted jump k regs i t → simulated_by_class table count rows wanted jump k regs i t, class_before table, [], after_character]

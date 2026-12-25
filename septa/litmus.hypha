@@ -4,21 +4,21 @@ grammar "../hypha/ops.hypha" infixl infixr infix
 keywords "../litmus/litmus.hypha"
 counted
 
-def any_mail _ = true
+def any_mail _ = ⊤
 def all n = if n == 0 | 0 | (let m = receive any_mail: let _ = send "o" m: all (n - 1))
-def sent f = map (\m -> m.tail.head) (turn (begin f) [] 100).tail.head
+def sent f = map (λ m → m.tail.head) (turn (begin f) [] 100).tail.head
 def links_of f = (the first_one (turn (begin f) [] 20).head).links
-def idle _ = receive (\_ -> false)
-def flood me = send me 1 and flood me
+def idle _ = receive (λ _ → ⊥)
+def flood me = send me 1 ∧ flood me
 def picky _:
-  receive (\m -> m == 0)
+  receive (λ m → m == 0)
   picky 0
-def upto a n = if n == 0 | 0 | send a n and upto a (n - 1)
+def upto a n = if n == 0 | 0 | send a n ∧ upto a (n - 1)
 def endless n = endless (n + 1)
 def dying _:
-  send first_one (spawn \_ -> all 1)
+  send first_one (spawn λ _ → all 1)
   error "x"
-def leaving _ = send first_one (spawn \_ -> all 1)
+def leaving _ = send first_one (spawn λ _ → all 1)
 def born_again parent:
   trap 0
   def a = spawn parent
@@ -30,33 +30,33 @@ def born_again parent:
 litmus:
   [1, 2, 3]:
     def main _:
-      def a = spawn \_ -> all 3
+      def a = spawn λ _ → all 3
       map (send a) [1, 2, 3]
     sent main
   // the others keep their order
   [2, 1, 3]:
     def choosy _:
-      send "o" (receive (\m -> m == 2))
+      send "o" (receive (λ m → m == 2))
       all 2
-    sent \_ -> map (send (spawn choosy)) [1, 2, 3]
+    sent λ _ → map (send (spawn choosy)) [1, 2, 3]
   // a question that fails is a no
-  [5] = sent \_ -> map (send (spawn \_ -> send "o" (receive (\m -> 3 < m)))) ["a", 5]
-  [["died", [true, true, true, false], "not a pair: 1"]]:
+  [5] = sent λ _ → map (send (spawn λ _ → send "o" (receive (λ m → 3 < m)))) ["a", 5]
+  [["died", [⊤, ⊤, ⊤, ⊥], "not a pair: 1"]]:
     def main _:
       trap 0
-      spawn \_ -> head 1
+      spawn λ _ → head 1
       all 1
     sent main
-  [["died", [true, true, true, false], "done"]]:
+  [["died", [⊤, ⊤, ⊤, ⊥], "done"]]:
     def main _:
       trap 0
-      spawn \_ -> 0
+      spawn λ _ → 0
       all 1
     sent main
   // linked to one that was done
   [1]:
     def main _:
-      spawn \_ -> 0
+      spawn λ _ → 0
       yield 0
       yield 0
       send "o" 1
@@ -64,55 +64,55 @@ litmus:
   // and to one that failed
   []:
     def main _:
-      spawn \_ -> error "x"
+      spawn λ _ → error "x"
       yield 0
       yield 0
       send "o" 1
     sent main
-  [true, false]:
+  [⊤, ⊥]:
     def main _:
       trap 0
-      def a = spawn \_ -> 0
+      def a = spawn λ _ → 0
       receive any_mail
-      def b = respawn a \_ -> all 1
+      def b = respawn a λ _ → all 1
       send "o" (a == b)
-      def c = spawn \_ -> 0
+      def c = spawn λ _ → 0
       send "o" (a == c)
     sent main
   // only if it is dead
   [1]:
     def main _:
-      def a = spawn \_ -> all 1
-      respawn a \_ -> all 2
+      def a = spawn λ _ → all 1
+      respawn a λ _ → all 2
       map (send a) [1, 2]
     sent main
   // its children died with it, and get their names again
-  [true] = sent \_ -> born_again dying
+  [⊤] = sent λ _ → born_again dying
   // but not if one lives on
-  [false] = sent \_ -> born_again leaving
-  [["died", [true, true, false], "nobody"]]:
+  [⊥] = sent λ _ → born_again leaving
+  [["died", [⊤, ⊤, ⊥], "nobody"]]:
     def main _:
       trap 0
-      link [true, true, false]
+      link [⊤, ⊤, ⊥]
       all 1
     sent main
   // who died is linked no more
   []:
     def main _:
-      spawn \_ -> 0
+      spawn λ _ → 0
       idle 0
     links_of main
   []:
     def main _:
       trap 0
-      spawn \_ -> error "x"
+      spawn λ _ → error "x"
       idle 0
     links_of main
   // it dies at once, though it never waits
-  [[true, true, true, false], "too much mail"]:
+  [[⊤, ⊤, ⊤, ⊥], "too much mail"]:
     def main _:
       trap 0
-      spawn \_ -> flood (self 0)
+      spawn λ _ → flood (self 0)
       map (send "o") (receive any_mail).tail
     sent main
   // what was received makes room again
@@ -131,18 +131,18 @@ litmus:
   [[1, "x"], 2]:
     def main _:
       map (send (self 0)) [1, 2]
-      send "o" (try (\_ -> error [receive any_mail, "x"]) (\why -> why))
+      send "o" (try (λ _ → error [receive any_mail, "x"]) (λ why → why))
       all 1
     sent main
   // one that never stops lets others go on
   ["others go on"]:
     def main _:
-      spawn \_ -> endless 0
+      spawn λ _ → endless 0
       send "o" "others go on"
     sent main
   ["others go on"]:
     def main _:
-      def a = spawn \_ -> send "o" (receive (\m -> endless 0))
+      def a = spawn λ _ → send "o" (receive (λ m → endless 0))
       send a 1
       send "o" "others go on"
     sent main

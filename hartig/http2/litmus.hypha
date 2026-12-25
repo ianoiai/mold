@@ -2,10 +2,10 @@ use "../../hypha/lists.hypha"
 use "streams.hypha"
 keywords "../../litmus/litmus.hypha"
 
-def after_all xs = live_stream (\_ i -> empty i.head) (\_ i -> letter_of i.head.head) (\a b -> a < b) (\i -> [i.head.tail, true]) (\_ i -> [i.head.tail, second i]) [xs, false]
-def wanted_after xs = filter (\x -> after_all (append xs [x]) == [[], false]) stream_life.alphabet
+def after_all xs = live_stream (λ _ i → empty i.head) (λ _ i → letter_of i.head.head) (λ a b → a < b) (λ i → [i.head.tail, ⊤]) (λ _ i → [i.head.tail, second i]) [xs, ⊥]
+def wanted_after xs = filter (λ x → after_all (append xs [x]) == [[], ⊥]) stream_life.alphabet
 def [states, steps] = diagram 0
-def figure = once (filter (\[a, b] -> not (a == b)) (map (\[a, _, b, _] -> [at a states, at b states]) (filter (\s -> not (second s == "reset")) steps)))
+def figure = once (filter (λ [a, b] → a ≠ b) (map (λ [a, _, b, _] → [at a states, at b states]) (filter (λ s → second s ≠ "reset") steps)))
 
 litmus:
   ["info", "head", "head_last", "say_info", "say_head", "say_head_last", "reset"] = wanted_after []                                              // idle

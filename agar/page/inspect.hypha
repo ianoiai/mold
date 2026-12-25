@@ -1,24 +1,24 @@
 use "change.hypha"
 
 def quiet = ".gap,.string,.quote,.sign,.number,.name,.local,.constant,a,.diagram *"
-def boxes_of e = fold (\before x -> joined before (if matches x quiet | [] | [x])) [] (list_of (get e "children"))
+def boxes_of e = fold (λ before x → joined before (if matches x quiet | [] | [x])) [] (list_of (get e "children"))
 def on_one_line e = call (call (text_of e) "replace" [new "RegExp" ["\\s+", "g"], " "]) "trim" []
 def short t = if below 70 (get t "length") | call t "slice" [0, 69] ++ "…" | t
 def made_by_of e = get (get e "dataset") "gloss"
-def tree e indent = fold (\before x -> before ++ line_for x indent (boxes_of x)) "" (boxes_of e)
+def tree e indent = fold (λ before x → before ++ line_for x indent (boxes_of x)) "" (boxes_of e)
 def line_for x indent inside = words ["\n", indent, title_for x, (if empty inside | "  " ++ short (on_one_line x) | tree x (indent ++ "  "))]
 def title_for x
   | missing (made_by_of x) = get x "className"
   | same (made_by_of x) "|" = "by | (guards)"
-  | otherwise = "by " ++ made_by_of x
-def glosses_in g = list_of (new "Set" [as_array (map made_by_of (keep (\x -> not (missing (made_by_of x))) (all g "[data-gloss]")))])
+  | ⊤ = "by " ++ made_by_of x
+def glosses_in g = list_of (new "Set" [as_array (map made_by_of (keep (λ x → ¬ (missing (made_by_of x))) (all g "[data-gloss]")))])
 
 def entry_for what:
   def is_it g:
     def t = text_of g
     call (new "RegExp" ["^\\s*former\\b[^:]*\"" ++ call (get world "RegExp") "escape" [what] ++ "\"[^:]*:[^]*\\n  (gloss|call|word) "]) "test" [t]
   keep is_it (all everything "[data-file$=\".hypha\"] .group")
-def door_for what = let gs = entry_for what: if empty gs | [] | [["What draws " ++ what, \_ -> go_to gs.head]]
+def door_for what = let gs = entry_for what: if empty gs | [] | [["What draws " ++ what, λ _ → go_to gs.head]]
 def inspect g:
   def t = tree g "  "
-  say_with (get g "id" ++ (if same t "" | "\n  No boxes: this is the text as it is." | t)) (fold (\before what -> joined before (door_for what)) [] (glosses_in g))
+  say_with (get g "id" ++ (if same t "" | "\n  No boxes: this is the text as it is." | t)) (fold (λ before what → joined before (door_for what)) [] (glosses_in g))

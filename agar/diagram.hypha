@@ -2,12 +2,12 @@ use "gloss.hypha"
 keywords "../spore/host.hypha"
 host char size
 
-def one_of xs x = any (== x) xs
+def one_of xs x = x ∈ xs
 def upto_below n i = if i == n | [] | cons i (upto_below n (i + 1))
 def folded f a xs = if empty xs | a | folded f (f a xs.head) xs.tail
-def parted p xs = [filter p xs, filter (\x -> not (p x)) xs]
-def sum xs = folded (\a b -> a + b) 0 xs
-def smallest xs = 0 - largest_of (map (\x -> 0 - x) xs)
+def parted p xs = [filter p xs, filter (λ x → ¬ (p x)) xs]
+def sum xs = folded (λ a b → a + b) 0 xs
+def smallest xs = 0 - largest_of (map (λ x → 0 - x) xs)
 def largest_of xs = folded larger xs.head xs.tail
 def divided n d:
   if n < d
@@ -15,26 +15,26 @@ def divided n d:
   | def [q, r] = divided n (2 * d)
     (if r < d | [2 * q, r] | [2 * q + 1, r - d])
 def over n d = if n < 0 | 0 - (divided (0 - n) d).head | (divided n d).head
-def by_first rows = folded (\ys x -> put_in x ys) [] (reverse rows [])
-def put_in x ys = if empty ys or not (ys.head.head < x.head) | cons x ys | cons ys.head (put_in x ys.tail)
+def by_first rows = folded (λ ys x → put_in x ys) [] (reverse rows [])
+def put_in x ys = if empty ys ∨ x.head ≤ ys.head.head | cons x ys | cons ys.head (put_in x ys.tail)
 def spaced xs = if empty xs.tail | xs.head | xs.head ++ " " ++ spaced xs.tail
 
 record edge: from_state to_state said
-def between a b steps = filter (\s -> s.head == a and at 2 s == b) steps
-def edges_of say steps = map (\[a, b] -> edge a b (map say (between a b steps))) (once (map (\s -> [s.head, at 2 s]) steps))
+def between a b steps = filter (λ s → s.head == a ∧ at 2 s == b) steps
+def edges_of say steps = map (λ [a, b] → edge a b (map say (between a b steps))) (once (map (λ s → [s.head, at 2 s]) steps))
 def is_everywhere steps x:
-  def its = filter (\s -> second s == x) steps
+  def its = filter (λ s → second s == x) steps
   def busy = length (once (map head steps))
-  2 < busy and length its == busy and length (once (map tail its)) == 1
+  2 < busy ∧ length its == busy ∧ length (once (map tail its)) == 1
 
 def turned edges states = second (folded (visit edges []) [[], []] states)
-def visit edges path [seen, back] v = if one_of seen v | [seen, back] | folded (follow edges (cons v path)) [cons v seen, back] (filter (\e -> e.from_state == v) edges)
+def visit edges path [seen, back] v = if one_of seen v | [seen, back] | folded (follow edges (cons v path)) [cons v seen, back] (filter (λ e → e.from_state == v) edges)
 def follow edges path [seen, back] e = if one_of path e.to_state | [seen, cons e back] | visit edges path [seen, back] e.to_state
 def ranked edges ranks:
-  def rank_after [v, _] = [v, largest (map (\e -> 1 + rank_in ranks e.from_state) (filter (\e -> e.to_state == v) edges))]
+  def rank_after [v, _] = [v, largest (map (λ e → 1 + rank_in ranks e.from_state) (filter (λ e → e.to_state == v) edges))]
   def now = map rank_after ranks
   if now == ranks | now | ranked edges now
-def rank_in ranks v = second (first (\r -> r.head == v) ranks)
+def rank_in ranks v = second (first (λ r → r.head == v) ranks)
 
 record node: key what lines wide high rank
 record link: above under is_back
@@ -46,19 +46,19 @@ def links_along is_back ks = if empty ks.tail | [] | cons (link ks.head (second 
 
 def graph_nodes [states, steps]:
   def silent = length (once (map last steps)) == 1
-  def say [_, x, _, deeds] = if silent or empty deeds | x | x ++ " / " ++ spaced deeds
-  def [common, own] = parted (\s -> is_everywhere steps (second s)) steps
-  def [loops, moves] = parted (\s -> s.head == at 2 s) own
-  def anywhere = map (\s -> cons "any" s.tail) (filter (\s -> s.head == common.head.head) common)
+  def say [_, x, _, deeds] = if silent ∨ empty deeds | x | x ++ " / " ++ spaced deeds
+  def [common, own] = parted (λ s → is_everywhere steps (second s)) steps
+  def [loops, moves] = parted (λ s → s.head == at 2 s) own
+  def anywhere = map (λ s → cons "any" s.tail) (filter (λ s → s.head == common.head.head) common)
   def vs = upto_below (length states) 0
   def edges = edges_of say moves
   def back = turned edges vs
   def down e = if one_of back e | edge e.to_state e.from_state e.said | e
-  def own_ranks = ranked (map down edges) (map (\v -> [v, 0]) vs)
+  def own_ranks = ranked (map down edges) (map (λ v → [v, 0]) vs)
   def outer = edges_of say anywhere
   def ranks = append own_ranks (if empty outer | [] | [["any", rank_in own_ranks outer.head.to_state - 1]])
   def rank_of v = 2 * rank_in ranks v
-  def is_end v = not (any (\s -> s.head == v) steps)
+  def is_end v = ¬ (any (λ s → s.head == v) steps)
   def state v = text_node (show v) (if v == 0 | "state start" | (if is_end v | "state end" | "state")) (cons (at v states) (map say (between v v loops))) (rank_of v)
   def along e n:
     def is_back = one_of back e
@@ -74,13 +74,13 @@ def seen_at places k = eval (symbol k) places
 def apart = 14
 def packed rows least = if empty rows | [] | (let x = larger least rows.head.head: cons x (packed rows.tail (x + over rows.head.wide_of 2 + apart + (if empty rows.tail | 0 | over rows.tail.head.wide_of 2))))
 def wide_of row = (second row).wide
-def mirrored rows = reverse (map (\[x, n] -> [0 - x, n]) rows) []
+def mirrored rows = reverse (map (λ [x, n] → [0 - x, n]) rows) []
 def settle xs near layer:
   def wish n = let ks = near n.key: [(if empty ks | seen_at xs n.key | over (sum (map (seen_at xs) ks)) (length ks)), n]
   def rows = by_first (map wish layer)
   def left = packed rows (0 - 1000000)
-  def right = map (\x -> 0 - x) (reverse (packed (mirrored rows) (0 - 1000000)) [])
-  zip (\[_, n] x -> put xs (symbol n.key) x) rows (zip (\a b -> over (a + b) 2) left right)
+  def right = map (λ x → 0 - x) (reverse (packed (mirrored rows) (0 - 1000000)) [])
+  zip (λ [_, n] x → put xs (symbol n.key) x) rows (zip (λ a b → over (a + b) 2) left right)
 def swept xs layers ups downs n:
   if n == 0
   | []
@@ -97,39 +97,39 @@ def numbers_after c xs = c ++ spaced (map show xs)
 def drawn_graph g:
   def [nodes, links] = graph_nodes g
   def least = smallest (map rank nodes)
-  def layer r = filter (\n -> n.rank == r) nodes
+  def layer r = filter (λ n → n.rank == r) nodes
   def layers = map layer (upto_below (largest (map rank nodes) + 1) least)
-  def around side other = let table = extend false: let _ = map (\n -> put table (symbol n.key) (map other (filter (\l -> side l == n.key) links))) nodes: seen_at table
+  def around side other = let table = extend ⊥: let _ = map (λ n → put table (symbol n.key) (map other (filter (λ l → side l == n.key) links))) nodes: seen_at table
   def ups = around under above
   def downs = around above under
-  def xs = extend false
-  map (\n -> put xs (symbol n.key) 0) nodes
+  def xs = extend ⊥
+  map (λ n → put xs (symbol n.key) 0) nodes
   swept xs layers ups downs 12
-  map (settle xs (\k -> append (ups k) (downs k))) layers
+  map (settle xs (λ k → append (ups k) (downs k))) layers
   def left_of n = seen_at xs n.key - over n.wide 2
   def edge_of_all = smallest (map left_of nodes) - 3
-  map (\n -> put xs (symbol n.key) (seen_at xs n.key - edge_of_all)) nodes
+  map (λ n → put xs (symbol n.key) (seen_at xs n.key - edge_of_all)) nodes
   def ys = tops layers 3
-  def by_name = extend false
-  zip (\ns y -> map (\n -> let h = (if n.what == "passes" | layer_high ns | n.high): put by_name (symbol n.key) [n, y + over (layer_high ns - h) 2, h]) ns) layers ys
+  def by_name = extend ⊥
+  zip (λ ns y → map (λ n → let h = (if n.what == "passes" | layer_high ns | n.high): put by_name (symbol n.key) [n, y + over (layer_high ns - h) 2, h]) ns) layers ys
   def top_of k = second (seen_at by_name k)
   def bottom_of k = top_of k + at 2 (seen_at by_name k)
   def is_state k = one_of ["state", "state start", "state end"] (seen_at by_name k).head.what
   def port k others other:
-    def row = by_first (map (\o -> [seen_at xs o, o]) others)
-    def before = length (split (\r -> second r == other) row).head
+    def row = by_first (map (λ o → [seen_at xs o, o]) others)
+    def before = length (split (λ r → second r == other) row).head
     def w = (seen_at by_name k).head.wide
     seen_at xs k - over w 2 + over (w * (before + 1)) (length row + 1)
   def line l:
     def [a, b] = [port l.above (downs l.above) l.under, port l.under (ups l.under) l.above]
-    def [y, z] = [bottom_of l.above + (if l.is_back and is_state l.above | 6 | 0), top_of l.under - (if is_state l.under and not l.is_back | 6 | 0)]
+    def [y, z] = [bottom_of l.above + (if l.is_back ∧ is_state l.above | 6 | 0), top_of l.under - (if is_state l.under ∧ ¬ l.is_back | 6 | 0)]
     def mid = over (y + z) 2
-    def tip = if l.is_back and is_state l.above | [["tip", numbers_after "M" [a, y - 6] ++ "l-4 8h8z"]] | (if is_state l.under and not l.is_back | [["tip", numbers_after "M" [b, z + 6] ++ "l-4-8h8z"]] | [])
+    def tip = if l.is_back ∧ is_state l.above | [["tip", numbers_after "M" [a, y - 6] ++ "l-4 8h8z"]] | (if is_state l.under ∧ ¬ l.is_back | [["tip", numbers_after "M" [b, z + 6] ++ "l-4-8h8z"]] | [])
     cons ["way", numbers_after "M" [a, y] ++ numbers_after "C" [a, mid, b, mid, b, z]] tip
   def passing n = ["way", numbers_after "M" [seen_at xs n.key, top_of n.key] ++ numbers_after "V" [bottom_of n.key]]
-  def [passes, words_in] = parted (\n -> n.what == "passes") nodes
+  def [passes, words_in] = parted (λ n → n.what == "passes") nodes
   def label n = [n.what, [left_of n, top_of n.key, n.wide, n.high], (if n.what == "says" | "" | lined [n.lines.head]), lined (if n.what == "says" | n.lines | n.lines.tail)]
-  [largest (map (\n -> left_of n + n.wide) nodes) + 3, last ys + layer_high (last layers) + 3, append (concat (map line links)) (map passing passes), map label words_in]
+  [largest (map (λ n → left_of n + n.wide) nodes) + 3, last ys + layer_high (last layers) + 3, append (concat (map line links)) (map passing passes), map label words_in]
 
 former "graph" "chart":
   gloss start lines = [start, lines]

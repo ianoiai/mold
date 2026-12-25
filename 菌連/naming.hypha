@@ -2,5 +2,5 @@ use "../hypha/prelude.hypha"
 use "names.hypha"
 use "notation.hypha"
 
-def new_rule s ts = making (\x -> [reference "name_", name x]) s ts
+def new_rule s ts = making (λ x → [reference "name_", name x]) s ts
 def keywords = [["new", new_rule]]

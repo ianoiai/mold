@@ -4,26 +4,26 @@ def type_text t = text (quote type t 0)
 def text c
   | 0 < numeral c 1 = show (numeral c 1 - 1)
   | kind c == "symbol" = stem (name c)
-  | not (kind c == "list") = show c
+  | kind c ≠ "list" = show c
   | name (head c) == "%λ" = "λ " ++ text (head (at 1 c)) ++ " → " ++ text (at 2 c)
   | name (head c) == "%from" = text (at 2 c)
   | name (head c) == "%list" = data_text (tail c)
   | is_infix c = inside 1 (at 1 (head c)) ++ " " ++ text (head (head c)) ++ " " ++ inside 1 (at 1 c)
-  | otherwise = inside 1 (head c) ++ " " ++ inside 0 (at 1 c)
-def is_infix c = kind (head c) == "list" and kind (head (head c)) == "symbol" and symbolic (stem (name (head (head c))))
-def data_text d = how (head d) "text" (\d -> head d ++ (if empty (tail d) | "" | " " ++ show (at 1 d))) d
+  | ⊤ = inside 1 (head c) ++ " " ++ inside 0 (at 1 c)
+def is_infix c = kind (head c) == "list" ∧ kind (head (head c)) == "symbol" ∧ symbolic (stem (name (head (head c))))
+def data_text d = how (head d) "text" (λ d → head d ++ (if empty (tail d) | "" | " " ++ show (at 1 d))) d
 former "Π":
   text d = product_text (at 1 d) (head (at 1 (at 2 d))) (at 2 (at 2 d))
   grade = 2
 def product_text a x b = (if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ")" | inside 1 a) ++ " → " ++ text b
-def mentions x c = c == x or kind c == "list" and any (mentions x) c
+def mentions x c = c == x ∨ kind c == "list" ∧ any (mentions x) c
 def numeral c n
   | kind c == "list" = (if stem (name (head c)) == "suc" | numeral (at 1 c) (n + 1) | 0)
-  | kind c == "symbol" and stem (name c) == "zero" = n
-  | otherwise = 0
+  | kind c == "symbol" ∧ stem (name c) == "zero" = n
+  | ⊤ = 0
 def inside n c = if n < grade c | "(" ++ text c ++ ")" | text c
 def grade c
-  | 0 < numeral c 1 or not (kind c == "list") or name (head c) == "%from" = 0
+  | 0 < numeral c 1 ∨ kind c ≠ "list" ∨ name (head c) == "%from" = 0
   | name (head c) == "%list" = (if empty (tail (tail c)) | 0 | how (at 1 c) "grade" 1)
-  | name (head c) == "%λ" or is_infix c = 2
-  | otherwise = 1
+  | name (head c) == "%λ" ∨ is_infix c = 2
+  | ⊤ = 1

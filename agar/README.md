@@ -28,12 +28,12 @@ It is an answer of [`former`](../⊢), for the keyword that a group starts with,
 `lines` are the groups below, drawn already, and `start` is what is before them. `"|"` is for alternatives with lines of their own.
 `call inside = ...` is for a call in parentheses, `(card "♠" "A")`. Any file can have glosses: they count in files that use it.
 
-A word can have one too: `word w = ...`, here for `true` and `false`. Every other word gets a box for what it is: `keyword`, `operator`,
+A word can have one too: `word w = ...`, here for `⊤` and `⊥`. Every other word gets a box for what it is: `keyword`, `operator`,
 `builtin`, `local`, or none for a definition of a file. That isn't a list of words, but what the name means where it is, so a file's own
 keywords and operators are coloured like those of hypha, and a parameter named `map` isn't. DrRacket colours names by their binding too
 (Findler and others 2002).
 
-    former "true" "false":
+    former "⊤" "⊥":
       word w = boxed "constant" w
 
 Comments and brackets have boxes too. In a readme, what is indented or in backticks is drawn as `code`, and so is a file in ϝ. There
@@ -65,7 +65,7 @@ positions. `pieces` is all text in order: `[what is before it, the token, its li
 of its parts, and so is a gap with a comment.
 
 `names_in` is a table of `[file, line, sort]` for names, by what fruiting's scopes say: `use` keeps what a name means the same object, so a
-name is from the file that has the same. For most of what comes with hypha the line is `false`. The third is what `sort_of` says it is,
+name is from the file that has the same. For most of what comes with hypha the line is `⊥`. The third is what `sort_of` says it is,
 or `defined_sort`, as in `U/Π/` all names of a program are made like keywords.
 `language_lines` has the lines of `hypha/language.hypha` that define keywords. `drawing` takes what draws from `html.hypha` as it is
 now, not as it was built, so a change there is seen at once.
@@ -78,7 +78,7 @@ A drawing is text, a list of drawings, or a box. `form` is what kind of box it i
 made it, or where a group is.
 
 `upto gs ps` divides pieces where the first of the groups starts. `bound_in g` has the names a group binds: they are looked for in
-the text, after `def`, `\`, `let` and in `(x : A)`, as fruiting's scopes are gone by then. So a name that another keyword binds is taken
+the text, after `def`, `λ`, `let` and in `(x : A)`, as fruiting's scopes are gone by then. So a name that another keyword binds is taken
 for one of the file, if that has it. Those in patterns are only `name`s.
 
 ## How it works: diagram.hypha

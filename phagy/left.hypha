@@ -1,6 +1,6 @@
 use "../hypha/lists.hypha"
 
-def loops c = length (filter (\x -> x == symbol "%define") (leaves c []))
-def used_in c = once (filter (\x -> kind x == "symbol" and not (stem (name x) == "")) (leaves c []))
-def results f xs = map (\x -> attempt (\_ -> f x) (\w -> ["failed", w])) xs
-def differ [f, g] xs = filter (\x -> not (show (results f [x]) == show (results g [x]))) xs
+def loops c = length (filter (λ x → x == symbol "%define") (leaves c []))
+def used_in c = once (filter (λ x → kind x == "symbol" ∧ stem (name x) ≠ "") (leaves c []))
+def results f xs = map (λ x → attempt (λ _ → f x) (λ w → ["failed", w])) xs
+def differ [f, g] xs = filter (λ x → show (results f [x]) ≠ show (results g [x])) xs

@@ -1,30 +1,30 @@
 use "calling.hypha"
 
-def now = extend false
+def now = extend ⊥
 def enter_state s = put now (symbol "state") s
 def state _ = eval (symbol "state") now
 def resumed k s v:
   enter_state s
   k v
-def do g = shift (\k -> then (g (state 0)) (\s -> resumed k s true))
-def one_among xs = let s = state 0: shift (\k -> each_branch k s xs)
-def each_branch k s xs = if empty xs | [] | or_else (\_ -> resumed k s (head xs)) (each_branch k s (tail xs))
+def do g = shift (λ k → then (g (state 0)) (λ s → resumed k s ⊤))
+def one_among xs = let s = state 0: shift (λ k → each_branch k s xs)
+def each_branch k s xs = if empty xs | [] | or_else (λ _ → resumed k s (head xs)) (each_branch k s (tail xs))
 def refuse _ = one_among []
-def goal f s = reset (\_ -> let _ = enter_state s: let _ = f 0: [state 0])
+def goal f s = reset (λ _ → let _ = enter_state s: let _ = f 0: [state 0])
 def equals a b = do (≐ a b)
 def value_of x = walk (state 0) x
 
 def seen s t
   | is_unknown t = (if bound t s | seen s (eval t s) | t)
   | is_delayed t = acted s t.action (seen s t.inner)
-  | otherwise = t
+  | ⊤ = t
 def acted s a w
-  | is_open w or not (is_pair w or w == a.from or a.swaps) = later a w
+  | is_open w ∨ ¬ (is_pair w ∨ w == a.from ∨ a.swaps) = later a w
   | is_plain w = push_under a w
   | is_tie w = under a w
   | is_call w = called w.call (later a w.callee) (later a w.handed)
   | is_pair w = cons (later a (head w)) (later a (tail w))
-  | otherwise = seen s (later a w)
+  | ⊤ = seen s (later a w)
 def written x = seen (state 0) x
 def part n w = if n == 0 | written (head w) | part (n - 1) (written (tail w))
 
@@ -36,7 +36,7 @@ def set_jobs js = let s = extend (state 0): let _ = put s jobs js: enter_state s
 def parts_of what = if what == "U" | [unknown_ 0] | [unknown_ 0, unknown_ 0]
 def infer c x what f:
   def xs = if what == "" | [unknown_ 0] | parts_of what
-  check_by_rule c x (if what == "" | head xs | cons what xs) true
+  check_by_rule c x (if what == "" | head xs | cons what xs) ⊤
   give f xs
 def expect c t x:
   if is_unknown (written x) | set_jobs (cons (job c x t) (jobs_left 0)) | check c x t
@@ -48,7 +48,7 @@ def larger m n = let k = unknown_ 0: let _ = do (is_larger m n k): k
 def is_larger m n k s:
   def a = walk s m
   def b = walk s n
-  if is_open a or is_open b
+  if is_open a ∨ is_open b
   | wait (map base (filter is_open [a, b])) (is_larger a b k) ["larger", a, b, k] s
   | ≐ k (if a < b | b | a) s
 
@@ -68,28 +68,28 @@ def application = rule f a:
 def check c x t:
   def before = jobs_left 0
   set_jobs []
-  check_by_rule c x t false
+  check_by_rule c x t ⊥
   finish (reverse (jobs_left 0) [])
   set_jobs before
-def finish js = if empty js | true | (let _ = check (head js).within (head js).subject (head js).sort: finish (tail js))
+def finish js = if empty js | ⊤ | (let _ = check (head js).within (head js).subject (head js).sort: finish (tail js))
 def check_by_rule c x t is_called:
   def w = written x
   def is_variable = is_open w
-  if not is_variable
+  if ¬ is_variable
   | by_form c w t
   | if c.depth == 0
     | once_known w c x t
     | found_by_rule (scope (c.depth - 1) c.names) w t is_called
-def once_known w c x t = do (wait (waits_for (state 0) w) (goal (\_ -> check c x t)) ["typed", x, t])
+def once_known w c x t = do (wait (waits_for (state 0) w) (goal (λ _ → check c x t)) ["typed", x, t])
 def by_form c w t
-  | is_name w = by_name c (filter (\g -> head g == w) c.names) t
+  | is_name w = by_name c (filter (λ g → head g == w) c.names) t
   | is_tie w = by_abstraction c w t (name_ (name (bound_by w)))
   | is_call w = equals t (application c w.callee w.handed)
-  | not (is_pair w) = refuse 0
+  | ¬ (is_pair w) = refuse 0
   | is_open (part 0 w) = once_known (part 0 w) c w t
   | part 0 w == "U" = by_level c w t (part 1 w)
   | part 0 w == "Π" = by_product c w (part 1 w) (part 2 w) t (name_ "x")
-  | otherwise = refuse 0
+  | ⊤ = refuse 0
 def by_name c gs t = if empty gs | refuse 0 | equals t (head (tail (head gs)))
 def by_abstraction c w t y:
   def A = unknown_ 0
@@ -98,16 +98,16 @@ def by_abstraction c w t y:
   equals t ["Π", A, y ↦ B]
   do (# y [A, t, w, c.names])
   abstraction y A B (inside c y A) (open_at w y)
-  is_new and check (scope 0 c.names) A ["U", unknown_ 0]
+  is_new ∧ check (scope 0 c.names) A ["U", unknown_ 0]
 def inside c y A = scope c.depth (cons [y, A] c.names)
 def by_level c w t n
   | is_open n = once_known n c w t
   | kind n == "number" = equals t (universe n)
-  | otherwise = refuse 0
+  | ⊤ = refuse 0
 def by_product c w a b t y
   | is_open b = once_known b c w t
-  | not (is_tie b) = refuse 0
-  | otherwise:
+  | ¬ (is_tie b) = refuse 0
+  | ⊤:
       do (# y [a, b, c.names])
       equals t (product_over c y a (open_at b y))
 def product_over c y a b = product_in c (inside c y a) a b
@@ -115,9 +115,9 @@ def product_in c d a b = product d a b
 
 def found_by_rule c x t is_called:
   def v = value_of t
-  if not is_called and is_pair v and head v == "Π"
+  if ¬ is_called ∧ is_pair v ∧ head v == "Π"
   | found_function c x t (name_ "x") (unknown_ 0) (unknown_ 0) (unknown_ 0)
-  | if one_among [true, false]
+  | if one_among [⊤, ⊥]
     | found_name x t (one_among c.names)
     | found_call c x t (unknown_ 0) (unknown_ 0)
 def found_function c x t y A B b:
@@ -132,12 +132,12 @@ def found_call c x t f a:
   equals t (application c f a)
   equals x (f · a)
 
-def start = extend false
-def answers n f = map (\r -> answer (head (tail r)) (head r)) (take n (reset (\_ -> let _ = enter_state start: let v = f 0: let _ = do guessed: [[state 0, v]])))
+def start = extend ⊥
+def answers n f = map (λ r → answer (head (tail r)) (head r)) (take n (reset (λ _ → let _ = enter_state start: let v = f 0: let _ = do guessed: [[state 0, v]])))
 def is_type names t = check (scope 0 names) t ["U", unknown_ 0]
-def checks names x t = answers 1 \_ -> let _ = is_type names t: let _ = check (scope 0 names) x t: x
-def infers names x = answers 1 \_ -> let t = unknown_ 0: let _ = check (scope 0 names) x t: t
-def finds n names t = answers 1 \_ -> let x = unknown_ 0: let _ = is_type names t: let _ = check (scope n names) x t: let _ = do guessed: let _ = check (scope 0 names) x t: let _ = nothing_left (waiting (state 0)): x
-def nothing_left ps = every (\p -> head p.shown == "#") ps or refuse 0
-def are_types names = answers 1 \_ -> each_type names []
-def each_type names before = if empty names | true | (let _ = is_type before (head (tail (head names))): each_type (tail names) (append before [head names]))
+def checks names x t = answers 1 λ _ → let _ = is_type names t: let _ = check (scope 0 names) x t: x
+def infers names x = answers 1 λ _ → let t = unknown_ 0: let _ = check (scope 0 names) x t: t
+def finds n names t = answers 1 λ _ → let x = unknown_ 0: let _ = is_type names t: let _ = check (scope n names) x t: let _ = do guessed: let _ = check (scope 0 names) x t: let _ = nothing_left (waiting (state 0)): x
+def nothing_left ps = every (λ p → head p.shown == "#") ps ∨ refuse 0
+def are_types names = answers 1 λ _ → each_type names []
+def each_type names before = if empty names | ⊤ | (let _ = is_type before (head (tail (head names))): each_type (tail names) (append before [head names]))

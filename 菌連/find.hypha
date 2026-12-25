@@ -6,56 +6,56 @@ use "../U/Π/rules.hypha"
 record given: its_name its_code                             // a name to use, and its type
 record context: names around                                // a scope, and what is `given`
 
-def proves d s ctx t type = if d == 0 | no | \now -> proves_in d (caught_up s ctx [] now) t type now
+def proves d s ctx t type = if d == 0 | no | λ now → proves_in d (caught_up s ctx [] now) t type now
 def proves_in d c t type now:
   def a = computed c.names now type
   one_of (introduces d c.names c.around t a) (uses d c.names c.around t a) now
 def pi a x b = ["Π", a, x ↦ b]
-def is_pi now t = let w = walk now t: is_pair w and walk now (head w) == "Π"
-def introduces d s ctx t type now = if not (is_pi now type) | [] | introduced d s ctx t type now
+def is_pi now t = let w = walk now t: is_pair w ∧ walk now (head w) == "Π"
+def introduces d s ctx t type now = if ¬ (is_pi now type) | [] | introduced d s ctx t type now
 def introduced d s ctx t type = fresh a b body:
   new x:
     type ≐ pi a x b
     ≐ t (x ↦ body)
     apart_from_all x ctx
     proves d s (append ctx [given x a]) body b
-def apart_from_all x ctx = each (\g -> # x g.its_code) ctx
-def uses d s ctx t type = any_of (map (\g -> applies d s ctx g.its_name g.its_code t type) (reverse ctx []))
+def apart_from_all x ctx = each (λ g → # x g.its_code) ctx
+def uses d s ctx t type = any_of (map (λ g → applies d s ctx g.its_name g.its_code t type) (reverse ctx []))
 def applies d s ctx f has t type now = one_of (gives f has t type) (takes d s ctx f has t type) now
 def gives f has t type now = then (then (≐ has type now) guessed) (≐ t f)
-def takes d s ctx f has t type now = if not (is_pi now has) | [] | taken d s ctx f has t type now
+def takes d s ctx f has t type now = if ¬ (is_pi now has) | [] | taken d s ctx f has t type now
 def taken d s ctx f has t type = fresh a b arg:
   new x:
     has ≐ pi a x b
     # x [f, arg]
     applies d s ctx (f · arg) (with x arg b) t type
-    \now -> if is_whole (code_of now arg) | [now] | proves (d - 1) s ctx arg a now
+    λ now → if is_whole (code_of now arg) | [now] | proves (d - 1) s ctx arg a now
 
 def term_of c
   | is_plain c = bound_by c ↦ term_of c.under_it
-  | not (is_pair c) = c
+  | ¬ (is_pair c) = c
   | head c == symbol "%list" = map term_of (tail c)
-  | otherwise = term_of (head c) · term_of (at 1 c)
+  | ⊤ = term_of (head c) · term_of (at 1 c)
 def code_of now t = code_in now (walk now t)
 def code_in now w
   | is_tie w = let y = name_ (name (bound_by w)): y ↦ code_of now (open_at w y)
   | is_call w = [code_of now w.callee, code_of now w.handed]
-  | is_pair w and not (is_open w) = cons (symbol "%list") (codes_in now w)
-  | otherwise = w
-def codes_in now w = if is_pair w and not (is_open w) | cons (code_of now (head w)) (codes_in now (walk now (tail w))) | w
-def is_whole c = not (is_unknown c) and (not (is_pair c) or (is_whole (head c) and is_whole (tail c)))
+  | is_pair w ∧ ¬ (is_open w) = cons (symbol "%list") (codes_in now w)
+  | ⊤ = w
+def codes_in now w = if is_pair w ∧ ¬ (is_open w) | cons (code_of now (head w)) (codes_in now (walk now (tail w))) | w
+def is_whole c = ¬ (is_unknown c) ∧ (¬ (is_pair c) ∨ (is_whole (head c) ∧ is_whole (tail c)))
 
 def computed s now t:
   def c = code_of now t
-  def e = is_whole c and inferred s c
+  def e = is_whole c ∧ inferred s c
   if e | term_of (quote type (value s e) 0) | t
 
 def caught_up s ctx done now
   | empty ctx = context s done
   | known s (head ctx).its_name = caught_up s (tail ctx) (append done [head ctx]) now
-  | otherwise = catch_up s (head ctx) (tail ctx) done now (code_of now (head ctx).its_code)
+  | ⊤ = catch_up s (head ctx) (tail ctx) done now (code_of now (head ctx).its_code)
 def catch_up s g ctx done now c:
-  def e = is_whole c and inferred s c
+  def e = is_whole c ∧ inferred s c
   if e
   | caught_up (given_name (enter s) g.its_name (value s e)) ctx (append done [given g.its_name (term_of (quote type (value s e) 0))]) now
   | caught_up s ctx (append done [g]) now
@@ -65,59 +65,59 @@ def given_name s x t:
   s
 
 def checked s t c
-  | is_tie c and tag t == "Π" = checked_function s t c (assume s (bound_by c) t.domain)
-  | otherwise = let e = inferred s c: (if e and equal type t (type_of s e) | e | false)
+  | is_tie c ∧ tag t == "Π" = checked_function s t c (assume s (bound_by c) t.domain)
+  | ⊤ = let e = inferred s c: (if e ∧ equal type t (type_of s e) | e | ⊥)
 def checked_function s t c v:
   def b = checked v.scope (t.family (evaluate v.scope v.own)) (renamed (bound_by c) v.own c.under_it)
-  if b | abstraction s v.scope [binder v.own (quote type t.domain 0) 0] b | false
+  if b | abstraction s v.scope [binder v.own (quote type t.domain 0) 0] b | ⊥
 def renamed x y c = if c == x | y | (if is_pair c | cons (renamed x y (head c)) (renamed x y (tail c)) | c)
 def inferred s c
-  | is_name c and not (stem (name c) == "") = known s c and bound c typings and typed c (eval c typings)
-  | not (is_pair c) = false
+  | is_name c ∧ stem (name c) ≠ "" = known s c ∧ bound c typings ∧ typed c (eval c typings)
+  | ¬ (is_pair c) = ⊥
   | head c == symbol "%list" = inferred_type s (at 1 c) (tail (tail c))
-  | otherwise = inferred_call s (inferred s (head c)) (at 1 c)
+  | ⊤ = inferred_call s (inferred s (head c)) (at 1 c)
 def inferred_call s f arg:
-  if not f or not (tag (type_of s f) == "Π")
-  | false
-  | let a = checked s (type_of s f).domain arg: (if a | application s f a | false)
+  if ¬ f ∨ tag (type_of s f) ≠ "Π"
+  | ⊥
+  | let a = checked s (type_of s f).domain arg: (if a | application s f a | ⊥)
 def inferred_type s f args
   | f == "U" = (universe s args).result
   | f == "Π" = inferred_product s (inferred s (head args)) (at 1 args)
-  | otherwise = is_former f and how f "arguments" false and with_arguments s f [] args
+  | ⊤ = is_former f ∧ how f "arguments" ⊥ ∧ with_arguments s f [] args
 def inferred_product s a c
-  | not (is_type a and is_tie c) = false
-  | otherwise = product_over s a c (assume s (bound_by c) (value s a))
+  | ¬ (is_type a ∧ is_tie c) = ⊥
+  | ⊤ = product_over s a c (assume s (bound_by c) (value s a))
 def product_over s a c v:
   def b = inferred v.scope (renamed (bound_by c) v.own c.under_it)
-  is_type b and product s v.scope [binder v.own (code a) (level s a)] b
-def is_type e = e and tag (at 1 e) == "U"
+  is_type b ∧ product s v.scope [binder v.own (code a) (level s a)] b
+def is_type e = e ∧ tag (at 1 e) == "U"
 
 def with_arguments s f done left
   | empty left = formed s f [] done
-  | otherwise = next_argument s f done left (arguments_of s f done left)
+  | ⊤ = next_argument s f done left (arguments_of s f done left)
 def next_argument s f done left args:
-  def e = length args == length done + length left and argument_of s (at (length done) args).sort (head left)
-  if e | with_arguments s f (append done [e]) (tail left) | false
-def argument_of s t c = if tag t == "U" | (let e = inferred s c: is_type e and e) | checked s t c
+  def e = length args == length done + length left ∧ argument_of s (at (length done) args).sort (head left)
+  if e | with_arguments s f (append done [e]) (tail left) | ⊥
+def argument_of s t c = if tag t == "U" | (let e = inferred s c: is_type e ∧ e) | checked s t c
 
 def deepest = 6
 def patience = 2000
 def find s ts:
-  def hints = map (\x -> (term s [x]).result) ts
-  parsed (typed (as_constant "hole") ["hole", \here t -> found here (append (map (\e -> [code e, type_of s e]) hints) (locals here)) t]) []
+  def hints = map (λ x → (term s [x]).result) ts
+  parsed (typed (as_constant "hole") ["hole", λ here t → found here (append (map (λ e → [code e, type_of s e]) hints) (locals here)) t]) []
 def found s types t:
-  def ctx = map (\g -> given (head g) (term_of (quote type (at 1 g) 0))) types
+  def ctx = map (λ g → given (head g) (term_of (quote type (at 1 g) 0))) types
   def goal = term_of (quote type t 0)
   def q = unknown_ 0
-  def tries d = if deepest < d | no | \now -> after (proves d s ctx q goal now) (\_ -> tries (d + 1) now)
-  first_checked s t q patience (tries 1 (extend false)) or complain s ("found nothing for " ++ type_text t)
+  def tries d = if deepest < d | no | λ now → after (proves d s ctx q goal now) (λ _ → tries (d + 1) now)
+  first_checked s t q patience (tries 1 (extend ⊥)) ∨ complain s ("found nothing for " ++ type_text t)
 def after a b
   | empty a = b 0
-  | kind a == "function" = \_ -> after (a 0) b
-  | otherwise = cons (head a) (after (tail a) b)
+  | kind a == "function" = λ _ → after (a 0) b
+  | ⊤ = cons (head a) (after (tail a) b)
 def first_checked s t q steps answers
-  | empty answers or steps == 0 = false
+  | empty answers ∨ steps == 0 = ⊥
   | kind answers == "function" = first_checked s t q (steps - 1) (answers 0)
-  | otherwise = let c = code_of (head answers) q: (is_whole c and checked s t c) or first_checked s t q steps (tail answers)
+  | ⊤ = let c = code_of (head answers) q: (is_whole c ∧ checked s t c) ∨ first_checked s t q steps (tail answers)
 
 def keywords = [["find", find]]

@@ -3,20 +3,20 @@ keywords "../litmus/litmus.hypha"
 
 litmus:
   [] = checks names (cons_ ℕ zero zero (nil ℕ)) (vec ℕ zero)
-  [] = infers names (fn \x -> x · x)
+  [] = infers names (fn λ x → x · x)
   [] = infers names (symbol "free")
   // thrown away, under a binder
-  [] = checks names (fn \x -> (fn \_ -> zero) · (x · zero)) (to ℕ ℕ)
-  "((%λ (x0) x0))" = show (checks names (fn \x -> (fn \_ -> x) · (suc x)) (to ℕ ℕ))
-  [] = checks names (pi U0 \a -> a) U0
-  "((\"U\" 1))" = show (infers names (pi U0 \a -> to a a))
-  [] = infers names (pi zero \_ -> ℕ)
+  [] = checks names (fn λ x → (fn λ _ → zero) · (x · zero)) (to ℕ ℕ)
+  "((%λ (x0) x0))" = show (checks names (fn λ x → (fn λ _ → x) · (suc x)) (to ℕ ℕ))
+  [] = checks names (pi U0 λ a → a) U0
+  "((\"U\" 1))" = show (infers names (pi U0 λ a → to a a))
+  [] = infers names (pi zero λ _ → ℕ)
   // what isn't a type has no terms
-  [] = checks names (fn \x -> x) (to zero zero)
+  [] = checks names (fn λ x → x) (to zero zero)
   [] = are_types [[symbol "x", zero]]
   // the types of A and x are known late
-  "((%λ (x0) (%λ (x1) x1)))" = show (checks names ((fn \_ -> fn \A -> fn \x -> x) · zero) (pi U0 \A -> to A A))
+  "((%λ (x0) (%λ (x1) x1)))" = show (checks names ((fn λ _ → fn λ A → fn λ x → x) · zero) (pi U0 λ A → to A A))
   "(((((cons ℕ) (suc zero)) zero) ((((cons ℕ) zero) zero) (nil ℕ))))" = show (finds 7 names (vec ℕ (suc (suc zero))))
-  [] = finds 3 names (pi U0 \A -> A)
+  [] = finds 3 names (pi U0 λ A → A)
   // f is used twice, so when the second Π needs its universe, that is an unknown with a substitution to wait for
-  "(((\"Π\" (\"Π\" ℕ (%λ (y0) (\"U\" (_1 y2 \"↔\" y0)))) (%λ (x3) (\"U\" (_4 x5 \"↔\" x3)))) \"if\" (\"#\" x5 _1) (\"larger\" 0 (_1 y2 \"↦\" zero) _6) (\"typed\" (\"U\" (_1 y2 \"↔\" x7)) (\"U\" _8)) (\"larger\" 0 _8 _9) (\"larger\" 0 _6 _4)))" = show (infers names (fn \f -> pi (vec ℕ ((fn \_ -> zero) · (f · zero))) \_ -> pi ℕ \_ -> f · zero))
+  "(((\"Π\" (\"Π\" ℕ (%λ (y0) (\"U\" (_1 y2 \"↔\" y0)))) (%λ (x3) (\"U\" (_4 x5 \"↔\" x3)))) \"if\" (\"#\" x5 _1) (\"larger\" 0 (_1 y2 \"↦\" zero) _6) (\"typed\" (\"U\" (_1 y2 \"↔\" x7)) (\"U\" _8)) (\"larger\" 0 _8 _9) (\"larger\" 0 _6 _4)))" = show (infers names (fn λ f → pi (vec ℕ ((fn λ _ → zero) · (f · zero))) λ _ → pi ℕ λ _ → f · zero))

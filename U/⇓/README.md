@@ -32,7 +32,7 @@ There are examples in [`U/□/demo.hypha`](../□/demo.hypha).
 ## How it works: run.hypha
 
 The checker and `run` have an environment each, so the two never mix. `reprs` has the values that `repr` gives, and
-`running` keeps, under `scope`, the scope where the last program ran. A new `repr` puts `false` there, so that the next `run`
+`running` keeps, under `scope`, the scope where the last program ran. A new `repr` puts `⊥` there, so that the next `run`
 starts afresh.
 
 | | |

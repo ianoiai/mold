@@ -1,13 +1,13 @@
 use "../hypha/lists.hypha"
 
-def choose n = shift \k -> [n, k]
+def choose n = shift λ k → [n, k]
 def one_from xs = at (choose (length xs)) xs
 
 record made: value picked rest                 // picked: [choice, how many there were], the last one first
-def make g pick from = follow (reset \_ -> let v = g 0: [false, v]) pick from []
+def make g pick from = follow (reset λ _ → let v = g 0: [⊥, v]) pick from []
 def follow t pick from used
-  | t.head == false = made (second t) used from
-  | otherwise = let [c, rest] = pick t.head from: follow ((second t) c) pick rest (cons [c, t.head] used)
+  | t.head == ⊥ = made (second t) used from
+  | ⊤ = let [c, rest] = pick t.head from: follow ((second t) c) pick rest (cons [c, t.head] used)
 def given n cs = if empty cs | [0, []] | [(if cs.head < n | cs.head | n - 1), cs.tail]
 def rolled n x = [rest_of x n, rest_of (x * 16807) 2147483647]
 def rest_of x n = if x < n | x | (let r = rest_of x (n + n): if r < n | r | r - n)
@@ -17,18 +17,18 @@ def random n seed = ["random", n, second (rolled 1 (seed + 1))]
 def all_of n = ["all", n, []]
 def again cs = ["again", 1, cs]
 
-def said p v = attempt (\_ -> p v) (\why -> ["fails", why])
-def holds p m = said p m.value == true
+def said p v = attempt (λ _ → p v) (λ why → ["fails", why])
+def holds p m = said p m.value == ⊤
 def law [how, n, from] g p
   | n == 0 = (if how == "all" | ["there are more"] | [])
-  | how == "random" = tried g p (make g rolled from) \m -> law [how, n - 1, m.rest] g p
-  | how == "all" = tried g p (make g given from) \m -> (let next = after m.picked: if next | law [how, n - 1, next] g p | [])
-  | otherwise = tried g p (make g given from) \m -> []
+  | how == "random" = tried g p (make g rolled from) λ m → law [how, n - 1, m.rest] g p
+  | how == "all" = tried g p (make g given from) λ m → (let next = after m.picked: if next | law [how, n - 1, next] g p | [])
+  | ⊤ = tried g p (make g given from) λ m → []
 def tried g p m go = if holds p m | go m | wrong g p m
 def after used
-  | empty used = false
+  | empty used = ⊥
   | used.head.head + 1 < second used.head = append (reverse (map head used.tail) []) [used.head.head + 1]
-  | otherwise = after used.tail
+  | ⊤ = after used.tail
 
 def most_tries = 1000
 def wrong g p found:
@@ -36,11 +36,11 @@ def wrong g p found:
   ["not for", m.value, "which gives", said p m.value, "again [" ++ listed (map show (choices m)) ++ "]"]
 def listed xs = if empty xs | "" | xs.head ++ (if empty xs.tail | "" | ", " ++ listed xs.tail)
 def shrunk g p n m tries
-  | empty tries or n == 0 = m
-  | otherwise = let t = make g given tries.head: (if is_less (choices t) (choices m) and not (holds p t) | shrunk g p (n - 1) t (smaller t) | shrunk g p (n - 1) m tries.tail)
+  | empty tries ∨ n == 0 = m
+  | ⊤ = let t = make g given tries.head: (if is_less (choices t) (choices m) ∧ ¬ (holds p t) | shrunk g p (n - 1) t (smaller t) | shrunk g p (n - 1) m tries.tail)
 def smaller m = let cs = choices m: append (concat (map (cut cs []) [32, 16, 8, 4, 2, 1])) (lowered [] cs)
 def cut cs before n = if length cs < n | [] | cons (reverse before (drop n cs)) (cut cs.tail (cons cs.head before) n)
-def lowered before cs = if empty cs | [] | append (map (\c -> reverse before (cons c cs.tail)) (below cs.head)) (lowered (cons cs.head before) cs.tail)
-def below c = if c == 0 | [] | cons 0 (map (\d -> c - d) (filter (\d -> d < c) [64, 16, 4, 1]))
-def is_less a b = length a < length b or length a == length b and is_before a b
-def is_before a b = not (empty a) and (a.head < b.head or a.head == b.head and is_before a.tail b.tail)
+def lowered before cs = if empty cs | [] | append (map (λ c → reverse before (cons c cs.tail)) (below cs.head)) (lowered (cons cs.head before) cs.tail)
+def below c = if c == 0 | [] | cons 0 (map (λ d → c - d) (filter (λ d → d < c) [64, 16, 4, 1]))
+def is_less a b = length a < length b ∨ length a == length b ∧ is_before a b
+def is_before a b = ¬ (empty a) ∧ (a.head < b.head ∨ a.head == b.head ∧ is_before a.tail b.tail)

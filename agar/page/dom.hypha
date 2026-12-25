@@ -5,26 +5,26 @@ grammar "../../hypha/ops.hypha" infixl infixr infix
 infixr ++ ~over ==
 infixl / ~like *
 
-wasm -> any: world "" "globalThis"
-wasm any word -> any: get "" "a[b]"
-wasm any word word -> none: put "" "a[b]=c"
-wasm any word any -> any: call "" "a[b](...(r=>{for(let p=c;p;p=p.f1)r.push(to_word(p.f0));return r})([]))"
-wasm word any -> any: new "" "new globalThis[a](...(r=>{for(let p=b;p;p=p.f1)r.push(to_word(p.f0));return r})([]))"
-wasm any -> any:
+wasm → any: world "" "globalThis"
+wasm any word → any: get "" "a[b]"
+wasm any word word → none: put "" "a[b]=c"
+wasm any word any → any: call "" "a[b](...(r=>{for(let p=c;p;p=p.f1)r.push(to_word(p.f0));return r})([]))"
+wasm word any → any: new "" "new globalThis[a](...(r=>{for(let p=b;p;p=p.f1)r.push(to_word(p.f0));return r})([]))"
+wasm any → any:
   list_of "" "[...a].reduceRight((t,h)=>new s_pair(h,t,null),null)"
   as_array "" "(r=>{for(let p=a;p;p=p.f1)r.push(to_word(p.f0));return r})([])"
   called_back "" "x=>{let v;run(()=>a.f1(x,r=>{v=r;return 0}));return v}"
-wasm word -> any: number "" "+a"
-wasm any -> test: missing "" "a==null"
-wasm word word -> any: ++ "" "`${a}${b}`"
-wasm word word -> test: same "" "a===b"
-wasm float float -> float:
+wasm word → any: number "" "+a"
+wasm any → test: missing "" "a==null"
+wasm word word → any: ++ "" "`${a}${b}`"
+wasm word word → test: same "" "a===b"
+wasm float float → float:
   plus "" "a+b"
   minus "" "a-b"
   times "" "a*b"
   / "" "a/b"
   rest "" "a%b"
-wasm float float -> test: below "" "a<b"
+wasm float float → test: below "" "a<b"
 
 def page = get world "document"
 def math = get world "Math"
@@ -37,12 +37,12 @@ def each f xs = if empty xs | void | (let _ = f xs.head: each f xs.tail)
 def map f xs = if empty xs | [] | cons (f xs.head) (map f xs.tail)
 def keep p xs = if empty xs | [] | (if p xs.head | cons xs.head (keep p xs.tail) | keep p xs.tail)
 def fold f a xs = if empty xs | a | fold f (f a xs.head) xs.tail
-def count xs = fold (\n _ -> plus n 1) 0 xs
+def count xs = fold (λ n _ → plus n 1) 0 xs
 def back xs ys = if empty xs | ys | back xs.tail (cons xs.head ys)
 def joined xs ys = back (back xs []) ys
 def last xs = if empty xs.tail | xs.head | last xs.tail
 def second xs = xs.tail.head
-def words xs = fold (\a b -> a ++ b) "" xs
+def words xs = fold (λ a b → a ++ b) "" xs
 
 def one e q = call e "querySelector" [q]
 def all e q = list_of (call e "querySelectorAll" [q])
@@ -64,14 +64,14 @@ def drawing name xs:
 def attributes e xs = if empty xs | e | (let _ = call e "setAttribute" [xs.head, xs.tail.head]: attributes e xs.tail.tail)
 def escaped t = call (get world "CSS") "escape" [t]
 
-def on e what f = call e "addEventListener" [what, called_back (safely f), set (new "Object" []) ["passive", false]]
-def safely f x = attempt (\_ -> f x) shown_fault
+def on e what f = call e "addEventListener" [what, called_back (safely f), set (new "Object" []) ["passive", ⊥]]
+def safely f x = attempt (λ _ → f x) shown_fault
 def shown_fault why = set (by_id "said") ["textContent", described_fault why]
 def described_fault why
   | is_wrong why = words ["expected ", why.what, ", got ", why.got]
   | is_text why = why
-  | otherwise = "a fault"
+  | ⊤ = "a fault"
 def later f n = call world "setTimeout" [called_back (safely f), n]
 def next_frame f = call world "requestAnimationFrame" [called_back (safely f)]
-def wait promise = shift \k -> call promise "then" [called_back (safely k)]
+def wait promise = shift λ k → call promise "then" [called_back (safely k)]
 def stop e = call e "preventDefault" []

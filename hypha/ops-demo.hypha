@@ -16,9 +16,9 @@ def minus a b = a - b
 
 def fact n
   | n == 0 = 1
-  | otherwise = n * fact (n - 1)
+  | ⊤ = n * fact (n - 1)
 fact 5
 
-macro or2 a b = (\t -> if t | t | b) a
+macro or2 a b = (λ t → if t | t | b) a
 def t = 5
-or2 false t + 1
+or2 ⊥ t + 1

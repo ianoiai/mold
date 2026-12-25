@@ -1,6 +1,6 @@
 $ compile wasm spore/spore.hypha $(printf "%s.hypha " $files) | cmp - gen/spore.wasm
 $ hypha --left spore/spore.hypha $(printf "%s.hypha " $files)
-$ printf 'def same x = x\ndef quoted x = (ϝ y e -> y) x\n' > _left.hypha
+$ printf 'def same x = x\ndef quoted x = (ϝ y e → y) x\n' > _left.hypha
 > hypha --left spore/spore.hypha _left.hypha
 quoted: ("operative" (%ϝ (y) e y))
 $ cat > _regexes.hypha <<'end'
@@ -10,17 +10,17 @@ $ cat > _regexes.hypha <<'end'
 > keywords "phagy/phagy.hypha"
 > def word = either [["in", 97, 123], ["in", 48, 58], character 95]
 > def email = seq [group 1 (some_of word), character 64, group 2 (seq [some_of word, some_of (seq [character 46, some_of word])])]
-> def find_email = phagy (\t i -> matcher bytes all_forms false (find (group 0 email)) (no_groups 3) i t)
+> def find_email = phagy (λ t i → matcher bytes all_forms ⊥ (find (group 0 email)) (no_groups 3) i t)
 > def ab = either [character 97, character 98]
 > def after_a r = find (seq [many ab, character 97, r])
 > def ten r = seq [r, r, r, r, r, r, r, r, r, r]
 > def many_states = seq [group 0 (after_a (ten ab)), group 1 (maybe (character 99))]
-> def too_many = phagy (\t i -> automaton bytes all_forms false many_states (no_groups 2) i t)
-> def name = phagy (\t i -> automaton bytes all_forms false (find (seq [group 0 (either [seq [character 74, character 111], character 77]), group 1 (seq [character 104, character 110])])) (no_groups 2) i t)
-> def every_end = phagy (\t i -> automaton bytes all_ways "every" many_states (no_groups 2) i t)
-> def told xs = if empty xs | "" | join [(if xs.head == false | "-" | show_number xs.head), " ", told xs.tail]
+> def too_many = phagy (λ t i → automaton bytes all_forms ⊥ many_states (no_groups 2) i t)
+> def name = phagy (λ t i → automaton bytes all_forms ⊥ (find (seq [group 0 (either [seq [character 74, character 111], character 77]), group 1 (seq [character 104, character 110])])) (no_groups 2) i t)
+> def every_end = phagy (λ t i → automaton bytes all_ways "every" many_states (no_groups 2) i t)
+> def told xs = if empty xs | "" | join [(if xs.head == ⊥ | "-" | show_number xs.head), " ", told xs.tail]
 > def map_list f xs = if empty xs | void | (let _ = f xs.head: map_list f xs.tail)
-> def tell m = print (if m == false | "no" | told m)
+> def tell m = print (if m == ⊥ | "no" | told m)
 > def main _:
 >   tell (find_email "to: me@host.org, a@b" 0)
 >   tell (find_email "to: me@host.org, a@b" 6)
@@ -59,7 +59,7 @@ $ awk 'BEGIN {
 >   print "use \"spore/text.hypha\"\ndef twice f x = f (f x)"
 >   for (i = 0; i < 40; i++) {
 >     names = names " a" i; sum = sum " + a" i; ones = ones " 1"; all = all (i ? " + " : "") "f" i ones " 0"
->     print "def f" i names " = twice \\x -> x" sum
+>     print "def f" i names " = twice λ x → x" sum
 >   }
 >   print "def main _ = print (show_number (" all "))"
 > }' > _types.hypha
@@ -126,7 +126,7 @@ $ { cat hypha/start.vau; cat <<'end'; } > gen/_compiled.vau
 > (print (show (reset (+ 1 (car (((eval 'map d) (λ (x) (shift k (k (k x))))) '(1)))))))
 > end
 > spore gen/_compiled.vau
-(#t #t)
+(⊤ ⊤)
 3
 $ { cat hypha/start.vau; cat <<'end'; } > gen/_shift.vau
 > (define language (start language))
@@ -141,11 +141,11 @@ $ cat > _small.hypha <<'end'
 > def twice f x = f (f x)
 > def name = join ["ev", "en"]
 > def main _:
->   print (show_number (reset \_ -> 1 + shift \k -> twice k 40))
+>   print (show_number (reset λ _ → 1 + shift λ k → twice k 40))
 >   def even n = if n == 0 | name | odd (n - 1)
 >   def odd n = if n == 0 | "odd" | even (n - 1)
 >   print (odd 100001)
->   print (attempt (\_ -> show_number (head 3)) \why -> join [why.what, "\n", attempt (\_ -> error "mine") \w -> w])
+>   print (attempt (λ _ → show_number (head 3)) λ why → join [why.what, "\n", attempt (λ _ → error "mine") λ w → w])
 > end
 > ran wasm _small.hypha; ran js _small.hypha
 42
@@ -159,7 +159,7 @@ mine
 $ cat > _bytes.hypha <<'end'
 > use "spore/text.hypha"
 > keywords "phagy/phagy.hypha"
-> def sum = phagy (\t -> byte_at t 0 + byte_at t 1)
+> def sum = phagy (λ t → byte_at t 0 + byte_at t 1)
 > def main _ = print (show_number (sum "ab"))
 > end
 > ran wasm _bytes.hypha
@@ -180,7 +180,7 @@ $ cat > _words.hypha <<'end'
 > use "serpula/characters.hypha"
 > keywords "phagy/phagy.hypha"
 > def table = (cell table_text).inside
-> def word_in = phagy (\t i -> automaton (characters table 2) all_forms false (find (group 0 (seq [edge [[1, 2]], some_of ["in", 1, 2], edge [[1, 2]]]))) (no_groups 1) i t)
+> def word_in = phagy (λ t i → automaton (characters table 2) all_forms ⊥ (find (group 0 (seq [edge [[1, 2]], some_of ["in", 1, 2], edge [[1, 2]]]))) (no_groups 1) i t)
 > def told m = join [show_number m.head, " ", show_number m.tail.head]
 > def main _ = print (join [told (word_in " жя2 " 0), ", ", told (word_in "€ 𝛃a€" 0)])
 > end
@@ -190,15 +190,15 @@ $ cat > _words.hypha <<'end'
 $ cat > _events.hypha <<'end'
 > use "spore/text.hypha"
 > keywords "wasm/struct.hypha"
-> wasm word -> int: units "" "a.length"
-> wasm any -> none: later "" "setTimeout(()=>run(()=>a.f1(20,()=>0)))"
+> wasm word → int: units "" "a.length"
+> wasm any → none: later "" "setTimeout(()=>run(()=>a.f1(20,()=>0)))"
 > def uncaught why = print "lost"
 > def main _:
 >   print (show_number (units "a€" * 10 + units (join ["€", "uro"])))
->   later (\n -> print (show_number (n + reset (\_ -> 1 + shift \k -> k (k 0)))))
->   later (\n -> attempt (\_ -> throw "a fault") print)
->   later (\n -> head n)
->   later (\n -> print "goes on")
+>   later (λ n → print (show_number (n + reset (λ _ → 1 + shift λ k → k (k 0)))))
+>   later (λ n → attempt (λ _ → throw "a fault") print)
+>   later (λ n → head n)
+>   later (λ n → print "goes on")
 > end
 > ran js _events.hypha
 24
@@ -247,7 +247,7 @@ $ hypha 菌連/α-demo.hypha
 (((a0 _1) "if" ("#" a0 _1)))
 (("→" ("→" _0 _0) ("→" _0 _0)))
 $ hypha 菌連/rules-demo.hypha
-(#t)
+(⊤)
 (((((cons ℕ) zero) zero) (nil ℕ)))
 (((Vec ℕ) (suc zero)))
 ((%λ (x0) (%λ (x1) ((((cons x0) zero) x1) (nil x0)))))
@@ -295,9 +295,9 @@ $ spore <<'end'
 > '(a . (b c))
 > '(a . b)
 > ''x
-> (cond (#f 1) ((< 1 2) 5 6) (else 3))
-> (and #t 3)
-> (or #f 4)
+> (cond (⊥ 1) ((< 1 2) 5 6) (else 3))
+> (and ⊤ 3)
+> (or ⊥ 4)
 > (apply + (list 1 2))
 > ((λ (a . r) r) 1 2 3)
 > (let (((a b) (list 1 2))) (+ a b))
@@ -369,9 +369,9 @@ $ # a call keeps its operative's code, but must not assume that the operator sta
 ϝ> ((+ 1 2) (3) (+ 1 2) 3)
 ϝ> 
 $ spore <<'end'
-> (define pick (λ (if) (if #f 1 2))) (define three (λ (a b c) (list a b c))) (list (pick if) (pick three) (pick if))
+> (define pick (λ (if) (if ⊥ 1 2))) (define three (λ (a b c) (list a b c))) (list (pick if) (pick three) (pick if))
 > end
-ϝ> (2 (#f 1 2) 2)
+ϝ> (2 (⊥ 1 2) 2)
 ϝ> 
 $ spore <<'end'
 > (define f (λ () (m 1))) (define m list) (define a (f)) (define m quote) (define b (f)) (define m (λ (x) (+ x 1))) (list a b (f))
@@ -386,20 +386,20 @@ $ spore <<'end'
 $ # macro: rewritten in the caller's environment, once for each place
 > spore <<'end'
 > (define swap (macro (ϝ (f a b) _ (list f b a)))) (define x 10) ((λ (x) (swap - 1 x)) 5)
-> (define unless (macro (ϝ (c x) _ (list if c #f x)))) (define f (λ (n) (unless (< n 3) n))) (list (f 1) (f 5))
+> (define unless (macro (ϝ (c x) _ (list if c ⊥ x)))) (define f (λ (n) (unless (< n 3) n))) (list (f 1) (f 5))
 > (define k2 (reset ((λ (a) (shift k k) (+ a 1)) 1))) (list (k2 0) (k2 0))
 > end
 ϝ> 4
-ϝ> (#f 5)
+ϝ> (⊥ 5)
 ϝ> (2 2)
 ϝ> 
 $ spore <<'end'
-> (define or (or #f 5)) or
+> (define or (or ⊥ 5)) or
 > end
 ϝ> 5
 ϝ> 
 $ spore <<'end'
-> (define else 1) (or #f else)
+> (define else 1) (or ⊥ else)
 > end
 ϝ> 1
 ϝ> 
@@ -407,14 +407,14 @@ $ # what a function was made from
 > spore <<'end'
 > (define f ((λ (y) (λ (x) (+ x y))) 5)) (list (car (car (closure f))) (eval (list (quote f) 1) (extend (cdr (closure f)))) (closure car))
 > end
-ϝ> ((x) 6 #f)
+ϝ> ((x) 6 ⊥)
 ϝ> 
 $ # long chains of returns don't grow the stack
 > spore <<'end'
-> (define f (λ (n) (if (< n 1) #t (if (f (- n 1)) #t #f)))) (f 100000)
+> (define f (λ (n) (if (< n 1) ⊤ (if (f (- n 1)) ⊤ ⊥)))) (f 100000)
 > (define f (λ (n) (if (< n 1) 1 ((λ () (f (- n 1)) 2))))) (f 100000)
 > end
-ϝ> #t
+ϝ> ⊤
 ϝ> 2
 ϝ> 
 $ # faults

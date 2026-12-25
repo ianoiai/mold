@@ -131,15 +131,15 @@ def flip : Bit → Bit
 litmus:
   "i : Bit" = run (flip o)
   // repr holds from there on, for all that follows
-  fails "repr Bit is missing, to take #f apart":
-    repr o false
-    repr i true
+  fails "repr Bit is missing, to take ⊥ apart":
+    repr o ⊥
+    repr i ⊤
     run (flip o)
 
 repr Bit (λ (b) (if b | i | o))
 
 litmus:
-  "#t : Bit" = run (flip o)
+  "⊤ : Bit" = run (flip o)
   fails "box can't use i":
     // or 0 ≡ 1: they are different code
     def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)

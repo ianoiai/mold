@@ -4,7 +4,7 @@ keywords "../litmus/litmus.hypha"
 litmus:
   5 = 1 * 2 + 3
   9 = 10 - 3 + 2
-  true = 1 + 2 * 3 == 7
+  ⊤ = 1 + 2 * 3 == 7
   "abc" = "a" ++ "b" ++ "c"
   5 = 10 - 3 - 2
   fails "no precedence between + and ++" = 1 + 2 ++ 3
@@ -48,7 +48,7 @@ litmus:
     infixl b1 ~like a1
     def a1 x y = x + y
     1 a1 2 a1 3
-  3 = (\x -> x + 1) 2
+  3 = (λ x → x + 1) 2
   22 = 1 + if 1 == 2 | 10 | 20 + 1
   [1, 5] = [1, 2 + 3]
   12:
@@ -66,7 +66,7 @@ litmus:
       x
       nope
     0
-  fails "if needs two alternatives" = if true | 1
+  fails "if needs two alternatives" = if ⊤ | 1
   fails "def can only start a line" = 1 + def
   120:
     def fact n:
@@ -75,22 +75,22 @@ litmus:
       | n * fact (n - 1)
     fact 5
   1:
-    if false
+    if ⊥
     | 0
-    | if true
+    | if ⊤
       | 1
       | 2
 
-macro or2 a b = (\t -> if t | t | b) a
+macro or2 a b = (λ t → if t | t | b) a
 def t = 5
 litmus:
-  5 = or2 false (or2 false t)
-  10 = (or2 false t) + or2 false t
+  5 = or2 ⊥ (or2 ⊥ t)
+  10 = (or2 ⊥ t) + or2 ⊥ t
   5:
     macro or3 a b c = or2 a (or2 b c)
-    or3 false false t
+    or3 ⊥ ⊥ t
   7:
-    def g if = or2 false if
+    def g if = or2 ⊥ if
     g 7
   5:
     def g or2 = or2
@@ -107,8 +107,8 @@ litmus:          // x.f, without spaces, is (f x), in any language on this notat
   5 = p.type + p.rest.type * 2
   2 = (twice p).rest.type.rest.type
   7 = [6, 7].rest.type
-  [1] = map (\x -> x.type) [p]
-  [1, 1] = type (twice p.type) == p.type and p.type.twice
+  [1] = map (λ x → x.type) [p]
+  [1, 1] = type (twice p.type) == p.type ∧ p.type.twice
   fails "unbound ." = p . type
   fails "unbound ." = p .type
   fails "unbound ." = p. type
@@ -145,14 +145,14 @@ litmus:
     f 1
 
 litmus:          // infix keywords, let, and keywords written in hypha
-  false = 1 == 2 and head []
-  true = 1 == 1 and 2 == 2 or head []
+  ⊥ = 1 == 2 ∧ head []
+  ⊤ = 1 == 1 ∧ 2 == 2 ∨ head []
   9 = let x = 1 + 2: x * x
   "((+ 1) 2)":
-    def quote = ϝ x e -> x
+    def quote = ϝ x e → x
     show (quote (1 + 2))
   5:
-    def or2 = ϝ a b e -> (\t -> if t | t | eval b e) (eval a e)
+    def or2 = ϝ a b e → (λ t → if t | t | eval b e) (eval a e)
     or2 5 (head [])
   6:
     let x = 2:
@@ -163,30 +163,30 @@ litmus:          // infix keywords, let, and keywords written in hypha
       let y = x:
         let x = 5: y
   "((* 2) 10)":
-    def twice = operative \xs e -> [symbol "*", 2, eval (head xs) e]
-    show [[symbol "*", 2], reset (\_ -> 1 + shift \k -> k (k 8))]
+    def twice = operative λ xs e → [symbol "*", 2, eval (head xs) e]
+    show [[symbol "*", 2], reset (λ _ → 1 + shift λ k → k (k 8))]
   fails "missing body":
     def x
-  ["not a pair: 3"] = attempt (\_ -> head 3) (\why -> [why])
-  [1, 2] = attempt (\_ -> error [1, 2]) (\why -> why)
-  7 = attempt (\_ -> 7) (\why -> why)
+  ["not a pair: 3"] = attempt (λ _ → head 3) (λ why → [why])
+  [1, 2] = attempt (λ _ → error [1, 2]) (λ why → why)
+  7 = attempt (λ _ → 7) (λ why → why)
 
 def size c = match c
   | kind c == "string" = "text"
-  | ["let", x, b] and b == "b" and x == "x" = ["short", b]
+  | ["let", x, b] ∧ b == "b" ∧ x == "x" = ["short", b]
   | ["let", x, b] = [x, b]
   | ["if", _] = "two"
   | ["if", a, b] = ["three", b]
   | [["a", 1]] = "nested"
   | [] = "none"
   | [_] = "one"
-  | otherwise = "no"
+  | ⊤ = "no"
 litmus:          // lists in place of names, and match
   [[1, 2], 3, 4]:
     def f [x, [_, y]] z = [x, y, z]
     def g [a, b] = [a, b]
     f [(g [1, 2]), [0, 3]] 4
-  3 = (\[a, b] -> a + b) [1, 2]
+  3 = (λ [a, b] → a + b) [1, 2]
   30 = let [a, b] = [5, 6]: a * b
   16:
     def [p, _, q] = [7, 8, 9]
@@ -196,14 +196,24 @@ litmus:          // lists in place of names, and match
       def [a, b] = v
       [b, a]
     f [1, 2]
-  [1, 2] = (\[a, b] -> (\[b, _] -> [a, b]) [2, 3]) [1, 9]
+  [1, 2] = (λ [a, b] → (λ [b, _] → [a, b]) [2, 3]) [1, 9]
   ["text", ["a", "b"], ["short", "b"], "two", ["three", "b"], "nested", "none", "one"] = map size ["", ["let", "a", "b"], ["let", "x", "b"], ["if", 1], ["if", "a", "b"], [["a", 1]], [], [3]]
   ["no", "no", "no"] = map size [[["a"], 1], 5, ["let", 1]]
   ["two", 6]:
     def h x:
       def y = x + 1
     | y == 2 = "two"
-    | otherwise = y
+    | ⊤ = y
     [h 1, h 5]
   fails "match needs alternatives" = match 1
-  fails "a pattern has names, texts, numbers and lists of them" = \[(f x)] -> 1
+  fails "a pattern has names, texts, numbers and lists of them" = λ [(f x)] → 1
+
+litmus:
+  // ⊤, ⊥ and ¬ are words, though they need no space, and not infix
+  [⊥, 1]:
+    def f a b = [a, b]
+    f ⊥ 1
+  [⊥, ⊤, ⊤] = [¬⊤, ¬⊥, ¬(¬⊤)]
+  ⊤ = 1 ≤ 1 ∧ 1 ≤ 2 ∧ ¬ (2 ≤ 1) ∧ 1 ≠ 2 ∧ ¬ (1 ≠ 1)
+  [⊤, ⊥] = [2 ∈ [1, 2], 3 ∈ [1, 2]]
+  ⊥ = ⊥ ∧ error "never asked"

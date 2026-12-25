@@ -3,7 +3,7 @@ keywords "counting.hypha"
 grammar "../hypha/ops.hypha" infixl infixr infix
 counted
 
-def any_mail _ = true
+def any_mail _ = ⊤
 
 def adder total:
   def m = receive any_mail
@@ -12,8 +12,8 @@ def adder total:
 def endless n = endless (n + 1)
 
 def flat _:
-  spawn (\_ -> endless 0)
-  forward (spawn (\_ -> adder 0))
+  spawn (λ _ → endless 0)
+  forward (spawn (λ _ → adder 0))
 def forward to:
   send to (receive any_mail)
   forward to
@@ -23,7 +23,7 @@ def caretaker times _:
   care times (spawn flat)
 def care times who:
   def m = receive any_mail
-  if kind m == "list" and m.head == "died"
+  if kind m == "list" ∧ m.head == "died"
   | send "screen" m.tail.tail.head
     (if times == 0 | error "it keeps happening" | care (times - 1) (spawn flat))
   | send who m

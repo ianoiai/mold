@@ -1,5 +1,5 @@
 use "../spore/text.hypha"
-wasm int long int -> int: clock_time_get ["import", "clock_time_get"]
+wasm int long int → int: clock_time_get ["import", "clock_time_get"]
 
 struct task: model iters warmups time warmup_time haystack whole        // times in ns. whole: no match in the middle of a character
 def tasks_of t whole = let given = values_in t 0 []: task (value_of "model" given) (count_of "max-iters" given) (count_of "max-warmup-iters" given) (count_of "max-time" given) (count_of "max-warmup-time" given) (value_of "haystack" given) whole
@@ -20,10 +20,10 @@ def now _:
 def time_in i n = if i < 0 | n | time_in (i - 1) (float_add (float_mul n 256) (from_memory (64 + i)))
 def bench search one t:
   def b = tasks_of (file_text (arguments 0).head) t
-  def go = \_ -> total_of b.model search one b
+  def go = λ _ → total_of b.model search one b
   warm go b.warmups b.warmup_time (now 0)
   measure go b.iters b.time (now 0)
-def is_over n most from = n == 0 or not (float_less (float_sub (now 0) from) most)
+def is_over n most from = n == 0 ∨ ¬ (float_less (float_sub (now 0) from) most)
 def warm go n most from:
   if n == 0
   | void
@@ -37,27 +37,27 @@ def measure go n most from:
   if is_over (subtract n 1) most from | void | measure go (subtract n 1) most from
 
 def total_of model search one b
-  | same_text model "count" = matches search (\_ -> 1) b.haystack b.whole 0 (0 - 1) 0
+  | same_text model "count" = matches search (λ _ → 1) b.haystack b.whole 0 (0 - 1) 0
   | same_text model "count-spans" = matches search length_of b.haystack b.whole 0 (0 - 1) 0
   | same_text model "count-captures" = matches search groups_of b.haystack b.whole 0 (0 - 1) 0
-  | same_text model "grep" = lines (\l n -> if one l 0 == false | n | n + 1) b.haystack 0 0 0
-  | same_text model "grep-captures" = lines (\l n -> matches search groups_of l b.whole 0 (0 - 1) n) b.haystack 0 0 0
-  | otherwise = throw (join ["no model ", model])
+  | same_text model "grep" = lines (λ l n → if one l 0 == ⊥ | n | n + 1) b.haystack 0 0 0
+  | same_text model "grep-captures" = lines (λ l n → matches search groups_of l b.whole 0 (0 - 1) n) b.haystack 0 0 0
+  | ⊤ = throw (join ["no model ", model])
 def length_of m = m.tail.head - m.head
 def groups_of m = groups_from m 0
-def groups_from m n = if empty m | n | groups_from m.tail.tail (if m.head == false or m.tail.head == false | n | n + 1)
+def groups_from m n = if empty m | n | groups_from m.tail.tail (if m.head == ⊥ ∨ m.tail.head == ⊥ | n | n + 1)
 def matches search value t whole i last n:
   def m = search t i
-  if m == false
+  if m == ⊥
   | n
   | def end = m.tail.head
-    if m.head == end and (end == last or whole and is_inside t end)
+    if m.head == end ∧ (end == last ∨ whole ∧ is_inside t end)
     | (if i < size t | matches search value t whole (if whole | start_after t i | i + 1) last n | n)
     | matches search value t whole end end (n + value m)
 def start_after t i = if is_inside t (i + 1) | start_after t (i + 1) | i + 1
-def is_inside t i = i < size t and (let b = byte_at t i: not (b < 128) and b < 192)
+def is_inside t i = i < size t ∧ (let b = byte_at t i: 128 ≤ b ∧ b < 192)
 def lines f t from i n
   | i == size t = (if from == i | n | f (line t from i) n)
   | byte_at t i == 10 = lines f t (i + 1) (i + 1) (f (line t from i) n)
-  | otherwise = lines f t from (i + 1) n
-def line t from i = slice t from (if from < i and byte_at t (i - 1) == 13 | i - 1 | i)
+  | ⊤ = lines f t from (i + 1) n
+def line t from i = slice t from (if from < i ∧ byte_at t (i - 1) == 13 | i - 1 | i)

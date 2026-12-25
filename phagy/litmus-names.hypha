@@ -6,5 +6,5 @@ def tail x = x
 
 // names mean what they did
 litmus:
-  "(%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1))))" = show $ rewritten phagy (\xs -> map (+ 1) xs)
-  [2, 3] = phagy (\xs -> map (+ 1) xs) [1, 2]
+  "(%λ (%1) ((%λ () (%define %2 (%λ (%3) (%if (empty %3) (%list) ((cons ((+ 1) (head %3))) (%2 ((%runtime tail) %3)))))) (%2 %1))))" = show $ rewritten phagy (λ xs → map (+ 1) xs)
+  [2, 3] = phagy (λ xs → map (+ 1) xs) [1, 2]

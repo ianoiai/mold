@@ -6,8 +6,8 @@ def appended xs ys zs = either
       xs ≐ cons x more
       zs ≐ cons x rest
       appended more ys rest
-solve 1 \q -> appended [1, 2] [3] q
-solve 9 \q -> fresh a b:
+solve 1 λ q → appended [1, 2] [3] q
+solve 9 λ q → fresh a b:
   q ≐ [a, b]
   appended a b [1, 2]
 
@@ -18,7 +18,7 @@ def shows t q = either
       t ≐ ["List", a]
       q ≐ ["show_list", p]
       shows a p
-solve 1 \q -> shows ["List", ["List", "ℕ"]] q
+solve 1 λ q → shows ["List", ["List", "ℕ"]] q
 
 def member x xs = fresh y more:
   xs ≐ cons y more
@@ -42,7 +42,7 @@ def applies d k ctx f has t type = either
       proves d k ctx x a
       applies d k ctx [f, x] b t type
 def to a b = ["→", a, b]
-def prove type = solve 1 \q -> proves 8 0 [] q type
+def prove type = solve 1 λ q → proves 8 0 [] q type
 prove (to (to "A" "B") (to (to "B" "C") (to "A" "C")))
 prove (to (to "A" (to "B" "C")) (to (to "A" "B") (to "A" "C")))
 prove (to (to (to "A" "B") "A") "A")

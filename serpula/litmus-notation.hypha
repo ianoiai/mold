@@ -4,38 +4,38 @@ use "notation.hypha"
 use "classes.hypha"
 keywords "../litmus/litmus.hypha"
 
-def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail, (second i).head], 256, false, \_ i -> at 2 i]
+def listed = [λ _ i → empty (second i), λ _ i → (second i).head, λ a b → a < b, λ i → [i.head + 1, (second i).tail, (second i).head], 256, ⊥, λ _ i → at 2 i]
 def found flags r t:
   def [regex, groups] = parsed r flags 0
-  def m = matcher listed all_forms false (find regex) (no_groups groups) [0, codes_in t 0, 0 - 1] 0
-  m and map (\i -> if i == false | i | i.head) m
+  def m = matcher listed all_forms ⊥ (find regex) (no_groups groups) [0, codes_in t 0, 0 - 1] 0
+  m ∧ map (λ i → if i == ⊥ | i | i.head) m
 def in_unicode = found ["u", "8"]
 def in_bytes = found []
-def said r = attempt (\_ -> parsed r ["u", "8"] 0) (\why -> why)
+def said r = attempt (λ _ → parsed r ["u", "8"] 0) (λ why → why)
 
 litmus:
   [2, 9, 2, 3, 4, 9] = in_unicode "([a-z])-([0-9]{2,})" "x a-12345"
-  [0, 2, false, false, 1, 2] = in_unicode "(?:(a)|b|(c))+" "bc"
+  [0, 2, ⊥, ⊥, 1, 2] = in_unicode "(?:(a)|b|(c))+" "bc"
   [0, 1, 0, 2] = [at 0 (in_unicode "a+?" "aa"), at 1 (in_unicode "a+?" "aa"), at 0 (in_unicode "(?U)a+?" "aa"), at 1 (in_unicode "(?U)a+?" "aa")]
   // the first way that matches wins, though it matches nothing
   [0, 0] = in_unicode "(?:|a)+" "aaa"
   [0, 0, 0, 0] = in_unicode "(a*)*" "b"
   // a character is what UTF-8 says, or a byte
   [[0, 2], [0, 1]] = [in_unicode "[^a]" "δ", in_bytes "[^a]" "δ"]
-  [[1, 4], [1, 4]] = [in_unicode "[α-☃]" "aδ" and in_unicode "[☀-☃]" "a☃", in_unicode "\\x{2603}" "a☃"]
-  [[0, 3], false] = [in_unicode "(?i)KeY" "kEy", in_unicode "(?i)k(?-i)ey" "kEy"]
+  [[1, 4], [1, 4]] = [in_unicode "[α-☃]" "aδ" ∧ in_unicode "[☀-☃]" "a☃", in_unicode "\\x{2603}" "a☃"]
+  [[0, 3], ⊥] = [in_unicode "(?i)KeY" "kEy", in_unicode "(?i)k(?-i)ey" "kEy"]
   [0, 3] = in_unicode "(?i)k" "K"
   [2, 4] = in_unicode "[a-z&&[^b]--c[:digit:]]+" "bcad1"
   [0, 2] = in_unicode "(?x) a  # a comment\n b" "ab"
-  [[0, 1], false, [2, 3]] = [in_unicode "^a$" "a", in_unicode "^a$" "b\na", in_unicode "(?m)^a$" "b\na"]
+  [[0, 1], ⊥, [2, 3]] = [in_unicode "^a$" "a", in_unicode "^a$" "b\na", in_unicode "(?m)^a$" "b\na"]
   [[2, 3], [0, 1]] = [found ["m", 90] "^a$" "bZa", found [90] "." "\nZ"]
   [[2, 4], [3, 4]] = [in_bytes "\\bab" "b ab", in_bytes "\\Bb" "b ab"]
   // a loop stops when it has gone around on nothing, even if a look asks for what comes next
   [0, 0] = in_bytes "(?:\\b|a)+" "a"
   ["missing", "Unicode's \\b"] = said "\\b"
   // Unicode's tables
-  [[1, 5], [0, 4], false] = [in_unicode "\\w+" " жя ", in_unicode "\\p{Greek}+" "λδж", in_unicode "\\p{Lu}" "ж"]
-  [[2, 4], [2, 4], [0, 2]] = [in_unicode "\\P{L}\\pL" "λ λ" and in_unicode "[^\\p{sc=Greek}]" "λж", in_unicode "[^\\W\\d_\\p{Greek}]" "λж", in_unicode "\\p{gc!=Lu}" "жЖ"]
+  [[1, 5], [0, 4], ⊥] = [in_unicode "\\w+" " жя ", in_unicode "\\p{Greek}+" "λδж", in_unicode "\\p{Lu}" "ж"]
+  [[2, 4], [2, 4], [0, 2]] = [in_unicode "\\P{L}\\pL" "λ λ" ∧ in_unicode "[^\\p{sc=Greek}]" "λж", in_unicode "[^\\W\\d_\\p{Greek}]" "λж", in_unicode "\\p{gc!=Lu}" "жЖ"]
   [[0, 2], [0, 2], [0, 1]] = [in_unicode "(?i)ж" "Ж", in_unicode "(?i)\\p{Lu}" "ж", in_unicode "(?i)\\x{212a}" "k"]
   ["wrong", "no property nonsense"] = said "\\p{nonsense}"
   // whole characters, sorted into classes

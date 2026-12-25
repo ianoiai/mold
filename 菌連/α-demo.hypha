@@ -1,8 +1,8 @@
 use "α菌連.hypha"
 
-solve 1 \q -> new a b: (a ↦ [a, q]) ≐ (b ↦ [b, 1])
-solve 1 \q -> new a b: (a ↦ q) ≐ (b ↦ a)
-solve 1 \q -> fresh t:
+solve 1 λ q → new a b: (a ↦ [a, q]) ≐ (b ↦ [b, 1])
+solve 1 λ q → new a b: (a ↦ q) ≐ (b ↦ a)
+solve 1 λ q → fresh t:
   new a b:
     a # t
     q ≐ [a, t]
@@ -26,4 +26,4 @@ def typed ctx t type = either
         type ≐ to a b
         x # ctx
         typed (cons [x, a] ctx) body b
-solve 1 \q -> new f x: typed [] (f ↦ x ↦ [f, [f, x]]) q
+solve 1 λ q → new f x: typed [] (f ↦ x ↦ [f, [f, x]]) q

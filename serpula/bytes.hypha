@@ -2,7 +2,7 @@ use "../wasm/machine.hypha"
 use "lazy.hypha"
 use "leap.hypha"
 
-def ended t i = not (i < size t)
+def ended t i = size t ≤ i
 def before a b = a < b
 def next i = i + 1
 def character_before t i = if i == 0 | 0 - 1 | byte_at t (i - 1)
@@ -12,17 +12,17 @@ def every_by read on rows k regs i t = follow read on rows regs (element rows k)
 def byte_or_end t i = if i < size t | byte_at t i | 0 - 1
 def one_on t i = i + 1
 def follow read on rows regs row others new won c i t
-  | empty row and not (empty others) = follow read on rows others.head.tail (element rows others.head.head) others.tail new won c i t
+  | empty row ∧ ¬ (empty others) = follow read on rows others.head.tail (element rows others.head.head) others.tail new won c i t
   | empty row = (let ts = turned new []: if empty ts | turned won [] | follow read on rows ts.head.tail (element rows ts.head.head) ts.tail [] won (read t (on t i)) (on t i) t)
-  | state_after row.head < 0 and not (is_always row.head or leads row.head c) = follow read on rows regs row.tail others new won c i t
+  | state_after row.head < 0 ∧ ¬ (is_always row.head ∨ leads row.head c) = follow read on rows regs row.tail others new won c i t
   | state_after row.head < 0 = (let cut = state_after row.head == 0 - 1: follow read on rows regs (if cut | [] | row.tail) (if cut | [] | others) new (cons (noted_at regs (notes_of row.head) i) won) c i t)
-  | leads row.head c and not (is_there (state_after row.head) new) = follow read on rows regs row.tail others (cons (cons (state_after row.head) (noted_at regs (notes_of row.head) i)) new) won c i t
-  | otherwise = follow read on rows regs row.tail others new won c i t
-def leads way c = not (c < way.head) and c < way.tail.head
-def is_there k ts = if empty ts | false | k == ts.head.head or is_there k ts.tail
+  | leads row.head c ∧ ¬ (is_there (state_after row.head) new) = follow read on rows regs row.tail others (cons (cons (state_after row.head) (noted_at regs (notes_of row.head) i)) new) won c i t
+  | ⊤ = follow read on rows regs row.tail others new won c i t
+def leads way c = way.head ≤ c ∧ c < way.tail.head
+def is_there k ts = if empty ts | ⊥ | k == ts.head.head ∨ is_there k ts.tail
 def turned xs ys = if empty xs | ys | turned xs.tail (cons xs.head ys)
 def noted_at regs notes i = if empty notes | regs | turned (noted_by regs notes i []) []
 def noted_by regs notes i done = if empty notes | done | noted_by regs.tail notes.tail i (cons (if notes.head | i | regs.head) done)
 def simulated = (cell simulate).inside
 def skipped = (cell skip_to).inside
-def bytes = [ended, byte_at, before, next, 256, simulated, character_before, \width n far fits most i t -> skipped width n far fits most i t]
+def bytes = [ended, byte_at, before, next, 256, simulated, character_before, λ width n far fits most i t → skipped width n far fits most i t]

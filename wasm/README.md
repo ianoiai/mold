@@ -53,7 +53,7 @@ Patterns, as in `def [a, b] = xs`, take lists apart with the program's own `head
 |---|---|
 | `struct p: a b` | makes `p a b`, `is_p x`, the fields `x.a` and `x.b`, and `set_a x v` |
 | `struct p a:`, and lines `b c = []` | makes `p a`, where `b` and `c` start as `[]`. What they start as can use `a` |
-| `wasm int int -> test: < "48" "a<b"` | makes `<` an instruction, or more of them: a line for each |
+| `wasm int int → test: < "48" "a<b"` | makes `<` an instruction, or more of them: a line for each |
 
 An instruction is a function that does nothing, noted `["wasm", types, type, bytes, JavaScript]`, or with a list for what depends on
 the program. The JavaScript of one can name `run` and `to_word`, below, and one with `""` for its bytes is only for JavaScript.
@@ -78,12 +78,12 @@ is one of
 | | |
 |---|---|
 | `x` | a variable |
-| `["constant", v]` | a number, a string, true, false, `[]` or void |
+| `["constant", v]` | a number, a string, ⊤, ⊥, `[]` or void |
 | `["global", u]` | a value that is made once, at the start |
 | `["function", u]` | a function, as a value |
 | `["call", u, args]` | a call of one, with all its arguments |
 | `["do", instruction, args]` | an instruction of `machine.hypha` |
-| `["fn", x, xs, c, n]` | `\xs -> c`, which is `x` in itself. `n` is its arity: 0 if `xs` is one list of all arguments |
+| `["fn", x, xs, c, n]` | `λ xs → c`, which is `x` in itself. `n` is its arity: 0 if `xs` is one list of all arguments |
 | `["let", x, c, c]`, `["if", c, c, c]` | |
 | `["global=", u, c, c]` | only at the start: gives `u` its value, and goes on |
 
@@ -96,8 +96,8 @@ and `held x e` the value of `x` in `e` when the program runs.
 
 | | |
 |---|---|
-| `operative_of c e own` | the operative that code starts with, or false |
-| `lambda_of c e own` | `[parameters, code ...]`, or false |
+| `operative_of c e own` | the operative that code starts with, or ⊥ |
+| `lambda_of c e own` | `[parameters, code ...]`, or ⊥ |
 | `peeled f e own n` | what a function takes, call by call, for `n` calls at most: `[parameters for each, body]` |
 | `expanded c e own` | `c` without macros at the start, but for `λ` |
 | `owner x v e` | a file where `x` is `v`, which still says what it was made from |
@@ -136,7 +136,7 @@ call of it is as good as an instruction.
 `[how many times d, what is left]`. `u` and `s` write numbers as LEB128. `raw` keeps the bytes of each string in hexadecimal, as there
 are few different ones.
 
-**Types.** The first ones are always the same, as `machine.hypha` knows their numbers: 0 text, 1 mark (true, false and void), 2 float,
+**Types.** The first ones are always the same, as `machine.hypha` knows their numbers: 0 text, 1 mark (⊤, ⊥ and void), 2 float,
 3 continuation, 4 what one does, 5 function. `system_type` is for what the system calls, or is called, and these come after all
 others. Two structs with equal fields are still different types. Where a type can also be one of the machine's own, as in a
 cast, its number is signed, so it is written with `s`.
@@ -146,7 +146,7 @@ cast, its number is signed, so it is written with `s`.
 | | |
 |---|---|
 | `count`, `locals` | how many there are, and their types, but for parameters, the last one first |
-| `back`, `own` | what gives the continuation of what is being written, or false if it is plain, and that of the function |
+| `back`, `own` | what gives the continuation of what is being written, or ⊥ if it is plain, and that of the function |
 
 `place t f` is a new variable of type `t`. `unpacked` gets captured variables from what the function is called with.
 `function_value f` gives a global function its usual form, which it needs as a value.
@@ -185,4 +185,4 @@ An argument of type `word` is text as a string of JavaScript, or any other value
 program becomes one at once.
 
 `function_text f` is a function as a value, and `operand t c` is `c` as one of type `t`, or something is thrown. `body_text c back` has
-statements that go on to the continuation `back` with `c`; for a plain function, that is false.
+statements that go on to the continuation `back` with `c`; for a plain function, that is ⊥.

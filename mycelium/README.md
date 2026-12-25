@@ -20,7 +20,7 @@ After a block on the line of its group, alternatives can follow below, as in Rho
 
 **Tokens.** Each knows how to find the next. A character is a string, and a set of them is a string of ranges: the first and the
 last of each. `past_string` goes on from after the first `"`, if there is another. Colons at the end of an operator are tokens of
-their own; `before_colons` finds where they start. `new_lines` gives the line, and where it starts, after moving from `i` to `j`.
+their own; `before_colons` finds where they start. What is `alone_always` is a token by itself, and no operator. `new_lines` gives the line, and where it starts, after moving from `i` to `j`.
 
 **Grammar.** It is a table, an environment, from token to rule. That is `"end"`, `"separator"`, or a `rule`: `terms_of` parses from
 its token to the end of the group, and `goes_on` says whether it may start a line without ending the group. Every parser takes a

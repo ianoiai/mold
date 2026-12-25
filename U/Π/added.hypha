@@ -2,7 +2,7 @@ use "rules.hypha"
 former "⊤":
   element _ _ _ = ["unit"]
   read _ _ _ = data ["unit"]
-  same _ _ _ _ = true
+  same _ _ _ _ = ⊤
 def late s ts:
   def t = value s (term s ts).result
   def f = (term s (tail ts)).result

@@ -11,13 +11,13 @@ def walk_call s w:
   | walk s (applied_to w.handed f)
   | called (symbol (if is_unknown (function_of f) | "%calling" | "%call")) f w.handed
 def applied_to v f = if is_plain f | with (bound_by f) v f.under_it | let y = private 0: with y v (open_at f y)
-def is_call w = is_pair w and (w.call == symbol "%call" or w.call == symbol "%calling")
+def is_call w = is_pair w ∧ (w.call == symbol "%call" ∨ w.call == symbol "%calling")
 def function_of f = if is_call f | function_of f.callee | base f
 def as_function w = bind (function_of w) (name_ "y" ↦ unknown_ 0)
 def meet_call a b
   | is_call b = both (≐ a.callee b.callee) (≐ a.handed b.handed)
   | is_tie b = meet b a
-  | otherwise = no
+  | ⊤ = no
 former "%call":
   walk = walk_call
   meet = meet_call
@@ -25,30 +25,30 @@ former "%calling":
   walk = walk_call
   solve a b = both (as_function a) (≐ a b)
   apart x w = both (as_function w) (# x w)
-  occurs s x w = occurs s x (tail w) and "maybe"
+  occurs s x w = occurs s x (tail w) ∧ "maybe"
 former "%λ":
-  extend a b = under_new a b (\y -> b · y)
+  extend a b = under_new a b (λ y → b · y)
 
-def guessed s = guess_one (filter (\e -> not (empty e)) (map (\p -> sides s p.shown) (waiting s))) s
+def guessed s = guess_one (filter (λ e → ¬ (empty e)) (map (λ p → sides s p.shown) (waiting s))) s
 def guess_one es s = if empty es | [s] | guess_for (head es) s
 def sides s shown
-  | not (head shown == "≐") = []
-  | otherwise = let e = map (walk s) (tail shown): append (one_side e) (one_side [head (tail e), head e])
-def one_side e = if is_delayed (head e) and not (is_open (head (tail e))) | e | []
+  | head shown ≠ "≐" = []
+  | ⊤ = let e = map (walk s) (tail shown): append (one_side e) (one_side [head (tail e), head e])
+def one_side e = if is_delayed (head e) ∧ ¬ (is_open (head (tail e))) | e | []
 def guess_for e s:
   def u = head e
   def t = head (tail e)
-  def apart_already x = surely (# x (base u)) s == true
-  def is_function x = let v = walk s (moved x u): is_name v or is_tie v
-  def names = filter (\x -> not (apart_already x)) (names_in u)
+  def apart_already x = surely (# x (base u)) s == ⊤
+  def is_function x = let v = walk s (moved x u): is_name v ∨ is_tie v
+  def names = filter (λ x → ¬ (apart_already x)) (names_in u)
   def heads = if is_call t | cons [] (filter is_function names) | [[]]
-  \_ -> then (any_of (map (bind (base u)) (append names (map (outline s t) heads))) s) (\s -> \_ -> guessed s)
+  λ _ → then (any_of (map (bind (base u)) (append names (map (outline s t) heads))) s) (λ s → λ _ → guessed s)
 def any_of gs s = if empty gs | [] | or_else (head gs s) (any_of (tail gs) s)
 
 def outline s t f
   | is_call t = outline s (walk s t.callee) f · unknown_ 0
   | is_name f = f
   | is_tie t = name_ (name (bound_by t)) ↦ unknown_ 0
-  | is_pair t = cons (let w = walk s (head t): if kind w == "string" or kind w == "number" | w | unknown_ 0) (outline s (walk s (tail t)) [])
-  | otherwise = t
-def solve_calls n f = solve n (\q -> both (f q) guessed)
+  | is_pair t = cons (let w = walk s (head t): if kind w == "string" ∨ kind w == "number" | w | unknown_ 0) (outline s (walk s (tail t)) [])
+  | ⊤ = t
+def solve_calls n f = solve n (λ q → both (f q) guessed)

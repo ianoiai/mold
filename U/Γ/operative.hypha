@@ -13,8 +13,8 @@ former "⇝":
   wrong = "an operative"
 record printed: ctx operand env yields                      // the names of Γ, c and r, and what is under them
 def operative_text short a xs
-  | any (\x -> mentions x xs.yields) (take 3 xs) = "ϝ " ++ text xs.ctx ++ " (" ++ text xs.operand ++ " : " ++ a ++ ") " ++ text xs.env ++ " ⇝ " ++ text xs.yields
-  | otherwise = short ++ " ⇝ " ++ text xs.yields
+  | any (λ x → mentions x xs.yields) (take 3 xs) = "ϝ " ++ text xs.ctx ++ " (" ++ text xs.operand ++ " : " ++ a ++ ") " ++ text xs.env ++ " ⇝ " ++ text xs.yields
+  | ⊤ = short ++ " ⇝ " ++ text xs.yields
 def bound_in p n = if n == 0 | [p] | (let f = at 2 (tail p): cons (head (at 1 f)) (bound_in (at 2 f) (n - 1)))
 def context_type = data ["□", data ["U", 0]]
 def environment_type G = [reference "$", G]
@@ -29,7 +29,7 @@ def simple_type = rule a b:
 
 def operative s ts:
   def p = if length ts < 5 | [] | words (at 1 ts)
-  length p == 2 and any (== (name (at 3 ts))) ["→", "⇝"] or complain s "expected ϝ Γ (c : A) r →"
+  length p == 2 ∧ name (at 3 ts) ∈ ["→", "⇝"] ∨ complain s "expected ϝ Γ (c : A) r →"
   def a = group s (at 1 (last p))
   def m = level s a
   def G = assume s (at 0 ts) (evaluate s context_type)
@@ -47,7 +47,7 @@ def operate s f a:
   def G = captured s e []
   def xs = map local G
   def given = variables s (settled s (quote type t.operand_type 0))
-  any (\x -> any (== x) xs) given and complain s ("the type of an operand can't depend on a variable in it: " ++ type_text t.operand_type)
+  any (λ x → x ∈ xs) given ∧ complain s ("the type of an operand can't depend on a variable in it: " ++ type_text t.operand_type)
   def here = module s "context.hypha"
   def r = unique (symbol "r")
   def operand = lambda r (put_in (projections here G r []) e)
@@ -55,46 +55,46 @@ def operate s f a:
   typed (applied (code f) args) (instance t.call_type (map (evaluate s) args))
 def from here x = code (term here [symbol x]).result
 
-def variables s c = filter (\x -> any (\l -> l.local == x) (locals s)) (symbols c)
+def variables s c = filter (λ x → any (λ l → l.local == x) (locals s)) (symbols c)
 def symbols c
   | kind c == "symbol" = [c]
-  | is_atom c or is_splice c = []
-  | otherwise = concat (map symbols c)
+  | is_atom c ∨ is_splice c = []
+  | ⊤ = concat (map symbols c)
 def put_in ys c
   | kind c == "symbol" = lookup ys c
-  | is_atom c or is_splice c = c
-  | otherwise = map (put_in ys) c
+  | is_atom c ∨ is_splice c = c
+  | ⊤ = map (put_in ys) c
 
 def settled s c = put_in (concat (map (decided s) (variables s c))) c
 def decided s x:
   def t = local_type s x
   def v = evaluate s x
   if equal t v (variable_of t x) | [] | [renaming x (settled s (quote t v 0))]
-def local_type s x = (head (filter (\l -> l.local == x) (locals s))).its_sort
+def local_type s x = (head (filter (λ l → l.local == x) (locals s))).its_sort
 
 record captive: local domain                                // a symbol, and its type's code
 def captured s c done = captured_each s (variables s c) done
 def captured_each s xs done
   | empty xs = done
-  | any (\d -> d.local == head xs) done = captured_each s (tail xs) done
-  | otherwise:
+  | any (λ d → d.local == head xs) done = captured_each s (tail xs) done
+  | ⊤:
       def t = settled s (quote type (local_type s (head xs)) 0)
-      level_of (evaluate s t) == 0 or complain s ("an operand can only use variables of types in U 0, not " ++ stem (name (head xs)) ++ " : " ++ text t)
+      level_of (evaluate s t) == 0 ∨ complain s ("an operand can only use variables of types in U 0, not " ++ stem (name (head xs)) ++ " : " ++ text t)
       captured_each s (tail xs) (append (captured s t done) [captive (head xs) t])
 
 def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [renaming (head G).local y] (context here (tail G)))
 def context here G
   | empty G = from here "None"
   | empty (tail G) = (head G).domain
-  | otherwise = [[from here "And", (head G).domain], rest_of here G]
+  | ⊤ = [[from here "And", (head G).domain], rest_of here G]
 def environment here G
   | empty G = from here "none"
   | empty (tail G) = (head G).local
-  | otherwise = applied (from here "and") [(head G).domain, rest_of here G, (head G).local, environment here (tail G)]
+  | ⊤ = applied (from here "and") [(head G).domain, rest_of here G, (head G).local, environment here (tail G)]
 def projections here G r done
   | empty G = done
   | empty (tail G) = append done [renaming (head G).local r]
-  | otherwise:
+  | ⊤:
       def part x = applied (from here x) (append (map (put_in done) [(head G).domain, rest_of here G]) [r])
       projections here (tail G) (part "second") (append done [renaming (head G).local (part "first")])
 

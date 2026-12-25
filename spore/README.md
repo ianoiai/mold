@@ -26,7 +26,7 @@ An operative can bind names it is given, and stays hygienic:
 
     (define or2 (ϝ (a b) e (let ((t (eval a e))) (if t t (eval b e)))))
     (define t 5)
-    (or2 #f t)                                    ; 5
+    (or2 ⊥ t)                                    ; 5
 
 Delimited control, resumed twice:
 
@@ -48,7 +48,7 @@ Environments are values:
 
 `(attempt f bad)` calls `f` without operands, and `(bad why)` if something in it goes wrong. `(error why)` does, with any
 value as the reason; so do a value that a primitive isn't for, a missing name or file, and text that can't be read. Hypha has
-both too: `attempt (\_ -> e) (\why -> ...)`, compiled or not. An `attempt` is also a `reset`, so a fault goes to
+both too: `attempt (λ _ → e) (λ why → ...)`, compiled or not. An `attempt` is also a `reset`, so a fault goes to
 the innermost one that is running, and a continuation taken out of one no longer has it. Without one, a fault ends
 the program, or only the line at the prompt. Running out of memory, or never ending, can't be caught.
 
@@ -67,8 +67,8 @@ so redefining an operator is always safe.
 `(macro f)` makes an operative that evaluates whatever `f` rewrites its operands to. Each use is
 rewritten once; `λ`, `let`, `cond` and `and` are made this way.
 
-`(noted f x)` is the function `f` with `x` said about it, and `(note f)` is that `x`, or `#f`. `(closure f)` is what
-`ϝ` made `f` from, its parameters and body, with the environment it was made in, or `#f` for a primitive. For what
+`(noted f x)` is the function `f` with `x` said about it, and `(note f)` is that `x`, or `⊥`. `(closure f)` is what
+`ϝ` made `f` from, its parameters and body, with the environment it was made in, or `⊥` for a primitive. For what
 `macro` made, it is the operative that rewrites.
 
 ## How it works: spore.hypha
@@ -92,13 +92,13 @@ for its environment, and pairs of names and functions.
 
 ## How it works: text.hypha
 
-Strings are UTF-8. Numbers are ints, or floats if they are large, and `number_in t` is one or false.
+Strings are UTF-8. Numbers are ints, or floats if they are large, and `number_in t` is one or ⊥.
 
 **The system** is as WASI has it (preview 1, 2019). It only sees memory: 0 for what is asked for, 64 for what comes back, and 1024
 on for bytes.
 
 | | |
 |---|---|
-| `read_part from n` | at most `n` bytes from there: `""` at the end, false if there is nothing to read, as in a directory |
+| `read_part from n` | at most `n` bytes from there: `""` at the end, ⊥ if there is nothing to read, as in a directory |
 | `line_from from parts` | the next line from there with its end, or what is left, `""` at the end |
-| `file_text path` | the text of a file, or false. The first directory that is open is the one this runs in, and the second is `/` |
+| `file_text path` | the text of a file, or ⊥. The first directory that is open is the one this runs in, and the second is `/` |

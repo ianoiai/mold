@@ -11,5 +11,5 @@ def by_twos n far fits most end t:
   | 0 - 1
 def is_fit fits most i t bit:
   if most == 0
-  | true
-  | not (bits_and (byte_at fits (byte_at t i) - 35) bit == 0) and is_fit fits (most - 1) (i + 1) t (bit + bit)
+  | ⊤
+  | bits_and (byte_at fits (byte_at t i) - 35) bit ≠ 0 ∧ is_fit fits (most - 1) (i + 1) t (bit + bit)

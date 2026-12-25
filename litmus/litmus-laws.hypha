@@ -2,20 +2,20 @@ use "laws.hypha"
 keywords "litmus.hypha"
 
 def list_of g = if choose 4 == 0 | [] | (let x = g 0: cons x (list_of g))
-def lists _ = list_of (\_ -> choose 100)
+def lists _ = list_of (λ _ → choose 100)
 def pairs _ = [choose 3, choose 3]
 def rev xs = reverse xs []
-def sorted xs = empty xs or empty xs.tail or not (second xs < xs.head) and sorted xs.tail
+def sorted xs = empty xs ∨ empty xs.tail ∨ xs.head ≤ second xs ∧ sorted xs.tail
 
 litmus:
-  [] = law (random 100 1) lists \xs -> rev (rev xs) == xs
-  [] = law (all_of 9) pairs \[a, b] -> a + b == b + a
-  ["there are more"] = law (all_of 8) pairs \[a, b] -> a + b == b + a
+  [] = law (random 100 1) lists λ xs → rev (rev xs) == xs
+  [] = law (all_of 9) pairs λ [a, b] → a + b == b + a
+  ["there are more"] = law (all_of 8) pairs λ [a, b] → a + b == b + a
   // what is wrong is made small, and can be run again
-  ["not for", [1, 0], "which gives", false, "again [1, 1, 1, 0, 0]"] = law (random 100 1) lists sorted
-  ["not for", [1, 0], "which gives", false, "again [1, 1, 1, 0, 0]"] = law (again [1, 1, 1, 0, 0]) lists sorted
-  ["not for", [2, 1], "which gives", false, "again [2, 1]"] = law (all_of 9) pairs \[a, b] -> a < 2 or not (b == 1)
-  ["not for", [0, 0, 0, 0, 0], "which gives", false, "again [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0]"] = law (random 200 1) lists \xs -> length xs < 5
-  ["not for", [0], "which gives", ["fails", "not a pair: ()"], "again [1, 0, 0]"] = law (random 200 1) lists \xs -> empty xs or xs.tail.head < 60
+  ["not for", [1, 0], "which gives", ⊥, "again [1, 1, 1, 0, 0]"] = law (random 100 1) lists sorted
+  ["not for", [1, 0], "which gives", ⊥, "again [1, 1, 1, 0, 0]"] = law (again [1, 1, 1, 0, 0]) lists sorted
+  ["not for", [2, 1], "which gives", ⊥, "again [2, 1]"] = law (all_of 9) pairs λ [a, b] → a < 2 ∨ b ≠ 1
+  ["not for", [0, 0, 0, 0, 0], "which gives", ⊥, "again [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0]"] = law (random 200 1) lists λ xs → length xs < 5
+  ["not for", [0], "which gives", ["fails", "not a pair: ()"], "again [1, 0, 0]"] = law (random 200 1) lists λ xs → empty xs ∨ xs.tail.head < 60
   // the same seed makes the same values
-  true = (make lists rolled 77).value == (make lists rolled 77).value
+  ⊤ = (make lists rolled 77).value == (make lists rolled 77).value

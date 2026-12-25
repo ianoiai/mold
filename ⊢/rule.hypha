@@ -17,21 +17,21 @@ def premise s xs g ts more:
     | mark == "⇒" = [[[[symbol "infer", symbol "s"], x], if empty (tail rest) | "" | name (head rest)], bind (if empty (tail rest) | rest | tail rest) []]
     | mark == "⇐" = let t = as_type xs (expression s rest): [bind [x] [x], [[[symbol "expect", symbol "s"], t], x]]
     | mark == "=" = let e = expression s rest: [bind [x] [x], e]
-    | otherwise = let e = group s g: [bind [symbol "_"] [], e]
+    | ⊤ = let e = group s g: [bind [symbol "_"] [], e]
   by_mark
 def conclusion s xs g:
   def ts = tail (tail g)
-  def c = split (\t -> name t == "⇒") ts
+  def c = split (λ t → name t == "⇒") ts
   if empty (second c)
   | group s g
   | [[symbol "typed", meaning xs (symbol "as_code") (expression s (head c))], as_type xs (expression s (tail (second c)))]
-def without ys xs = filter (\x -> not (any (== x) ys)) xs
+def without ys xs = filter (λ x → ¬ (x ∈ ys)) xs
 
 def as_type xs t = meaning xs [symbol "as_value", symbol "s"] t
 def meaning xs how c
   | empty xs = c
   | mentions (head xs) c = [under [head xs] (meaning (tail xs) how c), [how, head xs]]
-  | otherwise = meaning (tail xs) how c
-def mentions x c = c == x or kind c == "list" and any (mentions x) c
+  | ⊤ = meaning (tail xs) how c
+def mentions x c = c == x ∨ kind c == "list" ∧ any (mentions x) c
 
 def keywords = [["rule", rule]]

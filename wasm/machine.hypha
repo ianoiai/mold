@@ -6,52 +6,56 @@ infixl + ~over ==
 infixl - ~like +
 infix ==
 infix < ~like ==
-infixr and ~over or ~under ==
-infixr or ~under ==
-macro and a b = if a | b | false
-macro or a b = (\t -> if t | t | b) a
+infix ≠ ~like ==
+infix ≤ ~like ==
+infixr ∧ ~over ∨ ~under ==
+infixr ∨ ~under ==
+macro ∧ a b = if a | b | ⊥
+macro ∨ a b = (λ t → if t | t | b) a
+macro ≠ a b = ¬ (a == b)
+macro ≤ a b = ¬ (b < a)
 
-wasm any any -> test: == "d3" "a===b"
-wasm int int -> int:
+wasm any any → test: == "d3" "a===b"
+wasm int int → int:
   + "6a" "(a+b)<<1>>1"
   - "6b" "(a-b)<<1>>1"
   * "6c" "Math.imul(a,b)<<1>>1"
   over "6d" "a/b|0"
   rest_over "6f" "a%b"
   bits_and "71" "a&b"
-wasm int int -> test: < "48" "a<b"
-wasm any -> test:
+wasm int int → test: < "48" "a<b"
+wasm any → test:
   empty "d1" "a===null"
   is_int "fb146c" "Number.isInteger(a)&&a<<1>>1===a"
   is_float "fb1402" "typeof a==='number'&&!(Number.isInteger(a)&&a<<1>>1===a)"
   is_text "fb1400" "a instanceof Uint8Array"
   is_function "fb1405" "a instanceof s_function"
-wasm test -> test: not "45" "!a"
-wasm -> any:
+wasm test → test: ¬ "45" "!a"
+wasm → any:
   void "2302" "undefined"
   trap "00" "crash()"
-wasm int -> int: as_int "" "a"
-wasm float float -> float:
+wasm int → int: as_int "" "a"
+wasm float float → float:
   float_add "a0" "a+b"
   float_sub "a1" "a-b"
   float_mul "a2" "a*b"
   float_div "a3" "a/b"
-wasm float float -> test:
+wasm float float → test:
   float_less "63" "a<b"
   float_same "61" "a===b"
-wasm float -> float: round_down "9c" "Math.floor(a)"
-wasm int -> float: float_of "b7" "a"
-wasm float -> int: int_of "fc02" "Math.trunc(a)"
-wasm int -> text: new_text "fb0700" "new Uint8Array(a)"
-wasm text -> int: size "fb0f" "a.length"
-wasm text int -> int: byte_at "fb0d00" "a[b]"
-wasm text int int -> none: set_byte "fb0e00" "a[b]=c"
-wasm text int text int int -> none: copy_text "fb110000" "a.set(c.subarray(d,d+e),b)"
-wasm int -> int: from_memory "2d0000" "bytes[a]"
-wasm int int -> none:
+wasm float → float: round_down "9c" "Math.floor(a)"
+wasm int → float: float_of "b7" "a"
+wasm float → int: int_of "fc02" "Math.trunc(a)"
+wasm int → text: new_text "fb0700" "new Uint8Array(a)"
+wasm text → int: size "fb0f" "a.length"
+wasm text int → int: byte_at "fb0d00" "a[b]"
+wasm text int int → none: set_byte "fb0e00" "a[b]=c"
+wasm text int text int int → none: copy_text "fb110000" "a.set(c.subarray(d,d+e),b)"
+wasm int → int: from_memory "2d0000" "bytes[a]"
+wasm int int → none:
   to_memory "3a0000" "bytes[a]=b"
   set_word "360200" "words.setInt32(a,b,true)"
-wasm int -> int:
+wasm int → int:
   word_at "280200" "words.getInt32(a,true)"
   more_memory "4000" "grow(a)"
 
@@ -60,22 +64,22 @@ def cons a d = pair a d []
 struct cell: inside
 struct wrong: what got                  // the fault of an instruction: a value that isn't what it is for
 
-wasm any -> int: arity "fb1605fb020500" "a.f0"
-wasm any any -> any: exactly1 ["exactly"]
-wasm any any any -> any: exactly2 ["exactly"]
-wasm any any any any -> any: exactly3 ["exactly"]
+wasm any → int: arity "fb1605fb020500" "a.f0"
+wasm any any → any: exactly1 ["exactly"]
+wasm any any any → any: exactly2 ["exactly"]
+wasm any any any any → any: exactly3 ["exactly"]
 def apply1 f a
-  | not (is_function f) = call_all f [a]
+  | ¬ (is_function f) = call_all f [a]
   | arity f < 2 = exactly1 f (if arity f == 0 | [a] | a)
-  | arity f == 2 = \b -> exactly2 f a b
-  | otherwise = \b c -> exactly3 f a b c
-def apply2 f a b = if is_function f and arity f == 2 | exactly2 f a b | apply1 (apply1 f a) b
-def apply3 f a b c = if is_function f and arity f == 3 | exactly3 f a b c | apply1 (apply2 f a b) c
+  | arity f == 2 = λ b → exactly2 f a b
+  | ⊤ = λ b c → exactly3 f a b c
+def apply2 f a b = if is_function f ∧ arity f == 2 | exactly2 f a b | apply1 (apply1 f a) b
+def apply3 f a b c = if is_function f ∧ arity f == 3 | exactly3 f a b c | apply1 (apply2 f a b) c
 def call_all f vs = exactly1 f vs.head
 
-wasm -> continuation: returning ["returning"]
-wasm any any -> any: resume ["resume"]
-wasm any -> any: throw "0800" "fail(a)"
+wasm → continuation: returning ["returning"]
+wasm any any → any: resume ["resume"]
+wasm any → any: throw "0800" "fail(a)"
 def outer = cell []
 def enter k = set_inside outer (cons k outer.inside)
 def leave v:
@@ -93,12 +97,12 @@ def caught why = unwound outer.inside (described why)
 def unwound ks why
   | empty ks = uncaught why
   | empty ks.kept = unwound ks.tail why
-  | otherwise = let _ = set_inside outer ks.tail: resume ks.head (apply1 ks.kept why)
+  | ⊤ = let _ = set_inside outer ks.tail: resume ks.head (apply1 ks.kept why)
 def described why = why
 def uncaught why = trap
 def shift f:
   def k = returning
-  leave (f (\v -> resumed k v))
+  leave (f (λ v → resumed k v))
 def resumed k v:
   enter returning
   resume k v

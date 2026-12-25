@@ -18,42 +18,42 @@ def slice t i j:
   def s = new_text (end - from)
   copy_text s 0 t from (size s)
   s
-def character t i = let b = (if i < size t and not (i < 0) | byte_at t i | 0): slice t i (i + (if b < 192 | 1 | (if b < 224 | 2 | (if b < 240 | 3 | 4))))
-def same_text a b = a == b or size a == size b and first_difference a b 0 == size a
-def first_difference a b i = if i < size a and i < size b | (if byte_at a i == byte_at b i | first_difference a b (i + 1) | i) | i
-def less_text a b = let i = first_difference a b 0: i < size b and (i == size a or byte_at a i < byte_at b i)
+def character t i = let b = (if i < size t ∧ 0 ≤ i | byte_at t i | 0): slice t i (i + (if b < 192 | 1 | (if b < 224 | 2 | (if b < 240 | 3 | 4))))
+def same_text a b = a == b ∨ size a == size b ∧ first_difference a b 0 == size a
+def first_difference a b i = if i < size a ∧ i < size b | (if byte_at a i == byte_at b i | first_difference a b (i + 1) | i) | i
+def less_text a b = let i = first_difference a b 0: i < size b ∧ (i == size a ∨ byte_at a i < byte_at b i)
 def hash t m i h = if i == size t | bits_and (h * 663608941) 1073741823 | hash t m (i + 1) (h * m + byte_at t i)
 def digest t = join [show_number (hash t 31 0 7), "-", show_number (hash t 1000003 0 7)]
 
-def number x = if float_less x 1073741824 and float_less (0 - 1073741824) x | int_of x | x
+def number x = if float_less x 1073741824 ∧ float_less (0 - 1073741824) x | int_of x | x
 def add a b = number (float_add a b)
 def subtract a b = number (float_sub a b)
 def multiply a b = number (float_mul a b)
 def less a b = if is_text a | less_text a b | float_less a b
-def is_number x = is_int x or is_float x
+def is_number x = is_int x ∨ is_float x
 def show_number x = if float_less x 0 | join ["-", show_number (float_sub 0 x)] | digits x ""
 def digits x rest:
   def q = round_down (float_div x 10)
   def t = join [letter (48 + int_of (float_sub x (float_mul q 10))), rest]
   if float_same q 0 | t | digits q t
 def number_in t
-  | size t == 0 or byte_at t (size t - 1) == 45 = false
-  | byte_at t 0 == 45 = let n = digits_in t 1 0: n and subtract 0 n
-  | otherwise = digits_in t 0 0
+  | size t == 0 ∨ byte_at t (size t - 1) == 45 = ⊥
+  | byte_at t 0 == 45 = let n = digits_in t 1 0: n ∧ subtract 0 n
+  | ⊤ = digits_in t 0 0
 def digits_in t i n
   | i == size t = n
-  | byte_at t i < 48 or 57 < byte_at t i = false
-  | otherwise = digits_in t (i + 1) (add (multiply n 10) (byte_at t i - 48))
+  | byte_at t i < 48 ∨ 57 < byte_at t i = ⊥
+  | ⊤ = digits_in t (i + 1) (add (multiply n 10) (byte_at t i - 48))
 
-wasm int int int int -> int:
+wasm int int int int → int:
   fd_write ["import", "fd_write"]
   fd_read ["import", "fd_read"]
-wasm int -> int: fd_close ["import", "fd_close"]
-wasm int int int int int long long int int -> int: path_open ["import", "path_open"]
-wasm int int -> int:
+wasm int → int: fd_close ["import", "fd_close"]
+wasm int int int int int long long int int → int: path_open ["import", "path_open"]
+wasm int int → int:
   args_sizes_get ["import", "args_sizes_get"]
   args_get ["import", "args_get"]
-wasm int -> none: proc_exit ["import", "proc_exit"]
+wasm int → none: proc_exit ["import", "proc_exit"]
 
 def given t i j at = if i == j | j | (let _ = to_memory at (byte_at t i): given t (i + 1) j (at + 1))
 def taken t i n at = if i == n | t | (let _ = set_byte t i (from_memory at): taken t (i + 1) n (at + 1))
@@ -72,14 +72,14 @@ def uncaught why = failed (if is_text why | why | "a fault")
 
 def read_part from n:
   buffer n
-  if fd_read from 0 1 64 == 0 | taken (new_text (word_at 64)) 0 (word_at 64) 1024 | false
+  if fd_read from 0 1 64 == 0 | taken (new_text (word_at 64)) 0 (word_at 64) 1024 | ⊥
 def read_all from parts:
   def t = read_part from 32768
-  if t and not (size t == 0) | read_all from (cons t parts) | t and join (backwards parts [])
+  if t ∧ size t ≠ 0 | read_all from (cons t parts) | t ∧ join (backwards parts [])
 
 def line_from from parts:
-  def t = read_part from 1 or ""
-  if same_text t "" or same_text t "\n" | join (backwards (cons t parts) []) | line_from from (cons t parts)
+  def t = read_part from 1 ∨ ""
+  if same_text t "" ∨ same_text t "\n" | join (backwards (cons t parts) []) | line_from from (cons t parts)
 def backwards xs ys = if empty xs | ys | backwards xs.tail (cons xs.head ys)
 
 def file_text path:
@@ -90,7 +90,7 @@ def file_text path:
     def t = read_all from []
     fd_close from
     t
-  | false
+  | ⊥
 def arguments _:
   args_sizes_get 0 4
   def n = word_at 0
@@ -104,4 +104,4 @@ def after_last b t i = if i == 0 | 0 | (if byte_at t (i - 1) == b | i | after_la
 def directory path = slice path 0 (after_last 47 path (size path))
 def above d = directory (slice d 0 (size d - 1))
 def beside from path = if starts path "/" | path | climbed (directory from) path
-def climbed d path = if starts path "../" and 0 < size d | climbed (above d) (slice path 3 (size path)) | join [d, path]
+def climbed d path = if starts path "../" ∧ 0 < size d | climbed (above d) (slice path 3 (size path)) | join [d, path]

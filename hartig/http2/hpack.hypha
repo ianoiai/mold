@@ -33,15 +33,15 @@ def unpacked t = unpacked_from t (new_text (over (size t * 8) 5)) 0 0 0 0 rows
 def unpack t to n i from last left:
   def c = 2 * last + bit t i
   def met = nth c left.head
-  if met == false
+  if met == ⊥
   | unpacked_from t to n (i + 1) from (c - count left.head) left.tail
   | (if met == 256 | unreadable void | set_byte to n met)
     unpacked_from t to (n + 1) (i + 1) (i + 1) 0 rows
 def unpacked_from t to n i from last left
   | i < 8 * size t = unpack t to n i from last left
-  | i - from < 8 and all_ones t from i = slice to 0 n
-  | otherwise = unreadable void
-def all_ones t i end = i == end or bit t i == 1 and all_ones t (i + 1) end
+  | i - from < 8 ∧ all_ones t from i = slice to 0 n
+  | ⊤ = unreadable void
+def all_ones t i end = i == end ∨ bit t i == 1 ∧ all_ones t (i + 1) end
 
 def packed t:
   def bits = length_packed t 0 0
@@ -56,8 +56,8 @@ def pack t k to i:
   | void
   | put_bits to i (code_of (byte_at t k) 0 rows) (size_of (byte_at t k))
     pack t (k + 1) to (i + size_of (byte_at t k))
-def code_of c lowest left = let p = place_of c left.head 0: if p == false | code_of c (2 * (lowest + count left.head)) left.tail | lowest + p
-def place_of c xs n = if empty xs | false | (if xs.head == c | n | place_of c xs.tail (n + 1))
+def code_of c lowest left = let p = place_of c left.head 0: if p == ⊥ | code_of c (2 * (lowest + count left.head)) left.tail | lowest + p
+def place_of c xs n = if empty xs | ⊥ | (if xs.head == c | n | place_of c xs.tail (n + 1))
 def put_bits to i code n:
   if n == 0
   | void
@@ -73,8 +73,8 @@ def as_string t = let p = packed t: if size t < size p | join [written (size t) 
 
 def known_text = ":authority\n:method GET\n:method POST\n:path /\n:path /index.html\n:scheme http\n:scheme https\n:status 200\n:status 204\n:status 206\n:status 304\n:status 400\n:status 404\n:status 500\naccept-charset\naccept-encoding gzip, deflate\naccept-language\naccept-ranges\naccept\naccess-control-allow-origin\nage\nallow\nauthorization\ncache-control\ncontent-disposition\ncontent-encoding\ncontent-language\ncontent-length\ncontent-location\ncontent-range\ncontent-type\ncookie\ndate\netag\nexpect\nexpires\nfrom\nhost\nif-match\nif-modified-since\nif-none-match\nif-range\nif-unmodified-since\nlast-modified\nlink\nlocation\nmax-forwards\nproxy-authenticate\nproxy-authorization\nrange\nreferer\nrefresh\nretry-after\nserver\nset-cookie\nstrict-transport-security\ntransfer-encoding\nuser-agent\nvary\nvia\nwww-authenticate"
 struct field: called content
-def place_in t b i = if i == size t | false | (if byte_at t i == b | i | place_in t b (i + 1))
-def cut t b = let i = place_in t b 0: if i == false | field t "" | field (slice t 0 i) (slice t (i + 1) (size t))
+def place_in t b i = if i == size t | ⊥ | (if byte_at t i == b | i | place_in t b (i + 1))
+def cut t b = let i = place_in t b 0: if i == ⊥ | field t "" | field (slice t 0 i) (slice t (i + 1) (size t))
 def pieces t b = let f = cut t b: cons f.called (if f.content.size == 0 | [] | pieces f.content b)
 def each_piece ts = if empty ts | [] | cons (cut ts.head 32) (each_piece ts.tail)
 def known = each_piece (pieces known_text 10)
@@ -82,7 +82,7 @@ def known = each_piece (pieces known_text 10)
 struct table: recent most changed       // recent: the newest first. changed: what the other side has to be told of its size
 def new_table _ = table [] 4096 ""
 def room_for f = 32 + size f.called + size f.content
-def newest fs room = if empty fs or room < room_for fs.head | [] | cons fs.head (newest fs.tail (room - room_for fs.head))
+def newest fs room = if empty fs ∨ room < room_for fs.head | [] | cons fs.head (newest fs.tail (room - room_for fs.head))
 def add_field to f = set_recent to (newest (cons f to.recent) to.most)
 def resize to n:
   set_most to n
@@ -92,22 +92,22 @@ def resize_ours to n:
   | void
   | resize to n
     set_changed to (join [to.changed, written n 31 32])
-def looked_up in n = nth (n - 1) known or nth (n - 62) in.recent or unreadable void
+def looked_up in n = nth (n - 1) known ∨ nth (n - 62) in.recent ∨ unreadable void
 
 def most_of_fields = 65536
-def fields_in in t = read_fields in (reader t 0) true [] 0
+def fields_in in t = read_fields in (reader t 0) ⊤ [] 0
 def read_fields in r at_start fs n:
   (if most_of_fields < n | broken 11 | void)
 | r.place == size r.whole = backwards fs []
-| otherwise = read_field in r at_start fs n (octet r)
+| ⊤ = read_field in r at_start fs n (octet r)
 def read_field in r at_start fs n b
-  | 31 < b and b < 64:
+  | 31 < b ∧ b < 64:
       (if at_start | resize_theirs in (natural r b 31) | unreadable void)
-      read_fields in r true fs n
-  | otherwise:
+      read_fields in r ⊤ fs n
+  | ⊤:
       def f = (if 127 < b | looked_up in (natural r b 127) | literal in r (natural r b (if 63 < b | 63 | 15)))
-      (if 63 < b and b < 128 | add_field in f | void)
-      read_fields in r false (cons f fs) (n + room_for f)
+      (if 63 < b ∧ b < 128 | add_field in f | void)
+      read_fields in r ⊥ (cons f fs) (n + room_for f)
 def resize_theirs in n = if 4096 < n | unreadable void | resize in n
 def literal in r n:
   def name = (if n == 0 | string r | (looked_up in n).called)
@@ -118,15 +118,15 @@ def fields_out to fs:
   set_changed to ""
   join (cons news (each_out to fs))
 def each_out to fs = if empty fs | [] | (let t = field_out to fs.head: cons t (each_out to fs.tail))
-def field_out to f = let n = found_in to f same_field: if n == false | literal_out to f (found_in to f same_name or 0) | written n 127 128
+def field_out to f = let n = found_in to f same_field: if n == ⊥ | literal_out to f (found_in to f same_name ∨ 0) | written n 127 128
 def literal_out to f n:
   def rest = join [(if n == 0 | as_string f.called | ""), as_string f.content]
   if is_secret f.called
   | join [written n 15 16, rest]
   | add_field to f
     join [written n 63 64, rest]
-def is_secret name = same_text name "authorization" or same_text name "cookie" or same_text name "set-cookie"
+def is_secret name = same_text name "authorization" ∨ same_text name "cookie" ∨ same_text name "set-cookie"
 def same_name f g = same_text f.called g.called
-def same_field f g = same_name f g and same_text f.content g.content
-def found_in to f same = find_field f same known 1 or find_field f same to.recent 62
-def find_field f same gs n = if empty gs | false | (if same f gs.head | n | find_field f same gs.tail (n + 1))
+def same_field f g = same_name f g ∧ same_text f.content g.content
+def found_in to f same = find_field f same known 1 ∨ find_field f same to.recent 62
+def find_field f same gs n = if empty gs | ⊥ | (if same f gs.head | n | find_field f same gs.tail (n + 1))

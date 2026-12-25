@@ -6,7 +6,7 @@ keywords "../litmus/litmus.hypha"
 
 def pow x n = if n == 0 | 1 | x * pow x (n - 1)
 def look k env = if env.head.head == k | env.head.tail.head | look k env.tail
-def or2 = ϝ a b e -> (\t -> if t | t | eval b e) (eval a e)
+def or2 = ϝ a b e → (λ t → if t | t | eval b e) (eval a e)
 def matched a:
   def [x, [y]] = [a, [3]]
   match ["+", x, y]
@@ -16,34 +16,34 @@ record point: x y
 def hand n c = stay (if c == 0 | n | hand (if n == 3 | 1 | n + 1) (c - 1))
 
 litmus:
-  "(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))" = show $ rewritten phagy (\x -> pow x 3)
+  "(%λ (%1) ((* %1) ((* %1) ((* %1) 1))))" = show $ rewritten phagy (λ x → pow x 3)
   8 = rewritten phagy (pow 2 3)
-  "((%λ () (%define %f0 (%λ (%2) (%if ((== %2) 0) 1 ((* 2) (%f0 ((- %2) 1)))))) (%λ (%1) (%f0 %1))))" = show $ rewritten phagy (\n -> pow 2 n)
-  1024 = phagy (\n -> pow 2 n) 10
+  "((%λ () (%define %f0 (%λ (%2) (%if ((== %2) 0) 1 ((* 2) (%f0 ((- %2) 1)))))) (%λ (%1) (%f0 %1))))" = show $ rewritten phagy (λ n → pow 2 n)
+  1024 = phagy (λ n → pow 2 n) 10
   // nothing to gain
-  "(%λ (%1) (%λ (%2) ((pow %1) %2)))" = show $ rewritten phagy (\x -> \n -> pow x n)
-  "(%λ (%1) (%λ (%2) ((+ %2) 1)))" = show $ rewritten phagy (\a -> \b -> look "y" [["x", a], ["y", b + 1]])
-  "(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))" = show $ rewritten phagy (\x -> or2 (x == 1) (x + 1))
+  "(%λ (%1) (%λ (%2) ((pow %1) %2)))" = show $ rewritten phagy (λ x → λ n → pow x n)
+  "(%λ (%1) (%λ (%2) ((+ %2) 1)))" = show $ rewritten phagy (λ a → λ b → look "y" [["x", a], ["y", b + 1]])
+  "(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))" = show $ rewritten phagy (λ x → or2 (x == 1) (x + 1))
   // it can still fail
-  "(%λ (%1) (%if %1 (head (%list)) 2))" = show $ rewritten phagy (\x -> if x | head [] | 2)
-  2 = phagy (\x -> if x | head [] | 2) false
-  "(%λ (%1) ((%λ (_) 1) (head %1)))" = show $ rewritten phagy (\x -> (\y -> 1) (head x))
+  "(%λ (%1) (%if %1 (head (%list)) 2))" = show $ rewritten phagy (λ x → if x | head [] | 2)
+  2 = phagy (λ x → if x | head [] | 2) ⊥
+  "(%λ (%1) ((%λ (_) 1) (head %1)))" = show $ rewritten phagy (λ x → (λ y → 1) (head x))
   // once
-  "(%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1)))" = show $ rewritten phagy (\x -> (\y -> y * y) (x + 1))
-  9 = phagy (\x -> (\y -> y * y) (x + 1)) 2
-  "(%λ (%1) ((+ %1) 3))" = show $ rewritten phagy (\a -> matched a)
+  "(%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1)))" = show $ rewritten phagy (λ x → (λ y → y * y) (x + 1))
+  9 = phagy (λ x → (λ y → y * y) (x + 1)) 2
+  "(%λ (%1) ((+ %1) 3))" = show $ rewritten phagy (λ a → matched a)
   // records cost nothing afterwards
-  "(%λ (%1) ((+ %1) 2))" = show $ rewritten phagy (\a -> (point a 2).x + (point a 2).y)
-  fails "phagy: an operative would have to be code" = phagy (ϝ x e -> x)
+  "(%λ (%1) ((+ %1) 2))" = show $ rewritten phagy (λ a → (point a 2).x + (point a 2).y)
+  fails "phagy: an operative would have to be code" = phagy (ϝ x e → x)
 
 def fact n = if n == 0 | 1 | n * fact (n - 1)
 def fact_of n = fact n
 def up_to n x = if x == n | n | up_to (n + 1) x
-def walk t k = if kind t == "number" | k t | walk t.head (\l -> walk t.tail.head (\r -> k (l + r)))
-def tree n k = if n < 2 | k n | tree (n - 1) (\l -> tree (n - 2) (\r -> k (l + r)))
+def walk t k = if kind t == "number" | k t | walk t.head (λ l → walk t.tail.head (λ r → k (l + r)))
+def tree n k = if n < 2 | k n | tree (n - 1) (λ l → tree (n - 2) (λ r → k (l + r)))
 def rev xs ys = if empty xs | ys | rev (tail xs) (cons (head xs) ys)
 def first_from f n x = if x < n | f n | first_from f (n + 1) x
-def counted_by k n = if n == 0 | k n | counted_by (\x -> k (x + 1)) (n - 1)
+def counted_by k n = if n == 0 | k n | counted_by (λ x → k (x + 1)) (n - 1)
 def doubled n x = if n == 0 | x | (if x < 1000 | doubled (n - 1) (x * 2) | doubled (n - 1) (x + 1000))
 def at n xs = if n == 0 | xs.head | at (n - 1) xs.tail
 def pick x xs = if xs.head == x | 1 | 2
@@ -53,109 +53,109 @@ litmus:
     def g fact = phagy (fact_of fact)
   // it stops when arguments grow
   // a call that stays is a function for each of what is known
-  "((%λ () (%define %f2 (%λ (%8) (%if ((== %8) 0) 3 (%f0 ((- %8) 1))))) (%define %f1 (%λ (%5) (%if ((== %5) 0) 2 (%f2 ((- %5) 1))))) (%define %f0 (%λ (%2) (%if ((== %2) 0) 1 (%f1 ((- %2) 1))))) (%λ (%1) (%f0 %1))))" = show $ rewritten phagy (\c -> hand 1 c)
-  "(%λ (%1) (%if ((== %1) 0) 0 ((up_to 1) %1)))" = show $ rewritten phagy (\x -> up_to 0 x)
+  "((%λ () (%define %f2 (%λ (%8) (%if ((== %8) 0) 3 (%f0 ((- %8) 1))))) (%define %f1 (%λ (%5) (%if ((== %5) 0) 2 (%f2 ((- %5) 1))))) (%define %f0 (%λ (%2) (%if ((== %2) 0) 1 (%f1 ((- %2) 1))))) (%λ (%1) (%f0 %1))))" = show $ rewritten phagy (λ c → hand 1 c)
+  "(%λ (%1) (%if ((== %1) 0) 0 ((up_to 1) %1)))" = show $ rewritten phagy (λ x → up_to 0 x)
   // or continuations do
-  15 = phagy (\t -> walk t (\x -> x)) [[1, 2], [3, [4, 5]]]
+  15 = phagy (λ t → walk t (λ x → x)) [[1, 2], [3, [4, 5]]]
   // a continuation is written once, however deep they are nested
-  "(%λ (%1) ((%λ (%7) ((tree %1) %7)) (%λ (%2) ((%λ (%5) ((tree %2) %5)) (%λ (%3) ((* %3) %3))))))" = show $ rewritten phagy (\n -> tree n (\a -> tree a (\b -> b * b)))
-  "(%λ (%1) ((%λ (%2) ((%λ (%3) (%if (empty %2) (%list %3 3) ((%λ (%5) ((%λ (%7) ((rev %5) %7)) (%list (head %2) %3 3))) (tail %2)))) (head %1))) (tail %1)))" = show $ rewritten phagy (\xs -> rev (tail xs) (cons (head xs) [3]))
+  "(%λ (%1) ((%λ (%7) ((tree %1) %7)) (%λ (%2) ((%λ (%5) ((tree %2) %5)) (%λ (%3) ((* %3) %3))))))" = show $ rewritten phagy (λ n → tree n (λ a → tree a (λ b → b * b)))
+  "(%λ (%1) ((%λ (%2) ((%λ (%3) (%if (empty %2) (%list %3 3) ((%λ (%5) ((%λ (%7) ((rev %5) %7)) (%list (head %2) %3 3))) (tail %2)))) (head %1))) (tail %1)))" = show $ rewritten phagy (λ xs → rev (tail xs) (cons (head xs) [3]))
   // and one that stays the same is known
-  [12, 28] = map (phagy (\x -> first_from (\y -> y * 4) 0 x)) [2, 6]
-  [1, 5] = map (phagy (\n -> counted_by (\x -> x) n)) [1, 5]
+  [12, 28] = map (phagy (λ x → first_from (λ y → y * 4) 0 x)) [2, 6]
+  [1, 5] = map (phagy (λ n → counted_by (λ x → x) n)) [1, 5]
   // 2^22 ways
-  [13024, 27000] = map (phagy (\x -> doubled 22 x)) [1, 5000]
+  [13024, 27000] = map (phagy (λ x → doubled 22 x)) [1, 5000]
   // what only passes on x runs as it is
-  3 = phagy (\x -> at 1 [1, x]) 3
-  [2, 2] = phagy (\x -> [pick 1 [x], pick 3 [x]]) 2
+  3 = phagy (λ x → at 1 [1, x]) 3
+  [2, 2] = phagy (λ x → [pick 1 [x], pick 3 [x]]) 2
 
-def feed events a b = if empty events | [] | a events.head \m a -> b m \out b -> cons out (feed events.tail a b)
+def feed events a b = if empty events | [] | a events.head λ m a → b m λ out b → cons out (feed events.tail a b)
 def double m next = next (m + m) double
 def flip m next = next m flop
 def flop m next = next 0 flip
 def count n m next = next [n, m] (count (n + 1))
-def fed events a = if empty events | [] | a events.head \out b -> cons out (fed events.tail b)
+def fed events a = if empty events | [] | a events.head λ out b → cons out (fed events.tail b)
 def other n:
   def unused = 0
-  \m next -> next [m, n] (other (n + 1))
+  λ m next → next [m, n] (other (n + 1))
 def bump n m next = if m == 1 | next n (bump n) | next n (bump (n + 1))
 def adds f m next = next (f m) (adds (+ 1))
-def grow b xs x = if x == xs | [b, map (\y -> b) [1]] | grow (not b) (cons 1 xs) x
+def grow b xs x = if x == xs | [b, map (λ y → b) [1]] | grow (¬ b) (cons 1 xs) x
 def zeroes n xs b = if n == 0 | b | zeroes (n - 1) (cons 0 xs) (empty xs)
 def twice n k a b = if n == 0 | k + a + b | twice (n - 1) k a b
-def changing = extend false
+def changing = extend ⊥
 put changing (symbol "n") 1
 
 // a function is known by what it captured, so one that is made again is the same, and in one that counts, only the number is unknown
 litmus:
-  1 = loops $ rewritten phagy (\events -> feed events double flip)
-  "(empty cons _ tail + head)" = show $ used_in $ rewritten phagy (\events -> feed events double flip)
-  "(empty cons tail + head)" = show $ used_in $ rewritten phagy (\events -> feed events double (count 0))
-  1 = loops $ rewritten phagy (\events -> feed events double (count 0))
-  [2, 0, 6, 0] = phagy (\events -> feed events double flip) [1, 2, 3, 4]
-  [[0, 2], [1, 4], [2, 6]] = phagy (\events -> feed events double (count 0)) [1, 2, 3]
+  1 = loops $ rewritten phagy (λ events → feed events double flip)
+  "(empty cons _ tail + head)" = show $ used_in $ rewritten phagy (λ events → feed events double flip)
+  "(empty cons tail + head)" = show $ used_in $ rewritten phagy (λ events → feed events double (count 0))
+  1 = loops $ rewritten phagy (λ events → feed events double (count 0))
+  [2, 0, 6, 0] = phagy (λ events → feed events double flip) [1, 2, 3, 4]
+  [[0, 2], [1, 4], [2, 6]] = phagy (λ events → feed events double (count 0)) [1, 2, 3]
   // a file's environment can change
-  [1, 5] = phagy (\x -> let n = eval (symbol "n") changing: let _ = put changing (symbol "n") x: [n, eval (symbol "n") changing]) 5
+  [1, 5] = phagy (λ x → let n = eval (symbol "n") changing: let _ = put changing (symbol "n") x: [n, eval (symbol "n") changing]) 5
   // n is captured, though not in the first line
-  [[1, 0], [2, 1], [3, 2]] = phagy (\events -> fed events (other 0)) [1, 2, 3]
-  // an unknown can start as false
-  [[true, [true]], [false, [false]]] = map (phagy (\x -> grow true [] x)) [[1, 1, 1, 1], [1, 1, 1, 1, 1]]
+  [[1, 0], [2, 1], [3, 2]] = phagy (λ events → fed events (other 0)) [1, 2, 3]
+  // an unknown can start as ⊥
+  [[⊤, [⊤]], [⊥, [⊥]]] = map (phagy (λ x → grow ⊤ [] x)) [[1, 1, 1, 1], [1, 1, 1, 1, 1]]
   // n is a loop's, until it grows
-  [0, 0, 1, 2, 2] = phagy (\events -> fed events (bump 0)) [1, 2, 3, 1, 1]
+  [0, 0, 1, 2, 2] = phagy (λ events → fed events (bump 0)) [1, 2, 3, 1, 1]
   // + 1 is the same each time
-  [2, 3, 4] = phagy (\events -> fed events (adds (+ 1))) [1, 2, 3]
+  [2, 3, 4] = phagy (λ events → fed events (adds (+ 1))) [1, 2, 3]
   // a list of zeroes grows too
-  [true, true, false, false, false]:
-    def f = phagy (\n xs -> zeroes n xs (empty xs))
+  [⊤, ⊤, ⊥, ⊥, ⊥]:
+    def f = phagy (λ n xs → zeroes n xs (empty xs))
     [f 0 [], f 1 [], f 3 [], f 0 [1], f 3 [1]]
   // an unknown that is there twice is one parameter
-  "((%λ () (%define %f0 (%λ (%3) (%λ (%4) (%if ((== %3) 0) ((+ ((+ 1) %4)) %4) ((%f0 ((- %3) 1)) %4))))) (%λ (%1) (%λ (%2) ((%f0 %1) %2)))))" = show $ rewritten phagy (\n x -> twice n 1 x x)
+  "((%λ () (%define %f0 (%λ (%3) (%λ (%4) (%if ((== %3) 0) ((+ ((+ 1) %4)) %4) ((%f0 ((- %3) 1)) %4))))) (%λ (%1) (%λ (%2) ((%f0 %1) %2)))))" = show $ rewritten phagy (λ n x → twice n 1 x x)
 
 def values = [1, [1, 2], [], ["a", 3], "s", [2, 5, "x"], 4]
-def counting x n = if empty x | n | attempt (\_ -> counting x.tail (x.head + n)) (\w -> [w, n])
+def counting x n = if empty x | n | attempt (λ _ → counting x.tail (x.head + n)) (λ w → [w, n])
 
 // attempt, and an if on something unknown that gives a function: both ways get what comes after
 litmus:
-  "(%λ (%1) (%if ((== %1) 1) 5 8))" = show $ rewritten phagy (\x -> (if x == 1 | \z -> z + 1 | \z -> z * 2) 4)
-  "(%λ (%1) ((%λ (%3) (%if (head %3) (%list (head (tail %3)) 5) 5)) ((attempt (%λ (_) (%list #t (head %1)))) (%λ (%2) (%list #f %2)))))" = show $ rewritten phagy (\x -> (attempt (\_ -> let y = head x: \z -> [y, z]) (\why -> \z -> z)) 5)
-  [] = differ (both (\x -> attempt (\_ -> attempt (\_ -> head x) (\w -> head (tail x))) (\w -> [w, "out"]))) values
-  [] = differ (both (\x -> attempt (\_ -> if x == 1 | head x | [x]) (\w -> ["bad", w]))) values
-  [] = differ (both (\x -> attempt (\_ -> let y = head x: attempt (\_ -> y + 1) (\_ -> error "in")) (\w -> [w, "out"]))) values
-  [] = differ (both (\x -> attempt (\_ -> counting x 0) (\w -> \z -> [w, z]))) values
-  [] = differ (both (\x -> attempt (\_ -> (if x == 1 | \z -> head z | \z -> z + x) 4) (\w -> w))) values
-  [] = differ (both (\x -> attempt (\_ -> 1) (\w -> x))) values
+  "(%λ (%1) (%if ((== %1) 1) 5 8))" = show $ rewritten phagy (λ x → (if x == 1 | λ z → z + 1 | λ z → z * 2) 4)
+  "(%λ (%1) ((%λ (%3) (%if (head %3) (%list (head (tail %3)) 5) 5)) ((attempt (%λ (_) (%list ⊤ (head %1)))) (%λ (%2) (%list ⊥ %2)))))" = show $ rewritten phagy (λ x → (attempt (λ _ → let y = head x: λ z → [y, z]) (λ why → λ z → z)) 5)
+  [] = differ (both (λ x → attempt (λ _ → attempt (λ _ → head x) (λ w → head (tail x))) (λ w → [w, "out"]))) values
+  [] = differ (both (λ x → attempt (λ _ → if x == 1 | head x | [x]) (λ w → ["bad", w]))) values
+  [] = differ (both (λ x → attempt (λ _ → let y = head x: attempt (λ _ → y + 1) (λ _ → error "in")) (λ w → [w, "out"]))) values
+  [] = differ (both (λ x → attempt (λ _ → counting x 0) (λ w → λ z → [w, z]))) values
+  [] = differ (both (λ x → attempt (λ _ → (if x == 1 | λ z → head z | λ z → z + x) 4) (λ w → w))) values
+  [] = differ (both (λ x → attempt (λ _ → 1) (λ w → x))) values
 
-def give x = shift \k -> cons x (k 0)
+def give x = shift λ k → cons x (k 0)
 def all_of xs = if empty xs | 0 | (let _ = give xs.head: all_of xs.tail)
-def either_of a b = shift \k -> [k a, k b]
+def either_of a b = shift λ k → [k a, k b]
 def later_uses x:
   def f n = g n + 1
   def m = give x
   def g n = n + m
   f 1
 
-def last_shifts xs = if empty xs | 2 | (let r = last_shifts xs.tail: shift \k -> xs.head)
+def last_shifts xs = if empty xs | 2 | (let r = last_shifts xs.tail: shift λ k → xs.head)
 def shifts_inside x:
-  def f n = shift \k -> k (k (n + x))
+  def f n = shift λ k → k (k (n + x))
   def x = f 1
   f x * 2
 // shift and reset, with what comes after as a function of the program
 litmus:
-  [] = differ (both (\x -> reset \_ -> let _ = all_of [x, 2, x]: [])) values
-  [] = differ (both (\x -> reset \_ -> [either_of x 1, either_of 2 x])) values
-  [] = differ (both (\x -> reset \_ -> let y = shift (\k -> k (k x)): y + 1)) values
-  [] = differ (both (\x -> reset \_ -> [give x, reset (\_ -> give (x + 1) + 1)])) values
-  [] = differ (both (\x -> reset \_ -> later_uses x)) values
-  [] = differ (both (\x -> reset \_ -> 1 + (if x == 1 | shift (\k -> k (k 1)) | x))) values
-  [] = differ (both (\x -> attempt (\_ -> 1 + shift (\k -> [k x, k 2])) (\w -> w))) values
-  [] = differ (both (\x -> (reset (\_ -> let y = shift (\k -> k): [y, x])) 7)) values
-  [] = differ (both (\x -> reset (\_ -> x + 1))) values
-  [] = differ (both (\x -> reset \_ -> (\f -> f 1 + f 2) (\n -> shift \k -> k (n + x)))) values
-  [] = differ (both (\x -> reset \_ -> shifts_inside x)) values
-  [] = differ (both (\x -> attempt (\_ -> 1 + last_shifts x) (\w -> w))) [[], [1], [1, 2]]
-  [] = differ (both (\x -> reset \_ -> 1 + attempt (\_ -> x.head) (\w -> 2 + shift \k -> [k 1, k 2]))) [[], [1]]
-  [] = differ (both (\x -> reset \_ -> (give x == 0 and give 1 == 0) or give 2)) values
-  [] = differ (both (\x -> reset \_ -> let _ = all_of x: [])) values
+  [] = differ (both (λ x → reset λ _ → let _ = all_of [x, 2, x]: [])) values
+  [] = differ (both (λ x → reset λ _ → [either_of x 1, either_of 2 x])) values
+  [] = differ (both (λ x → reset λ _ → let y = shift (λ k → k (k x)): y + 1)) values
+  [] = differ (both (λ x → reset λ _ → [give x, reset (λ _ → give (x + 1) + 1)])) values
+  [] = differ (both (λ x → reset λ _ → later_uses x)) values
+  [] = differ (both (λ x → reset λ _ → 1 + (if x == 1 | shift (λ k → k (k 1)) | x))) values
+  [] = differ (both (λ x → attempt (λ _ → 1 + shift (λ k → [k x, k 2])) (λ w → w))) values
+  [] = differ (both (λ x → (reset (λ _ → let y = shift (λ k → k): [y, x])) 7)) values
+  [] = differ (both (λ x → reset (λ _ → x + 1))) values
+  [] = differ (both (λ x → reset λ _ → (λ f → f 1 + f 2) (λ n → shift λ k → k (n + x)))) values
+  [] = differ (both (λ x → reset λ _ → shifts_inside x)) values
+  [] = differ (both (λ x → attempt (λ _ → 1 + last_shifts x) (λ w → w))) [[], [1], [1, 2]]
+  [] = differ (both (λ x → reset λ _ → 1 + attempt (λ _ → x.head) (λ w → 2 + shift λ k → [k 1, k 2]))) [[], [1]]
+  [] = differ (both (λ x → reset λ _ → (give x == 0 ∧ give 1 == 0) ∨ give 2)) values
+  [] = differ (both (λ x → reset λ _ → let _ = all_of x: [])) values
 
 def repeated n xs = if n == 0 | [] | append xs (repeated (n - 1) xs)
 def long n = cons ["set", "r", "n"] (repeated n [["set", "n", ["+", "n", 3]], ["while", ["<", 0, "n"], body]])
@@ -163,4 +163,4 @@ def long n = cons ["set", "r", "n"] (repeated n [["set", "n", ["+", "n", 3]], ["
 // a long program is compiled to the end, in code that grows with it
 litmus:
   "(< - * +)" = show $ used_in $ rewritten phagy (interpret (long 16))
-  true = length (leaves (rewritten phagy (interpret (long 16))) []) < 3 * length (leaves (rewritten phagy (interpret (long 6))) [])
+  ⊤ = length (leaves (rewritten phagy (interpret (long 16))) []) < 3 * length (leaves (rewritten phagy (interpret (long 6))) [])

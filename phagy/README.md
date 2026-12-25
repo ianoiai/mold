@@ -22,7 +22,7 @@ Partial evaluation: `phagy e` is `e`, run as far as it can be before the program
 
     keywords "phagy/phagy.hypha"
     def power x n = if n == 0 | 1 | x * power x (n - 1)
-    def cube = phagy (\x -> power x 3)             // \x -> x * (x * (x * 1))
+    def cube = phagy (λ x → power x 3)             // λ x → x * (x * (x * 1))
     def compiled = phagy (interpret factorial)     // no interpreter left: see phagy/demo.hypha
 
 It is named after autophagy: a cell digests what it can spare of itself, and lives on what is left.
@@ -55,7 +55,7 @@ But:
   reach it. The same goes for calling something known that isn't a function.
 - What is left can be much larger than the program, and take long to make: each way through its unknown `if`s has
   code of its own, with all that comes after it if that is a function it is given. To avoid that, leave that function
-  unknown: `phagy (\k -> walk tree k)`, and call the result with it.
+  unknown: `phagy (λ k → walk tree k)`, and call the result with it.
 - A number that only grows, such as a position in a program, is soon unknown. The demo's interpreter goes through
   the program itself instead.
 - What is known about a value is lost after an `if` on something unknown, unless there is a function in it: then all that comes
@@ -87,26 +87,26 @@ Partial evaluation of an interpreter compiles: nothing of `run` is left in this 
 Partial evaluation is running the same code in another environment, `root`, where some values are unknown: only code for them is
 there. What needs one becomes code too. A name is unknown if it is a variable of a function around `phagy`.
 
-An unknown value is a function noted `[code, true]`: applying it writes a call. Any other function noted `[code, false]` can be
+An unknown value is a function noted `[code, ⊤]`: applying it writes a call. Any other function noted `[code, ⊥]` can be
 written as that code. The rest are open: they are written by applying them to something unknown. An open function noted
-`[false, false, d, args]` is the definition `d` with some of its arguments.
+`[⊥, ⊥, d, args]` is the definition `d` with some of its arguments.
 
 **State.**
 
 | | |
 |---|---|
-| `scope` | where to complain, or false if a value is wanted, and not code: then what needs code is `stuck` |
+| `scope` | where to complain, or ⊥ if a value is wanted, and not code: then what needs code is `stuck` |
 | `count` | of variables made |
 | `guard` | how many ifs and λs that may never run are around |
-| `active` | for each definition, its calls being evaluated: `[shape of the arguments, name or false, guard]`, innermost first |
-| `loops` | calls to treat otherwise: `[code, outline of arguments, false for a loop, or what to give up in them]` |
+| `active` | for each definition, its calls being evaluated: `[shape of the arguments, name or ⊥, guard]`, innermost first |
+| `loops` | calls to treat otherwise: `[code, outline of arguments, ⊥ for a loop, or what to give up in them]` |
 | `shared` | functions written for loops, that can be used anywhere: `[[code, outline], name]` |
 | `written` | their definitions |
 | `met` | large calls that were evaluated once: `[code, outline]` |
 | `floor` | the guard where the function being written starts: nothing further out can start over from in it |
 | `files` | environments with the definitions of a file; see below |
 | `cut` | functions that were met inside themselves; see below |
-| `handler` | in `attempt`, what to do with a fault here, or false where a fault is left to the code around |
+| `handler` | in `attempt`, what to do with a fault here, or ⊥ where a fault is left to the code around |
 | `givers` | the unknown `if`s that gave a function |
 | `function` | how `lift` writes a function |
 
@@ -123,10 +123,10 @@ arguments.
 Filinski 1990). `choice` does that if one way gives a function, as code for that would hide what it does. It is only found out by
 trying, once for each `if`. Otherwise the ways are code of their own, and what comes after is written once.
 
-`attempted go` does it for faults: it gives `[true, value]` or `[false, reason]`, and `attempt` is a function around it, which calls
+`attempted go` does it for faults: it gives `[⊤, value]` or `[⊥, reason]`, and `attempt` is a function around it, which calls
 `bad`, so that a `shift` in there is one in any function. Of code in `go` that can fail, `guarded c handler` leaves
 
-    let t = attempt (\_ -> [true, c]) (\why -> [false, why]): if t.head | ... | ...
+    let t = attempt (λ _ → [⊤, c]) (λ why → [⊥, why]): if t.head | ... | ...
 
 with what comes after a fault in the second way. In code that is apart, such as an `if` with no function in it,
 nothing is known of the `attempt` around it, so there it is the whole of that code that can fail.
@@ -140,7 +140,7 @@ is left of the code around `c`, with `%got` for its value. As a function it is t
     def m = receive p
     send to m
 
-that is `\%got -> going (def m = %got; send to m) %rest`, where `%going` is `step`, and `%rest` the `k` further out.
+that is `λ %got → going (def m = %got; send to m) %rest`, where `%going` is `step`, and `%rest` the `k` further out.
 
 | | |
 |---|---|
@@ -153,7 +153,7 @@ that is `\%got -> going (def m = %got; send to m) %rest`, where `%going` is `ste
 | `called vs k` | the first of `vs`, called with the others |
 | `twin f k`, `twin_of d` | the same function, or definition, but giving `k` its value. A twin of a definition gets `k` as its last argument |
 
-**Calls.** A definition is `[code, function, name or false, id, plainly, stays]`: its λs, their value, code for it if it is at the top of a
+**Calls.** A definition is `[code, function, name or ⊥, id, plainly, stays]`: its λs, their value, code for it if it is at the top of a
 file, what it is in `plain`, and if its body is `stay`. A call is evaluated, unless it comes back while it is. Then evaluation starts over, and a function
 of what is unknown in its arguments is written for it. So it is for a large call that is met again elsewhere: many ways can lead to
 one, and it is written at most twice. These are the program points of Bulyonkov (1984), but for the first copy.
@@ -176,7 +176,7 @@ and the definition is evaluated here from then on: `not_plain` has those that fa
 | | |
 |---|---|
 | `call_apart d args` | a call that has to be evaluated with what is unknown in mind |
-| `done_plainly d args` | `[what the call gives]`, or false |
+| `done_plainly d args` | `[what the call gives]`, or ⊥ |
 | `known_in x d args` | what is said about this call in the field `x` |
 | `noticed d args before v` | `v`, for a call that made more than a hundred variables if the count was `before` |
 | `within d args entry` | evaluate a call, knowing that it is being evaluated |
@@ -207,7 +207,7 @@ so it is only the same as itself. A primitive with one of its two arguments is k
 
 **Files.** The definitions of a file are evaluated like this too, once for each program. `files` has
 `[program, scope, environment, the expressions evaluated there]`. `about` says what a file's environment is about: itself, the
-program's scope, its own, the path between them, which is what each `use` calls the next, or false for `root`; and what is kept of
+program's scope, its own, the path between them, which is what each `use` calls the next, or ⊥ for `root`; and what is kept of
 it in `plain`. It is in an environment outside, so that `use` doesn't take it along. `from e names` is the file they lead to, from the
 one `e` belongs to.
 

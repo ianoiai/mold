@@ -7,30 +7,30 @@ def largest_message = 65536
 def ask_as t tag type parts:
   def c = t.of_client
   send c.line type tag parts
-  def m = shift \k -> set_asked c (cons (cons tag \m -> guarded t \_ -> k m) c.asked)
+  def m = shift λ k → set_asked c (cons (cons tag λ m → guarded t λ _ → k m) c.asked)
   if m.about == Rerror.number_of_kind | error (parts_in "s" m.body).head | (if m.about == type.number_of_kind + 1 | parts_in (kind_of m.about).layout m.body | error "an answer to something else")
 def ask t type parts = ask_as t (free_tag t.of_client 0) type parts
-def waits_for c tag = first_with (\w -> same_number w.head tag) c.asked
+def waits_for c tag = first_with (λ w → same_number w.head tag) c.asked
 def free_tag c n = if empty (waits_for c n) | n | free_tag c (n + 1)
 
-def begin c f = let t = task c []: guarded t \_ -> f t
-def guarded t f = attempt f (\why -> let _ = tell (if is_text why | why | "a fault"): give_back t)
+def begin c f = let t = task c []: guarded t λ _ → f t
+def guarded t f = attempt f (λ why → let _ = tell (if is_text why | why | "a fault"): give_back t)
 def give_back t:
   def ids = t.fids
   set_fids t []
-  each (\id -> begin t.of_client \t -> ask t Tclunk [id]) ids
+  each (λ id → begin t.of_client λ t → ask t Tclunk [id]) ids
 def tell t = write 2 (join [t, "\n"]) 0
 def steps c:
   if empty c.asked
   | flush c.line
   | def m = next_message c.line
     def w = waits_for c m.tag
-    (if empty w | error "an answer to nothing" | set_asked c (without (\x -> x == w) c.asked))
+    (if empty w | error "an answer to nothing" | set_asked c (without (λ x → x == w) c.asked))
     w.tail m
     steps c
 def talk user fs:
   def c = client (new_wire largest_message) 0 []
-  begin c \t -> attached t user fs
+  begin c λ t → attached t user fs
   steps c
 def attached t user fs:
   def c = t.of_client
@@ -42,9 +42,9 @@ def attached t user fs:
 def names_in path from i
   | i == size path = name_between path from i []
   | byte_at path i == 47 = name_between path from i (names_in path (i + 1) (i + 1))
-  | otherwise = names_in path from (i + 1)
+  | ⊤ = names_in path from (i + 1)
 def name_between path from i more = if from == i | more | cons (slice path from i) more
-def past n xs = if n == 0 or empty xs | xs | past (n - 1) xs.tail
+def past n xs = if n == 0 ∨ empty xs | xs | past (n - 1) xs.tail
 
 def walk t path:
   def c = t.of_client
@@ -56,7 +56,7 @@ def walk_on t from id names:
   (if count qids == count now | void | error "file does not exist")
   (if from == 0 | set_fids t (cons id t.fids) | void)
   if empty (past 16 names) | id | walk_on t id id (past 16 names)
-def forget t id = set_fids t (without (\x -> x == id) t.fids)
+def forget t id = set_fids t (without (λ x → x == id) t.fids)
 def close t id:
   forget t id
   ask t Tclunk [id]
@@ -76,11 +76,11 @@ def give_from t id from s:
   | def [n] = ask t Twrite [id, from, slice s 0 (room t)]
     give_from t id (add from n) (slice s n (size s))
 
-def read_file t path = with_file t path \id -> (let _ = ask t Topen [id, 0]: rest_from t id 0 [])
-def read_once t path = with_file t path \id -> (let _ = ask t Topen [id, 0]: (ask t Tread [id, 0, room t]).head)
-def write_file t path s = with_file t path \id -> (let _ = ask t Topen [id, 17]: give_from t id 0 s)
-def make_file t path name s = with_file t path \id -> (let _ = ask t Tcreate [id, name, 438, 0, 1]: give_from t id 0 s)
-def make_folder t path name = with_file t path \id -> ask t Tcreate [id, name, 511, 32768, 0]
+def read_file t path = with_file t path λ id → (let _ = ask t Topen [id, 0]: rest_from t id 0 [])
+def read_once t path = with_file t path λ id → (let _ = ask t Topen [id, 0]: (ask t Tread [id, 0, room t]).head)
+def write_file t path s = with_file t path λ id → (let _ = ask t Topen [id, 17]: give_from t id 0 s)
+def make_file t path name s = with_file t path λ id → (let _ = ask t Tcreate [id, name, 438, 0, 1]: give_from t id 0 s)
+def make_folder t path name = with_file t path λ id → ask t Tcreate [id, name, 511, 32768, 0]
 def remove_file t path:
   def id = walk t path
   forget t id

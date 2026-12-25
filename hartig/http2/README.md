@@ -27,16 +27,16 @@ there were no others:
 
 | | |
 |---|---|
-| `hear s` | what comes next: a list of fields, or text. `[]` after the end, and `false`, once, if the stream was broken off |
+| `hear s` | what comes next: a list of fields, or text. `[]` after the end, and `⊥`, once, if the stream was broken off |
 | `say_fields s fs last` | sends fields. `last` says if this is the end |
 | `say_text s t last` | sends text, and waits until the other side has room for it |
 | `field called content` | a field, with `f.called` and `f.content` |
-| `content_of name fs` | the content of the first field of that name, or `false` |
+| `content_of name fs` | the content of the first field of that name, or `⊥` |
 
     def answer s:
       hear s
-      say_fields s [field ":status" "200"] false
-      say_text s "hello\n" true
+      say_fields s [field ":status" "200"] ⊥
+      say_text s "hello\n" ⊤
     def main _ = serve answer
 
 What waits is a continuation, so a handler costs no thread. If it goes wrong, only its stream is reset. The other side may send more of a stream

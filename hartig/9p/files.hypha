@@ -16,14 +16,14 @@ def folder name files:
   def f = file_with name 511 32768 void void
   set_parent f f
   set_below f files
-  each (\g -> set_parent g f) files
+  each (λ g → set_parent g f) files
   f
 
-def is_folder f = not (f.high < 32768)
+def is_folder f = 32768 ≤ f.high
 def qid f = join [letter (over f.high 256), little f.edition 4, little f.number_of 8]
 def entry_for f = parts_out "s" [parts_out about_file [0, 0, qid f, f.low, f.high, f.accessed, f.changed, f.filled_to, f.called, f.owner, f.group, f.editor]]
-def child f name = first_with (\g -> same_text g.called name) f.below
-def allows f user bits = grants f.low bits or same_text user f.group and grants (over f.low 8) bits or same_text user f.owner and grants (over f.low 64) bits
+def child f name = first_with (λ g → same_text g.called name) f.below
+def allows f user bits = grants f.low bits ∨ same_text user f.group ∧ grants (over f.low 8) bits ∨ same_text user f.owner ∧ grants (over f.low 64) bits
 def grants low bits = bits_and low bits == bits
 def touched f user:
   set_edition f (f.edition + 1)

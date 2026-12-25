@@ -2,31 +2,31 @@ use "../hypha/lists.hypha"
 
 def struct s ts:
   def lines = tail (last ts)
-  if any (== equals) (line lines.head) | with_first s ts.head (but_last ts.tail) (map (\g -> cons g.tail.head (split (== equals) (line g))) lines) | defined s (fields_of (name ts.head) (map name (line lines.head)))
+  if equals ∈ (line lines.head) | with_first s ts.head (but_last ts.tail) (map (λ g → cons g.tail.head (split (== equals) (line g))) lines) | defined s (fields_of (name ts.head) (map name (line lines.head)))
 def equals = symbol "="
 def with_first s p given lines:
   def all = symbol (name p ++ "%all")
   def makers = defined s (cons (cons (name all) (fields_of (name p) (map name (append given (concat (map second lines))))).head.tail) (fields_of (name p) (map name (append given (concat (map second lines))))).tail)
   def inside = enter s
   map (variable inside) given
-  def first_ones [at_line, xs, side] = map (\_ -> group inside (append [symbol "#%group", at_line] side.tail)) xs
+  def first_ones [at_line, xs, side] = map (λ _ → group inside (append [symbol "#%group", at_line] side.tail)) xs
   variable s p
   [append makers.head [[symbol "%define", p, over given (calls all (append given (concat (map first_ones lines))))]], []]
 def over xs b = if empty xs | b | [symbol "%λ", [xs.head], over xs.tail b]
 def calls f xs = if empty xs | f | calls [f, xs.head] xs.tail
 def line g = tail (tail g)
 def fields_of p fields:
-  def any_of xs = map (\_ -> "any") xs
+  def any_of xs = map (λ _ → "any") xs
   def n = length fields
   def field i xs = if empty xs | [] | append [[head xs, ["any"], "any", ["field", p, n, i]], ["set_" ++ head xs, ["any", "any"], "none", ["set", p, n, i]]] (field (i + 1) (tail xs))
   append [[p, any_of fields, "any", ["make", p, n]], ["is_" ++ p, ["any"], "test", ["test", p, n]]] (field 0 fields)
 def instructions s ts:
-  def types = filter (\t -> not (t == "->" or t == "→")) (map name (but_last ts))
+  def types = filter (λ t → t ≠ "→") (map name (but_last ts))
   def one g = append [name (head (line g)), but_last types, last types, listed (head (tail (line g)))] (tail (tail (line g)))
   defined s (map one (tail (last ts)))
-def listed t = if kind t == "list" | map (\g -> head (line g)) (tail t) | t
+def listed t = if kind t == "list" | map (λ g → head (line g)) (tail t) | t
 def defined s rs:
-  map (\r -> variable s (symbol (head r))) rs
+  map (λ r → variable s (symbol (head r))) rs
   def define r = [symbol "%define", symbol (head r), [symbol "%constant", noted nothing (cons "wasm" (tail r))]]
   [cons (symbol "%begin") (map define rs), []]
 

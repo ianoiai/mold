@@ -9,12 +9,12 @@ host size part
 
 def ascii = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz"
 def letters t n = if n == size t | [] | cons (part t n (n + 1)) (letters t (n + 1))
-def codes t = map (\c -> 32 + index c (letters ascii 0) 0) (letters t 0)
+def codes t = map (λ c → 32 + index c (letters ascii 0) 0) (letters t 0)
 def start t = [0, codes t, 0 - 1]
-def places m = if m == false or m == [] | m | map (\i -> if i == false | i | i.head) m
+def places m = if m == ⊥ ∨ m == [] | m | map (λ i → if i == ⊥ | i | i.head) m
 
 // a place in a text is how far it is and what comes after
-def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail, (second i).head], 256, false, \_ i -> at 2 i]
+def listed = [λ _ i → empty (second i), λ _ i → (second i).head, λ a b → a < b, λ i → [i.head + 1, (second i).tail, (second i).head], 256, ⊥, λ _ i → at 2 i]
 def word = either [["in", 97, 123], ["in", 48, 58], character 95]
 def email = seq [group 1 (some_of word), character 64, group 2 (seq [some_of word, some_of (seq [character 46, some_of word])])]
 def ab = either [character 97, character 98]
@@ -23,7 +23,7 @@ def letter = [[97, 123]]
 def letters_only = some_of ["in", 97, 123]
 def after_a r = find (seq [many ab, character 97, r])
 def ten r = seq [r, r, r, r, r, r, r, r, r, r]
-def has_few r = few_states (how_for all_forms true false r []) most_states [[false, flat [r]]] []
+def has_few r = few_states (how_for all_forms ⊤ ⊥ r []) most_states [[⊥, flat [r]]] []
 def many_states = after_a (ten ab)
 
 def on [f, g] t = agreed (places (f (start t))) (places (g (start t)))
@@ -31,34 +31,34 @@ def agreed a b = if a == b | a | ["differ", a, b]
 def on_all [f, g] t = agreed (map places (f (start t))) (map places (g (start t)))
 
 litmus:          // the matcher as it is, and the automaton that phagy makes of it
-  [[4, 15, 4, 6, 7, 15], false, false]:
-    map (on (both (\i -> matcher listed all_forms false (find (group 0 email)) (no_groups 3) i 0))) ["to: me@host.org, a@b", "host.org, a@b", ""]
-  [false, [false, false, 0, 1, 2, 5]]:
-    map (on (both (\i -> matcher listed all_forms true (find email) (no_groups 3) i 0))) ["a@b", "a@b.c"]
+  [[4, 15, 4, 6, 7, 15], ⊥, ⊥]:
+    map (on (both (λ i → matcher listed all_forms ⊥ (find (group 0 email)) (no_groups 3) i 0))) ["to: me@host.org, a@b", "host.org, a@b", ""]
+  [⊥, [⊥, ⊥, 0, 1, 2, 5]]:
+    map (on (both (λ i → matcher listed all_forms ⊤ (find email) (no_groups 3) i 0))) ["a@b", "a@b.c"]
   // the first takes all it can, and the second as little as it can
-  [[0, 3, 3, 3, 3, 3], [0, 0, 0, 0, 0, 0], false]:
-    map (on (both (\i -> matcher listed all_forms false lazily (no_groups 3) i 0))) ["abbc", "c", "abb"]
+  [[0, 3, 3, 3, 3, 3], [0, 0, 0, 0, 0, 0], ⊥]:
+    map (on (both (λ i → matcher listed all_forms ⊥ lazily (no_groups 3) i 0))) ["abbc", "c", "abb"]
   // b and c leave the same to match, but not from the same place
   [[0, 2], [1, 2]]:
-    map (on (both (\i -> matcher listed all_forms false (find (group 0 (either [seq [character 97, character 98], character 99]))) (no_groups 1) i 0))) ["ab", "ac"]
+    map (on (both (λ i → matcher listed all_forms ⊥ (find (group 0 (either [seq [character 97, character 98], character 99]))) (no_groups 1) i 0))) ["ab", "ac"]
   // whole words, a line, and an a that a letter follows
-  [[0, 2], [1, 3], false]:
-    map (on (both (\i -> matcher listed all_forms false (find (group 0 (seq [edge letter, letters_only, edge letter]))) (no_groups 1) i 0))) ["ab cd", " ab", "12"]
-  [[0, 2], false, [0, 0]]:
-    map (on (both (\i -> matcher listed all_forms false (group 0 (seq [text_start, many (character 97), text_end])) (no_groups 1) i 0))) ["aa", "aab", ""]
-  [[0, 1], [1, 2], false]:
-    map (on (both (\i -> matcher listed all_forms false (find (group 0 (seq [character 97, no_edge letter]))) (no_groups 1) i 0))) ["aa", " ab", "a b"]
-  [[], false]:
-    map (on (both (\i -> automaton listed all_forms true (after_a (seq [ab, ab])) (no_groups 0) i 0))) ["cbabb", "cbbab"]
+  [[0, 2], [1, 3], ⊥]:
+    map (on (both (λ i → matcher listed all_forms ⊥ (find (group 0 (seq [edge letter, letters_only, edge letter]))) (no_groups 1) i 0))) ["ab cd", " ab", "12"]
+  [[0, 2], ⊥, [0, 0]]:
+    map (on (both (λ i → matcher listed all_forms ⊥ (group 0 (seq [text_start, many (character 97), text_end])) (no_groups 1) i 0))) ["aa", "aab", ""]
+  [[0, 1], [1, 2], ⊥]:
+    map (on (both (λ i → matcher listed all_forms ⊥ (find (group 0 (seq [character 97, no_edge letter]))) (no_groups 1) i 0))) ["aa", " ab", "a b"]
+  [[], ⊥]:
+    map (on (both (λ i → automaton listed all_forms ⊤ (after_a (seq [ab, ab])) (no_groups 0) i 0))) ["cbabb", "cbbab"]
   // all places where a match ends, the first one first; as soon as there is a match; and every way to match
   [[[1, 2], [1, 3]], []]:
-    map (on_all (both (\i -> matcher listed all_forms "every" (find (group 0 (some_of (character 97)))) (no_groups 1) i 0))) ["baab", "b"]
-  [[1, 2], false]:
-    map (on (both (\i -> matcher listed all_forms "first" (find (group 0 (some_of (character 97)))) (no_groups 1) i 0))) ["baab", "b"]
+    map (on_all (both (λ i → matcher listed all_forms "every" (find (group 0 (some_of (character 97)))) (no_groups 1) i 0))) ["baab", "b"]
+  [[1, 2], ⊥]:
+    map (on (both (λ i → matcher listed all_forms "first" (find (group 0 (some_of (character 97)))) (no_groups 1) i 0))) ["baab", "b"]
   [[0, 3], [0, 1]]:
-    map (on (both (\i -> matcher listed all_ways false (group 0 (either [character 97, seq [character 97, character 98, character 99]])) (no_groups 1) i 0))) ["abc", "ab"]
+    map (on (both (λ i → matcher listed all_ways ⊥ (group 0 (either [character 97, seq [character 97, character 98, character 99]])) (no_groups 1) i 0))) ["abc", "ab"]
   [[[0, 1], [0, 3]]]:
-    map (on_all (both (\i -> matcher listed all_ways "every" (group 0 (either [character 97, seq [character 97, character 98, character 99]])) (no_groups 1) i 0))) ["abc"]
-  true = has_few (after_a (seq [ab, ab]))
-  false = has_few many_states
-  [[], false] = map (\t -> matcher listed all_forms true many_states (no_groups 0) (start t) 0) ["cabbbbbbbbbbb", "cabbbbbbbbb"]
+    map (on_all (both (λ i → matcher listed all_ways "every" (group 0 (either [character 97, seq [character 97, character 98, character 99]])) (no_groups 1) i 0))) ["abc"]
+  ⊤ = has_few (after_a (seq [ab, ab]))
+  ⊥ = has_few many_states
+  [[], ⊥] = map (λ t → matcher listed all_forms ⊤ many_states (no_groups 0) (start t) 0) ["cabbbbbbbbbbb", "cabbbbbbbbb"]

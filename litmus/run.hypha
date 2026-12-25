@@ -10,14 +10,14 @@ def lines t = lines_from t 0 0
 def lines_from t i j
   | j == size t = (if i == j | [] | [part t i j])
   | char t j == "\n" = cons (part t i j) (lines_from t (j + 1) (j + 1))
-  | otherwise = lines_from t i (j + 1)
+  | ⊤ = lines_from t i (j + 1)
 def starts p t = part t 0 (size p) == p
 def after p t = part t (size p) (size t)
 def joined ts = if empty ts | "" | ts.head ++ "\n" ++ joined ts.tail
 def jobs ls:
   if empty ls
   | []
-  | def [more, rest] = split (\l -> not (starts "> " l)) ls.tail
+  | def [more, rest] = split (λ l → ¬ (starts "> " l)) ls.tail
     def [wanted, others] = split (starts "$ ") rest
     cons (job (joined (cons (after "$ " ls.head) (map (after "> ") more))) (joined wanted)) (jobs others)
 
@@ -29,22 +29,22 @@ def done job:
   receive (== "finished")
   def got = file_text ("said/" ++ me)
   if got == job.wanted | "done" | error ("FAIL " ++ job.command ++ "  got  " ++ got ++ "  want " ++ job.wanted)
-def any_mail _ = true
+def any_mail _ = ⊤
 def foreman free jobs names wrong
-  | 0 < free and not (empty jobs) = foreman (free - 1) jobs.tail (cons (spawn \_ -> done jobs.head) names) wrong
+  | 0 < free ∧ ¬ (empty jobs) = foreman (free - 1) jobs.tail (cons (spawn λ _ → done jobs.head) names) wrong
   | free == cores = report (reverse names []) wrong
-  | otherwise = (let [_, who, why] = receive any_mail: foreman (free + 1) jobs names (if why == "done" | wrong | cons [who, why] wrong))
+  | ⊤ = (let [_, who, why] = receive any_mail: foreman (free + 1) jobs names (if why == "done" | wrong | cons [who, why] wrong))
 def report names wrong:
-  def told = concat (map (\n -> map second (filter (\w -> w.head == n) wrong)) names)
+  def told = concat (map (λ n → map second (filter (λ w → w.head == n) wrong)) names)
   def held = show (length names - length wrong) ++ " ok"
   send "sh" ("cat >&3 <<'the end'\n" ++ joined (append told [held]) ++ "the end")
 
 def [_, file, room] = arguments 0
 def cores = size room
-def begun = begin \_ -> let _ = trap 0: foreman cores (jobs (lines (file_text file))) [] []
+def begun = begin λ _ → let _ = trap 0: foreman cores (jobs (lines (file_text file))) [] []
 def go_on b events:
   def [next, out] = turn b events 1000000
-  map (\m -> print (second m)) out
+  map (λ m → print (second m)) out
   if empty (the first_one next)
   | void
   | def l = line 0
