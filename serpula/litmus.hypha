@@ -23,7 +23,7 @@ def letter = [[97, 123]]
 def letters_only = some_of ["in", 97, 123]
 def after_a r = find (seq [many ab, character 97, r])
 def ten r = seq [r, r, r, r, r, r, r, r, r, r]
-def has_few r = few_states (how_for all_forms ⊤ ⊥ r []) most_states [[⊥, flat [r]]] []
+def has_few r = (let how = how_for all_forms ⊤ ⊥ r []: let [table, starts] = compiled how (flat [r]): few_states table how most_states (map (λ s → [second s]) starts) [])
 def many_states = after_a (ten ab)
 
 def on [f, g] t = agreed (places (f (start t))) (places (g (start t)))

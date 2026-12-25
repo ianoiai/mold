@@ -240,14 +240,28 @@ What is matched in turn is a list. `flat` puts the parts of `[".", r, s]` in it,
 matches the same is then more often written the same, and makes one state and not two: an email address has a third less code.
 
 **Threads** are `[what is left to match, registers]`, in order of preference. `open` opens them up to a character. One that leaves
-the same as one before can't win, and none can after one that has nothing left. `after c ts seen` has the threads that `c` leaves,
-without what they repeat.
+the same as one before can't win, and none can after one that has nothing left.
 
-**States.** `matcher` is that simulation. `automaton` leaves one function for each state instead, with the code of its `row`: `[what
-it has won, what it has won if the text ends here, tree]`. The tree is of comparisons of the next letter, `[from, below it, not below it]`,
-down to `[next state, its registers, what to do, what is won]`. Registers are written as `[thread, register]` of the state before,
-or `"here"`, so `with_marks` opens threads that have those. A row is made of known things only, so ϝ makes it as it is,
-and all that phagy evaluates is `state`, `from_row` and `step`. As `state` is `stay`, it doesn't look for loops. That is most of the time it took.
+**The table.** What a single thread can have left is one of a few more than the regex has characters (Antimirov 1996). `derivatives how todo known`
+has all of these, each with its `last`, and `rows` makes a table of them: a row has a way out for each thread that `open` makes, in order of preference,
+`[from, below, row after it, the registers it notes]`, with what to do after that for a protocol. The row is -1 where nothing is left, and `[]` stands for no
+registers. If such a way has a range, that is what a look asks of what comes next. `pieces` parts a range where a look afterwards could tell its characters
+apart. `compiled how start` is `[table, where to start]`, with a row to start in for each kind of character before.
+
+Everything after this only sees rows, and not regexes, forms or looks.
+
+**Running.** `run source table how rows regs best i s` gives the registers of the best match that starts here, or `best`. A state is `rows`, a list of numbers, and
+`regs` has the registers of the thread in each. `went how k ways` says what the character `k` does: `[the threads after it, what has matched]`, where a thread is
+`[which one it comes from, its row, what it notes]`. `moved` does what these say to the registers. `how` is `[forms, only yes or no?, does it go on for
+ever?, registers with nothing in them, looks, leap]`, where `looks` is `[]` if there are none, or `[forms, registers with nothing in them, reps]`. A text is what
+`source` says: `[has it ended at i?, the character at i, is it before another?, the next i, more than any character]`, where the first four are functions of the program.
+
+**Classes.** The character isn't known to phagy, but `class_of less c tree go` asks which class it is in, and what comes after is a function, `go k`, that gets a
+character of that class. So all of that is known, and is written once for each class: partial evaluation calls this The Trick (Jones, Gomard and Sestoft 1993). As
+it comes to nothing but calls of `run`, phagy leaves one function for each state, with registers for parameters, and no trace of threads, lists or `go`.
+`cuts_of` has the characters where another class starts: those after which `went` says something else than before.
+
+A state is made of known things only, so ϝ runs `went` as it is. `run` is `stay`, so phagy doesn't look for loops: a state it has met is a function.
 
 **Leaps.** While a search is where it started, most characters can't begin a match, and those needn't be read. `beginnings` has the characters that can be first in a
 match, second, and so on up to 16, or to where a match can end. `skip_for` makes a table of these: how far a search can go on if a character, or two in turn,
@@ -266,38 +280,18 @@ when nothing is left: `open` goes on after a thread like that if the table `goes
 **Looks.** What comes before is known when a look is opened, so `open` has it as `last`, and drops a thread whose look doesn't want it.
 What comes after isn't known yet: `next` is what a thread asks of it, `[]` or `[ranges]`. A thread is dropped if one
 before it has the same left and asks for no more, which also ends a loop that has gone around on nothing. `met` leaves of the next letter only what
-these allow. If nothing is left to match, they are a third entry of the thread, which then only `may_accept`: `won_at c` has
-the registers of those if `c` is what comes next, and `up_to c` the threads that are preferred to it.
+these allow. If nothing is left to match, they are a third entry of the thread, which then only `may_accept`.
 
 A state is `[last | what the threads have left]`, as the same threads can open differently after different characters. Owens,
 Reppy and Turon (2009) make derivatives by classes of characters, and this does so for the character before, too: `reps` has
 one of each class that the regex tells apart, and `seen_as` takes the first of them after which the same threads open. So a look
-that can't be met any more makes no more states. It is kept as text, as phagy would give up a number that grows. `after_what` asks
-`source` for the first one, and leaves one automaton for each.
+that can't be met any more makes no more states. `starting` asks `source` for the first one, and leaves one automaton for each.
 
-**Classes.** `cuts` has the characters where the class can change: any character between two of these does what the first of them
-does. `needed` keeps those after which other threads are left, or the same ones from others, whose registers may differ: in
-`ab|c`, both `b` and `c` leave nothing. `from_where` puts what a thread has left where its registers were, to tell. `tree` has
-the questions that tell the classes apart, as few as possible: `[threads left]`, or `[character, tree if it is before that, tree if not]`. Its `xs` are the characters after `low` where
-another class starts. `halves` gives the first half and the rest, which has the middle one, with `far` moving twice as fast.
-
-**Running.** `run room source how threads last best i s` gives the registers of the best match that starts here, or `best`. `how` is
-`[forms, only yes or no?, does it go on for ever?, registers with nothing in them, looks]`, where `looks` is `[]` if there are none, or
-`[forms, registers with nothing in them, reps]`. A text is what `source` says: `[has it ended at i?, the character at i, is it before another?, the next i,
-more than any character]`, where the first four are functions of the program. `room` does nothing here: phagy takes arguments for
-endless if they get three times as large as they were, which states may.
-
-**Too many states.** A state is the list of what the threads have left, and there can be 2^n of those, but what a single thread can
-have left is one of a few more than the regex has characters (Antimirov 1996). `few_states how room todo known` makes the
-states in `todo` until there are none left, or more than `room`.
-
-`derivatives how todo known` has all that a thread can have left, each with its `last`, and `rows` makes a table of them: a row has a way out for
-each thread that `open` makes, in order of preference, `[from, below, row after it, the registers it notes]`. The row is -1 where
-nothing is left, and `[]` stands for no registers. If such a way has a range, that is what a look asks of what comes next. `pieces`
-parts a range where a look afterwards could tell its characters apart. This is Thompson's simulation (1968), with a register list per thread as in
+**Too many states.** There can be 2^n states. `few_states table how room todo known` makes the states in `todo` until there are none left, or more than `room`.
+If there are too many, the table is left as it is. This is Thompson's simulation (1968), with a register list per thread as in
 Pike's: `rows wanted plan k regs i s`, the sixth entry of `source`, has to be a function that phagy leaves alone. It starts in row `k`, and leaps by `plan` if that isn't `[]`. `wanted` is 1 to stop
 at the first match, 2 for every one, and 0 for the one that is preferred. With `all_ways` the row is -2 in place of -1, so what is less
-preferred goes on.
+preferred goes on. Such a way also has the last thing that was left before nothing was: of two that end from there at one place, only the first one counts.
 
 In [`bytes.hypha`](bytes.hypha) that is `simulated`, which is `simulate` out of a cell, as phagy can't know what is in one. It asks
 `match_lazily`, below. For every match it is a plain loop over the table, about 7 MB a second: `follow read on rows regs row others new won c i t`
