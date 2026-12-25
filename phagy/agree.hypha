@@ -11,4 +11,4 @@ def agree_on generator s ts:
   [[symbol "%constant", law (evaluate laws (expression laws ts)) generator (agrees (top s))], []]
 def all_names = concat [there, faults, effects, shapes]
 def keywords = [["programs_agree", agree_on (program there 3)], ["loops_agree", agree_on (loop there [N, L, B] 2)]
-  , ["caught_agree", agree_on (caught all_names 4)], ["all_loops_agree", agree_on (loop all_names [N, L, B, P] 2)]]
+  , ["caught_agree", agree_on (caught all_names 4)], ["recursive_agree", agree_on (recursive all_names 2)], ["all_loops_agree", agree_on (loop all_names [N, L, B, P] 2)]]

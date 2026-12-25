@@ -24,4 +24,5 @@ litmus:          // well-typed programs give the same after phagy, or fail in th
   [] = programs_agree random 20 1
   [] = loops_agree random 12 66
   [] = caught_agree random 30 6
+  [] = recursive_agree random 12 29
   [] = all_loops_agree random 20 1

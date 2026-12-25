@@ -10,7 +10,7 @@ Partial evaluation: `phagy e` is `e`, run as far as it can be before the program
 | [`both.hypha`](both.hypha) | `both e`, a keyword: `[e, phagy e]`, to compare |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
 | [`programs.hypha`](programs.hypha) | random programs, from a typing relation |
-| [`agree.hypha`](agree.hypha) | `programs_agree`, `loops_agree`, `caught_agree` and `all_loops_agree`, keywords: do such programs give the same after `phagy`? |
+| [`agree.hypha`](agree.hypha) | `programs_agree`, `loops_agree`, `caught_agree`, `recursive_agree` and `all_loops_agree`, keywords: do such programs give the same after `phagy`? |
 | [`litmus-programs.hypha`](litmus-programs.hypha) | those, tried |
 | [`litmus-names.hypha`](litmus-names.hypha) | those where a name of hypha means something else |
 
@@ -221,7 +221,11 @@ in ways that programs without one seldom reach.
 `caught_agree` and `all_loops_agree` try programs that also use `faults`, `effects` and `shapes`: `error`, `attempt`, `shift`, `reset`,
 a record, and functions with `match`. As a `shift` outside any `reset` tells little, `caught` writes programs that are inside a `reset` or
 an `attempt`. All that `shift` can reach gives a number there, so one type for what comes after is enough. Definitions in a block are in
-all of them, by `defined`, but none that uses itself.
+all of them, by `defined`.
+
+`recursive_agree` is for blocks with two functions that can call themselves and each other, and a value in between, which may `shift`. A
+function only gets to call itself with one less than what it was given, up to three times, so all of them end. `random 12 29` finds
+it if the first function doesn't see the second after a `shift`, which none of the others do.
 
 Longer runs of these found three faults, each with an example in [`litmus.hypha`](litmus.hypha) now. `random 30 6` was chosen as it finds
 three others, made on purpose: what comes after a `shift` lost, operands in the wrong order, and a reason given instead of what handles
