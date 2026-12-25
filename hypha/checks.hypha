@@ -1,0 +1,20 @@
+use "prelude.hypha"
+
+def checks s ts = [[reference "told", cons (symbol "%list") (map (check s) ts.head.tail)], ts.tail]
+def check s g:
+  def fails = g.tail.tail.head == symbol "fails"
+  def ts = if fails | g.tail.tail.tail | g.tail.tail
+  def inside = enter s
+  def code = attempt (\_ -> [outcome inside g ts.tail]) (\why -> why)
+  def want = if fails | constant [ts.head, located inside ts.head, located inside ("fruit: " ++ ts.head)] | expression s [ts.head]
+  [[[reference (if fails | "compared" | "gives"), g.tail.head], want], [symbol "%λ", [symbol "_"], if kind code == "list" | code.head | [[symbol "%runtime", symbol "error"], code]]]
+def outcome s g ts = if ts.head == symbol "=" | group s (append [g.head, g.tail.head] ts.tail) | block s ts.head
+def located s why = attempt (\_ -> complain s why) (\w -> w)
+def constant x = [symbol "%constant", x]
+
+def gives line want go = compared line [["value", want]] go
+def compared line wants go:
+  def got = attempt (\_ -> ["value", go 0]) (\why -> why)
+  if any (== got) wants | [] | [line, "want", wants.head, "got", got]
+def told results = let wrong = filter (\r -> not (empty r)) results: if empty wrong | "ok" | wrong
+def keywords = [["checks", checks]]

@@ -1,0 +1,164 @@
+use "prelude.hypha"
+keywords "checks.hypha"
+
+checks:
+  5 = 1 * 2 + 3
+  9 = 10 - 3 + 2
+  true = 1 + 2 * 3 == 7
+  "abc" = "a" ++ "b" ++ "c"
+  5 = 10 - 3 - 2
+  fails "no precedence between + and ++" = 1 + 2 ++ 3
+  fails "no common associativity for == and <" = 1 == 2 < 3
+  fails "no common associativity for - and <+":
+    infixr <+ ~like +
+    def <+ a b = a
+    1 - 2 <+ 3
+  fails "precedence cycle between <+ and +>":
+    infixl <+ ~over +>
+    infixl +> ~over ^
+    infixl ^ ~over <+
+    def <+ a b = a
+    def +> a b = b
+    def ^ a b = b
+    1 <+ 2 +> 3
+  fails "no precedence between * and +++":
+    infixl +++ ~over +
+    def +++ a b = a * 10 + b
+    1 * 2 +++ 3
+  5:
+    def ⊕ a b = a + b
+    2 ⊕ 3
+  fails "no precedence between ⊕ and +":
+    def ⊕ a b = a + b
+    2 ⊕ 3 + 1
+  fails "no precedence between * and +":          // found although h is never called
+    def h + = 2 * 3 + 1
+    0
+  21:
+    def go x = 1 + x <+> 2
+    infixl <+> ~over +
+    def <+> a b = a * b
+    go 10
+  41:
+    def go x = 1 + twice x
+    macro twice a = a + a
+    go 20
+  6:
+    infixl a1 ~like b1
+    infixl b1 ~like a1
+    def a1 x y = x + y
+    1 a1 2 a1 3
+  3 = (\x -> x + 1) 2
+  22 = 1 + if 1 == 2 | 10 | 20 + 1
+  [1, 5] = [1, 2 + 3]
+  12:
+    def f x:
+      macro m a = a + x
+      m 2
+    f 10
+  8:
+    def f x:
+      def y = x + 1
+      y * 2
+    f 3
+  fails "unbound nope":
+    def f x:
+      x
+      nope
+    0
+  fails "if needs two alternatives" = if true | 1
+  fails "def can only start a line" = 1 + def
+  120:
+    def fact n:
+      if n == 0
+      | 1
+      | n * fact (n - 1)
+    fact 5
+  1:
+    if false
+    | 0
+    | if true
+      | 1
+      | 2
+
+macro or2 a b = (\t -> if t | t | b) a
+def t = 5
+checks:
+  5 = or2 false (or2 false t)
+  10 = (or2 false t) + or2 false t
+  5:
+    macro or3 a b c = or2 a (or2 b c)
+    or3 false false t
+  7:
+    def g if = or2 false if
+    g 7
+  5:
+    def g or2 = or2
+    g 5
+
+def type = head
+def rest = tail
+def twice x = [x, x]
+def p = [1, 2]
+checks:          // x.f, without spaces, is (f x), in any language on this notation
+  1 = p.type
+  [[1, 2], [1, 2]] = twice p
+  [1, 1] = twice p.type
+  5 = p.type + p.rest.type * 2
+  2 = (twice p).rest.type.rest.type
+  7 = [6, 7].rest.type
+  [1] = map (\x -> x.type) [p]
+  [1, 1] = type (twice p.type) == p.type and p.type.twice
+  fails "unbound ." = p . type
+  fails "unbound ." = p .type
+  fails "unbound ." = p. type
+  fails "unbound ." = p.0
+
+record point: x y
+record named:
+  x           // where
+  tag
+def here = point 1 2
+def there = named here "q"
+checks:
+  [1, 2] = here
+  3 = here.x + here.y
+  2 = there.x.y
+  [1, [1, 2]] = map x [here, there]
+  fails "y is already a field, in another place":
+    record bad: y
+    0
+  fails "expected record name: field ...":
+    record p
+    0
+  fails "expected record name: field ...":
+    record p: 3
+    0
+  5:
+    def head = 1
+    record pair: one two
+    (pair head 4).two + (pair head 4).one
+  2:
+    def f a:
+      record pair: one two
+      (pair a 2).two
+    f 1
+
+checks:          // infix keywords, let, and keywords written in hypha
+  false = 1 == 2 and head []
+  true = 1 == 1 and 2 == 2 or head []
+  9 = let x = 1 + 2: x * x
+  "((+ 1) 2)":
+    def quote = ϝ x e -> x
+    show (quote (1 + 2))
+  5:
+    def or2 = ϝ a b e -> (\t -> if t | t | eval b e) (eval a e)
+    or2 5 (head [])
+  6:
+    let x = 2:
+      let y = x + 1:
+        x * y
+  1:
+    let x = 1:
+      let y = x:
+        let x = 5: y

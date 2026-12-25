@@ -9,6 +9,8 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 | [`prelude.hypha`](prelude.hypha) | operators, with their precedence, and `$`, `∘`, `and` and `or` |
 | [`ops.hypha`](ops.hypha) | what `infixl`, `infixr` and `infix` mean |
 | [`let.hypha`](let.hypha) | `let x = e: body`, as a file of keywords |
+| [`checks.hypha`](checks.hypha) | `checks:`, a file of keywords for examples that must hold |
+| [`ops-checks.hypha`](ops-checks.hypha) | such examples, for the language |
 | [`hypha-demo.hypha`](hypha-demo.hypha) | the language without operators |
 | [`ops-demo.hypha`](ops-demo.hypha) | the language with them |
 | [`inuse.hypha`](inuse.hypha) | the notation, extended for a file or a block |
@@ -92,6 +94,23 @@ These functions are for such files:
 
 Keywords named `%apply`, `%literal` and `%line` are asked for every call, every number or string, and every
 line that is just an expression.
+
+## Examples that must hold
+
+`checks:` takes one a line: what it gives, and the code, after `=` or as a block. With `fails`, it is what is said of code that is
+wrong, whether it can't be read or goes wrong when it runs. File and line can be left out.
+
+    keywords "checks.hypha"
+    checks:
+      5 = 1 * 2 + 3
+      fails "no precedence between + and ++" = 1 + 2 ++ 3
+      12:
+        def f x = x + 2
+        f 10
+
+This is `"ok"`, or a list of what was wrong: `[line, "want", ..., "got", ...]`. The code is the program's own, so it can use what is
+defined above it, and what it defines in a block stays there. Text that can't be parsed stops the whole file, and
+something that never ends does too, so each file of these should have its own process.
 
 ## ϝ in hypha
 
