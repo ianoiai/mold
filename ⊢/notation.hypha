@@ -1,4 +1,4 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 use "formers.hypha"
 
 def form_rule s ts = [cons (symbol "%begin") (map (answer_rule s (cons (symbol "%list") (but_last ts))) (tail (last ts))), []]
@@ -8,6 +8,4 @@ def answer_rule s xs g:
   def line = append [head g, head (tail g)]
   def body = block s [symbol "block", line (cons (symbol "def") (cons it (tail ts))), line [it]]
   [[[reference "says", xs], name (head ts)], body]
-def last xs = if empty (tail xs) | head xs | last (tail xs)
-def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
 def keywords = [["former", form_rule]]

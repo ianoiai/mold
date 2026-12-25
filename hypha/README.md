@@ -7,8 +7,8 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 | [`hypha.myc`](hypha.myc) | the command: runs, rewrites, translates and compiles files |
 | [`language.myc`](language.myc) | the language |
 | [`prelude.hypha`](prelude.hypha) | operators, with their precedence, and `$`, `∘`, `and` and `or` |
+| [`lists.hypha`](lists.hypha) | the prelude, and what most files want of lists: `at`, `last`, `take`, `split`, `zip` and others |
 | [`ops.hypha`](ops.hypha) | what `infixl`, `infixr` and `infix` mean |
-| [`let.hypha`](let.hypha) | `let x = e: body`, as a file of keywords |
 | [`hypha-demo.hypha`](hypha-demo.hypha) | the language without operators |
 | [`ops-demo.hypha`](ops-demo.hypha) | the language with them |
 | [`inuse.hypha`](inuse.hypha) | the notation, extended for a file or a block |
@@ -66,11 +66,40 @@ with it. Nothing checks that a value is of some record. Two records can share a 
 both; otherwise that is an error, also between a file and those it uses. A variable or definition with a field's name
 hides it, and a field hides what had its name before, such as hypha's `variable`, also in files that use this one.
 
+## Lists by their shape
+
+Where a name can stand, in a function, `def` or `let`, a list of names can stand too, and `_` is what isn't wanted:
+
+    let [q, r] = divided n 16: digit q ++ digit r
+    map (\[x, _] -> x) pairs
+
+`match` chooses by shape. A pattern is a list with names, texts, numbers and patterns in it, and fits a list as long as
+that with the same texts and numbers. After `and` comes a test that can use the names. An alternative that doesn't start
+with a list is a test, as elsewhere, so both can be mixed:
+
+    def size c = match c
+      | kind c == "symbol" = 1
+      | ["let", _, v, b] and simple v = size b
+      | ["if", c, a, b] = size c + size a + size b
+      | otherwise = 0
+
+Patterns are from Burstall's NPL (1977) and Hope (1980, with MacQueen and Sannella). Outside of `match` nothing is
+checked: `[a, b]` reads the first two places, as a record's fields do.
+
+## Alternatives after definitions
+
+Alternatives can follow the block of a definition, and use what it defines:
+
+    def sign x:
+      def y = x - 1
+    | y < 0 = "small"
+    | otherwise = "large"
+
 ## Extending hypha
 
 `macro f a b = ...` delays its arguments. `keywords "file"` goes further: it runs a hypha file while
 rewriting, and takes its list `keywords` of `[name, function]`. Each function gets a scope and the terms
-after the keyword, and returns `[expression, unused terms]`; `hypha/let.hypha` is a small example. Either
+after the keyword, and returns `[expression, unused terms]`; [`actors/counting.hypha`](../actors/counting.hypha) is a small example. Either
 kind is an infix operator once an `infixl`, `infixr` or `infix` line names it.
 
 These functions are for such files:
@@ -131,6 +160,9 @@ This is written in plain, prefix hypha. A fact is `[keyword, operator, "~", kind
 
 A file's record can have `first`: what every function written after that does first. Keywords can set it, as `counted` in
 [`actors/counting.hypha`](../actors/counting.hypha) does.
+
+**Patterns.** `parts-of` lists the names of a pattern with the code that reads each, and `checks-of` the tests that it fits. Both are
+code with `head` and `tail`, so compilers and `phagy` need to know nothing of patterns.
 
 **Modules.** A module is `(scope . environment)`, and `load-hypha` loads each file once. Its translation may be kept in `gen/`, as a
 stamp, its declarations and its code. The stamp covers its text and everything it uses, so an old one is never taken; `stamped`

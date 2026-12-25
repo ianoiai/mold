@@ -1,4 +1,4 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 
 def struct s ts = defined s (fields_of (name (head ts)) (map name (line (head (tail (head (tail ts)))))))
 def line g = tail (tail g)
@@ -7,14 +7,11 @@ def fields_of p fields:
   def n = length fields
   def field i xs = if empty xs | [] | append [[head xs, ["any"], "any", ["field", p, n, i]], ["set_" ++ head xs, ["any", "any"], "none", ["set", p, n, i]]] (field (i + 1) (tail xs))
   append [[p, any_of fields, "any", ["make", p, n]], ["is_" ++ p, ["any"], "test", ["test", p, n]]] (field 0 fields)
-def length xs = if empty xs | 0 | 1 + length (tail xs)
 def instructions s ts:
   def types = filter (\t -> not (t == "->")) (map name (but_last ts))
   def one g = append [name (head (line g)), but_last types, last types, listed (head (tail (line g)))] (tail (tail (line g)))
   defined s (map one (tail (last ts)))
 def listed t = if kind t == "list" | map (\g -> head (line g)) (tail t) | t
-def last xs = if empty (tail xs) | head xs | last (tail xs)
-def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
 def defined s rs:
   map (\r -> variable s (symbol (head r))) rs
   def define r = [symbol "%define", symbol (head r), [symbol "%constant", noted nothing (cons "wasm" (tail r))]]

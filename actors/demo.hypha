@@ -1,7 +1,6 @@
 use "actors.hypha"
 keywords "counting.hypha"
 grammar "../hypha/ops.hypha" infixl infixr infix
-keywords "../hypha/let.hypha"
 counted
 
 def any_mail _ = true

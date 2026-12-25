@@ -1,4 +1,4 @@
-"129601457-287094093"
+"710619980-174024452"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 3 use "waiting.hypha") (#%group 4 use "names.hypha") (#%group 6 record called (block (#%group 6 call callee handed))) (#%group 7 def · f a) (#%group 8 def walk_call s w) (#%group 13 def applied_to v f) (#%group 14 def is_call w) (#%group 15 def function_of f) (#%group 16 def as_function w) (#%group 17 def meet_call a b) (#%group 32 def guessed s) (#%group 33 def guess_one es s) (#%group 34 def sides s shown) (#%group 37 def one_side e) (#%group 38 def guess_for e s) (#%group 46 def any_of gs s) (#%group 48 def outline s t f) (#%group 54 def solve_calls n f))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")
