@@ -4,8 +4,19 @@ use "hpack.hypha"
 use "messages.hypha"
 keywords "../../phagy/phagy.hypha"
 
-struct connection: serving encoder decoder line window first_window streams gone ready wanted at_most heard_to said_to
-struct stream: home id go deed waiting arrived all_heard all_said lost to_say to_hear due no_body     // to_say, to_hear: windows. due: what is left of content-length
+struct connection serving:
+  encoder decoder = new_table void
+  line = new_wire 16384
+  window first_window = 65535
+  streams gone ready wanted = []
+  at_most heard_to = 0
+  said_to = 0 - 1                      // a client's streams are 1, 3, 5 ...
+struct stream home id:
+  go deed waiting arrived = []
+  all_heard all_said lost no_body = false
+  to_say = home.first_window           // windows
+  to_hear = 65535
+  due = void                           // what is left of content-length
 struct frame: type flags about_id payload
 
 def big n k = if k == 0 | "" | (let q = round_down (float_div n 256): join [big (number q) (k - 1), letter (int_of (float_sub n (float_mul q 256)))])
@@ -41,7 +52,7 @@ def give s x f:
   set_deed s f
   reset \_ -> s.go x
 def new_stream c n:
-  def s = stream c n [] [] [] [] false false false c.first_window 65535 void false
+  def s = stream c n
   set_streams c (put_last s c.streams)
   reset \_ -> (let _ = control next_letter unwanted acted s: ended_stream c s)
   s
@@ -235,7 +246,6 @@ def heard_goodbye c f:
   set_wanted c []
   each_of c.streams \s -> (if is_ours c s.id and less (id_in f.payload 0) s.id | lose s | void)
 
-def new_connection f = connection f (new_table void) (new_table void) (new_wire 16384) 65535 65535 [] [] [] [] 0 0 (0 - 1)
 def steps c:
   run_ready c
   if c.serving == false and empty c.streams and empty c.wanted
@@ -259,11 +269,11 @@ def talk c = attempt (\_ -> first_steps c) (\why -> if is_text why | flush c.lin
 def new_line = join [letter 13, "\n"]
 def greeting = join ["PRI * HTTP/2.0", new_line, new_line, "SM", new_line, new_line]
 def serve f:
-  def c = new_connection f
+  def c = connection f
   send c 4 0 0 (join [big 3 2, big most_streams 4, big 6 2, big most_of_fields 4])
   if attempt (\_ -> same_text (input c.line (size greeting)) greeting) (\_ -> false) | talk c | say_goodbye c 1
 def ask fs:
-  def c = new_connection false
+  def c = connection false
   say c.line [greeting]
   send c 4 0 0 (join [big 2 2, big 0 4])
   set_wanted c fs

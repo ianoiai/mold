@@ -52,6 +52,7 @@ Patterns, as in `def [a, b] = xs`, take lists apart with the program's own `head
 | | |
 |---|---|
 | `struct p: a b` | makes `p a b`, `is_p x`, the fields `x.a` and `x.b`, and `set_a x v` |
+| `struct p a:`, and lines `b c = []` | makes `p a`, where `b` and `c` start as `[]`. What they start as can use `a` |
 | `wasm int int -> test: < "48" "a<b"` | makes `<` an instruction, or more of them: a line for each |
 
 An instruction is a function that does nothing, noted `["wasm", types, type, bytes, JavaScript]`, or with a list for what depends on
