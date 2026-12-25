@@ -89,7 +89,8 @@ there. What needs one becomes code too. A name is unknown if it is a variable of
 
 An unknown value is a function noted `[code, ⊤]`: applying it writes a call. Any other function noted `[code, ⊥]` can be
 written as that code. The rest are open: they are written by applying them to something unknown. An open function noted
-`[⊥, ⊥, d, args]` is the definition `d` with some of its arguments.
+`[⊥, ⊥, d, args]` is the definition `d` with some of its arguments. The records at the top of the file name the places in these lists
+and in those below.
 
 **State.**
 
