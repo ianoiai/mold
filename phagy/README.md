@@ -9,6 +9,9 @@ Partial evaluation: `phagy e` is `e`, run as far as it can be before the program
 | [`left.hypha`](left.hypha) | questions about what is left: how many loops, which names it uses, and where it differs from the program |
 | [`both.hypha`](both.hypha) | `both e`, a keyword: `[e, phagy e]`, to compare |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`programs.hypha`](programs.hypha) | random programs, from a typing relation |
+| [`agree.hypha`](agree.hypha) | `programs_agree` and `loops_agree`, keywords: do such programs give the same after `phagy`? |
+| [`litmus-programs.hypha`](litmus-programs.hypha) | those, tried |
 | [`litmus-names.hypha`](litmus-names.hypha) | those where a name of hypha means something else |
 
     node digamma/digamma.mjs gen/hypha.vau phagy/demo.hypha
@@ -201,3 +204,19 @@ it in `plain`. It is in an environment outside, so that `use` doesn't take it al
 one `e` belongs to.
 
 **The keyword.** `tidy s c` puts the shortest names that mean the right thing in `s`.
+
+## How it works: programs.hypha and agree.hypha
+
+What `phagy` leaves has to give what the program gives, or fail in the same way. That is a law about all programs, so
+[`litmus-programs.hypha`](litmus-programs.hypha) tries it on random ones, as [laws](../litmus) are. Comparing two ways to run a program is McKeeman's
+differential testing (1998).
+
+`typed d names t type` is a relation of [菌連](../菌連): `t` has the type, with the `names` there are, and is at most `d` calls deep. Asked for
+`t`, it writes programs, and `any_of` takes goals in an order that `choose` gives. Making random programs from typing rules is from
+Pałka, Claessen, Russo and Hughes (2011). The search goes depth first, as in a fair one the smallest program would always win.
+`there` lists what programs can use. `loop` writes programs around a loop with two states, which are given up and shared by `phagy`
+in ways that programs without one seldom reach.
+
+What isn't in `there` is not tried: records, `match`, `attempt`, `shift`, and definitions.
+
+`random 12 33` was chosen as it finds the fault that `phagy` had until 9ef395a: it never ended if a list of zeroes grew.

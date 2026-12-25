@@ -1,0 +1,67 @@
+use "../菌連/菌連.hypha"
+use "../litmus/laws.hypha"
+
+// goals in an order that is chosen, depth first: in a fair search, what takes the fewest steps would win
+def any_of gs s = if empty gs | [] | (let i = choose (length gs): or_after ((at i gs) s) (\_ -> any_of (append (take i gs) (drop (i + 1) gs)) s))
+def or_after a b
+  | empty a = b
+  | kind a == "function" = \_ -> or_after (a 0) b
+  | otherwise = cons a.head (or_after a.tail b)
+
+def to a b = ["→", a, b]
+def is_to x = is_pair x and x.head == "→"
+def typed d names t type = either
+  | fresh a b body:
+      type ≐ to a b
+      binds (symbol ("x" ++ show (length names))) d names t a b body
+  | plain d names t type
+def binds x d names t a b body = fresh y:
+  t ≐ [symbol "%λ", [x], body]
+  typed d (cons [x, a] names) body b
+def plain d names t type s
+  | is_to (walk s type) = []
+  | d == 0 = leaf names t type s
+  | choose 4 == 0 = or_after (leaf names t type s) (\_ -> deep d names t type s)
+  | otherwise = deep d names t type s
+// a type can be a function of one that isn't known yet
+def type_of g = if kind (second g) == "function" | (second g) (unknown_ 0) | second g
+def leaf names t type = any_of (map (\g -> applied 0 names g.head (type_of g) t type) names)
+def deep d names t type:
+  def functions = filter (\g -> kind (second g) == "function" or is_to (second g)) names
+  any_of (append (map (\g -> applied d names g.head (type_of g) t type) functions) [branch d names t type, redex d names t type, leaf names t type])
+def applied d names f has t type = either
+  | has ≐ type
+    t ≐ f
+  | fresh a b x:
+      deeper d has
+      has ≐ to a b
+      applied d names [f, x] b t type
+      typed (d - 1) names x a
+def deeper d has s = if d == 0 or not (is_to (walk s has)) | [] | [s]
+def redex d names t type = fresh a f x:
+  any_of (map (≐ a) ["N", "L", to "N" "N"])
+  t ≐ [f, x]
+  typed (d - 1) names f (to a type)
+  typed (d - 1) names x a
+def branch d names t type = fresh c a b:
+  t ≐ [symbol "%if", c, a, b]
+  typed (d - 1) names c "B"
+  typed (d - 1) names a type
+  typed (d - 1) names b type
+
+def N = "N"
+def L = "L"
+def B = "B"
+def there = append [[0, N], [1, N], [2, N], [[symbol "%list"], L]] (map (\[x, t] -> [symbol x, t]) [["true", B], ["false", B], ["not", to B B]
+  , ["+", to N (to N N)], ["*", to N (to N N)], ["-", to N (to N N)], ["<", to N (to N B)], ["==", to N (to N B)]
+  , ["cons", to N (to L L)], ["head", to L N], ["tail", to L L], ["empty", to L B]
+  , ["fold", \a -> to (to N (to a a)) (to a (to L a))], ["times", \a -> to N (to (to a a) (to a a))], ["gather", to (to N N) (to L L)]])
+def pairs a b = to N (to (to a a) (to (to b b) (to a (to b (to (to a (to b N)) N)))))
+def program d _ = (solve 1 \t -> typed d there t (to N (to L N))).head
+// the same relation, for programs that are partly there: a loop with two states
+def named n = symbol ("x" ++ show (1 + length there + n))
+def loop d _:
+  def twice = [symbol "two", pairs (one_from [N, L, B]) (one_from [N, L, B])]
+  (solve 1 \t -> fresh f g a b end:
+    t ≐ [symbol "%λ", [named 0], [symbol "%λ", [named 1], [[[[[[symbol "two", named 0], f], g], a], b], end]]]
+    typed d (cons twice there) t (to N (to L N))).head
