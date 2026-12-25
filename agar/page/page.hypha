@@ -137,7 +137,6 @@ def start _:
   on_press "back" undo
   open_first (one page "[data-file=\"UΠ/rules.hypha\"] .rule")
   say ""
-  if same now.pixels 0 | void | later (\_ -> paint 0) 300
   start_mold 0
   def before = remembered "mold-changes"
   if empty before | void | each (change_kept before) articles

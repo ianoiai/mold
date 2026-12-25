@@ -43,6 +43,7 @@ def minimize a yes:
   keep_as "mold-small" (as_array (map file_of (keep is_small articles)))
 def nothing _ = void
 def settle change as:
+  class sheet "map" false
   steady (title_of (if empty chosen.file | as.head | chosen.file)) (\_ -> let _ = change 0: let _ = measure as: let _ = arrange 0: zoom now.z)
   draw_strings 0
 def go_to e:
@@ -69,6 +70,7 @@ def redraw parts as:
   both (\x a -> show_drawing (pre_in x) a) parts as
   measure as
   set_stale now true
+  if classed sheet "map" | paint 0 | void
 def both f xs ys = if empty xs or empty ys | void | (let _ = f xs.head ys.head: both f xs.tail ys.tail)
 
 def write_text a t:

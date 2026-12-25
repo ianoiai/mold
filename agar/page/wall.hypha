@@ -60,6 +60,7 @@ def arrange _:
   set_high now (get everything "offsetHeight")
   set_stale now true
   outline 0
+  if same now.pixels 0 | void | later paint 300
 def area_of xs = fold (\n x -> plus n (times (plus (tall x) gap) (plus (broad x) gap))) 0 xs
 def lay most ratio e:
   def items = get e "items"
@@ -94,15 +95,17 @@ def fill_one as e = if all_same as (list_of (get e "children")) | void | call e 
 def all_same xs ys = if empty xs or empty ys | empty xs and empty ys | xs.head == ys.head and all_same xs.tail ys.tail
 def outline _:
   def from = box_of everything
-  call outlines "replaceChildren" (map (outline_of from) (keep (\d -> not (is_dir_alone (get d "items"))) (all everything ".dir")))
+  def scale = scale_seen from
+  call outlines "replaceChildren" (map (outline_of from scale) (keep (\d -> not (is_dir_alone (get d "items"))) (all everything ".dir")))
 def is_dir_alone items = empty items.tail and is_dir items.head
-def outline_of from d:
+def scale_seen from = get from "width" / get everything "offsetWidth"
+def outline_of from scale d:
   def r = box_of d
   def e = element "span"
   def name = element "b"
   put name "textContent" (call (text_of (get d "firstElementChild")) "slice" [0, minus 0 1])
   call e "append" [name]
-  def side what n = style e what (words [n / now.z, "px"])
+  def side what n = style e what (words [n / scale, "px"])
   side "left" (minus (get r "left") (get from "left"))
   side "top" (minus (get r "top") (get from "top"))
   side "width" (get r "width")
@@ -169,7 +172,9 @@ def paint_all _:
   set map_of_all ["width", call math "ceil" [times now.wide now.shrunk], "height", call math "ceil" [times now.high now.shrunk]]
   def pen = call map_of_all "getContext" ["2d"]
   def from = box_of everything
-  def k = now.shrunk / now.z
+  def scale = scale_seen from
+  def k = now.shrunk / scale
+  style map_of_all "transform" (scaled (now.z / now.shrunk))
   blocks pen "#a3a69a" (get from "left") (get from "top") k 1 (all everything ".dir")
   each (paint_article pen (get from "left") (get from "top") k) articles
 def paint_article pen x y k a:
