@@ -1,4 +1,4 @@
-"748686766-756131210"
+"284635326-189362326"
 ((#%group 1 use "../UΠ/rules.hypha") (#%group 2 use "code.hypha") (#%group 4 def same_code t m yes no a b) (#%group 8 def is_known v) (#%group 9 def same_rule s a b) (#%group 19 def keywords))
 (%use "../UΠ/rules.hypha")
 (%use "code.hypha")

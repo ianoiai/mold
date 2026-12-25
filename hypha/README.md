@@ -7,6 +7,7 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 | [`hypha.myc`](hypha.myc) | the command: runs, rewrites, translates and compiles files |
 | [`language.myc`](language.myc) | the language |
 | [`prelude.hypha`](prelude.hypha) | operators, with their precedence, and `$`, `∘`, `and` and `or` |
+| [`lists.hypha`](lists.hypha) | the prelude, and what most files want of lists: `at`, `last`, `take`, `split`, `zip` and others |
 | [`ops.hypha`](ops.hypha) | what `infixl`, `infixr` and `infix` mean |
 | [`let.hypha`](let.hypha) | `let x = e: body`, as a file of keywords |
 | [`hypha-demo.hypha`](hypha-demo.hypha) | the language without operators |

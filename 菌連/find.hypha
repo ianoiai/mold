@@ -20,8 +20,7 @@ def introduced d s ctx t type = fresh a b body:
     apart_from_all x ctx
     proves d s (append ctx [given x a]) body b
 def apart_from_all x ctx = each (\g -> # x g.its_code) ctx
-def uses d s ctx t type = any_of (map (\g -> applies d s ctx g.its_name g.its_code t type) (backwards ctx []))
-def backwards xs done = if empty xs | done | backwards (tail xs) (cons (head xs) done)
+def uses d s ctx t type = any_of (map (\g -> applies d s ctx g.its_name g.its_code t type) (reverse ctx []))
 def applies d s ctx f has t type now = one_of (gives f has t type) (takes d s ctx f has t type) now
 def gives f has t type now = then (then (≐ has type now) guessed) (≐ t f)
 def takes d s ctx f has t type now = if not (is_pi now has) | [] | taken d s ctx f has t type now

@@ -1,3 +1,4 @@
+use "../hypha/lists.hypha"
 use "../⊢/⊢.hypha"
 
 record universe_type: form index                            // U index
@@ -10,14 +11,7 @@ record argument: sort worth                                 // worth : sort
 record constructor_shape: maker parameters inner view siblings
 record clause_of: expected outcome                          // patterns, and the right side as a function of their variables
 
-def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
 def tag v = if kind v == "list" and not (empty v) | head v | kind v
-def length xs = if empty xs | 0 | 1 + length (tail xs)
-def take n xs = if n == 0 or empty xs | [] | cons (head xs) (take (n - 1) (tail xs))
-def drop n xs = if n == 0 or empty xs | xs | drop (n - 1) (tail xs)
-def concat xss = if empty xss | [] | append (head xss) (concat (tail xss))
-def largest xs = if empty xs | 0 | larger (head xs) (largest (tail xs))
-def larger a b = if a < b | b | a
 
 def type = ["U", "any"]
 def builtin x = reference x
@@ -69,7 +63,6 @@ def choose u cs vs t:
     if m == "no"
     | choose u (tail cs) vs t
     | (if m == "stuck" | unquote t u | give (head cs).outcome m)
-def give f xs = if empty xs | f | give (f (head xs)) (tail xs)
 def match_all ps vs = if empty ps | [] | both (match (head ps) (head vs)) (match_all (tail ps) (tail vs))
 def both m n = if kind m == "string" | m | (if kind n == "string" | n | append m n)
 def match p v

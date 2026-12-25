@@ -1,6 +1,5 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 
-def at n xs = if n == 0 | head xs | at (n - 1) (tail xs)
 def member x xs = if empty xs | false | (if x == head xs | true | member x (tail xs))
 def set n v xs = if n == 0 | cons v (tail xs) | cons (head xs) (set (n - 1) v (tail xs))
 def look x forms = if x == head (head forms) | head forms | look x (tail forms)
@@ -59,9 +58,8 @@ def decide room source how t c best i s
   | empty (head t) = best
   | otherwise = run room source how (if at 1 how | sorted (head t) | head t) best (at 3 source i) s
 def halves xs far before
-  | empty far or empty (tail far) = [reversed before [], xs]
+  | empty far or empty (tail far) = [reverse before [], xs]
   | otherwise = halves (tail xs) (tail (tail far)) (cons (head xs) before)
-def reversed xs ys = if empty xs | ys | reversed (tail xs) (cons (head xs) ys)
 
 def matcher source forms yes r regs i s = run 1000000 source [forms, yes] [[[r], regs]] false i s
 

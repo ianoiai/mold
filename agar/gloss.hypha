@@ -1,4 +1,4 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 use "../⊢/formers.hypha"
 keywords "../⊢/notation.hypha"
 
@@ -50,7 +50,7 @@ def gloss_lines names g gs ps:
 def lines_of names gs ps
   | empty gs = []
   | otherwise = let parts = upto gs.tail ps: cons (gloss_of (without names (bound_in gs.head)) gs.head parts.head) (lines_of names gs.tail (second parts))
-def upto gs ps = if empty gs | [ps, []] | split (\p -> p.fresh and p.line == line_of gs.head) ps []
+def upto gs ps = if empty gs | [ps, []] | split (\p -> p.fresh and p.line == line_of gs.head) ps
 
 def line_of g = second g
 def terms g = g.tail.tail
@@ -81,8 +81,8 @@ def call names ps parts:
   def what = word_of ps.tail
   [gap_of first, made_by what inside (how what "call" false inside), words names (second parts)]
 def closing ps before n
-  | empty ps = [back before [], []]
-  | ps.head.word == ")" and n == 1 = [back before [ps.head], ps.tail]
+  | empty ps = [reverse before [], []]
+  | ps.head.word == ")" and n == 1 = [reverse before [ps.head], ps.tail]
   | otherwise = closing ps.tail (cons ps.head before) (if ps.head.word == "(" | n + 1 | (if ps.head.word == ")" | n - 1 | n))
 def gap_of p = if p.fresh | boxed "gap" p.gap | p.gap
 def drawn names w
@@ -134,8 +134,3 @@ def until_arrow ts
   | is "parens" ts.head = append (all_words (tail ts.head)) (until_arrow [])
   | otherwise = []
 
-def second xs = xs.tail.head
-def last xs = if empty xs.tail | xs.head | last xs.tail
-def but_last xs = if empty xs.tail | [] | cons xs.head (but_last xs.tail)
-def back xs ys = if empty xs | ys | back xs.tail (cons xs.head ys)
-def split p xs before = if empty xs or p xs.head | [back before [], xs] | split p xs.tail (cons xs.head before)

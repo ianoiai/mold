@@ -70,7 +70,6 @@ def words p
 def prefixed ws
   | length ws < 3 or not (kind (at 1 ws) == "symbol" and symbolic (name (at 1 ws))) = ws
   | otherwise = [at 1 ws, head ws, if length ws == 3 | at 2 ws | [symbol "parens", append [symbol "group", 0] (drop 2 ws)]]
-def last xs = if empty (tail xs) | head xs | last (tail xs)
 def telescope s ts done:
   if empty ts or not (tag (last (words (head ts))) == symbol "block")
   | opened s done ts
@@ -147,13 +146,11 @@ def definition s ts:
   if not (empty alts)
   | by_cases s (head ts) a t (in_head (tail ts)) (tail (head alts))
   | (if length gs == 2 | finish s (head ts) (unique (head ts)) t (lambdas b.binders (code (expect b.scope (value b.scope r.result) (group b.scope (at 1 gs))))) | complain s "expected def x : A = a")
-def in_head ts = if head (head ts) == symbol "parens" | append (take (length (words (head ts)) - 1) (words (head ts))) (in_head (tail ts)) | []
+def in_head ts = if head (head ts) == symbol "parens" | append (but_last (words (head ts))) (in_head (tail ts)) | []
 def split_line gs
   | empty gs or not (empty (tail gs)) or empty (cut (head gs)).equals = gs
   | otherwise = [(cut (head gs)).before, append (take 2 (head gs)) (tail (cut (head gs)).equals)]
-def cut ts
-  | empty ts or name (head ts) == "=" = halves [] ts
-  | otherwise = let r = cut (tail ts): halves (cons (head ts) r.before) r.equals
+def cut ts = split (\t -> name t == "=") ts
 def finish s x u t c:
   introduce s x u t (evaluate s c)
   parsed (defined u c) []

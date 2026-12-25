@@ -1,10 +1,8 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 use "search.hypha"
 
 def waiting g = [symbol "%λ", [symbol "%s"], [symbol "%λ", [symbol "_"], [g, symbol "%s"]]]
 def all_of s gs = if empty gs | reference "yes" | [[reference "both", group s (head gs)], all_of s (tail gs)]
-def last xs = if empty (tail xs) | head xs | last (tail xs)
-def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
 def fresh_rule s ts = making (\_ -> [reference "unknown_", 0]) s ts
 def making what s ts:
   def inside = enter s
