@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { writeFileSync, readFileSync, rmSync } from 'node:fs'
-const node = (...a) => { const r = spawnSync('node', ['digamma/digamma.mjs', ...a], { encoding: 'utf8' }); return (r.stdout + r.stderr).trim() }
+const node = (...a) => { const r = spawnSync('node', ['digamma/digamma.mjs', ...a], { encoding: 'utf8', timeout: 180000 }); return (r.stdout + r.stderr + (r.signal ? 'it was stopped after 3 minutes' : '')).trim() }
 let ok = 0
 const is = (what, got, want) => { if (got === want) ok++; else { process.exitCode = 1; console.log(`FAIL ${what}\n  got  ${got}\n  want ${want}`) } }
 const files = readFileSync('build', 'utf8').match(/^files="(.*)"/m)[1].split(' ')
@@ -33,7 +33,7 @@ const e = (line, why) => `_t.hypha:${line}: fruit: ${why}`
 const examples = f => { let inside = false; return readFileSync(f, 'utf8').split('\n').filter(l => (/^\S/.test(l) && (inside = l.startsWith('litmus:')), inside && /^  (?!\/\/)\S/.test(l))).length }
 const sum = said => said.split('\n').every(l => /^"\d+ ok"$/.test(l)) ? said.match(/\d+/g).reduce((a, b) => a + +b, 0) : said
 let held = 0
-for (const f of execFileSync('git', ['ls-files', '-z', '*litmus*.hypha'], { encoding: 'utf8' }).split('\0').filter(f => f && f !== 'litmus/litmus.hypha')) { held += examples(f); is(f, sum(node('gen/hypha.vau', f)), examples(f)) }
+for (const f of execFileSync('git', ['ls-files', '-z', '*litmus*.hypha'], { encoding: 'utf8' }).split('\0').filter(f => /litmus[^/]*\.hypha$/.test(f) && f !== 'litmus/litmus.hypha')) { held += examples(f); is(f, sum(node('gen/hypha.vau', f)), examples(f)) }
 t('((4 "want" ("value" 5) "got" ("value" 3)) (5 "want" "a" "got" "_t.hypha:5: fruit: unbound nope") (6 "want" "a" "got" ("value" 1)))', 'keywords "litmus/litmus.hypha"\nlitmus:\n  5 = 1 + 2\n  fails "a" = nope\n  fails "a" = 1\n  6 = 6')
 t('((5 "want" ("value" "4 : ℕ") "got" ("value" "3 : ℕ")))', 'use "UΠ/UΠ.hypha"\nkeywords "litmus/litmus.hypha"\nlitmus:\n  "3 : ℕ" = 3\n  "4 : ℕ" = 3', '')
 t(e(4, 'unbound nope'), 'def f x:\n  x\n  nope'); t('line 2: unexpected (', '(1 + 2'); t('line 3: unexpected 2', '[1,\n        2, 3]')
