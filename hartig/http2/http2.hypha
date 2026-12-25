@@ -31,7 +31,7 @@ def send c kind bits id t = say c.line [big (size t) 3, letter kind, letter bits
 def next_frame c:
   def h = input c.line 9
   def n = big_in h 0 3 0
-  (if c.line.longest < n | broken 6 | void)
+  broken 6 when c.line.longest < n
   frame (byte_at h 3) (byte_at h 4) (id_in h 5) (input c.line n)
 
 def is_ours c n = if c.serving == false | is_odd n | not (is_odd n)
@@ -111,7 +111,7 @@ def make_room s n:
     send s.home 8 0 s.id (big n 4)
 def say_fields s fs last:
   still_there s
-  (if same_text (content_of ":method" fs or "") "HEAD" | set_no_body s true | void)
+  set_no_body s true when same_text (content_of ":method" fs or "") "HEAD"
   give s (ours + (if is_info fs | info_letter | ending head_letter last)) \_ -> (let _ = set_all_said s last: send_block s.home 1 (if last | 1 | 0) s.id (fields_out s.home.encoder fs))
 def send_block c kind bits n t:
   if size t < 16385
@@ -166,7 +166,7 @@ def heard_data c f:
 def took_data s t n last:
   (if less s.to_hear n | refuse s 3 | set_to_hear s (subtract s.to_hear n))
   (if s.due == false | void | set_due s (subtract s.due (size t)))
-  (if is_due s last | refuse s 1 | void)
+  refuse s 1 when is_due s last
   arrive s t last
   make_room s (n - size t)
 def is_due s last = not (s.due == false) and (less s.due 0 or last and less 0 s.due)
@@ -192,7 +192,7 @@ def took_fields s fs last:
 def took_checked s fs last info:
   (if is_message fs (if not (s.due == void) | empty_fields | (if s.home.serving == false | is_response | is_request)) | void | refuse s 1)
   (if info or not (s.due == void) | void | set_due s (if s.no_body or same_text (content_of ":status" fs or "") "304" | false | length_said fs))
-  (if last and is_due s last | refuse s 1 | void)
+  refuse s 1 when last and is_due s last
   arrive s fs last
 def empty_fields fs = empty fs
 
@@ -234,14 +234,14 @@ def heard_window c f:
   must f (not (f.about_id == 0)) 4
   def n = id_in f.payload 0
   def s = stream_of c f.about_id
-  (if n == 0 and empty s | broken 1 | void)
+  broken 1 when n == 0 and empty s
   if f.about_id == 0
   | (if less largest (add c.window n) | broken 3 | set_window c (add c.window n))
     each_of c.streams wake
   | (if not (empty s) | (if n == 0 | refuse s 1 | widen s n s) | (if is_idle c f.about_id | broken 1 | void))
 def heard_goodbye c f:
   must f false (0 - 1)
-  (if size f.payload < 8 | broken 6 | void)
+  broken 6 when size f.payload < 8
   set_at_most c 0
   set_wanted c []
   each_of c.streams \s -> (if is_ours c s.id and less (id_in f.payload 0) s.id | lose s | void)

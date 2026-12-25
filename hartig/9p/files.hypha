@@ -32,14 +32,14 @@ def touched f user:
 def largest_file = 268435456
 def read_text f _ from n = if less from f.filled_to | (let i = from: slice f.content i (if less (f.filled_to - i) n | f.filled_to | i + n)) | ""
 def write_text f _ from t:
-  (if less (largest_file - size t) from | error "file too large" | void)
+  error "file too large" when less (largest_file - size t) from
   def end = from + size t
-  (if f.filled_to < end | resized f end | void)
+  resized f end when f.filled_to < end
   copy_text f.content from t 0 (size t)
   size t
 def resized f n:
-  (if size f.content < n | set_content f (copied f (n + n)) | void)
-  (if n < f.filled_to | set_content f (slice f.content 0 n) | void)
+  set_content f (copied f (n + n)) when size f.content < n
+  set_content f (slice f.content 0 n) when n < f.filled_to
   set_filled_to f n
 def copied f room:
   def t = new_text room

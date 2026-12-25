@@ -16,7 +16,7 @@ def must f user bits = if allows f user bits | void | refuse "permission denied"
 def largest_message = 65536
 def started r [most, version]:
   def c = r.home
-  (if not (most == void) and less most 256 | refuse "messages too small" | void)
+  refuse "messages too small" when not (most == void) and less most 256
   each (\q -> set_waiting q []) c.requests
   set_requests c [r]
   set_handles c []
@@ -25,8 +25,8 @@ def started r [most, version]:
   [c.line.longest, if c.begun | "9P2000" | "unknown"]
 def authenticated _ _ = refuse "authentication not required"
 def attached r [id, proof, user, _]:
-  (if r.home.begun | void | refuse "no version agreed on")
-  (if proof == void | void | refuse "authentication not required")
+  refuse "no version agreed on" when not r.home.begun
+  refuse "authentication not required" when not (proof == void)
   new_handle r id r.home.root user
   [qid r.home.root]
 def flushed r [tag]:
@@ -46,8 +46,8 @@ def along f names user qids:
     (if is_text g | (if empty qids | refuse g | [false, backwards qids []]) | along g names.tail user (cons (qid g) qids))
 def walked r [from, to, names]:
   def h = closed_handle r from
-  (if 16 < count names | refuse "too many names" | void)
-  (if same_number from to or empty (handle_with r.home to) | void | refuse "fid already in use")
+  refuse "too many names" when 16 < count names
+  refuse "fid already in use" when not (same_number from to or empty (handle_with r.home to))
   def [f, qids] = along h.file_of names h.user []
   (if f == false | void | (if same_number from to | set_file_of h f | new_handle r to f h.user))
   [qids]
@@ -58,24 +58,24 @@ def opened r [id, mode]:
   def h = closed_handle r id
   def f = h.file_of
   must f h.user (access_for mode)
-  (if has mode 16 | must f h.user 2 | void)
-  (if has mode 64 | must f.parent h.user 2 | void)
-  (if is_folder f and not (mode == 0 or mode == 3) | refuse "is a directory" | void)
-  (if has mode 16 and not (has f.high 16384) | resized f 0 | void)
+  must f h.user 2 when has mode 16
+  must f.parent h.user 2 when has mode 64
+  refuse "is a directory" when is_folder f and not (mode == 0 or mode == 3)
+  resized f 0 when has mode 16 and not (has f.high 16384)
   set_mode h mode
   [qid f, 0]
 def good_name f name:
-  (if same_text name "" or same_text name "." or same_text name ".." or has_byte name 47 0 or has_byte name 0 0 | refuse "bad file name" | void)
+  refuse "bad file name" when same_text name "" or same_text name "." or same_text name ".." or has_byte name 47 0 or has_byte name 0 0
   if empty (child f name) | void | refuse "file already exists"
 def has_byte t b i = i < size t and (byte_at t i == b or has_byte t b (i + 1))
 def created r [id, name, low_bits, high_bits, mode]:
   def h = closed_handle r id
   def d = h.file_of
-  (if is_folder d | void | refuse "not a directory")
+  refuse "not a directory" when not (is_folder d)
   must d h.user 2
   good_name d name
   def is_new_folder = not (high_bits < 32768)
-  (if is_new_folder and not (mode == 0) | refuse "is a directory" | void)
+  refuse "is a directory" when is_new_folder and not (mode == 0)
   def f = if is_new_folder | folder name [] | text_file name ""
   def free = if is_new_folder | 511 | 438
   set_low f (low_bits - bits_and low_bits free + bits_and (bits_and low_bits free) d.low)
@@ -92,7 +92,7 @@ def created r [id, name, low_bits, high_bits, mode]:
 
 def reading r [id, from, n]:
   def h = handle_of r id
-  (if is_open h and not (rest_over h.mode 4 == 1) | void | refuse "not open for reading")
+  refuse "not open for reading" when not (is_open h and not (rest_over h.mode 4 == 1))
   def limit = r.home.line.longest - 24
   def room = if n == void | limit | least n limit
   [if is_folder h.file_of | entries h from room | h.file_of.reads h.file_of r from room]
@@ -110,7 +110,7 @@ def fitting h room:
 def writing r [id, from, t]:
   def h = handle_of r id
   def f = h.file_of
-  (if is_open h and (rest_over h.mode 4 == 1 or rest_over h.mode 4 == 2) | void | refuse "not open for writing")
+  refuse "not open for writing" when not (is_open h and (rest_over h.mode 4 == 1 or rest_over h.mode 4 == 2))
   def n = f.writes f r (if has f.high 16384 | f.filled_to | from) t
   touched f h.user
   [n]
@@ -127,9 +127,9 @@ def removed r [id]:
   []
 def unlinked h:
   def f = h.file_of
-  (if f.parent == f | refuse "the root stays" | void)
+  refuse "the root stays" when f.parent == f
   must f.parent h.user 2
-  (if empty f.below | void | refuse "directory not empty")
+  refuse "directory not empty" when not (empty f.below)
   set_below f.parent (without (\g -> g == f) f.parent.below)
   touched f.parent h.user
 
@@ -143,11 +143,11 @@ def changed_to r [id, t]:
   def is_same x y = x == void or same_number x y
   (if is_same length f.filled_to | void | (if is_folder f | refuse "is a directory" | (if less largest_file length | refuse "file too large" | must f h.user 2)))
   (if renamed | (let _ = must f.parent h.user 2: (if f.parent == f | refuse "the root stays" | good_name f.parent name)) | void)
-  (if same_text to_owner "" or same_text to_owner f.owner | void | refuse "owners don't change")
-  (if is_same to_low f.low and is_same to_high f.high and is_same time f.changed and (same_text to_group "" or same_text to_group f.group) or same_text h.user f.owner | void | refuse "not the owner")
-  (if to_high == void or (to_high < 32768) == (f.high < 32768) | void | refuse "a directory stays one")
+  refuse "owners don't change" when not (same_text to_owner "" or same_text to_owner f.owner)
+  refuse "not the owner" when not (is_same to_low f.low and is_same to_high f.high and is_same time f.changed and (same_text to_group "" or same_text to_group f.group) or same_text h.user f.owner)
+  refuse "a directory stays one" when not (to_high == void or (to_high < 32768) == (f.high < 32768))
   (if is_same length f.filled_to | void | resized f length)
-  (if renamed | set_called f name | void)
+  set_called f name when renamed
   (if to_low == void | void | set_low f to_low)
   (if to_high == void | void | set_high f to_high)
   (if time == void | void | set_changed f time)

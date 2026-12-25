@@ -1,4 +1,8 @@
 use "../spore/text.hypha"
+grammar "../hypha/ops.hypha" infixl infixr infix
+
+infix when ~under or
+macro when a c = if c | a | void
 
 struct wire: unread unsent longest
 def new_wire longest = wire "" [] longest
