@@ -1,6 +1,6 @@
 use "change.hypha"
 
-def quiet = ".gap,.string,.quote,.sign,.number,.name,.local,.constant,a"
+def quiet = ".gap,.string,.quote,.sign,.number,.name,.local,.constant,a,.diagram *"
 def boxes_of e = fold (\before x -> joined before (if matches x quiet | [] | [x])) [] (list_of (get e "children"))
 def on_one_line e = call (call (text_of e) "replace" [new "RegExp" ["\\s+", "g"], " "]) "trim" []
 def short t = if below 70 (get t "length") | call t "slice" [0, 69] ++ "…" | t

@@ -6,6 +6,7 @@ Mold's source, drawn by mold: a page of HTML whose text is the source.
 |---|---|
 | [`agar.hypha`](agar.hypha) | the command. Reads files, and says where names are from |
 | [`gloss.hypha`](gloss.hypha) | the boxes around text |
+| [`diagram.hypha`](diagram.hypha) | automata as states and arrows |
 | [`html.hypha`](html.hypha) | those as HTML |
 | [`agar.css`](agar.css) | what the boxes look like |
 | [`page/`](page) | the page in a browser, where source can be changed |
@@ -41,6 +42,22 @@ names mean what they do in hypha, `anywhere`, and nothing is known of groups or 
 The boxes come after small views in Pharo's inspector (Chis and others 2015), and representations over text in Lorgnette (Gobert and
 Beaudouin-Lafon 2023), where each needs a way back.
 
+## Diagrams
+
+`picture x = ...` is an answer for what a definition is, not how it is written. `x` is its value, or what it gives for `0` if it is a
+function, and the drawing goes below the definition. `graph` of [`serpula/`](../serpula) has one, so
+
+    def diagram _ = graph (protocol 0) names state_names connection
+
+shows the state machine that serpula makes of `connection`, also while it is being changed. There is an example in [`hartig/tcp.hypha`](../hartig/tcp.hypha).
+
+A picture is a box around nothing. What it says is in attributes, so the text of a drawing is still its file. It has to run the file it is in, so
+that shouldn't print anything.
+
+The first state is dark, and one that nothing leaves has two borders. An arrow says what happens, and after `/` what is done, as in Mealy's machines
+(1955), unless that is always the same. What doesn't leave a state is written in it. What does the same in every state is drawn once,
+from *any state*, much as in statecharts (Harel 1987).
+
 ## How it works: agar.hypha
 
 `placed` is mycelium's table with another rule for atoms, which gives `[%at, line, text]`. So the parser is the same, and trees have
@@ -63,3 +80,14 @@ made it, or where a group is.
 `upto gs ps` divides pieces where the first of the groups starts. `bound_in g` has the names a group binds: they are looked for in
 the text, after `def`, `\`, `let` and in `(x : A)`, as fruiting's scopes are gone by then. So a name that another keyword binds is taken
 for one of the file, if that has it. Those in patterns are only `name`s.
+
+## How it works: diagram.hypha
+
+This is the way of Sugiyama, Tagawa and Toda (1981). `turned` finds the edges that go back to a state on the way to them, and turns them, so that nothing goes
+around. `ranked` puts each state below all that lead to it. In between there is a rank for what the arrows say: words are nodes too, as
+in dot (Gansner and others 1993), and so is each place where a line passes a rank, so that no line goes through a state.
+
+`settle` moves the nodes of a rank to the middle of what they are linked to, in that order, and then apart: `packed` once from the left and once
+from the right, and halfway between these. `swept` does so down and up, a few times. Nothing counts crossings, so some could be avoided.
+
+ϝ has no division, so `divided` is here, by doubling.

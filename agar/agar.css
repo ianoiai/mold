@@ -30,3 +30,12 @@ a:hover,.local:hover{background:#ff5fd7}
 .card{display:inline-block;border:2px solid #0c0c0c;background:#fff;color:#fff;width:34px;height:46px;overflow:hidden;font-size:0;line-height:0;text-align:center;vertical-align:middle;cursor:grab}
 .card .string{font-size:19px;line-height:21px;color:#a8200d;display:block}
 .card .quote{display:none}
+.diagram{display:block;container-type:inline-size;width:calc(var(--w)*1px);max-width:100%;margin:10px 0 4px;break-inside:avoid;user-select:none}
+.diagram>span{--one:calc(100cqw/var(--w));display:block;position:relative;height:calc(var(--h)*var(--one));font-style:normal}
+.diagram svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.diagram .way{fill:none;stroke:#0c0c0c;stroke-width:1.5}.diagram .tip{fill:#0c0c0c}
+.diagram b{position:absolute;box-sizing:border-box;left:calc(var(--x)*var(--one));top:calc(var(--y)*var(--one));width:calc(var(--w)*var(--one));height:calc(var(--h)*var(--one));font-weight:400;font-size:calc(13*var(--one));line-height:calc(15*var(--one));text-align:center;white-space:pre;overflow-wrap:normal}
+.diagram b::before{content:attr(data-title);display:block;font-weight:700}.diagram b::after{content:attr(data-says);display:block}
+.diagram .state{background:#e9e7dc;border:calc(2*var(--one)) solid #0c0c0c;padding-top:calc(2*var(--one))}
+.diagram .start{background:#0c0c0c;color:#e9e7dc}.diagram .end{border-style:double;border-width:calc(4*var(--one));padding-top:0}
+.diagram .any::before{font-style:italic;font-weight:400}

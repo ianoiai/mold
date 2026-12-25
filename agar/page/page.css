@@ -34,6 +34,7 @@ article h2::before{content:"\2212  "}article.small h2::before{content:"+ "}artic
 article pre{margin:4px 0;font:13px/15px Iosevka,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 article.words pre{font:15px/18px "Times New Roman",Times,serif;color:#33342e}.code{font:13px/15px Iosevka,monospace}
 .here{outline:2px solid #0c0c0c}article i,article .local,article .name,article a{cursor:pointer}.used{background:#ff5fd7!important;color:#0c0c0c!important}
+.group.plain .diagram{display:none!important}
 .group.plain{background:#fff;outline:2px solid #0c0c0c;display:block}
 .group.plain *{all:unset!important;display:inline!important}
 #below.empty{display:none}#close{float:right;position:sticky;top:0}

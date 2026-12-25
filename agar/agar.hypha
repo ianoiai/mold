@@ -88,10 +88,11 @@ def glossed file
   | ends_in ".md" file = readme (file_text file) 0 0 true
   | ends_in ".vau" file = code (file_text file)
   | otherwise = glossed_groups file
+def value_in file x = let v = eval (symbol x) (values_of file): if kind v == "function" | v 0 | v
 def glossed_groups file:
   if ends_in ".hypha" file
   | def ps = pieces (file_text file) 0 1 0
-    drawing "gloss_all" file (names_in file ps) (groups_of file) ps
+    drawing "gloss_all" file (names_in file ps) (value_in file) (groups_of file) ps
   | file_text file
 def cut t mark i = if part t i (i + size mark) == mark | [part t 0 i, part t (i + size mark) (size t)] | cut t mark (i + 1)
 def filled t marks:

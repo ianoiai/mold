@@ -1,7 +1,17 @@
 use "gloss.hypha"
+use "diagram.hypha"
 keywords "../litmus/litmus.hypha"
+
+def two_ways = [["a", "b", "c"], [[0, "x", 1, []], [0, "y", 2, ["z"]], [1, "x", 2, []], [2, "x", 0, []], [2, "y", 2, []]]]
+def pairs xs = if empty xs | [] | append (map (\x -> [xs.head, x]) xs.tail) (pairs xs.tail)
 
 litmus:
   ["a"] = text_in (made_by "x" ["a", ""] (boxed "b" "a")) []
   fails "x: a gloss can't change text" = made_by "x" ["a"] []
   fails "x: a gloss can't change text" = made_by "x" ["a", "b"] ["b", "a"]
+  [] = text_in (how "graph" "picture" false two_ways) []
+  // 0 and 1 go to 2 and back: one step has to be drawn upwards, and nothing on a line overlaps
+  [["0", "state start"], ["1", "state"], ["2", "state"]] = map (\n -> [n.key, n.what]) (take 3 (graph_nodes two_ways).head)
+  [[2, 0]] = map (\e -> [e.from_state, e.to_state]) (turned (edges_of (\_ -> "") (take 4 (second two_ways))) [0, 1, 2])
+  true = every (\[a, b] -> let [_, [x, y, w, _], _, _] = a: let [_, [x2, y2, w2, _], _, _] = b: x + w < x2 or x2 + w2 < x or not (y == y2)) (pairs (at 3 (drawn_graph two_ways)))
+  [[4, 1], [0 - 5], [0 - 4]] = [divided 21 5, [over (0 - 11) 2], [over (0 - 8) 2]]

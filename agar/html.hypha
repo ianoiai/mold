@@ -1,7 +1,9 @@
 use "gloss.hypha"
+use "diagram.hypha"
 
 def html escaped link x = html_of escaped link x []
 def html_of escaped link x rest
+  | is_box x and x.form == "diagram" = append (diagram_html x.target) rest
   | is_box x = cons (opened link x) (html_of escaped link x.inside (cons (if x.form == "link" | "</a>" | "</span>") rest))
   | kind x == "list" = (if empty x | rest | html_of escaped link x.head (html_of escaped link x.tail rest))
   | x == "" = rest
@@ -14,3 +16,10 @@ def opened link x
 def place at = if second at == false | at.head | at.head ++ ":" ++ show (second at)
 def sort_of what = if what == "" | "" | " class=\"" ++ what ++ "\""
 def third xs = second xs.tail
+def all_text xs = folded (\a b -> a ++ b) "" xs
+def diagram_html [w, h, ways, labels]:
+  def way [what, d] = "<path class=\"" ++ what ++ "\" d=\"" ++ d ++ "\"/>"
+  def style xs = " style=\"" ++ all_text (zip (\k x -> "--" ++ k ++ ":" ++ show x ++ ";") ["x", "y", "w", "h"] xs) ++ "\""
+  def label [what, place, title, says] = "<b class=\"" ++ what ++ "\"" ++ style place ++ " data-title=\"" ++ title ++ "\" data-says=\"" ++ says ++ "\"></b>"
+  def svg = "<svg viewBox=\"0 0 " ++ show w ++ " " ++ show h ++ "\">" ++ all_text (map way ways) ++ "</svg>"
+  ["<span class=\"diagram\"" ++ style [0, 0, w, h] ++ "><span>" ++ svg, all_text (map label labels), "</span></span>"]

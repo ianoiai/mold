@@ -35,11 +35,14 @@ def text_in x rest
   | x == "" = rest
   | otherwise = cons x rest
 
-def gloss_all file names gs ps = if empty gs | words names ps | top_group file names gs (upto gs.tail ps)
-def top_group file names gs parts:
+def gloss_all file names value gs ps = if empty gs | words names ps | top_group file names value gs (upto gs.tail ps)
+def top_group file names value gs parts:
   def first = parts.head.head
   def ps = cons (piece "" first.word first.line first.fresh) parts.head.tail
-  [gap_of first, box (symbol "%box") "group" [file, line_of gs.head] (gloss_of (without names (bound_in gs.head)) gs.head ps), gloss_all file names gs.tail (second parts)]
+  [gap_of first, box (symbol "%box") "group" [file, line_of gs.head] [gloss_of (without names (bound_in gs.head)) gs.head ps, picture_of value gs.head], gloss_all file names value gs.tail (second parts)]
+def picture_of value g:
+  def what = if empty (terms g) or empty (named_by g) | "" | keyword_of g
+  if answers "picture" what | how what "picture" false (value (named_by g).head) | []
 def gloss_of names g ps = if empty (terms g) | words names ps | gloss_lines names g (own_lines g) ps
 def gloss_lines names g gs ps:
   def parts = upto gs ps

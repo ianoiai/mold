@@ -101,6 +101,7 @@ def paint_article pen x y k a:
 def paint_source parts:
   parts ".rule,.record,.card,.table>.row" "#e9e7dc" 1
   parts ".local,.name" "#5d6054" (7 / 10)
+  parts ".diagram b" "#0c0c0c" (7 / 10)
   parts "a" "#0c0c0c" (7 / 10)
   parts ".string" "#a8200d" (7 / 10)
 def ranged e:
