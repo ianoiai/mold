@@ -1,0 +1,25 @@
+use "serve.hypha"
+
+def put_last x xs = backwards (backwards xs []) [x]
+def pipe name:
+  def texts = cell []
+  def readers = cell []
+  def reads f r from n:
+    if empty texts.inside
+    | set_inside readers (put_last r readers.inside)
+      pause r
+      reads f r from n
+    | def t = texts.inside.head
+      set_inside texts (if n < size t | cons (slice t n (size t)) texts.inside.tail | texts.inside.tail)
+      slice t 0 n
+  def writes _ _ _ t:
+    set_inside texts (put_last t texts.inside)
+    set_inside readers (without (\r -> not (is_waiting r)) readers.inside)
+    if empty readers.inside
+    | void
+    | def r = readers.inside.head
+      set_inside readers readers.inside.tail
+      wake r
+    size t
+  device name reads writes
+def main _ = serve (folder "/" [text_file "hello" "hello from hypha\n", pipe "pipe"])

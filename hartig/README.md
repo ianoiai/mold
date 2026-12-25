@@ -8,10 +8,11 @@ hardly ever into them, and minerals go one way and sugar the other. The tree is 
 | | |
 |---|---|
 | [`http2/`](http2) | HTTP/2, for servers and clients |
+| [`9p/`](9p) | 9P2000, Plan 9's files over a wire, for servers and clients |
 | [`tcp.hypha`](tcp.hypha) | TCP's connections, as a regex over events |
 | [`litmus-tcp.hypha`](litmus-tcp.hypha) | examples of those, and RFC 9293's diagram |
 
-What may happen when is an automaton of [`serpula/`](../serpula) in each of them, and the numbers are in ordinary code beside it.
+In HTTP/2 and TCP, what may happen when is an automaton of [`serpula/`](../serpula), and the numbers are in ordinary code beside it. 9P needs none.
 
 ## TCP
 

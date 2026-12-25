@@ -1,0 +1,90 @@
+use "messages.hypha"
+
+struct client: line fids_made asked            // asked: a tag and who waits for its answer, for each
+struct task: of_client fids                    // fids: those to give back when it ends
+
+def largest_message = 65536
+def ask_as t tag type parts:
+  def c = t.of_client
+  send c.line type tag parts
+  def m = shift \k -> set_asked c (cons (cons tag \m -> guarded t \_ -> k m) c.asked)
+  if m.about == 107 | error (parts_in "s" m.body).head | (if m.about == type + 1 | parts_in (layout_of m.about) m.body | error "an answer to something else")
+def ask t type parts = ask_as t (free_tag t.of_client 0) type parts
+def waits_for c tag = first_with (\w -> same_number w.head tag) c.asked
+def free_tag c n = if empty (waits_for c n) | n | free_tag c (n + 1)
+
+def begin c f = let t = task c []: guarded t \_ -> f t
+def guarded t f = attempt f (\why -> let _ = tell (if is_text why | why | "a fault"): give_back t)
+def give_back t:
+  def ids = t.fids
+  set_fids t []
+  each (\id -> begin t.of_client \t -> ask t 120 [id]) ids
+def tell t = write 2 (join [t, "\n"]) 0
+def steps c:
+  if empty c.asked
+  | flush c.line
+  | def m = next_message c.line
+    def w = waits_for c m.tag
+    (if empty w | error "an answer to nothing" | set_asked c (without (\x -> x == w) c.asked))
+    w.tail m
+    steps c
+def talk user fs:
+  def c = client (new_wire largest_message) 0 []
+  begin c \t -> attached t user fs
+  steps c
+def attached t user fs:
+  def c = t.of_client
+  def [length, version] = ask_as t void 100 [largest_message, "9P2000"]
+  (if same_text version "9P2000" | set_longest c.line length | error "it doesn't speak 9P2000")
+  ask t 104 [0, void, user, ""]
+  each (begin c) fs
+
+def names_in path from i
+  | i == size path = name_between path from i []
+  | byte_at path i == 47 = name_between path from i (names_in path (i + 1) (i + 1))
+  | otherwise = names_in path from (i + 1)
+def name_between path from i more = if from == i | more | cons (slice path from i) more
+def first_few n xs = if n == 0 or empty xs | [] | cons xs.head (first_few (n - 1) xs.tail)
+def past n xs = if n == 0 or empty xs | xs | past (n - 1) xs.tail
+
+def walk t path:
+  def c = t.of_client
+  set_fids_made c (c.fids_made + 1)
+  walk_on t 0 c.fids_made (names_in path 0 0)
+def walk_on t from id names:
+  def now = first_few 16 names
+  def [qids] = ask t 110 [from, id, now]
+  (if count qids == count now | void | error "file does not exist")
+  (if from == 0 | set_fids t (cons id t.fids) | void)
+  if empty (past 16 names) | id | walk_on t id id (past 16 names)
+def forget t id = set_fids t (without (\x -> x == id) t.fids)
+def close t id:
+  forget t id
+  ask t 120 [id]
+def with_file t path f:
+  def id = walk t path
+  def x = f id
+  close t id
+  x
+
+def room t = t.of_client.line.longest - 24
+def rest_from t id from parts:
+  def [s] = ask t 116 [id, from, room t]
+  if size s == 0 | join (backwards parts []) | rest_from t id (add from (size s)) (cons s parts)
+def give_from t id from s:
+  if size s == 0
+  | void
+  | def [n] = ask t 118 [id, from, slice s 0 (room t)]
+    give_from t id (add from n) (slice s n (size s))
+
+def read_file t path = with_file t path \id -> (let _ = ask t 112 [id, 0]: rest_from t id 0 [])
+def read_once t path = with_file t path \id -> (let _ = ask t 112 [id, 0]: (ask t 116 [id, 0, room t]).head)
+def write_file t path s = with_file t path \id -> (let _ = ask t 112 [id, 17]: give_from t id 0 s)
+def make_file t path name s = with_file t path \id -> (let _ = ask t 114 [id, name, 438, 0, 1]: give_from t id 0 s)
+def make_folder t path name = with_file t path \id -> ask t 114 [id, name, 511, 32768, 0]
+def remove_file t path:
+  def id = walk t path
+  forget t id
+  ask t 122 [id]
+def files_in t path = entries_in (read_file t path) 0
+def entries_in s i = if i == size s | [] | (let end = i + 2 + little_in s i 2: cons (parts_in about_file (slice s (i + 2) end)) (entries_in s end))

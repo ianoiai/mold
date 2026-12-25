@@ -1,0 +1,185 @@
+use "files.hypha"
+
+struct connection: line begun root handles requests
+struct handle: fid file_of user mode listing listed         // mode: void until it is open. listed: how much of a folder has been read
+struct request: home tag_of waiting
+
+def refuse why = error why
+def is_open h = not (h.mode == void)
+def handle_with c id = first_with (\h -> same_number h.fid id) c.handles
+def handle_of r id = let h = handle_with r.home id: if empty h | refuse "unknown fid" | h
+def closed_handle r id = let h = handle_of r id: if is_open h | refuse "file is open" | h
+def drop r id = set_handles r.home (without (\h -> same_number h.fid id) r.home.handles)
+def new_handle r id f user = if id == void or not (empty (handle_with r.home id)) | refuse "fid already in use" | set_handles r.home (cons (handle id f user void [] 0) r.home.handles)
+def must f user bits = if allows f user bits | void | refuse "permission denied"
+
+def largest_message = 65536
+def started r [most, version]:
+  def c = r.home
+  (if not (most == void) and less most 256 | refuse "messages too small" | void)
+  each (\q -> set_waiting q []) c.requests
+  set_requests c [r]
+  set_handles c []
+  set_begun c (starts version "9P2000")
+  set_longest c.line (if most == void | largest_message | least most largest_message)
+  [c.line.longest, if c.begun | "9P2000" | "unknown"]
+def authenticated _ _ = refuse "authentication not required"
+def attached r [id, proof, user, _]:
+  (if r.home.begun | void | refuse "no version agreed on")
+  (if proof == void | void | refuse "authentication not required")
+  new_handle r id r.home.root user
+  [qid r.home.root]
+def flushed r [tag]:
+  def q = first_with (\q -> same_number q.tag_of tag) r.home.requests
+  (if empty q or q == r | void | ended q)
+  []
+
+def step f name user
+  | not (is_folder f) = "not a directory"
+  | not (allows f user 1) = "permission denied"
+  | same_text name ".." = f.parent
+  | otherwise = let g = child f name: (if empty g | "file does not exist" | g)
+def along f names user qids:
+  if empty names
+  | [f, backwards qids []]
+  | def g = step f names.head user
+    (if is_text g | (if empty qids | refuse g | [false, backwards qids []]) | along g names.tail user (cons (qid g) qids))
+def walked r [from, to, names]:
+  def h = closed_handle r from
+  (if 16 < count names | refuse "too many names" | void)
+  (if same_number from to or empty (handle_with r.home to) | void | refuse "fid already in use")
+  def [f, qids] = along h.file_of names h.user []
+  (if f == false | void | (if same_number from to | set_file_of h f | new_handle r to f h.user))
+  [qids]
+
+def has mode bit = not (bits_and mode bit == 0)
+def access_for mode = nth (rest_over mode 4) [4, 2, 6, 1]
+def opened r [id, mode]:
+  def h = closed_handle r id
+  def f = h.file_of
+  must f h.user (access_for mode)
+  (if has mode 16 | must f h.user 2 | void)
+  (if has mode 64 | must f.parent h.user 2 | void)
+  (if is_folder f and not (mode == 0 or mode == 3) | refuse "is a directory" | void)
+  (if has mode 16 and not (has f.high 16384) | resized f 0 | void)
+  set_mode h mode
+  [qid f, 0]
+def good_name f name:
+  (if same_text name "" or same_text name "." or same_text name ".." or has_byte name 47 0 or has_byte name 0 0 | refuse "bad file name" | void)
+  if empty (child f name) | void | refuse "file already exists"
+def has_byte t b i = i < size t and (byte_at t i == b or has_byte t b (i + 1))
+def created r [id, name, low_bits, high_bits, mode]:
+  def h = closed_handle r id
+  def d = h.file_of
+  (if is_folder d | void | refuse "not a directory")
+  must d h.user 2
+  good_name d name
+  def is_new_folder = not (high_bits < 32768)
+  (if is_new_folder and not (mode == 0) | refuse "is a directory" | void)
+  def f = if is_new_folder | folder name [] | text_file name ""
+  def free = if is_new_folder | 511 | 438
+  set_low f (low_bits - bits_and low_bits free + bits_and (bits_and low_bits free) d.low)
+  set_high f high_bits
+  set_owner f h.user
+  set_group f d.group
+  set_editor f h.user
+  set_parent f d
+  set_below d (cons f d.below)
+  touched d h.user
+  set_file_of h f
+  set_mode h mode
+  [qid f, 0]
+
+def reading r [id, from, n]:
+  def h = handle_of r id
+  (if is_open h and not (rest_over h.mode 4 == 1) | void | refuse "not open for reading")
+  def limit = r.home.line.longest - 24
+  def room = if n == void | limit | least n limit
+  [if is_folder h.file_of | entries h from room | h.file_of.reads h.file_of r from room]
+def entries h from room:
+  (if same_number from 0 | set_listing h (each entry_for h.file_of.below) | (if same_number from h.listed | void | refuse "bad offset in a directory"))
+  def ts = fitting h room
+  set_listed h (from + size ts)
+  ts
+def fitting h room:
+  def ts = h.listing
+  if empty ts or room < size ts.head
+  | ""
+  | set_listing h ts.tail
+    join [ts.head, fitting h (room - size ts.head)]
+def writing r [id, from, t]:
+  def h = handle_of r id
+  def f = h.file_of
+  (if is_open h and (rest_over h.mode 4 == 1 or rest_over h.mode 4 == 2) | void | refuse "not open for writing")
+  def n = f.writes f r (if has f.high 16384 | f.filled_to | from) t
+  touched f h.user
+  [n]
+
+def clunked r [id]:
+  def h = handle_of r id
+  drop r id
+  (if is_open h and has h.mode 64 | unlinked h | void)
+  []
+def removed r [id]:
+  def h = handle_of r id
+  drop r id
+  unlinked h
+  []
+def unlinked h:
+  def f = h.file_of
+  (if f.parent == f | refuse "the root stays" | void)
+  must f.parent h.user 2
+  (if empty f.below | void | refuse "directory not empty")
+  set_below f.parent (without (\g -> g == f) f.parent.below)
+  touched f.parent h.user
+
+def told r [id] = [entry_for (handle_of r id).file_of]
+def changed_to r [id, t]:
+  def h = handle_of r id
+  def f = h.file_of
+  def [inside] = parts_in "s" t
+  def [_, _, _, to_low, to_high, _, time, length, name, to_owner, to_group, _] = parts_in about_file inside
+  def renamed = not (same_text name "" or same_text name f.called)
+  def is_same x y = x == void or same_number x y
+  (if is_same length f.filled_to | void | (if is_folder f | refuse "is a directory" | (if less largest_file length | refuse "file too large" | must f h.user 2)))
+  (if renamed | (let _ = must f.parent h.user 2: (if f.parent == f | refuse "the root stays" | good_name f.parent name)) | void)
+  (if same_text to_owner "" or same_text to_owner f.owner | void | refuse "owners don't change")
+  (if is_same to_low f.low and is_same to_high f.high and is_same time f.changed and (same_text to_group "" or same_text to_group f.group) or same_text h.user f.owner | void | refuse "not the owner")
+  (if to_high == void or (to_high < 32768) == (f.high < 32768) | void | refuse "a directory stays one")
+  (if is_same length f.filled_to | void | resized f length)
+  (if renamed | set_called f name | void)
+  (if to_low == void | void | set_low f to_low)
+  (if to_high == void | void | set_high f to_high)
+  (if time == void | void | set_changed f time)
+  (if same_text to_group "" | void | set_group f to_group)
+  []
+
+def answers = [started, authenticated, attached, void, flushed, walked, opened, created, reading, writing, clunked, removed, told, changed_to]
+def answer_to r m:
+  def layout = layout_of m.about
+  if rest_over m.about 2 == 0 | (nth (over (m.about - 100) 2) answers) r (parts_in layout m.body) | refuse "not a request"
+
+def ended r:
+  set_waiting r []
+  set_requests r.home (without (\q -> q == r) r.home.requests)
+def said r type parts:
+  ended r
+  send r.home.line type r.tag_of parts
+def tried r f = attempt f (\why -> said r 107 [if is_text why | why | "a fault"])
+def pause r = shift \k -> set_waiting r k
+def is_waiting r = not (empty r.waiting)
+def wake r:
+  def k = r.waiting
+  set_waiting r []
+  if empty k | void | tried r \_ -> k void
+
+def take c m:
+  def r = request c m.tag []
+  if empty (first_with (\q -> same_number q.tag_of m.tag) c.requests)
+  | set_requests c (cons r c.requests)
+    tried r \_ -> said r (m.about + 1) (answer_to r m)
+  | send c.line 107 m.tag ["tag already in use"]
+def steps c:
+  take c (next_message c.line)
+  steps c
+def serve root = let c = connection (new_wire largest_message) false root [] []: attempt (\_ -> steps c) (\_ -> flush c.line)
