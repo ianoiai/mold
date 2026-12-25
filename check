@@ -39,7 +39,7 @@ awk '
   /^[^ ]/ { told(); inside = /^litmus:/ }
   inside && /^  [^ ]/ && !/^  \/\// { n++ }
   END { told() }
-' */*litmus*.hypha > all
+' */*litmus*.hypha */*/*litmus*.hypha > all
 cat litmus/commands.txt >> all
 for f in $files; do echo "$ hypha --translate $f.hypha | cmp - gen/$f.vau"; done >> all
 told=$(run all)

@@ -1,0 +1,23 @@
+# hartig
+
+Protocols: how mold talks with what isn't mold.
+
+The name is from the Hartig net (Theodor Hartig 1842), where a fungus and the root of a tree trade. The hyphae grow between the cells of the root,
+hardly ever into them, and minerals go one way and sugar the other. The tree is the internet, which was there first.
+
+| | |
+|---|---|
+| [`http2/`](http2) | HTTP/2, for servers and clients |
+| [`tcp.hypha`](tcp.hypha) | TCP's connections, as a regex over events |
+| [`litmus-tcp.hypha`](litmus-tcp.hypha) | examples of those, and RFC 9293's diagram |
+
+What may happen when is an automaton of [`serpula/`](../serpula) in each of them, and the numbers are in ordinary code beside it.
+
+## TCP
+
+`connection` is 10 lines, and has the 11 states of RFC 9293 (2022), figure 5, and its steps. Only one is missing: after a RST,
+SYN-RCVD should be listening again. The two sides close side by side, so FIN-WAIT-1, FIN-WAIT-2, CLOSING and TIME-WAIT aren't written
+down, but follow from `both_of`. A segment can be more than one letter: an ACK of our FIN, and then a FIN.
+
+`tcp run hear say` has the numbers. `hear` waits for an event and `say` sends a segment, so with `receive` and `send` it is an actor. It
+is no more than a sketch: there are no windows, no sending again, and no checksums, and timers are events from elsewhere.

@@ -12,8 +12,6 @@ strands from one piece of wood to the next.
 | [`notation.hypha`](notation.hypha) | regexes from the usual notation, as in `[a-z]+@` |
 | [`bytes.hypha`](bytes.hypha) | what `automaton` and `matcher` have to know of texts, for programs for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
 | [`protocols.hypha`](protocols.hypha) | two more forms: things that happen side by side, and what cuts others short |
-| [`tcp.hypha`](tcp.hypha) | TCP's connections, as a regex over events |
-| [`litmus-tcp.hypha`](litmus-tcp.hypha) | examples of those, and RFC 9293's diagram |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
 | [`litmus-notation.hypha`](litmus-notation.hypha) | examples of the notation |
 | [`rust`](rust) | runs the tests of Rust's regex crate, which it downloads |
@@ -104,12 +102,7 @@ A regex is a notation for an automaton, and the letters don't have to be a text'
 These need more than a list of ways. In place of that, a form can have a function: `f open r` gives what `r` opens to, and if `r` can
 also match nothing. `open` does that for a list of things in turn.
 
-**TCP.** `connection` is 10 lines, and has the 11 states of RFC 9293 (2022), figure 5, and its steps. Only one is missing: after a RST,
-SYN-RCVD should be listening again. The two sides close side by side, so FIN-WAIT-1, FIN-WAIT-2, CLOSING and TIME-WAIT aren't written
-down, but follow from `both_of`. A segment can be more than one letter: an ACK of our FIN, and then a FIN.
-
-`tcp run hear say` has the numbers. `hear` waits for an event and `say` sends a segment, so with `receive` and `send` it is an actor. It
-is no more than a sketch: there are no windows, no sending again, and no checksums, and timers are events from elsewhere.
+[`hartig/`](../hartig) has the protocols that are made of these: TCP, and the streams of HTTP/2.
 
 `phagy` of `machine` with an unknown `source` leaves the states alone, and calls of its functions. With `source` known, the numbers are
 in each state too, for nine times the code.

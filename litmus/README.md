@@ -9,7 +9,7 @@ The name is from the dye made of lichens, which are partly fungus: dip something
 | [`litmus.hypha`](litmus.hypha) | the keyword |
 | [`laws.hypha`](laws.hypha) | laws, tried on many values |
 | [`litmus-laws.hypha`](litmus-laws.hypha) | examples of laws, and of what is said of wrong ones |
-| `litmus.hypha`, `litmus-*.hypha` in other directories | their examples, which `./check` runs |
+| `litmus.hypha`, `litmus-*.hypha` in other directories, up to two deep | their examples, which `./check` runs |
 | [`run.hypha`](run.hypha) | runs commands, many at once, and compares what they print |
 | [`commands.txt`](commands.txt) | commands, and what they should print |
 

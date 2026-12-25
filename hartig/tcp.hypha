@@ -1,6 +1,6 @@
 use "../hypha/lists.hypha"
-use "regex.hypha"
-use "protocols.hypha"
+use "../serpula/regex.hypha"
+use "../serpula/protocols.hypha"
 
 def names = ["passive", "active", "send", "close", "timeout", "rst", "syn", "synack", "acked", "data", "fin"]
 def code x = index x names 0

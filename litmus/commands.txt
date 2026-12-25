@@ -425,7 +425,7 @@ $ echo nope > _nope.vau; digamma _nope.vau
 unbound: nope
 [1]
 $ cat > _hpack.hypha <<'end'
-> use "http2/hpack.hypha"
+> use "hartig/http2/hpack.hypha"
 > def digit n = letter (if n < 10 | 48 + n | 87 + n)
 > def hex t i = if i == size t | "" | join [digit (over (byte_at t i) 16), digit (rest_over (byte_at t i) 16), hex t (i + 1)]
 > def told fs = if empty fs | "" | join [fs.head.called, " ", fs.head.content, "; ", told fs.tail]
@@ -450,7 +450,7 @@ $ cat > _hpack.hypha <<'end'
 :status 307; cache-control private; date Mon, 21 Oct 2013 20:13:21 GMT; location https://www.example.com; 
 88c16196d07abe941054d444a8200595040b8166e084a62d1bffc05a839bd9ab
 :status 200; cache-control private; date Mon, 21 Oct 2013 20:13:22 GMT; location https://www.example.com; content-encoding gzip; 
-$ compile js http2/server.hypha > _server.mjs; compile wasm http2/client.hypha > _client.wasm; mkfifo _wire
+$ compile js hartig/http2/server.hypha > _server.mjs; compile wasm hartig/http2/client.hypha > _client.wasm; mkfifo _wire
 > DIGAMMA=_client.wasm digamma localhost / /nope /bytes/200000 < _wire | DIGAMMA=_server.mjs digamma > _wire
 / 200 17
 /nope 404 22
