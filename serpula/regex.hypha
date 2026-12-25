@@ -44,7 +44,7 @@ def insert key x xs
   | key x < key (head xs) = cons x xs
   | otherwise = cons (head xs) (insert key x (tail xs))
 def cuts ts = if empty ts | [] | insert (\x -> x) (head (range (head ts))) (insert (\x -> x) (at 1 (range (head ts))) (cuts (tail ts)))
-def leaf c live = [map head (after c live []), deeds c live]
+def leaf c live = [after c live [], deeds c live]
 def deeds c ts
   | empty ts = []
   | c < head (range (head ts)) or not (c < at 1 (range (head ts))) = deeds c (tail ts)
@@ -53,6 +53,7 @@ def needed live low xs
   | empty xs = []
   | leaf low live == leaf (head xs) live = needed live low (tail xs)
   | otherwise = cons (head xs) (needed live (head xs) (tail xs))
+def from_where yes live = map (\t -> [head t, if yes | [] | head t]) live
 def sorted ts = if empty ts | [] | insert (\t -> show (head t)) (head ts) (sorted (tail ts))
 
 def run room source how threads best i s:
@@ -62,7 +63,7 @@ def run room source how threads best i s:
   def now = if at 2 how | i | (if empty won | best | second (head won))
 | empty live or (second how and not (empty won)) = now
 | at 0 source s i = now
-| otherwise = decide room source how (tree (at 2 how) live 0 (needed live 0 (filter (\c -> c < at 4 source) (cuts live)))) (at 1 source s i) now i s
+| otherwise = decide room source how (tree (at 2 how) live 0 (needed (from_where (second how or at 2 how) live) 0 (filter (\c -> c < at 4 source) (cuts live)))) (at 1 source s i) now i s
 
 def tree stays live low xs = if empty xs | [to stays live (after low live []), only (deeds low live)] | branch stays live low (halves xs xs [])
 def branch stays live low r = let x = head (at 1 r): [x, tree stays live low (at 0 r), tree stays live x (tail (at 1 r))]
@@ -91,7 +92,7 @@ def few_states how blank room todo known
 def next_states how ts:
   def live = filter (\t -> not (accepts t)) ts
   def next c = let left = after c live []: map head (if at 1 how | sorted left | left)
-  if at 1 how and any accepts ts | [] | map next (cons 0 (needed live 0 (cuts live)))
+  if at 1 how and any accepts ts | [] | map next (cons 0 (needed (from_where true live) 0 (cuts live)))
 
 def machine source forms r i s = run 1000000 source [forms, false, true] [[flat [r], []]] false i s
 

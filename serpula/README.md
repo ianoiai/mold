@@ -96,8 +96,9 @@ the same as one before can't win, and none can after one that has nothing left. 
 without what they repeat.
 
 **Classes.** `cuts` has the characters where the class can change: any character between two of these does what the first of them
-does. `needed` keeps those after which other threads are left. `tree` has the questions that tell the classes apart, as few as
-possible: `[threads left]`, or `[character, tree if it is before that, tree if not]`. Its `xs` are the characters after `low` where
+does. `needed` keeps those after which other threads are left, or the same ones from others, whose registers may differ: in
+`ab|c`, both `b` and `c` leave nothing. `from_where` puts what a thread has left where its registers were, to tell. `tree` has
+the questions that tell the classes apart, as few as possible: `[threads left]`, or `[character, tree if it is before that, tree if not]`. Its `xs` are the characters after `low` where
 another class starts. `halves` gives the first half and the rest, which has the middle one, with `far` moving twice as fast.
 
 **Running.** `run room source how threads best i s` gives the registers of the best match that starts here, or `best`. `how` is
