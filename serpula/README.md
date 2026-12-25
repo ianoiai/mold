@@ -22,6 +22,7 @@ strands from one piece of wood to the next.
 | [`protocol.hypha`](protocol.hypha) | the keyword `protocol`, for what may happen when |
 | [`steps.hypha`](steps.hypha) | its operators, and what a protocol says of itself |
 | [`graph.hypha`](graph.hypha) | the states and steps of an automaton, which [`agar/`](../agar) draws |
+| [`chart.hypha`](chart.hypha) | the same for a `protocol`, with its own names for the states |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold, on lists of numbers, for the matcher and for what `phagy` makes of it |
 | [`litmus-notation.hypha`](litmus-notation.hypha) | examples of the notation |
 | [`rust`](rust) | runs the tests of Rust's regex crate, which it downloads |

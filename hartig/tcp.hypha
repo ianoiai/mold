@@ -1,23 +1,23 @@
 use "../hypha/lists.hypha"
 use "../serpula/regex.hypha"
-use "../serpula/protocols.hypha"
 use "../serpula/steps.hypha"
-use "../serpula/graph.hypha"
+use "../serpula/chart.hypha"
 keywords "../serpula/protocol.hypha"
 
 protocol connection passive active send close timeout rst syn synack acked data fin:
-  def get_data = many (data / "ack")
-  def put_data = many (send / "data")
-  def closes = close / "fin" → acked ∥ (get_data → fin / "ack") → timeout
-  def closed = fin / "ack" → put_data → close / "fin" → acked
-  def open_now = many (data / "ack" ∪ send / "data") → (closes ∪ closed)
-  def received = acked → open_now ∪ closes
-  def calling = close ∪ synack / "ack" → open_now ∪ syn / "synack" → received
-  def listening = close ∪ syn / "synack" → received ∪ send / "syn" → calling
-  many ((passive → listening ∪ active / "syn" → calling) until rst)
+  CLOSED = passive → LISTEN ∪ active / "syn" → SYN_SENT
+  LISTEN = syn / "synack" → SYN_RCVD ∪ send / "syn" → SYN_SENT ∪ close → CLOSED
+  SYN_SENT = synack / "ack" → ESTAB ∪ syn / "synack" → SYN_RCVD ∪ (close ∪ rst) → CLOSED
+  SYN_RCVD = acked → ESTAB ∪ close / "fin" → FINWAIT_1 ∪ rst → LISTEN
+  ESTAB = (data / "ack" ∪ send / "data") → ESTAB ∪ close / "fin" → FINWAIT_1 ∪ fin / "ack" → CLOSE_WAIT ∪ rst → CLOSED
+  FINWAIT_1 = data / "ack" → FINWAIT_1 ∪ acked → FINWAIT_2 ∪ fin / "ack" → CLOSING ∪ rst → CLOSED
+  FINWAIT_2 = data / "ack" → FINWAIT_2 ∪ fin / "ack" → TIME_WAIT ∪ rst → CLOSED
+  CLOSING = acked → TIME_WAIT ∪ rst → CLOSED
+  CLOSE_WAIT = send / "data" → CLOSE_WAIT ∪ close / "fin" → LAST_ACK ∪ rst → CLOSED
+  LAST_ACK = (acked ∪ rst) → CLOSED
+  TIME_WAIT = (timeout ∪ rst) → CLOSED
 def code x = number_of connection x
-def state_names = ["CLOSED", "LISTEN", "SYN-SENT", "SYN-RCVD", "ESTAB", "FINWAIT-1", "CLOSE-WAIT", "FINWAIT-2", "CLOSING", "LAST-ACK", "TIME-WAIT"]
-def diagram _ = graph connection.forms_in connection.alphabet state_names connection.life
+def diagram _ = chart connection
 
 def is_segment e = e.head == "segment"
 def flags e = second e

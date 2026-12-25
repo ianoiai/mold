@@ -131,6 +131,6 @@ def drawn_graph g:
   def label n = [n.what, [left_of n, top_of n.key, n.wide, n.high], (if n.what == "says" | "" | lined [n.lines.head]), lined (if n.what == "says" | n.lines | n.lines.tail)]
   [largest (map (\n -> left_of n + n.wide) nodes) + 3, last ys + layer_high (last layers) + 3, append (concat (map line links)) (map passing passes), map label words_in]
 
-former "graph":
+former "graph" "chart":
   gloss start lines = [start, lines]
   picture g = box (symbol "%box") "diagram" (drawn_graph g) []

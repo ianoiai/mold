@@ -1,13 +1,12 @@
 use "../hypha/lists.hypha"
 use "../septa/septa.hypha"
 use "../serpula/regex.hypha"
-use "../serpula/protocols.hypha"
 use "tcp.hypha"
 keywords "../phagy/phagy.hypha"
 keywords "../litmus/litmus.hypha"
 
 def [states, steps] = diagram 0
-def figure = map (\[a, x, b, deeds] -> append [at a states, x, at b states] deeds) (filter (\[a, x, b, _] -> not (a == b or x == "rst")) steps)
+def figure = map (\[a, x, b, deeds] -> append [at a states, x, at b states] deeds) (filter (\[a, x, b, _] -> not (a == b or x == "rst" and at b states == "CLOSED")) steps)
 
 def script = [["passive"], ["segment", "SYN", 100, 0, 0], ["segment", "ACK", 101, 301, 0], ["segment", "ACK", 101, 301, 5]
   , ["segment", "ACK", 90, 301, 5], ["send", 7], ["close"], ["segment", "FIN ACK", 106, 309, 0], ["timeout"]]
@@ -27,12 +26,11 @@ def serve b events = if empty events | [] | step_of (turn b [[first_one, events.
 def step_of r events = cons (map second (second r)) (serve r.head events.tail)
 
 litmus:
-  state_names = states
-  true:                                // RFC 9293, figure 5, but that SYN-RCVD goes back to LISTEN after a RST
-    def edges = [["CLOSED", "passive", "LISTEN"], ["CLOSED", "active", "SYN-SENT", "syn"], ["LISTEN", "send", "SYN-SENT", "syn"], ["LISTEN", "close", "CLOSED"], ["LISTEN", "syn", "SYN-RCVD", "synack"]
-      , ["SYN-SENT", "close", "CLOSED"], ["SYN-SENT", "syn", "SYN-RCVD", "synack"], ["SYN-SENT", "synack", "ESTAB", "ack"], ["SYN-RCVD", "close", "FINWAIT-1", "fin"], ["SYN-RCVD", "acked", "ESTAB"]
-      , ["ESTAB", "close", "FINWAIT-1", "fin"], ["ESTAB", "fin", "CLOSE-WAIT", "ack"], ["FINWAIT-1", "acked", "FINWAIT-2"], ["FINWAIT-1", "fin", "CLOSING", "ack"], ["CLOSE-WAIT", "close", "LAST-ACK", "fin"]
-      , ["FINWAIT-2", "fin", "TIME-WAIT", "ack"], ["CLOSING", "acked", "TIME-WAIT"], ["LAST-ACK", "acked", "CLOSED"], ["TIME-WAIT", "timeout", "CLOSED"]]
+  true:                                // RFC 9293, figure 5, without the RSTs that close
+    def edges = [["CLOSED", "passive", "LISTEN"], ["CLOSED", "active", "SYN_SENT", "syn"], ["LISTEN", "send", "SYN_SENT", "syn"], ["LISTEN", "close", "CLOSED"], ["LISTEN", "syn", "SYN_RCVD", "synack"]
+      , ["SYN_SENT", "close", "CLOSED"], ["SYN_SENT", "syn", "SYN_RCVD", "synack"], ["SYN_SENT", "synack", "ESTAB", "ack"], ["SYN_RCVD", "close", "FINWAIT_1", "fin"], ["SYN_RCVD", "acked", "ESTAB"], ["SYN_RCVD", "rst", "LISTEN"]
+      , ["ESTAB", "close", "FINWAIT_1", "fin"], ["ESTAB", "fin", "CLOSE_WAIT", "ack"], ["FINWAIT_1", "acked", "FINWAIT_2"], ["FINWAIT_1", "fin", "CLOSING", "ack"], ["CLOSE_WAIT", "close", "LAST_ACK", "fin"]
+      , ["FINWAIT_2", "fin", "TIME_WAIT", "ack"], ["CLOSING", "acked", "TIME_WAIT"], ["LAST_ACK", "acked", "CLOSED"], ["TIME_WAIT", "timeout", "CLOSED"]]
     every (\e -> member e edges) figure and every (\e -> member e figure) edges
   // SYN, data, some that is out of order, data back, and a FIN that has the ACK of ours with it
   [["segment", "SYN ACK", 300, 101, 0], ["segment", "ACK", 301, 106, 0], ["segment", "ACK", 301, 106, 7], ["segment", "FIN ACK", 308, 106, 0], ["segment", "ACK", 309, 107, 0]] = answers plainly 300 script

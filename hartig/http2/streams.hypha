@@ -1,6 +1,5 @@
 use "../../hypha/lists.hypha"
 use "../../serpula/regex.hypha"
-use "../../serpula/protocols.hypha"
 use "../../serpula/steps.hypha"
 use "../../serpula/graph.hypha"
 keywords "../../serpula/protocol.hypha"

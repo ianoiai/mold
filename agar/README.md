@@ -45,11 +45,11 @@ Beaudouin-Lafon 2023), where each needs a way back.
 ## Diagrams
 
 `picture x = ...` is an answer for what a definition is, not how it is written. `x` is its value, or what it gives for `0` if it is a
-function, and the drawing goes below the definition. `graph` of [`serpula/`](../serpula) has one, so
+function, and the drawing goes below the definition. `chart` of [`serpula/`](../serpula) has one, so
 
-    def diagram _ = graph (protocol 0) names state_names connection
+    def diagram _ = chart connection
 
-shows the state machine that serpula makes of `connection`, also while it is being changed. There is an example in [`hartig/tcp.hypha`](../hartig/tcp.hypha).
+shows the state machine that serpula makes of `connection`, also while it is being changed. `graph` is the same with names of your own for the states. There is an example in [`hartig/tcp.hypha`](../hartig/tcp.hypha).
 
 A picture is a box around nothing. What it says is in attributes, so the text of a drawing is still its file. It has to run the file it is in, so
 that shouldn't print anything.

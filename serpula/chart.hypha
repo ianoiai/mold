@@ -1,0 +1,10 @@
+use "../hypha/lists.hypha"
+use "protocols.hypha"
+use "graph.hypha"
+use "steps.hypha"
+
+def chart p:
+  def [forms, r, n] = [forms_in p, life p, length (alphabet p)]
+  graph forms (alphabet p) (if has_names p | names_of p (all_states forms n [opened_by forms [[r]]] []) | []) r
+def names_of p states = map (\s -> name_of (body_of p) (forms_in p) s) states
+def name_of equations forms s = first (\x -> x == false or opened_by forms [[["to", x]]] == s) (append (map head equations) [false]) or "?"
