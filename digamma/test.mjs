@@ -43,7 +43,7 @@ for (const [x, why] of [['(+ "a" 1)', '"expected number, got \\"a\\""'], ['(stri
   ['(car ())', '"not a pair: ()"'], ['(1 2)', '"not a combiner: 1"'], ['nope', '"unbound: nope"'], ['(if)', '"expected pair, got ()"'], ['(+ . 3)', '"expected pair, got 3"'],
   ['(read "(a")', '"unexpected end of input"'], ['(load "/")', '"no such file: /"'], ["(error '(my reason))", '(my reason)'],
   ['(car (map car (list 1)))', '"not a pair: 1"'], [`(attempt (λ () (car 1)) (λ (why) (error 'again)))`, 'again']]) t(caught(x), `(${why})`)
-t(caught('(list 1 2)'), '(1 2)'); t(`(error '(a "b"))`, '(a "b")'); t('(char "abc" -1)', '""'); t('(substring "abc" -5 2)', '"ab"')
+t(caught('(list 1 2)'), '(1 2)'); t(`(error '(a "b"))`, '(a "b")'); t('(char "abc" -1)', '""'); t('(substring "abc" -5 2)', '"ab"'); t('(list (substring "" 1 0) (substring "abc" 2 -4) (substring "abc" 5 9))', '("" "" "")')
 t(`(+ 1 ${caught('(+ 10 (shift k (k (k 1))))')})`, '22')                                        // attempt is a reset
 t(`(define k ${caught('(car (shift k k))')}) (attempt (λ () (k 5)) (λ (why) 'outside))`, 'outside')     // a fault is for who resumes
 t(`(define loop (λ (n) (if (< n 1) 'done ((λ () ${caught('(car n)')} (loop (- n 1))))))) (loop 100000)`, 'done')
