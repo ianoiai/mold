@@ -1,0 +1,94 @@
+use "../hypha/language.hypha"
+keywords "../digamma/host.hypha"
+host part size char print file_text beside identical
+
+def pieces t i line start:
+  def from = past_blanks t i
+  def [line_now, start_now] = new_lines t i from line start
+  def to = past_token t from
+  cons [part t i from, quoted (part t from to), line_now, i == 0 or line < line_now] (if to == from | [] | pieces t to line_now start_now)
+def quoted w = if char w 0 == "\"" | ["\"", part w 1 (size w - 1), "\""] | w
+def leaf t c = if char t.text 0 == "\"" or t.text == "syntax" | atom t c | then_more [symbol "%at", t.line, t.text] (next t) c
+def placed = extended plain_table [["%atom", rule leaf alone]]
+def groups_of file:
+  put reading (symbol "file") file
+  parse (file_text file) placed
+
+def names_in file ps:
+  def table = extend false
+  def scope = (kept file or translate file).head
+  map (\p -> if kind (second p) == "string" | point_given (symbol (second p)) scope table | []) ps
+  point_all file scope (extend false) table file
+  table
+def point_given x scope table:
+  if bound x hypha and agree hypha scope x
+  | put table x ["hypha/language.hypha", bound x language_lines and eval x language_lines, sort_of x scope]
+  | []
+def language_lines = extend false
+map (\g -> if any (== (at 2 g)) [symbol "keyword", symbol "declaration"] | put language_lines (symbol (at 3 g)) (second g) | []) (parse_file "hypha/language.hypha")
+def sort_of x scope:
+  def m = meaning x scope
+| any (\f -> same (id x scope) (second f)) (get "facts" scope) = "operator"
+| is "%declaration" m or kind m == "function" = "keyword"
+| symbolic (name x) = "operator"
+| agree hypha scope x = "builtin"
+| otherwise = ""
+def point_all file scope seen table from:
+  if bound (symbol from) seen
+  | []
+  | def theirs = (if file == from | scope | (load_hypha from).head)
+    put seen (symbol from) true
+    map (point_line (point_all file scope seen table) from scope theirs table) (parse_file from)
+def point_line others from scope theirs table g:
+  def [_, line] = g
+  def ts = g.tail.tail
+  def point at sort x = if kind x == "symbol" and meaning x scope and agree scope theirs x | put table x (append at [sort x]) | []
+| ts.head == symbol "use" = others (beside from (second ts))
+| ts.head == symbol "keywords" = let f = beside from (second ts): map (\k -> point [f, false] (\_ -> "keyword") (symbol k.head)) (eval (symbol "keywords") (values_of f))
+| any (== ts.head) (map symbol ["def", "macro", "record", "struct", "data"]) = map (point [from, line] (defined_sort ts.head scope)) (declared_by ts)
+| otherwise = []
+def defined_sort keyword scope x = let sort = sort_of x scope: if sort == "operator" or keyword == symbol "macro" | sort | ""
+def declared_by ts:
+  def end = last ts
+| empty ts.tail.tail or not (is "block" end) = [second ts]
+| ts.head == symbol "data" = cons (second ts) (if is "alts" (last (last end)) | map (\a -> at 2 (second a)) (tail (last (last end))) | [])
+| ts.head == symbol "record" or ts.head == symbol "struct" = cons (second ts) (concat (map (drop 2) (tail end)))
+| otherwise = [second ts]
+
+def ends_in end t = part t (size t - size end) (size t) == end
+def starts_in start t = part t 0 (size start) == start
+def escaped t i from:
+  def c = char t i
+| c == "" = [part t from i]
+| c == "<" = cons (part t from i) (cons "&lt;" (escaped t (i + 1) (i + 1)))
+| c == "&" = cons (part t from i) (cons "&amp;" (escaped t (i + 1) (i + 1)))
+| otherwise = escaped t (i + size c) from
+def drawing x = eval (symbol x) (values_of "agar/html.hypha")
+def html_text x = joined "" (drawing "html" (\t -> escaped t 0 0) x)
+def glossed file:
+  if ends_in ".hypha" file
+  | def ps = pieces (file_text file) 0 1 0
+    drawing "gloss_all" file (names_in file ps) (groups_of file) ps
+  | file_text file
+def cut t mark i = if part t i (i + size mark) == mark | [part t 0 i, part t (i + size mark) (size t)] | cut t mark (i + 1)
+def filled t marks:
+  if empty marks
+  | print t
+  | def [mark, inside] = marks.head
+    def [before, after] = cut t mark 0
+    print before
+    inside 0
+    filled after marks.tail
+def article file:
+  def small = if ends_in ".md" file | "words small" | ""
+  print ("<article class=\"" ++ small ++ "\" data-file=\"" ++ file ++ "\"><h2>" ++ file ++ "</h2><pre>" ++ html_text (glossed file) ++ "</pre></article>\n")
+def kept_text file = print ("<pre data-kept data-file=\"" ++ file ++ "\">" ++ html_text (file_text file) ++ "</pre>\n")
+def whole_page files:
+  def is_made = starts_in "gen/"
+  def text f _ = print (file_text f)
+  filled (file_text "agar/page/page.html") [["@page@", text "agar/page/page.css"], ["@looks@", text "agar/agar.css"]
+    , ["@files@", \_ -> map article (filter (\f -> not (is_made f)) files)], ["@kept@", \_ -> map kept_text (filter is_made files)]]
+def plain_page files:
+  print ("<!DOCTYPE html><meta charset=\"utf-8\"><title>agar</title><style>" ++ file_text "agar/agar.css" ++ "</style>")
+  map (\file -> print ("<h2 id=\"" ++ file ++ "\">" ++ file ++ "</h2><pre>" ++ html_text (glossed file) ++ "</pre>")) files
+def main args = if not (empty args) and args.head == "--page" | whole_page args.tail | plain_page args

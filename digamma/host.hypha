@@ -1,0 +1,2 @@
+def host s ts = let _ = map (\x -> declare s x (\_ ts -> [[symbol "%runtime", x], ts])) ts: [[symbol "%begin"], []]
+def keywords = [["host", host]]

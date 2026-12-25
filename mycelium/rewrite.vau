@@ -1,2 +1,0 @@
-(load "../gen/mycelium.vau")
-(define _ (map (λ (x) (print (show x))) (rewrite (file-text (car (arguments))))))
