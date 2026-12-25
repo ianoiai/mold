@@ -1,6 +1,7 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
 use "looks.hypha"
+use "unicode.hypha"
 keywords "../spore/host.hypha"
 host char part size byte
 
@@ -8,61 +9,84 @@ def missing what = error ["missing", what]
 def wrong what = error ["wrong", what]
 
 record range: from below                 // from ≤ c < below
-def add r set
-  | empty set or r.below < set.head.from = cons r set
-  | set.head.below < r.from = cons set.head (add r set.tail)
-  | otherwise = add [smaller r.from set.head.from, larger r.below set.head.below] set.tail
 def smaller a b = if a < b | a | b
-def union a b = if empty a | b | union a.tail (add a.head b)
+def union a b
+  | empty a = b
+  | empty b = a
+  | b.head.from < a.head.from = union b a
+  | a.head.below < b.head.from = cons a.head (union a.tail b)
+  | a.head.below < b.head.below = union a.tail (cons [a.head.from, b.head.below] b.tail)
+  | otherwise = union a b.tail
 def others low top set
   | empty set = (if low < top | [[low, top]] | [])
   | low < set.head.from = cons [low, set.head.from] (others set.head.below top set.tail)
   | otherwise = others set.head.below top set.tail
 def most = 1114112
+def invalid = [[most, most + 1]]
 def not_in = others 0 most
-def both_of a b = not_in (union (not_in a) (not_in b))
+def both_of a b = if empty a or empty b | [] | overlap (larger a.head.from b.head.from) (smaller a.head.below b.head.below) (if a.head.below < b.head.below | both_of a.tail b | both_of a b.tail)
+def overlap from below more = if from < below | cons [from, below] more | more
 def without a b = both_of a (not_in b)
 def only c = [[c, c + 1]]
 def moved by set = map (\r -> [r.from + by, r.below + by]) set
 
 def halved a k = if a < k | [0, a] | let [q, r] = halved (a - k) k: [q + 1, r]
-def bytes_of lead low high k:
-  def [a, c] = halved low k
-  def [b, d] = halved high k
-  def rest = if k == 4096 | 64 | (if k == 262144 | 4096 | 1)
-| k == 1 = [["in", lead + low, lead + high + 1]]
-| a == b = [[".", character (lead + a), either (bytes_of 128 c d rest)]]
-| 0 < c = append (bytes_of lead low (a * k + k - 1) k) (bytes_of lead (a * k + k) high k)
-| d < k - 1 = append (bytes_of lead low (b * k - 1) k) (bytes_of lead (b * k) high k)
-| otherwise = [[".", ["in", lead + a, lead + b + 1], either (bytes_of 128 0 (k - 1) rest)]]
+def rest_of k = if k == 262144 | 4096 | (if k == 4096 | 64 | 1)
+def cut k r:
+  def [a, c] = halved r.from k
+  def [b, d] = halved (r.below - 1) k
+  def before = if c == 0 | [] | [[a, a + 1, [[c, k]]]]
+  def after = if d == k - 1 | [] | [[b, b + 1, [[0, d + 1]]]]
+| a == b = [[a, a + 1, [[c, d + 1]]]]
+| otherwise = append before (append (let from = a + length before: let below = b + 1 - length after: if from < below | [[from, below, [[0, k]]]] | []) after)
+def joined ps
+  | empty ps or empty ps.tail = ps
+  | otherwise = joined_to ps.head (second ps) (drop 2 ps)
+def joined_to [a, b, s] [c, d, t] ps
+  | a == c and b == d = joined (cons [a, b, append s t] ps)
+  | b == c and s == t = joined (cons [a, d, s] ps)
+  | otherwise = cons [a, b, s] (joined (cons [c, d, t] ps))
+def bytes_of lead k set
+  | k == 1 = map (\r -> ["in", lead + r.from, lead + r.below]) set
+  | otherwise = map (\[a, b, rest] -> [".", ["in", lead + a, lead + b], either (bytes_of 128 (rest_of k) rest)]) (joined (concat (map (cut k) set)))
 def sizes = [[[[0, 128]], 0, 1], [[[128, 2048]], 192, 64], [[[2048, 55296], [57344, 65536]], 224, 4096], [[[65536, most]], 240, 262144]]
 def nothing = ["in", 0, 0]
 def any_of rs = if empty rs | nothing | either rs
-def utf8 set = any_of (concat (map (\[of, lead, k] -> concat (map (\r -> bytes_of lead r.from (r.below - 1) k) (both_of set of))) sizes))
+def utf8 set = any_of (concat (map (\[of, lead, k] -> bytes_of lead k (both_of set of)) sizes))
 
 def spaces = [[9, 14], [32, 33]]
 def digits = [[48, 58]]
 def letters = [[65, 91], [97, 123]]
-def words = union [[95, 96]] (union digits letters)
+def ascii_words = union [[95, 96]] (union digits letters)
 def classes = [["alnum", union digits letters], ["alpha", letters], ["ascii", [[0, 128]]], ["blank", [[9, 10], [32, 33]]], ["cntrl", [[0, 32], [127, 128]]]
   , ["digit", digits], ["graph", [[33, 127]]], ["lower", [[97, 123]]], ["print", [[32, 127]]], ["punct", [[33, 48], [58, 65], [91, 97], [123, 127]]]
-  , ["space", spaces], ["upper", [[65, 91]]], ["word", words], ["xdigit", [[48, 58], [65, 71], [97, 103]]]]
+  , ["space", spaces], ["upper", [[65, 91]]], ["word", ascii_words], ["xdigit", [[48, 58], [65, 71], [97, 103]]]]
 def class_named x cs = if empty cs | wrong ("no class " ++ x) | (if x == cs.head.head | second cs.head | class_named x cs.tail)
 
 def on x f = member x f
 def matching f set
+  | on "c" f and (on "u" f or empty (without set [[0, 128]])) = ["set", set]
+  | on "c" f = missing "bytes in characters"
   | on "u" f = utf8 set
   | on "8" f and not (empty (without set [[0, 128]])) = wrong "can match what isn't UTF-8"
   | otherwise = any_of (map (\r -> cons "in" r) (both_of set [[0, 256]]))
 def folded f set:
   def ascii = union set (union (moved 32 (both_of set [[65, 91]])) (moved (0 - 32) (both_of set [[97, 123]])))
   def pairs = [[[[75, 76], [107, 108]], only 8490], [[[83, 84], [115, 116]], only 383]]
-  def far = without set [[0, 128], [383, 384], [8490, 8491]]
   def new [near, one] = if empty (both_of ascii (union near one)) | [] | union near one
 | not (on "i" f) = set
 | not (on "u" f) = ascii
-| not (empty far) = missing "cases beyond ASCII"
-| otherwise = union ascii (union (new pairs.head) (new (second pairs)))
+| empty (without set [[0, 128], [383, 384], [8490, 8491]]) = union ascii (union (new pairs.head) (new (second pairs)))
+| otherwise = let to = union set (folded_by set 0 1): union to (folded_by to 1 (0 - 1))
+def folded_by set is_back sign = all_of_them (concat (map (moved_by set is_back sign) (folds 0)))
+def moved_by set is_back sign [first_one, n, step, by]:
+  def start = first_one + is_back * by
+  def there = both_of set [[start, start + (n - 1) * step + 1]]
+  moved (by * sign) (if step == 1 | there | concat (map (\r -> each_second r.from r.below start) there))
+def each_second low below start = if low < below | (if is_even (low - start) | cons [low, low + 1] (each_second (low + 2) below start) | each_second (low + 1) below start) | []
+def is_even n = if n < 2 | n == 0 | (let [_, r] = halved n 64: is_even_small r)
+def is_even_small n = if n < 2 | n == 0 | is_even_small (n - 2)
+def all_of_them rs = if empty rs | [] | union [rs.head] (all_of_them rs.tail)
 
 def code_in low high c = if low + 1 == high | low | let half = middle low high low high: (if c < byte half | code_in low half c | code_in half high c)
 def middle low high a b = if a + 1 < b | middle low high (a + 1) (b - 1) | a + (if a < b | 1 | 0)
@@ -87,10 +111,35 @@ def code_at p i many = if char p i == "{" | (let [n, j] = hex_at p (i + 1) 0 (0 
 
 def controls = [["n", 10], ["t", 9], ["r", 13], ["a", 7], ["f", 12], ["v", 11]]
 def spelled = [["x", 2], ["u", 4], ["U", 8]]
-def perl = [["d", digits], ["s", spaces], ["w", words]]
-def perl_not = [["D", digits], ["S", spaces], ["W", words]]
+def perl = [["d", digits], ["s", spaces], ["w", ascii_words]]
+def perl_not = [["D", digits], ["S", spaces], ["W", ascii_words]]
 def named x table = first (\e -> e.head == x) table
-def is_word c = not (empty (both_of (only (code_of c)) (union words [[128, most]])))
+def names = [["d", "gc=nd"], ["s", "=whitespace"], ["w", "=word"]]
+def lower c = let l = named c lowers: if l | second l | c
+def lowers = zip (\a b -> [byte a, byte b]) (counting 65 91) (counting 97 123)
+def loose x i = let c = char x i: if c == "" | "" | (if member c ["_", "-", " "] | "" | lower c) ++ loose x (i + size c)
+def property_at p i
+  | not (char p i == "{") = [property_named (lower (char p i)), i + size (char p i)]
+  | char p (i + 1) == "^" = [not_in (property_of (part p (i + 2) (until "}" p i))), until "}" p i + 1]
+  | otherwise = [property_of (part p (i + 1) (until "}" p i)), until "}" p i + 1]
+def until c p i = if char p i == c | i | (if char p i == "" | wrong ("no " ++ c) | until c p (i + size (char p i)))
+def place_of cs p i = if i == size p | false | (if member (char p i) cs | i | place_of cs p (i + size (char p i)))
+def property_of x:
+  def i = place_of ["=", ":"] x 0
+  def is_not = i and char x (i - 1) == "!"
+| not i = property_named (loose x 0)
+| is_not = not_in (property_with (loose (part x 0 (i - 1)) 0) (loose (part x (i + 1) (size x)) 0))
+| otherwise = property_with (loose (part x 0 i) 0) (loose (part x (i + 1) (size x)) 0)
+def property_with key x:
+  def kinds = [["generalcategory", "gc"], ["script", "sc"], ["graphemeclusterbreak", "gcb"], ["wordbreak", "wb"], ["sentencebreak", "sb"]]
+  def k = named key kinds
+  property ((if k | second k | key) ++ "=" ++ x) or wrong ("no property " ++ key ++ "=" ++ x)
+def property_named x
+  | x == "any" = [[0, most]]
+  | x == "ascii" = [[0, 128]]
+  | x == "assigned" = not_in (property "gc=cn")
+  | otherwise = (if x == "sc" or x == "lc" or x == "cf" | false | property ("=" ++ x)) or property ("gc=" ++ x) or property ("sc=" ++ x) or (if part x 0 2 == "is" | property_named (part x 2 (size x)) | wrong ("no property " ++ x))
+def is_word c = not (empty (both_of (only (code_of c)) (union ascii_words [[128, most]])))
 
 def escaped p i f:
   def c = char p i
@@ -98,7 +147,11 @@ def escaped p i f:
 | c == "" = wrong "a backslash at the end"
 | named c controls = [only (second (named c controls)), after]
 | named c spelled = let [n, j] = code_at p after (second (named c spelled)): [only n, j]
-| named c perl and on "u" f or named c perl_not and on "u" f or c == "p" or c == "P" = missing "Unicode's classes"
+| c == "p" or c == "P":
+    def [set, j] = property_at p after
+    (if on "u" f | [(if c == "P" | not_in set | set), j] | wrong "\\p without Unicode")
+| on "u" f and named c perl = [property (second (named c names)), after]
+| on "u" f and named c perl_not = [not_in (property (second (first (\n -> n.head == lower c) names))), after]
 | named c perl = [second (named c perl), after]
 | named c perl_not = [not_in (second (named c perl_not)), after]
 | is_word c = wrong ("\\" ++ c)
@@ -114,18 +167,19 @@ def dollar f
   | on "R" f = either [look [] [outside, return], look (all_but [return]) [newline]]
   | otherwise = look [] (cons outside (line_break f))
 def return = [13, 14]
-def not_word = all_but words
-def borders = [["{start-half}", look not_word []], ["{end-half}", look [] not_word], ["{start}", look not_word words], ["{end}", look words not_word], ["", edge words]]
+def borders words not_word = [["{start-half}", look not_word []], ["{end-half}", look [] not_word], ["{start}", look not_word words], ["{end}", look words not_word], ["", either [look words not_word, look not_word words]]]
 def look_at p i f:
   def c = char p i
+  def words = if on "u" f | property "=word" | ascii_words
+  def not_word = append (all_but words) (if on "c" f | invalid | [])
 | c == "A" = [text_start, i + 1]
 | c == "z" = [text_end, i + 1]
 | not (member c ["b", "B", "<", ">"]) = false
-| on "u" f = missing ("Unicode's \\" ++ c)
+| on "u" f and not (on "c" f) = missing ("Unicode's \\" ++ c)
 | c == "B" = [no_edge words, i + 1]
 | c == "<" = [look not_word words, i + 1]
 | c == ">" = [look words not_word, i + 1]
-| otherwise = let [name, l] = first (\b -> part p (i + 1) (i + 1 + size b.head) == b.head) borders: [l, i + 1 + size name]
+| otherwise = let [name, l] = first (\b -> part p (i + 1) (i + 1 + size b.head) == b.head) (borders words not_word): [l, i + 1 + size name]
 def skipped p i f = if on "x" f | past_blanks p i | i
 def past_blanks p i:
   def c = char p i
@@ -163,7 +217,7 @@ def named_end p i = let c = char p i: if c == ":" and char p (i + 1) == "]" | i 
 def posix p i = if char p i == "^" | not_in (posix p (i + 1)) | class_named (part p i (named_end p i)) classes
 
 def nullable r
-  | r.head == "in" = false
+  | r.head == "in" or r.head == "set" = false
   | r.head == "." = nullable (second r) and nullable (at 2 r)
   | r.head == "|" = nullable (second r) or nullable (at 2 r)
   | otherwise = true
@@ -203,7 +257,7 @@ def branch p i0 f n done ways:
     again p j f n r done ways
 | otherwise = again p (i + size c) f n (literal f (code_of c)) done ways
 def read_escape p i f = let [set, j] = escaped p i f: [matching f (folded f set), j]
-def literal f c = if c < 128 or on "u" f | matching f (folded f (only c)) | utf8 (only c)
+def literal f c = if c < 128 or on "u" f or on "c" f | matching f (folded f (only c)) | utf8 (only c)
 def closed p i f n = let [r, j, m] = branch p i f n [] []: if char p j == ")" | [r, j + 1, m] | wrong "no )"
 def is_name p i = part p i (i + 2) == "P<" or char p i == "<"
 def name_end p i = if char p i == ">" | i | (if char p i == "" | wrong "no >" | name_end p (i + size (char p i)))

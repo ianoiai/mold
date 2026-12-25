@@ -85,6 +85,7 @@ A regex without a look leaves the same code as if there were none.
 
 - `source` needs a seventh entry if a regex looks back: `before s i` gives the character before `i`, or -1.
 - They look at one character on each side, so in bytes, a letter that isn't ASCII is a few characters that are in no word.
+- The ranges given to `edge`, `no_edge` and `all_but` are in order.
 - -1 is `nowhere`. A program for wasm needs that name, as `0 - 1` is an instruction there.
 - phagy can take over a minute for a regex that ends with `edge` and has a few dozen states, such as `a[ab]{4}\b`.
 - Inside `both_of` and `unless`, what a look asks of the character after it is not kept, so they don't belong there.
@@ -104,14 +105,10 @@ and `R` as in `(?i)`, and three more:
     use "serpula/notation.hypha"
     let [r, n] = parsed "([a-z]+)@" ["u", "8"] 0: matcher source all_forms false (find r) (no_groups n) i s
 
-If it can't, it stops with `["wrong", why]`, or with `["missing", what]` for what needs Unicode's tables: `\w`, `\d`, `\s`, `\b` and
-`\p{...}` with `"u"`, and letters beyond ASCII without regard to case.
-Names of groups are read, but not kept.
+If it can't, it stops with `["wrong", why]`, or with `["missing", what]`: Unicode's `\b` is. Names of groups are read, but not kept.
 
-The matcher only sees bytes. `utf8` writes a range of characters as ranges of bytes in turn, as RE2 does
-(Cox 2010). `[^a]` is ten of them, so its automaton has many states.
-
-A loop around something that can match nothing, `r*`, is read as `(r r*)?`, as in Rust. So its groups are those of the first time around.
+The matcher only sees bytes. `utf8` writes a set of characters as ranges of bytes in turn, as RE2 does (Cox 2010), and what
+starts alike is written once.
 
 **Unicode.** With `"u"`, `\w`, `\d`, `\s`, `\p{...}` and `(?i)` are Unicode's. `serpula/unicode` makes the sets from `ppucd.txt`, all of Unicode's
 properties in one file, of ICU 79, for Unicode 18. It is 150 KB and not in the repository, so `./check` runs the script
