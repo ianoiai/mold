@@ -39,7 +39,11 @@ same files. Without them everything still works, about 5 times slower. A functio
 ## Programs: machine.hypha
 
 An int fits in 31 bits. Everything else is as it is in hypha, but `==` only knows if two things are the same one, and `+`, `-`,
-`*` and `<` are for ints. Text is bytes: UTF-8. `from_memory` and `to_memory` are only for talking to the system.
+`*` and `<` are for ints. Text is bytes: UTF-8.
+
+Linear memory is for talking to the system, by `from_memory` and `to_memory`, and for tables that a program changes a lot: `word_at` and `set_word`
+are for ints of 32 bits. `more_memory n` adds `n` pages of 64 KB and gives how many there were. Nothing frees them. Node 22 can crash
+in a write if a program has added more than about 64 MB.
 
 Patterns, as in `def [a, b] = xs`, take lists apart with the program's own `head` and `tail`. `match` needs `kind`, which isn't here.
 

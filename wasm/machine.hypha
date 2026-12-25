@@ -51,7 +51,9 @@ wasm int -> int: from_memory "2d0000" "bytes[a]"
 wasm int int -> none:
   to_memory "3a0000" "bytes[a]=b"
   set_word "360200" "words.setInt32(a,b,true)"
-wasm int -> int: word_at "280200" "words.getInt32(a,true)"
+wasm int -> int:
+  word_at "280200" "words.getInt32(a,true)"
+  more_memory "4000" "grow(a)"
 
 struct pair: head tail kept             // kept: what spore makes of it as code
 def cons a d = pair a d []
