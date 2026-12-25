@@ -45,10 +45,10 @@ def proof (c : □ ℕ) : Π (s : Same c) → $ (result c s) ≡ $ c
   | (same d p) = p
 
 def simplify : Π (c : □ ℕ) → Same c
-  | (box (plus zero b)) = same (box (plus 0 ($ b))) (result b (simplify b)) (proof b (simplify b))
-  | (box (plus a zero)) = same (box (plus ($ a) 0)) (result a (simplify a)) (proof a (simplify a) ∙ ~ (plus_zero ($ a)))
-  | (box (plus a b)) = same (box (plus ($ a) ($ b))) (box (plus ($ (result a (simplify a))) ($ (result b (simplify b))))) (⟨ i ⟩ plus (proof a (simplify a) @ i) (proof b (simplify b) @ i))
-  | c = same c c (refl ($ c))
+  | (box (plus zero b)) = same (result b (simplify b)) (proof b (simplify b))
+  | (box (plus a zero)) = same (result a (simplify a)) (proof a (simplify a) ∙ ~ (plus_zero ($ a)))
+  | (box (plus a b)) = same (box (plus ($ (result a (simplify a))) ($ (result b (simplify b))))) (⟨ i ⟩ plus (proof a (simplify a) @ i) (proof b (simplify b) @ i))
+  | c = same c (refl ($ c))
 def optimize (c : □ ℕ) : □ ℕ = result c (simplify c)
 def optimize_is_right (c : □ ℕ) : $ (optimize c) ≡ $ c = proof c (simplify c)
 optimize (box (plus (plus 0 (times 2 3)) 0))

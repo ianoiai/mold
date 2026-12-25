@@ -38,6 +38,10 @@ decide what an earlier variable is: in `| _ (app A B f x) = ...` the first is `B
     data D (x : A) ... : B → U 0    parameters, then the type of what is left: indices, ending in a universe
       | c : A → D x b               a constructor
 
+A constructor can be written as in its pattern, without parameters, where a `D x b` is expected, as they stand in that type:
+`def v : Vec ℕ 1 = cons 0 7 nil`. Agda (Norell 2007) does this always, after Pierce and Turner's local type inference (1998). Here
+`cons ℕ 0 7 (nil ℕ)` works too, and is what has a type by itself: so far, that includes what follows `λ`.
+
 ## Adding to the type theory
 
 What ϝ is to hypha, `former` is to `UΠ/`: the checker only knows universes and data, and asks a table what any
@@ -111,7 +115,9 @@ After Turnstile (Chang, Knauth and Greenman 2017), a rule rewrites its terms to 
 are compared by running code while rewriting, with variables standing for themselves. The records say what functions here
 give each other.
 
-**Expressions with types.** `expect s t e` is `e`, if its type is `t`; a hole decides what it is. `level s e` is for an `e` that must
+**Expressions with types.** `expect s t e` is `e`, if its type is `t`; a hole decides what it is. A constructor of a data type with
+parameters is a `making`, which gathers its arguments: `expect` gives it the parameters of `t`, and `type_of`, `code` and `value` take it as
+`spelled_out`, with parameters. `level s e` is for an `e` that must
 be a type: which universe is it in? `level_of t` is the same for a type we only have as a value, and `level_in t v` for an argument
 `v : t`: 0 if it isn't a type or a family of them. `as_code`, `as_value`, `infer` and `expect` are what the premises and
 conclusions of a `rule` are written as.

@@ -327,6 +327,11 @@ ends("a constructor can't take functions from its own data type", 'data Bad:\n  
 ends('expected 0 ≡ 1, got 0 ≡ 0', 'def x : 0 ≡ 1 = ⟨ i ⟩ 0'); ends('expected ℕ → ℕ, got ℕ', 'coe (⟨ i ⟩ ℕ → ℕ) 0 1 3'); ends('not a path: this has type ℕ', '2 @ 0')
 const vec = 'data Vec (A : U 0):\n  ℕ → U 0\n  | nil : Vec A 0\n  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\n'
 m('"2 : ℕ"', vec + 'def len:\n  Π (n : ℕ) → Vec ℕ n → ℕ\n  | _ nil = 0\n  | _ (cons n x xs) = suc (len n xs)\nlen 2 (cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)))')
+// a constructor's parameters can come from the type that is expected
+const three = `"cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)) : Vec ℕ 2"`
+m(three, vec + 'def v : Vec ℕ 2 = cons 1 7 (cons 0 8 nil)\nv'); m(three, vec + 'def v : Vec ℕ 2 = cons ℕ 1 7 (cons 0 8 (nil ℕ))\nv'); m(three, vec + 'cons ℕ 1 7 (cons 0 8 nil)')
+m('"(x0 : U 0) → Vec x0 0 : U 1"', vec + 'Π (A : U 0) → Vec A 0'); m('"λ x0 → nil x0 : (x0 : U 0) → Vec x0 0"', vec + 'nil')
+m('_t.hypha:6: expected Vec ℕ 1, got Vec ℕ 0', vec + 'def v : Vec ℕ 1 = nil'); m('_t.hypha:6: expected ℕ, got U 0', vec + 'def v : Vec ℕ 1 = cons 0 ℕ nil'); m('_t.hypha:6: expected U 0, got ℕ', vec + 'cons 0 7 nil')
 
 const ty = 'infixr ⇒\ndata Ty:\n  U 0\n  | 𝔹 : Ty\n  | ⇒ : Ty → Ty → Ty\n'                      // an infix constructor
 m('"(𝔹 ⇒ 𝔹) ⇒ (𝔹 ⇒ 𝔹) : Ty"', ty + '(𝔹 ⇒ 𝔹) ⇒ 𝔹 ⇒ 𝔹'); m('"𝔹 ⇒ 𝔹 : Ty"', ty + d('Ty → Ty', '𝔹 = 𝔹', '(A ⇒ 𝔹) = A', '(A ⇒ B ⇒ C) = B ⇒ C') + 'f (𝔹 ⇒ 𝔹 ⇒ 𝔹)')
