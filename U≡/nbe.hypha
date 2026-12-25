@@ -1,13 +1,11 @@
 use "U≡.hypha"
 infixr ⇒
 
-data Ty:
-  U 0
+data Ty : U 0
   | 𝔹 : Ty
   | ⇒ : Ty → Ty → Ty
 
-data Tm:
-  Ty → U 0
+data Tm : Ty → U 0
   | tt : Tm 𝔹
   | ff : Tm 𝔹
   | app : Π (A B : Ty) → Tm (A ⇒ B) → Tm A → Tm B
@@ -16,8 +14,7 @@ data Tm:
   | k_eq : Π (A B : Ty) (x : Tm A) (y : Tm B) → app B A (app A (B ⇒ A) (k A B) x) y ≡ x
   | s_eq : Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) → app A C (app (A ⇒ B) (A ⇒ C) (app (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) f) g) x ≡ app B C (app A (B ⇒ C) f x) (app A B g x)
 
-data NF:
-  Ty → U 0
+data NF : Ty → U 0
   | n_tt : NF 𝔹
   | n_ff : NF 𝔹
   | n_k0 : Π (A B : Ty) → NF (A ⇒ B ⇒ A)
@@ -26,124 +23,93 @@ data NF:
   | n_s1 : Π (A B C : Ty) → NF (A ⇒ B ⇒ C) → NF ((A ⇒ B) ⇒ A ⇒ C)
   | n_s2 : Π (A B C : Ty) → NF (A ⇒ B ⇒ C) → NF (A ⇒ B) → NF (A ⇒ C)
 
-def k1:
-  Π (A B : Ty) → Tm A → Tm (B ⇒ A)
-  λ (A B : Ty) (x : Tm A) → app A (B ⇒ A) (k A B) x
-def s1:
-  Π (A B C : Ty) → Tm (A ⇒ B ⇒ C) → Tm ((A ⇒ B) ⇒ A ⇒ C)
-  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) → app (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) f
-def s2:
-  Π (A B C : Ty) → Tm (A ⇒ B ⇒ C) → Tm (A ⇒ B) → Tm (A ⇒ C)
-  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) → app (A ⇒ B) (A ⇒ C) (s1 A B C f) g
+def k1 (A B : Ty) (x : Tm A) : Tm (B ⇒ A) = app A (B ⇒ A) (k A B) x
+def s1 (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) : Tm ((A ⇒ B) ⇒ A ⇒ C) = app (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) f
+def s2 (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) : Tm (A ⇒ C) = app (A ⇒ B) (A ⇒ C) (s1 A B C f) g
 
-def embed:
-  Π (A : Ty) → NF A → Tm A
-  | _ n_tt = tt
-  | _ n_ff = ff
-  | _ (n_k0 A B) = k A B
-  | _ (n_k1 A B x) = k1 A B (embed A x)
-  | _ (n_s0 A B C) = s A B C
-  | _ (n_s1 A B C f) = s1 A B C (embed (A ⇒ B ⇒ C) f)
-  | _ (n_s2 A B C f g) = s2 A B C (embed (A ⇒ B ⇒ C) f) (embed (A ⇒ B) g)
+def embed (A : Ty) : NF A → Tm A
+  | n_tt = tt
+  | n_ff = ff
+  | (n_k0 A B) = k A B
+  | (n_k1 A B x) = k1 A B (embed A x)
+  | (n_s0 A B C) = s A B C
+  | (n_s1 A B C f) = s1 A B C (embed (A ⇒ B ⇒ C) f)
+  | (n_s2 A B C f g) = s2 A B C (embed (A ⇒ B ⇒ C) f) (embed (A ⇒ B) g)
 
 data Nf (A : Ty) (t : Tm A):
   U 0
   | nf : Π (n : NF A) → embed A n ≡ t → Nf A t
-def form:
-  Π (A : Ty) (t : Tm A) → Nf A t → NF A
-  | A t (nf n e) = n
-def equals:
-  Π (A : Ty) (t : Tm A) (p : Nf A t) → embed A (form A t p) ≡ t
-  | A t (nf n e) = e
+def form (A : Ty) (t : Tm A) : Nf A t → NF A
+  | (nf n e) = n
+def equals (A : Ty) (t : Tm A) : Π (p : Nf A t) → embed A (form A t p) ≡ t
+  | (nf n e) = e
 
-def nf_k1:
-  Π (A B : Ty) (x : Tm A) → Nf A x → Nf (B ⇒ A) (k1 A B x)
-  λ (A B : Ty) (x : Tm A) (p : Nf A x) → nf (B ⇒ A) (k1 A B x) (n_k1 A B (form A x p)) (⟨ i ⟩ k1 A B (equals A x p @ i))
-def nf_s1:
-  Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) → Nf (A ⇒ B ⇒ C) f → Nf ((A ⇒ B) ⇒ A ⇒ C) (s1 A B C f)
-  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (p : Nf (A ⇒ B ⇒ C) f) → nf ((A ⇒ B) ⇒ A ⇒ C) (s1 A B C f) (n_s1 A B C (form (A ⇒ B ⇒ C) f p)) (⟨ i ⟩ s1 A B C (equals (A ⇒ B ⇒ C) f p @ i))
-def nf_s2:
-  Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) → Nf (A ⇒ B ⇒ C) f → Nf (A ⇒ B) g → Nf (A ⇒ C) (s2 A B C f g)
-  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (p : Nf (A ⇒ B ⇒ C) f) (q : Nf (A ⇒ B) g) → nf (A ⇒ C) (s2 A B C f g) (n_s2 A B C (form (A ⇒ B ⇒ C) f p) (form (A ⇒ B) g q)) (⟨ i ⟩ s2 A B C (equals (A ⇒ B ⇒ C) f p @ i) (equals (A ⇒ B) g q @ i))
+def nf_k1 (A B : Ty) (x : Tm A) (p : Nf A x):
+  Nf (B ⇒ A) (k1 A B x)
+  nf (n_k1 A B (form A x p)) (⟨ i ⟩ k1 A B (equals A x p @ i))
+def nf_s1 (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (p : Nf (A ⇒ B ⇒ C) f):
+  Nf ((A ⇒ B) ⇒ A ⇒ C) (s1 A B C f)
+  nf (n_s1 A B C (form (A ⇒ B ⇒ C) f p)) (⟨ i ⟩ s1 A B C (equals (A ⇒ B ⇒ C) f p @ i))
+def nf_s2 (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (p : Nf (A ⇒ B ⇒ C) f) (q : Nf (A ⇒ B) g):
+  Nf (A ⇒ C) (s2 A B C f g)
+  nf (n_s2 A B C (form (A ⇒ B ⇒ C) f p) (form (A ⇒ B) g q)) (⟨ i ⟩ s2 A B C (equals (A ⇒ B ⇒ C) f p @ i) (equals (A ⇒ B) g q @ i))
 
 data Both (X Y : U 0):
   U 0
   | both : X → Y → Both X Y
-def P:
-  Π (A : Ty) → Tm A → U 0
+def P : Π (A : Ty) → Tm A → U 0
   | 𝔹 t = Nf 𝔹 t
   | (A ⇒ B) f = Both (Nf (A ⇒ B) f) (Π (x : Tm A) → P A x → P B (app A B f x))
-def pack:
-  Π (A B : Ty) (f : Tm (A ⇒ B)) → Nf (A ⇒ B) f → (Π (x : Tm A) → P A x → P B (app A B f x)) → P (A ⇒ B) f
-  λ (A B : Ty) (f : Tm (A ⇒ B)) (n : Nf (A ⇒ B) f) (g : Π (x : Tm A) → P A x → P B (app A B f x)) → both (Nf (A ⇒ B) f) (Π (x : Tm A) → P A x → P B (app A B f x)) n g
-def quote:
-  Π (A : Ty) (t : Tm A) → P A t → Nf A t
+def pack (A B : Ty) (f : Tm (A ⇒ B)) (n : Nf (A ⇒ B) f) (g : Π (x : Tm A) → P A x → P B (app A B f x)):
+  P (A ⇒ B) f
+  both n g
+def quote : Π (A : Ty) (t : Tm A) → P A t → Nf A t
   | 𝔹 t p = p
   | (A ⇒ B) t (both n g) = n
-def apply:
-  Π (A B : Ty) (f : Tm (A ⇒ B)) → P (A ⇒ B) f → Π (x : Tm A) → P A x → P B (app A B f x)
-  | A B f (both n g) x p = g x p
+def apply (A B : Ty) (f : Tm (A ⇒ B)) : P (A ⇒ B) f → Π (x : Tm A) → P A x → P B (app A B f x)
+  | (both n g) x p = g x p
 
-def eval_k:
-  Π (A B : Ty) → P (A ⇒ B ⇒ A) (k A B)
-  λ (A B : Ty) → pack A (B ⇒ A) (k A B) (nf (A ⇒ B ⇒ A) (k A B) (n_k0 A B) (refl (k A B))) (λ (x : Tm A) (p : P A x) → pack B A (k1 A B x) (nf_k1 A B x (quote A x p)) (λ (y : Tm B) (_ : P B y) → coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 1 p))
-def s_result:
-  Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) → P (A ⇒ B ⇒ C) f → P (A ⇒ B) g → P A x → P C (app B C (app A (B ⇒ C) f x) (app A B g x))
-  λ (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) (p : P (A ⇒ B ⇒ C) f) (q : P (A ⇒ B) g) (r : P A x) → apply B C (app A (B ⇒ C) f x) (apply A (B ⇒ C) f p x r) (app A B g x) (apply A B g q x r)
-def eval_s:
-  Π (A B C : Ty) → P ((A ⇒ B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C) (s A B C)
-  λ (A B C : Ty) → pack (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) (nf ((A ⇒ B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C) (s A B C) (n_s0 A B C) (refl (s A B C))) (λ (f : Tm (A ⇒ B ⇒ C)) (p : P (A ⇒ B ⇒ C) f) → pack (A ⇒ B) (A ⇒ C) (s1 A B C f) (nf_s1 A B C f (quote (A ⇒ B ⇒ C) f p)) (λ (g : Tm (A ⇒ B)) (q : P (A ⇒ B) g) → pack A C (s2 A B C f g) (nf_s2 A B C f g (quote (A ⇒ B ⇒ C) f p) (quote (A ⇒ B) g q)) (λ (x : Tm A) (r : P A x) → coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 1 (s_result A B C f g x p q r))))
+def eval_k (A B : Ty):
+  P (A ⇒ B ⇒ A) (k A B)
+  pack A (B ⇒ A) (k A B) (nf (n_k0 A B) (refl (k A B))) (λ (x : Tm A) (p : P A x) → pack B A (k1 A B x) (nf_k1 A B x (quote A x p)) (λ (y : Tm B) (_ : P B y) → coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 1 p))
+def s_result (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) (p : P (A ⇒ B ⇒ C) f) (q : P (A ⇒ B) g) (r : P A x):
+  P C (app B C (app A (B ⇒ C) f x) (app A B g x))
+  apply B C (app A (B ⇒ C) f x) (apply A (B ⇒ C) f p x r) (app A B g x) (apply A B g q x r)
+def eval_s (A B C : Ty):
+  P ((A ⇒ B ⇒ C) ⇒ (A ⇒ B) ⇒ A ⇒ C) (s A B C)
+  pack (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) (nf (n_s0 A B C) (refl (s A B C))) (λ (f : Tm (A ⇒ B ⇒ C)) (p : P (A ⇒ B ⇒ C) f) → pack (A ⇒ B) (A ⇒ C) (s1 A B C f) (nf_s1 A B C f (quote (A ⇒ B ⇒ C) f p)) (λ (g : Tm (A ⇒ B)) (q : P (A ⇒ B) g) → pack A C (s2 A B C f g) (nf_s2 A B C f g (quote (A ⇒ B ⇒ C) f p) (quote (A ⇒ B) g q)) (λ (x : Tm A) (r : P A x) → coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 1 (s_result A B C f g x p q r))))
 
-def eval:
-  Π (A : Ty) (t : Tm A) → P A t
-  | _ tt = nf 𝔹 tt n_tt (refl tt)
-  | _ ff = nf 𝔹 ff n_ff (refl ff)
-  | _ (app A B f x) = apply A B f (eval (A ⇒ B) f) x (eval A x)
-  | _ (k A B) = eval_k A B
-  | _ (s A B C) = eval_s A B C
-  | _ (k_eq A B x y) = ⟨ i ⟩ coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 (~ i) (eval A x)
-  | _ (s_eq A B C f g x) = ⟨ i ⟩ coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 (~ i) (s_result A B C f g x (eval (A ⇒ B ⇒ C) f) (eval (A ⇒ B) g) (eval A x))
+def eval (A : Ty) : Π (t : Tm A) → P A t
+  | tt = nf n_tt (refl tt)
+  | ff = nf n_ff (refl ff)
+  | (app A B f x) = apply A B f (eval (A ⇒ B) f) x (eval A x)
+  | (k A B) = eval_k A B
+  | (s A B C) = eval_s A B C
+  | (k_eq A B x y) = ⟨ i ⟩ coe (⟨ j ⟩ P A (k_eq A B x y @ ~ j)) 0 (~ i) (eval A x)
+  | (s_eq A B C f g x) = ⟨ i ⟩ coe (⟨ j ⟩ P C (s_eq A B C f g x @ ~ j)) 0 (~ i) (s_result A B C f g x (eval (A ⇒ B ⇒ C) f) (eval (A ⇒ B) g) (eval A x))
 
-def norm:
-  Π (A : Ty) → Tm A → NF A
-  λ (A : Ty) (t : Tm A) → form A t (quote A t (eval A t))
+def norm (A : Ty) (t : Tm A) : NF A = form A t (quote A t (eval A t))
 
-def completeness:
-  Π (A : Ty) (t : Tm A) → embed A (norm A t) ≡ t
-  λ (A : Ty) (t : Tm A) → equals A t (quote A t (eval A t))
+def completeness (A : Ty) (t : Tm A) : embed A (norm A t) ≡ t = equals A t (quote A t (eval A t))
 
-def soundness:
-  Π (A : Ty) (t u : Tm A) → t ≡ u → norm A t ≡ norm A u
-  λ (A : Ty) (t u : Tm A) (p : t ≡ u) → ⟨ i ⟩ norm A (p @ i)
+def soundness (A : Ty) (t u : Tm A) (p : t ≡ u) : norm A t ≡ norm A u = ⟨ i ⟩ norm A (p @ i)
 
-def stability:
-  Π (A : Ty) (n : NF A) → norm A (embed A n) ≡ n
-  | _ n_tt = refl n_tt
-  | _ n_ff = refl n_ff
-  | _ (n_k0 A B) = refl (n_k0 A B)
-  | _ (n_k1 A B x) = ⟨ i ⟩ n_k1 A B (stability A x @ i)
-  | _ (n_s0 A B C) = refl (n_s0 A B C)
-  | _ (n_s1 A B C f) = ⟨ i ⟩ n_s1 A B C (stability (A ⇒ B ⇒ C) f @ i)
-  | _ (n_s2 A B C f g) = ⟨ i ⟩ n_s2 A B C (stability (A ⇒ B ⇒ C) f @ i) (stability (A ⇒ B) g @ i)
+def stability (A : Ty) : Π (n : NF A) → norm A (embed A n) ≡ n
+  | n_tt = refl n_tt
+  | n_ff = refl n_ff
+  | (n_k0 A B) = refl (n_k0 A B)
+  | (n_k1 A B x) = ⟨ i ⟩ n_k1 A B (stability A x @ i)
+  | (n_s0 A B C) = refl (n_s0 A B C)
+  | (n_s1 A B C f) = ⟨ i ⟩ n_s1 A B C (stability (A ⇒ B ⇒ C) f @ i)
+  | (n_s2 A B C f g) = ⟨ i ⟩ n_s2 A B C (stability (A ⇒ B ⇒ C) f @ i) (stability (A ⇒ B) g @ i)
 
-data Empty:
-  U 0
-def is_tt:
-  Π (A : Ty) → NF A → U 0
-  | _ n_tt = ℕ
-  | _ n_ff = Empty
-  | _ (n_k0 A B) = Empty
-  | _ (n_k1 A B x) = Empty
-  | _ (n_s0 A B C) = Empty
-  | _ (n_s1 A B C f) = Empty
-  | _ (n_s2 A B C f g) = Empty
-def tt_is_not_ff:
-  tt ≡ ff → Empty
-  λ (p : tt ≡ ff) → coe (⟨ i ⟩ is_tt 𝔹 (norm 𝔹 (p @ i))) 0 1 0
+data Empty : U 0
+def is_tt (A : Ty) : NF A → U 0
+  | n_tt = ℕ
+  | n = Empty
+def tt_is_not_ff (p : tt ≡ ff) : Empty = coe (⟨ i ⟩ is_tt 𝔹 (norm 𝔹 (p @ i))) 0 1 0
 
-def identity:
-  Π (A : Ty) → Tm (A ⇒ A)
-  λ (A : Ty) → s2 A (A ⇒ A) A (k A (A ⇒ A)) (k A A)
+def identity (A : Ty) : Tm (A ⇒ A) = s2 A (A ⇒ A) A (k A (A ⇒ A)) (k A A)
 norm (𝔹 ⇒ 𝔹) (identity 𝔹)
 norm 𝔹 (app 𝔹 𝔹 (identity 𝔹) tt)
 norm 𝔹 (app 𝔹 𝔹 (app 𝔹 (𝔹 ⇒ 𝔹) (k 𝔹 𝔹) ff) (app 𝔹 𝔹 (identity 𝔹) tt))

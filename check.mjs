@@ -32,12 +32,13 @@ const sources = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).sp
 const page = spawnSync('node', ['digamma/digamma.mjs', 'gen/agar.vau', ...sources], { encoding: 'utf8', maxBuffer: 1e9 }).stdout.split('\n<h2 id="').slice(1)
 const drawn = sources.map((f, i) => (page[i] ?? '').slice((page[i] ?? '').indexOf('<pre>') + 5, (page[i] ?? '').lastIndexOf('</pre>')))
 is('drawings are their files', sources.filter((f, i) => drawn[i].replace(/<[^>]*>/g, '').replaceAll('&lt;', '<').replaceAll('&amp;', '&') !== readFileSync(f, 'utf8')).join(' '), '')
-const whole = node('gen/agar.vau', '--page', 'hypha/let.hypha', 'gen/hypha/let.vau')
-is('the page has its files', [/<article class="" data-file="hypha\/let.hypha">/, /<pre data-kept data-file="gen\/hypha\/let.vau">/, /^<!DOCTYPE html>/].every(x => x.test(whole)) && !/@(page|looks|files|kept)@/.test(whole.slice(0, 200) + whole.slice(-400)), true)
+const whole = node('gen/agar.vau', '--page', 'hypha/prelude.hypha', 'gen/hypha/prelude.vau')
+is('the page has its files', [/<article class="" data-file="hypha\/prelude.hypha">/, /<pre data-kept data-file="gen\/hypha\/prelude.vau">/, /^<!DOCTYPE html>/].every(x => x.test(whole)) && !/@(page|looks|files|kept)@/.test(whole.slice(0, 200) + whole.slice(-400)), true)
 writeFileSync('_program.mjs', spawnSync('node', ['digamma/digamma.mjs', 'gen/hypha.vau', '--js', 'agar/page/page.hypha'], { maxBuffer: 1e9 }).stdout)
 is('the page is a program', (await import('./_program.mjs')).default.length, 2)
+is("a pattern's names are drawn as names", /<span class="local">v<\/span>, <span class="local">b<\/span>\] <span class="sign">=<\/span>/.test(drawn[sources.indexOf('wasm/core.hypha')]), true)
 is('ℕ in another file', drawn[sources.indexOf('UΓ/arithmetic.hypha')].includes('<a href="#UΠ/UΠ.hypha:5">ℕ</a>'), true)
-is('names by what they are', ['<a class="keyword" href="#hypha/language.myc:40">def</a>', '<a class="operator" href="#hypha/prelude.hypha:18">and</a>', '<a class="builtin" href="#hypha/language.myc">empty</a>', '<span class="constant">true</span>'].filter(x => !drawn[sources.indexOf('UΠ/rules.hypha')].includes(x)).join(' '), '')
+is('names by what they are', ['<a class="keyword" href="#hypha/language.myc:n">def</a>', '<a class="operator" href="#hypha/prelude.hypha:n">and</a>', '<a class="builtin" href="#hypha/language.myc">empty</a>', '<span class="constant">true</span>'].filter(x => !drawn[sources.indexOf('UΠ/rules.hypha')].replace(/:\d+"/g, ':n"').includes(x)).join(' '), '')
 is('a parameter', drawn[sources.indexOf('hypha/prelude.hypha')].includes('<span class="local">f</span>'), true)
 { // over 64 types, as their numbers are signed in some places
   const n = [...Array(40).keys()], names = i => n.slice(0, i + 1).map(j => 'a' + j).join(' ')
@@ -80,6 +81,22 @@ t('(1 2)', point + 'p'); t('3', point + 'p.x + p.y'); t('2', point + 'q.x.y'); t
 t(e(8, 'y is already a field, in another place'), point + 'record bad: y'); t(e(2, 'expected record name: field ...'), 'record p'); t(e(2, 'expected record name: field ...'), 'record p: 3')
 t('5', 'def head = 1\nrecord pair: one two\n(pair head 4).two + (pair head 4).one'); t('2', 'def f a:\n  record pair: one two\n  (pair a 2).two\nf 1')
 writeFileSync('_u.hypha', 'use "hypha/prelude.hypha"\nrecord point: x y\n'); t('2', 'use "_u.hypha"\n(point 1 2).y'); t(e(3, 'y is already a field, in another place'), 'use "_u.hypha"\nrecord bad: y'); rmSync('_u.hypha')
+// lists in place of names, and match
+t('((1 2) 3 4)', 'def f [x, [_, y]] z = [x, y, z]\ndef g [a, b] = [a, b]\nf [(g [1, 2]), [0, 3]] 4'); t('3', '(\\[a, b] -> a + b) [1, 2]'); t('30', 'let [a, b] = [5, 6]: a * b')
+t('16', 'def [p, _, q] = [7, 8, 9]\np + q'); t('(2 1)', 'def f v:\n  def [a, b] = v\n  [b, a]\nf [1, 2]'); t('(1 2)', '(\\[a, b] -> (\\[b, _] -> [a, b]) [2, 3]) [1, 9]')
+t('(text (a b) (short b) two (three b) nested none one no no no)'.replace(/text|two|nested|none|one\b|no\b/g, '"$&"').replace('short', '"short"').replace('three', '"three"').replace(/\b[ab]\b/g, '"$&"'), `def size c = match c
+  | kind c == "string" = "text"
+  | ["let", x, b] and b == "b" and x == "x" = ["short", b]
+  | ["let", x, b] = [x, b]
+  | ["if", _] = "two"
+  | ["if", a, b] = ["three", b]
+  | [["a", 1]] = "nested"
+  | [] = "none"
+  | [_] = "one"
+  | otherwise = "no"
+map size ["", ["let", "a", "b"], ["let", "x", "b"], ["if", 1], ["if", "a", "b"], [["a", 1]], [], [3], [["a"], 1], 5, ["let", 1]]`)
+t('("two" 6)', 'def h x:\n  def y = x + 1\n| y == 2 = "two"\n| otherwise = y\n[h 1, h 5]'); t(e(2, 'match needs alternatives'), 'match 1'); t(e(2, 'a pattern has names, texts, numbers and lists of them'), '\\[(f x)] -> 1')
+writeFileSync('_t.hypha', 'def [a, _, b] = [1, 2, 3]\n'); is('patterns can be kept', node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n')[0], '(%define %a%b (%list 1 2 3))')
 is('operator-lines', node('gen/hypha.vau', 'hypha/inuse.hypha'), '15\n2')
 is('any directory', spawnSync('node', [process.cwd() + '/digamma/digamma.mjs', process.cwd() + '/gen/hypha.vau', process.cwd() + '/hypha/inuse.hypha'], { cwd: '/', encoding: 'utf8' }).stdout.trim(), '15\n2')
 const vau = node('gen/hypha.vau', '--rewrite', 'hypha/ops.hypha'); is('rewritten ops reads back', /%define rule/.test(vau), true)
@@ -142,6 +159,7 @@ p('(%λ (%1) (%λ (%2) ((+ %2) 1)))', 'def look k env = if head (head env) == k 
 p('(%λ (%1) ((%λ (%2) (%if %2 %2 ((+ %1) 1))) ((== %1) 1)))', 'def or2 = ϝ a b e -> (\\t -> if t | t | eval b e) (eval a e)\nphagy (\\x -> or2 (x == 1) (x + 1))')
 p('((%λ (%1) (%if %1 (head (%list)) 2)) false)', 'phagy (\\x -> if x | head [] | 2) false', '2'); p('(%λ (%1) ((%λ (_) 1) (head %1)))', 'phagy (\\x -> (\\y -> 1) (head x))')   // it can still fail
 p('((%λ (%1) ((%λ (%2) ((* %2) %2)) ((+ %1) 1))) 2)', 'phagy (\\x -> (\\y -> y * y) (x + 1)) 2', '9')                           // once
+p('(%λ (%1) ((+ %1) 3))', 'def f a:\n  def [x, [y]] = [a, [3]]\n  match ["+", x, y]\n  | ["-", x, y] = x - y\n  | ["+", x, y] = x + y\nphagy (\\a -> f a)')
 p('(%λ (%1) ((+ %1) 2))', 'record point: x y\nphagy (\\a -> (point a 2).x + (point a 2).y)')                               // records cost nothing afterwards
 const left = src => { writeFileSync('_t.hypha', partly + src + '\n'); return node('gen/hypha.vau', '--rewrite', '_t.hypha').split('\n').at(-1) }
 is('it stops when arguments grow', left('def up n x = if x == n | n | up (n + 1) x\nphagy (\\x -> up 0 x)').match(/up \d+/g)?.join(), 'up 1')
@@ -287,9 +305,20 @@ ends('f might not terminate', 'def ap : (ℕ → ℕ) → ℕ → ℕ = λ (g : 
 ends("f doesn't cover every case", d('ℕ → ℕ', '0 = 0')); ends("f doesn't cover every case", d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) 0 = m', '(suc m) (suc (suc n)) = n'))
 m('"4 : ℕ"', d('ℕ → ℕ', '0 = 0', 'n.suc = n') + '4.f.suc'); ends('expected ℕ, got U 0', d('ℕ → ℕ', 'n = ℕ')); ends('not a pattern for U 0', d('U 0 → ℕ', '0 = 0')); ends('every case needs the same number of patterns', d('ℕ → ℕ → ℕ', '0 n = n', '(suc m) = suc'))
 wrong(d('Π (n : ℕ) → n ≡ 0', '0 = refl 0', '(suc n) = refl 0'))
+// what stands before the colon is there in every case, and is no pattern
+m('"3 : ℕ"|"λ x0 → λ x1 → λ x2 → x1 : (x0 : U 0) → x0 → ℕ → x0"'.replace('|', '\n'), 'def add (n : ℕ) : ℕ → ℕ\n  | 0 = n\n  | (suc m) = suc (add n m)\nadd 2 1\ndef k (A : U 0) (x : A) : ℕ → A = λ (_ : ℕ) → x\nk')
+m('"λ x0 → λ x1 → add (suc x0) x1 : ℕ → ℕ → ℕ"', 'def add (n : ℕ) : ℕ → ℕ\n  | 0 = n\n  | (suc m) = add (suc n) m\nλ (m n : ℕ) → add (suc m) n')     // it can change
+ends('too many patterns for ℕ', 'def f (n : ℕ) : ℕ\n  | 0 = 0\n  | (suc m) = 0'); ends('f might not terminate', 'def f (n : ℕ) : ℕ → ℕ\n  | 0 = 0\n  | (suc m) = f m (suc m)')
+ends('expected def x : A = a', 'def x'); ends('expected def x : A = a', 'def x : ℕ'); ends('expected U 0, got U 1', 'def f (A : U 0) : U 0 = U 0')
 
 // paths and quotients
 is('paths', node('gen/hypha.vau', 'U≡/paths.hypha'), '"5 : ℕ"')
+m('"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → refl : (x0 : ℕ) → (x1 : ℕ) → (x2 : ℕ) → (x0 ≡ x1) → (x2 ≡ x1) → suc x0 ≡ suc x2"', 'λ (a b c : ℕ) (p : a ≡ b) (q : c ≡ b) → under suc (p ∙ ~ q)')
+ends('expected b ≡ d, got c ≡ d', 'λ (a b c d : ℕ) (p : a ≡ b) (q : c ≡ d) → p ∙ q'); ends('not a path: this has type ℕ', '3 ∙ refl 3'); ends('not a function: this has type ℕ', 'under 3 (refl 3)')
+ends('expected ℕ ≡ ℕ, got ℕ ≡ ℕ', 'under (λ (A : U 1) → A) (refl ℕ)'); ends('expected 0, 1 or a variable from ⟨ i ⟩', 'refl 0 @ ~ 3')
+ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = f n ∙ ~ (f n) ∙ f n')); ends('f might not terminate', d('Π (n : ℕ) → n ≡ suc n', 'n = under (λ (m : ℕ) → m) (f n)'))
+ends('f might not terminate', d('Π (n : ℕ) → suc n ≡ n', 'n = ~ (~ (f n))')); ends('expected a ≡ b, got b ≡ a', 'def p (a b : ℕ) (p : a ≡ b) : a ≡ b = ~ p')
+m('"λ x0 → λ x1 → refl : (x0 : ℕ → U 0) → (x1 : (x1 : ℕ) → x0 x1) → x1 0 ≡ x1 0"', 'λ (P : ℕ → U 0) (f : Π (n : ℕ) → P n) → under f (refl 0)')
 const pairs = 'data Pair:\n  U 0\n  | pair : ℕ → ℕ → Pair\n  | swap : Π (m n : ℕ) → pair m n ≡ pair n m\n'
 const first = (...cases) => pairs + 'def first:\n  Pair → ℕ\n  | (pair m n) = m\n' + cases.map(c => `  | ${c}\n`).join('')
 ends('expected m ≡ n, got m ≡ m', first('(swap m n) = refl m')); ends("first doesn't cover every case", first())
@@ -299,6 +328,11 @@ ends("a constructor can't take functions from its own data type", 'data Bad:\n  
 ends('expected 0 ≡ 1, got 0 ≡ 0', 'def x : 0 ≡ 1 = ⟨ i ⟩ 0'); ends('expected ℕ → ℕ, got ℕ', 'coe (⟨ i ⟩ ℕ → ℕ) 0 1 3'); ends('not a path: this has type ℕ', '2 @ 0')
 const vec = 'data Vec (A : U 0):\n  ℕ → U 0\n  | nil : Vec A 0\n  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\n'
 m('"2 : ℕ"', vec + 'def len:\n  Π (n : ℕ) → Vec ℕ n → ℕ\n  | _ nil = 0\n  | _ (cons n x xs) = suc (len n xs)\nlen 2 (cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)))')
+// a constructor's parameters can come from the type that is expected
+const three = `"cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)) : Vec ℕ 2"`
+m(three, vec + 'def v : Vec ℕ 2 = cons 1 7 (cons 0 8 nil)\nv'); m(three, vec + 'def v : Vec ℕ 2 = cons ℕ 1 7 (cons 0 8 (nil ℕ))\nv'); m(three, vec + 'cons ℕ 1 7 (cons 0 8 nil)')
+m('"(x0 : U 0) → Vec x0 0 : U 1"', vec + 'Π (A : U 0) → Vec A 0'); m('"λ x0 → nil x0 : (x0 : U 0) → Vec x0 0"', vec + 'nil')
+m('_t.hypha:6: expected Vec ℕ 1, got Vec ℕ 0', vec + 'def v : Vec ℕ 1 = nil'); m('_t.hypha:6: expected ℕ, got U 0', vec + 'def v : Vec ℕ 1 = cons 0 ℕ nil'); m('_t.hypha:6: expected U 0, got ℕ', vec + 'cons 0 7 nil')
 
 const ty = 'infixr ⇒\ndata Ty:\n  U 0\n  | 𝔹 : Ty\n  | ⇒ : Ty → Ty → Ty\n'                      // an infix constructor
 m('"(𝔹 ⇒ 𝔹) ⇒ (𝔹 ⇒ 𝔹) : Ty"', ty + '(𝔹 ⇒ 𝔹) ⇒ 𝔹 ⇒ 𝔹'); m('"𝔹 ⇒ 𝔹 : Ty"', ty + d('Ty → Ty', '𝔹 = 𝔹', '(A ⇒ 𝔹) = A', '(A ⇒ B ⇒ C) = B ⇒ C') + 'f (𝔹 ⇒ 𝔹 ⇒ 𝔹)')
@@ -318,10 +352,10 @@ const broken = (a, b, why) => {
   if (!nbe.includes(a)) throw Error(a)
   writeFileSync('U≡/_n.hypha', nbe.replace(a, b)); is(`nbe with ${b}`, node('gen/hypha.vau', 'U≡/_n.hypha').includes(why), true); rmSync('U≡/_n.hypha')
 }
-broken('| _ n_tt = tt', '| _ n_tt = ff', 'expected ff ≡ tt, got tt ≡ tt')
+broken('| n_tt = tt', '| n_tt = ff', 'expected ff ≡ tt, got tt ≡ tt')
 broken('0 (~ i) (eval A x)', '0 (~ i) (eval B y)', 'expected P A x, got P B y')
 broken('⟨ i ⟩ n_k1 A B (stability A x @ i)', 'stability (B ⇒ A) (n_k1 A B x)', 'stability might not terminate')
-broken('  | A t (nf n e) = e', '  | A t (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
+broken('  | (nf n e) = e', '  | (nf n e) = refl t', 'expected embed A n ≡ t, got t ≡ t')
 
 // U□: code as a value, and repr
 is('U□ demo', node('gen/hypha.vau', 'U□/demo.hypha').split('\n').join('|'), ['6 : ℕ', '6402373705728000 : ℕ', 'box (λ x0 → times x0 (times x0 (times x0 1))) : □ (ℕ → ℕ)', '8000 : ℕ',
@@ -510,7 +544,7 @@ o('expected ϝ Γ (c : A) r →', 'ϝ (c : ℕ) r → 0'); o("r is not code, so 
 o('f might not terminate', 'data Empty:\n  U 0\n' + d('ℕ → Empty', 'n = (ϝ Γ (c : Empty) r → $ c r) (f n)')); o("a constructor can't take functions from its own data type", 'data Bad:\n  U 1\n  | bad : (Bad ⇝ ℕ) → Bad')
 // actors: what they send to "o", in the first turns
 const acts = (want, body, more = '') => t(want, `def any_mail _ = true\ndef all n = if n == 0 | 0 | (let m = receive any_mail: let _ = send "o" m: all (n - 1))\n${more}\nmap (\\m -> m.tail.head) (turn (begin \\_ -> ${body}) [] 100).tail.head`,
-  'use "actors/actors.hypha"\nkeywords "actors/counting.hypha"\ngrammar "hypha/ops.hypha" infixl infixr infix\nkeywords "hypha/let.hypha"\n')
+  'use "actors/actors.hypha"\nkeywords "actors/counting.hypha"\ngrammar "hypha/ops.hypha" infixl infixr infix\n')
 acts('(1 2 3)', 'let a = spawn (\\_ -> all 3): let _ = send a 1: let _ = send a 2: send a 3')
 acts('(2 1 3)', 'let a = spawn (\\_ -> let two = receive (\\m -> m == 2): let _ = send "o" two: all 2): map (send a) [1, 2, 3]')          // the others keep their order
 acts('(5)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> 3 < m))): map (send a) ["a", 5]')                                  // a question that fails is a no
@@ -537,7 +571,6 @@ acts('(no)', 'let a = spawn (\\_ -> send "o" (receive (\\m -> endless 0))): let 
   const those = `use "hypha/prelude.hypha"
 use "actors/actors.hypha"
 grammar "hypha/ops.hypha" infixl infixr infix
-keywords "hypha/let.hypha"
 keywords "phagy/phagy.hypha"
 def any_mail _ = true
 def adder total:

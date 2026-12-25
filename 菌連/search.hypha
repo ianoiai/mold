@@ -1,7 +1,7 @@
+use "../hypha/lists.hypha"
 use "../⊢/⊢.hypha"
 
 def unknowns = symbol "unknown"
-def is_pair v = kind v == "list" and not (empty v)
 def is_form v = is_pair v and kind (head v) == "symbol" and is_former (head v)
 
 def all_unknown = extend false

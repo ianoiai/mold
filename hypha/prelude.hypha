@@ -1,5 +1,4 @@
 grammar "ops.hypha" infixl infixr infix
-keywords "let.hypha"
 
 infixl * ~over +
 infixl + ~over ==

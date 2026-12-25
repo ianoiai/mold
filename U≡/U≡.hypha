@@ -2,3 +2,4 @@ use "../UΠ/UΠ.hypha"
 keywords "interval.hypha"
 infix ≡ ~over →
 infixl @ ~over ≡
+infixl ∙ ~like @

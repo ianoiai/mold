@@ -1,4 +1,4 @@
-use "../hypha/prelude.hypha"
+use "../hypha/lists.hypha"
 use "../phagy/phagy.hypha"
 
 def its x u = eval (symbol x) u
@@ -19,31 +19,32 @@ def is_strange c = is_pair c and head c == "strange"
 
 def unit_for x key later:
   def before = if bound x (now "units") | eval x (now "units") | []
-  def r = first (\r -> head r == key) before
-  if r | at 1 r | new_unit x key later before
-def new_unit x key later before:
-  def u = extend false
-  put (now "units") x (cons [key, u] before)
-  later u
-  u
+  match first (\r -> head r == key) before
+  | [_, u] = u
+  | otherwise:
+      def u = extend false
+      put (now "units") x (cons [key, u] before)
+      later u
+      u
 def global_unit x key c = unit_for x key \u -> let _ = [put_its "name" u x, put_its "core" u c]: set "globals" (cons u (now "globals"))
 def function_unit v x:
   def u = unit_for x ["function", v] (begun v x)
   if bound (symbol "strange") u and its "strange" u and not (its "home" u) | strange "calls something strange" | u
 def begun v x u:
-  def r = peeled (at 0 (closure v)) (at 1 (closure v)) [] 1000
-  zip (\x v -> put_its x u v) ["groups", "body", "from", "name", "home"] [at 0 r, at 1 r, v, x, owner x v (now "runtime")]
+  def [code, e] = closure v
+  def [groups, rest] = peeled code e [] 1000
+  zip (\x v -> put_its x u v) ["groups", "body", "from", "name", "home"] [groups, rest, v, x, owner x v (now "runtime")]
   if its "home" u | set "todo" (cons u (now "todo")) | write_unit u
 def write_unit u:
   def ps = joined (its "groups" u)
-  def e = at 1 (closure (its "from" u))
-  def r = if empty ps | [[new_name 0], [], []] | parameters ps
-  def c = reset \_ -> lets (at 1 r) (body (its "body" u) e (at 2 r))
+  def [_, e] = closure (its "from" u)
+  def [xs, before, own] = if empty ps | [[new_name 0], [], []] | parameters ps
+  def c = reset \_ -> lets before (body (its "body" u) e own)
   set "done" (cons u (now "done"))
-  if is_strange c and e == now "runtime" | base "error" ("can't compile " ++ name (its "name" u) ++ ": " ++ base "show" (at 1 c)) | false
-  put_its "variables" u (at 0 r)
+  if is_strange c and e == now "runtime" | base "error" ("can't compile " ++ name (its "name" u) ++ ": " ++ base "show" (second c)) | false
+  put_its "variables" u xs
   put_its "strange" u (is_strange c)
-  put_its "core" u (if is_strange c | call "call_each" [(if its "home" u | held (its "name" u) (its "home" u) | void_constant), listed (if is_curried (its "groups" u) | map (\x -> listed [x]) (at 0 r) | [list_for ps (at 0 r)])] | c)
+  put_its "core" u (if is_strange c | call "call_each" [(if its "home" u | held (its "name" u) (its "home" u) | void_constant), listed (if is_curried (its "groups" u) | map (\x -> listed [x]) xs | [list_for ps xs])] | c)
 def list_for ps xs = if is_pair ps | call "cons" [head xs, list_for (tail ps) (tail xs)] | (if empty ps | ["constant", []] | head xs)
 def runtime x = function_unit (eval (symbol x) (now "runtime")) (symbol x)
 def call x args = let v = eval (symbol x) (now "runtime"): if is_instruction v | ["do", note v, args] | ["call", runtime x, args]
@@ -72,8 +73,8 @@ def peeled f e own n
   | otherwise = [[head f], tail f]
 def peeled_more f inside e n:
   def g = lambda_of (at 1 f) e inside
-  def r = if g and is_single (head g) | peeled g e inside (n - 1) | [[], tail f]
-  [cons (head f) (at 0 r), at 1 r]
+  def [groups, rest] = if g and is_single (head g) | peeled g e inside (n - 1) | [[], tail f]
+  [cons (head f) groups, rest]
 def expanded c e own
   | lambda_of c e own = c
   | kind (closure (operative_of c e own)) == "operative" = (if empty (tail c) | false | expanded (eval (cons (closure (operative_of c e own)) (tail c)) e) e own)
@@ -84,33 +85,27 @@ def core c0 e own:
   def go x = core x e own
   def is n = o == base n
   def named n = kind (head c) == "symbol" and name (head c) == n
-  def answer
-    | kind c == "symbol" = variable_code c e own
-    | not (is_pair c) = (if kind c == "function" | function_value c (symbol "%") e | constant c)
-    | lambda_of c e own = function_code (tail c) e own
-    | not o = (let r = spine c [] e own: called (at 0 r) (at 1 r) e own)
-    | is "quote" or named "%constant" = constant (at 1 c)
-    | is "if" = (let t = go (at 1 c): if t == ["constant", true] | go (at 2 c) | ["if", t, go (at 2 c), if length c == 4 | go (at 3 c) | void_constant])
-    | is "reset" = call "reset" [function_code (cons [] (tail c)) e own]
-    | is "shift" = call "shift" [function_code (cons [at 1 c] (tail (tail c))) e own]
-    | is "or" = (let t = new_name 0: ["let", t, go (at 1 c), ["if", t, t, go (at 2 c)]])
-    | named "%typed" = go (at 2 c)
-    | named "%begin" = body (tail c) e own
-    | is_named_elsewhere c and kind (eval c e) == "function" = function_value (eval c e) (last c) e
-    | is_named_elsewhere c = call "once" [["global", global_unit (symbol "%once") [c, e] (call "cell" [["constant", []]])], constant c]
-    | otherwise = strange ["operative", c]
-  answer
+| kind c == "symbol" = variable_code c e own
+| not (is_pair c) = (if kind c == "function" | function_value c (symbol "%") e | constant c)
+| lambda_of c e own = function_code (tail c) e own
+| not o = (let [f, gs] = spine c [] e own: called f gs e own)
+| is "quote" or named "%constant" = constant (at 1 c)
+| is "if" = (let t = go (at 1 c): if t == ["constant", true] | go (at 2 c) | ["if", t, go (at 2 c), if length c == 4 | go (at 3 c) | void_constant])
+| is "reset" = call "reset" [function_code (cons [] (tail c)) e own]
+| is "shift" = call "shift" [function_code (cons [at 1 c] (tail (tail c))) e own]
+| is "or" = (let t = new_name 0: ["let", t, go (at 1 c), ["if", t, t, go (at 2 c)]])
+| named "%typed" = go (at 2 c)
+| named "%begin" = body (tail c) e own
+| is_named_elsewhere c and kind (eval c e) == "function" = function_value (eval c e) (last c) e
+| is_named_elsewhere c = call "once" [["global", global_unit (symbol "%once") [c, e] (call "cell" [["constant", []]])], constant c]
+| otherwise = strange ["operative", c]
 def is_named_elsewhere c = is_pair c and any (== (head c)) [symbol "%from", symbol "%of", symbol "%runtime"]
-def last xs = if empty (tail xs) | head xs | last (tail xs)
 def void_constant = ["constant", symbol "void"]
-def variable_code x e own:
-  def o = own_of x own
-  def answer
-    | o and empty (tail (tail o)) = at 1 o
-    | o = function_code [[], at 1 o] (at 2 o) (at 3 o)
-    | not (bound x e) = strange ["unbound", x]
-    | otherwise = global_value (eval x e) x e
-  answer
+def variable_code x e own = match own_of x own
+  | [_, c] = c
+  | [_, c, e, own] = function_code [[], c] e own
+  | not (bound x e) = strange ["unbound", x]
+  | otherwise = global_value (eval x e) x e
 def global_value v x e
   | v == true or v == false = ["constant", v]
   | kind v == "undefined" = void_constant
@@ -123,37 +118,37 @@ def owner x v e = first (\m -> any (== m) (now "modules") and bound x m and eval
 def lazy = extend false
 def ground_unit _ = global_unit (symbol "ground") ["value", now "runtime"] false
 def function_value v x e
-  | is_instruction v and empty (at 1 (note v)) = ["do", note v, []]
-  | is_instruction v = eta (map (\_ -> [[new_name 0]]) (at 1 (note v))) \xs -> ["do", note v, xs]
+  | is_instruction v and empty (note v).takes = ["do", note v, []]
+  | is_instruction v = eta (map (\_ -> [[new_name 0]]) (note v).takes) \xs -> ["do", note v, xs]
   | not (closure v) = call "value" [constant (primitive_name v), ["global", ground_unit 0]]
   | owner x v e = held x (owner x v e)
   | otherwise = (let u = function_unit v x: eta (its "groups" u) \xs -> ["call", u, xs])
-def is_instruction v = is_pair (note v) and head (note v) == "wasm"
+def is_instruction v = is_instruction_code (note v)
+def is_instruction_code i = is_pair i and i.mark == "wasm"
+record instruction: mark takes gives code_in js
 def eta groups f
   | is_curried groups = eta_each groups f []
-  | otherwise = let x = new_name 0: let r = from_list (head groups) x: ["fn", new_name 0, [x], lets (at 0 r) (f (at 1 r)), 0]
+  | otherwise = let x = new_name 0: let [before, xs] = from_list (head groups) x: ["fn", new_name 0, [x], lets before (f xs), 0]
 def eta_each groups f xs
   | empty groups = f xs
-  | otherwise = let ys = map (\_ -> new_name 0) (first_of 3 groups): ["fn", new_name 0, ys, eta_each (after 3 groups) f (append xs ys), length ys]
-def first_of n xs = if n == 0 or empty xs | [] | cons (head xs) (first_of (n - 1) (tail xs))
-def after n xs = if n == 0 or empty xs | xs | after (n - 1) (tail xs)
-def joined xss = if empty (tail xss) | head xss | append (head xss) (joined (tail xss))
+  | otherwise = let ys = map (\_ -> new_name 0) (take 3 groups): ["fn", new_name 0, ys, eta_each (drop 3 groups) f (append xs ys), length ys]
 
+def joined xss = if empty (tail xss) | head xss | append (head xss) (joined (tail xss))
 def function_code f e own:
-  def r = peeled f e own 3
-  if is_curried (at 0 r)
-  | def p = parameters (joined (at 0 r))
-    ["fn", new_name 0, at 0 p, lets (at 1 p) (body (at 1 r) e (append (at 2 p) own)), length (at 0 p)]
+  def [groups, rest] = peeled f e own 3
+  if is_curried groups
+  | def [xs, before, inside] = parameters (joined groups)
+    ["fn", new_name 0, xs, lets before (body rest e (append inside own)), length xs]
   | def x = new_name 0
-    def p = from_list (head f) x
-    def q = parts_of (head f) (at 1 p)
-    ["fn", new_name 0, [x], lets (append (at 0 p) (at 0 q)) (body (tail f) e (append (at 1 q) own)), 0]
-def lets ps c = if empty ps | c | ["let", at 0 (head ps), at 1 (head ps), lets (tail ps) c]
-def parameters ps = let xs = variables_for ps: let r = parts_of ps xs: [xs, at 0 r, at 1 r]
+    def [before, cells] = from_list (head f) x
+    def [more, inside] = parts_of (head f) cells
+    ["fn", new_name 0, [x], lets (append before more) (body (tail f) e (append inside own)), 0]
+def lets ps c = if empty ps | c | let [x, v] = head ps: ["let", x, v, lets (tail ps) c]
+def parameters ps = let xs = variables_for ps: cons xs (parts_of ps xs)
 def variables_for ps = if is_pair ps | cons (new_name 0) (variables_for (tail ps)) | (if empty ps | [] | [new_name 0])
 def parts_of ps xs
   | empty ps = [[], []]
-  | is_pair ps = (let p = parts (head ps) (head xs): let r = parts_of (tail ps) (tail xs): [append (at 0 p) (at 0 r), append (at 1 p) (at 1 r)])
+  | is_pair ps = (let [a, b] = parts (head ps) (head xs): let [c, d] = parts_of (tail ps) (tail xs): [append a c, append b d])
   | otherwise = parts ps (head xs)
 def parts p x
   | empty p or p == symbol "_" = [[], []]
@@ -161,12 +156,12 @@ def parts p x
   | otherwise:
       def a = new_name 0
       def d = new_name 0
-      def r = parts_of [head p, tail p] [a, d]
-      [append [[a, call "car" [x]], [d, call "cdr" [x]]] (at 0 r), at 1 r]
+      def [before, own] = parts_of [head p, tail p] [a, d]
+      [append [[a, call "car" [x]], [d, call "cdr" [x]]] before, own]
 def from_list ps x
   | empty ps = [[], []]
   | not (is_pair ps) = [[], [x]]
-  | otherwise = let a = new_name 0: let d = new_name 0: let r = from_list (tail ps) d: [append [[a, call "first" [x]], [d, call "others" [x]]] (at 0 r), cons a (at 1 r)]
+  | otherwise = let a = new_name 0: let d = new_name 0: let [before, xs] = from_list (tail ps) d: [append [[a, call "first" [x]], [d, call "others" [x]]] before, cons a xs]
 
 def spine c gs e own = if is_pair c and not (operative_of c e own) | spine (head c) (cons (tail c) gs) e own | [c, gs]
 def codes g e own = map (\x -> core x e own) g
@@ -174,30 +169,27 @@ def called f gs e own:
   def o = kind f == "symbol" and own_of f own
   def r = lambda_of f e own
   def v = is_named_elsewhere f and eval f e
-  def answer
-    | r = more (let_code (head r) (head gs) (tail r) e own own) (tail gs) e own
-    | kind v == "function" = known v (last f) gs e own
-    | o and not (empty (tail (tail o))) = more (core (at 1 o) (at 2 o) (at 3 o)) (tail gs) e own
-    | o or is_pair f or kind f == "symbol" and not (bound f e) = more (core f e own) gs e own
-    | otherwise = known (if kind f == "symbol" | eval f e | f) (if kind f == "symbol" | f | symbol "%") gs e own
-  answer
+  match o
+  | [_, c, there, theirs] = more (core c there theirs) (tail gs) e own
+  | r = more (let_code (head r) (head gs) (tail r) e own own) (tail gs) e own
+  | kind v == "function" = known v (last f) gs e own
+  | o or is_pair f or kind f == "symbol" and not (bound f e) = more (core f e own) gs e own
+  | otherwise = known (if kind f == "symbol" | eval f e | f) (if kind f == "symbol" | f | symbol "%") gs e own
 def more f gs e own
   | empty gs = f
   | not (is_single (head gs)) = more (call "call_all" [f, listed (codes (head gs) e own)]) (tail gs) e own
-  | otherwise = let n = singles gs 0: more (call ("apply" ++ show n) (cons f (codes (joined (first_of n gs)) e own))) (after n gs) e own
+  | otherwise = let n = singles gs 0: more (call ("apply" ++ show n) (cons f (codes (joined (take n gs)) e own))) (drop n gs) e own
 def singles gs n = if n < 3 and not (empty gs) and is_single (head gs) | singles (tail gs) (n + 1) | n
 def known v x gs e own:
   def f = closure v
-  def with n f = if length gs < n or not (n == 1 or is_curried (first_of n gs)) | more (global_value v x e) gs e own | more (f (codes (joined (first_of n gs)) e own)) (after n gs) e own
-  def answer
-    | not (kind v == "function") = more (global_value v x e) gs e own
-    | is_instruction v = with (length (at 1 (note v))) \cs -> ["do", note v, cs]
-    | v == base "list" = with 1 listed
-    | v == base "string-append" = with 1 \cs -> call "join" [listed cs]
-    | not f = (let g = primitive v: with 1 \cs -> if length cs == length (its "groups" g) | ["call", g, cs] | call "call_all" [global_value v x e, listed cs])
-    | is_macro f (head gs) e own = more (core (at 1 (head f)) (at 1 f) (zip (\p t -> [p, at 1 (lambda_of t e own), e, own]) (head (head f)) (head gs))) (tail gs) e own
-    | otherwise = (let u = function_unit v x: with (length (its "groups" u)) \cs -> ["call", u, fitted (joined (its "groups" u)) cs])
-  answer
+  def with n f = if length gs < n or not (n == 1 or is_curried (take n gs)) | more (global_value v x e) gs e own | more (f (codes (joined (take n gs)) e own)) (drop n gs) e own
+| not (kind v == "function") = more (global_value v x e) gs e own
+| is_instruction v = with (length (note v).takes) \cs -> ["do", note v, cs]
+| v == base "list" = with 1 listed
+| v == base "string-append" = with 1 \cs -> call "join" [listed cs]
+| not f = (let g = primitive v: with 1 \cs -> if length cs == length (its "groups" g) | ["call", g, cs] | call "call_all" [global_value v x e, listed cs])
+| is_macro f (head gs) e own = (let [[ps, c], there] = f: more (core c there (zip (\p t -> [p, at 1 (lambda_of t e own), e, own]) ps (head gs))) (tail gs) e own)
+| otherwise = (let u = function_unit v x: with (length (its "groups" u)) \cs -> ["call", u, fitted (joined (its "groups" u)) cs])
 def is_macro f g e own = not (empty g) and not (empty (tail g)) and every (\t -> let r = lambda_of t e own: r and empty (head r) and is_single (tail r)) g and is_single (tail (head f))
 def fitted ps cs
   | empty ps and empty cs = [void_constant]
@@ -216,19 +208,18 @@ def primitive_entry v:
 def has_ϝ _ = bound (symbol "primitives") (now "runtime")
 
 def let_code ps g cs e own inside
-  | is_pair ps and is_pair g = (let x = new_name 0: let p = parts (head ps) x: ["let", x, core (head g) e own, lets (at 0 p) (let_code (tail ps) (tail g) cs e own (append (at 1 p) inside))])
+  | is_pair ps and is_pair g = (let x = new_name 0: let [before, own_too] = parts (head ps) x: ["let", x, core (head g) e own, lets before (let_code (tail ps) (tail g) cs e own (append own_too inside))])
   | empty ps and empty g = body cs e inside
   | is_pair ps or empty ps = strange "operands that don't fit"
   | otherwise = let x = new_name 0: ["let", x, listed (codes g e own), body cs e (cons [ps, x] inside)]
 def body cs e own
   | empty cs = void_constant
-  | is_closed (head cs) e own = let g = leading (\c -> is_closed c e own) cs: body (at 1 g) (at_the_top (at 0 g) e) own
+  | is_closed (head cs) e own = let [ds, rest] = split (\c -> not (is_closed c e own)) cs: body rest (at_the_top ds e) own
   | operative_of (head cs) e own == base "define" = defined (at 1 (head cs)) (new_name 0) (at 2 (head cs)) (tail cs) e own
   | empty (tail cs) = core (head cs) e own
   | otherwise = ["let", new_name 0, core (head cs) e own, body (tail cs) e own]
 
 def is_closed c e own = operative_of c e own == base "define" and lambda_of (at 2 c) e own and not (any (\x -> own_of x own) (leaves (tail c) []))
-def leading p xs = if empty xs or not (p (head xs)) | [[], xs] | let r = leading p (tail xs): [cons (head xs) (at 0 r), at 1 r]
 def at_the_top cs e:
   def inside = extend e
   map (\c -> eval c inside) cs
@@ -252,7 +243,7 @@ def define_in e uses file x
   | not (is_form "%define" x) = []
   | any (\n -> is_pair (at 2 x) and is_form n (at 2 x)) ["%λ", "%constant"] = let _ = eval x e: imported (note (eval (at 1 x) e))
   | otherwise = let _ = put e (at 1 x) [lazy, at 2 x]: global_unit (at 1 x) ["value", e] void_constant
-def imported i = if is_pair i and is_pair (at 3 i) and head (at 3 i) == "import" | numbered (now "imports") (at 1 (at 3 i)) i | []
+def imported i = if is_instruction_code i and is "import" i.code_in | numbered (now "imports") (second i.code_in) i | []
 
 def prepared base scope uses file xs files:
   zip set ["base", "scope", "modules", "seen", "names", "units", "globals", "todo", "done", "imports"] [base, scope, map (at 1) files, [file], 0, extend false, [], [], [], new_table 0]
@@ -266,36 +257,36 @@ def prepared base scope uses file xs files:
   making (now "globals") start
 def making gs c = if empty gs | c | making (tail gs) ["global=", head gs, its "core" (head gs), c]
 def written _ = if empty (now "todo") | [] | (let f = head (now "todo"): let _ = [set "todo" (tail (now "todo")), write_unit f]: written 0)
-def compiled_file r:
-  def e = at 1 r
-  def own x = let v = eval x e: if kind v == "function" and closure v and at 1 (closure v) == e | [[x, function_unit v x]] | []
-  [head r, e, joined (cons [] (map own (at 2 r)))]
-def record_of r = listed [["constant", at 0 r], home (at 1 r), listed (map entry_for (filter (\p -> not (its "strange" (at 1 p))) (at 2 r)))]
-def entry_for p = call "cons" [constant (at 0 p), eta (its "groups" (at 1 p)) \xs -> ["call", at 1 p, xs]]
+def compiled_file [stamp, e, names]:
+  def own x = let v = eval x e: if kind v == "function" and closure v and second (closure v) == e | [[x, function_unit v x]] | []
+  [stamp, e, joined (cons [] (map own names))]
+def record_of [stamp, e, units] = listed [["constant", stamp], home e, listed (map entry_for (filter (\[_, u] -> not (its "strange" u)) units))]
+def entry_for [x, u] = call "cons" [constant x, eta (its "groups" u) \xs -> ["call", u, xs]]
 
 def is n c = is_pair c and head c == n
-def simple c
-  | is "let" c = simple (at 2 c) and simple (at 3 c)
-  | is "if" c or is "do" c and not (is_control c) = every simple (parts_in c)
-  | is "call" c = is_plain (at 1 c) and every simple (at 2 c)
+def simple c = match c
+  | ["let", _, v, b] = simple v and simple b
+  | ["if", t, a, b] = simple t and simple a and simple b
+  | ["call", f, xs] = is_plain f and every simple xs
+  | ["do", _, xs] and not (is_control c) = every simple xs
   | otherwise = not (is_control c or is "global=" c)
-def is_control c = is "do" c and any (== (code_in (at 1 c))) [["resume"], ["exactly"]]
-def code_in i = at 3 i
-def parts_in c = if is "if" c | tail c | at 2 c
+def is_control c = match c
+  | ["do", i, _] = i.code_in == ["resume"] or i.code_in == ["exactly"]
+  | otherwise = false
 def is_plain f:
   if bound (symbol "plain") f | false | (let _ = put_its "plain" f false: put_its "plain" f (plain_in f (its "core" f) and not (any (== "returning") (leaves (its "core" f) []))))
   its "plain" f
-def plain_in f c
-  | is "let" c = simple (at 2 c) and plain_in f (at 3 c)
-  | is "if" c = simple (at 1 c) and plain_in f (at 2 c) and plain_in f (at 3 c)
-  | is "call" c and at 1 c == f = every simple (at 2 c)
+def plain_in f c = match c
+  | ["let", _, v, b] = simple v and plain_in f b
+  | ["if", t, a, b] = simple t and plain_in f a and plain_in f b
+  | ["call", g, xs] and g == f = every simple xs
   | otherwise = simple c
-def normal c
-  | is "if" c and not (simple (at 1 c)) = (let x = new_name 0: ["let", x, at 1 c, ["if", x, at 2 c, at 3 c]])
-  | is "global=" c and not (simple (at 2 c)) = (let x = new_name 0: ["let", x, at 2 c, ["global=", at 1 c, x, at 3 c]])
-  | (is "call" c or is "do" c) and not (every simple (at 2 c)) = (let r = split (at 2 c): ["let", at 0 r, at 1 r, [head c, at 1 c, at 2 r]])
+def normal c = match c
+  | ["if", t, a, b] and not (simple t) = let x = new_name 0: ["let", x, t, ["if", x, a, b]]
+  | ["global=", g, v, b] and not (simple v) = let x = new_name 0: ["let", x, v, ["global=", g, x, b]]
+  | [what, f, xs] and (what == "call" or what == "do") and not (every simple xs) = let [x, v, ys] = lifted xs: ["let", x, v, [what, f, ys]]
   | otherwise = c
 
-def split args
-  | kind (head args) == "symbol" or any (\n -> is n (head args)) ["constant", "global", "function", "fn"] = (let r = split (tail args): [at 0 r, at 1 r, cons (head args) (at 2 r)])
+def lifted args
+  | kind (head args) == "symbol" or any (\n -> is n (head args)) ["constant", "global", "function", "fn"] = (let [x, v, ys] = lifted (tail args): [x, v, cons (head args) ys])
   | otherwise = let x = new_name 0: [x, head args, cons x (tail args)]

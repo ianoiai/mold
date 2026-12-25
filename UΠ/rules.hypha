@@ -17,10 +17,13 @@ record declared: sibling its_code                           // its alternative, 
 
 def typed code t = [symbol "%typed", t, code]
 def is_typed e = kind e == "list" and not (empty e) and name (head e) == "%typed"
-def type_of s e = if is_typed e | at 1 e | complain s "untyped expression"
-def code e = at 2 e
-def value s e = if length e == 4 | at 3 e s | evaluate s (code e)
+def type_of s e = if is_typed e | at 1 (forced e) | complain s "untyped expression"
+def code e = at 2 (forced e)
+def value s e0:
+  def e = forced e0
+  if length e == 4 | at 3 e s | evaluate s (code e)
 def expect s t e
+  | is_making e and tag t == "made" and t.atom == (at 1 e).made_with.owner and length (at 1 e).so_far == (at 1 e).wants = expect s t (made_for s t (at 1 e))
   | tag (type_of s e) == "hole" = at 1 (type_of s e) s t
   | equal type t (type_of s e) = e
   | otherwise = complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type_of s e))
@@ -35,7 +38,21 @@ def level_in t v
   | tag t == "U" = level_of v
   | tag t == "Π" = let y = someone t.domain: level_in (t.family y) (v y)
   | otherwise = 0
-def shown s e = if is_typed e | text (quote (at 1 e) (value s e) 0) ++ " : " ++ type_text (at 1 e) | e
+def shown s e = if is_typed e | text (quote (type_of s e) (value s e) 0) ++ " : " ++ type_text (type_of s e) | e
+
+record making: making_tag made_with wants so_far spelled_out  // a constructor without its parameters yet, and if they were given
+def typed_making m = [symbol "%typed", m]
+def is_making e = is_typed e and tag (at 1 e) == "making"
+def forced e = if is_making e | (at 1 e).spelled_out 0 | e
+def making_more s m a = typed_making (making "making" m.made_with m.wants (append m.so_far [a]) (lazily \_ -> application s (m.spelled_out 0) a))
+def made_for s t m:
+  def params = take m.made_with.parameters t.operands
+  given_each s (typed (call m.made_with.maker params 0) (instance m.made_with.signature (map worth params))) m.so_far
+def given_each s e xs = if empty xs | e | given_each s (application s e (head xs)) (tail xs)
+def lazily make:
+  def cell = extend false
+  def v = symbol "v"
+  \_ -> let _ = (if bound v cell | false | put cell v (make 0)): eval v cell
 
 def as_code e = if is_typed e | code e | e
 def as_value s e = if is_typed e | value s e | e
@@ -70,7 +87,6 @@ def words p
 def prefixed ws
   | length ws < 3 or not (kind (at 1 ws) == "symbol" and symbolic (name (at 1 ws))) = ws
   | otherwise = [at 1 ws, head ws, if length ws == 3 | at 2 ws | [symbol "parens", append [symbol "group", 0] (drop 2 ws)]]
-def last xs = if empty (tail xs) | head xs | last (tail xs)
 def telescope s ts done:
   if empty ts or not (tag (last (words (head ts))) == symbol "block")
   | opened s done ts
@@ -88,12 +104,8 @@ def call_of s f a B:
   append (typed c (B v)) [kept s c \_ -> value s f v]
 def kept s c make:
   def before = decided 0
-  def cell = extend false
-  def v = symbol "v"
-  def worth_in t
-    | not (t == s and decided 0 == before) = evaluate t c
-    | otherwise = let _ = (if bound v cell | false | put cell v (make 0)): eval v cell
-  worth_in
+  def first_time = lazily make
+  \t -> if t == s and decided 0 == before | first_time 0 | evaluate t c
 def decisions = extend false
 put decisions (symbol "n") 0
 def decided _ = eval (symbol "n") decisions
@@ -125,7 +137,7 @@ def fits t u
   | otherwise = equal type t u
 def forming f n = reading n (\s -> collected n [] (formed s f []))
 def collected n xs k = if n == 0 | k xs | \x -> collected (n - 1) (append xs [x]) k
-def application s f a = how (tag (type_of s f)) "apply" call_function s f a
+def application s f a = if is_making f | making_more s (at 1 f) a | how (tag (type_of s f)) "apply" call_function s f a
 def call_function = rule f a:
   f ⇒ Π A B
   a ⇐ A
@@ -136,30 +148,33 @@ def number s n
   | otherwise = application s (term s [symbol "suc"]).result (number s (n - 1))
 
 def definition s ts:
-  def gs = split_line (tail (last ts))
-  def a = fruit s (tail (tail (head gs)))
-  level s a.result
-  def t = value s a.result
-  if not (empty a.unused)
-  | by_cases s (head ts) (code a.result) t (tail (head a.unused))
-  | (if length gs == 2 | finish s (head ts) (unique (head ts)) t (code (expect s t (group s (at 1 gs)))) | complain s "expected def x : A = a")
+  def b = telescope s (tail ts) []
+  empty b.remaining and complain s "expected def x : A = a"
+  def gs = split_line (tail (head b.remaining))
+  def r = fruit b.scope (tail (tail (head gs)))
+  def a = products b.binders (code r.result)
+  def alts = if empty (tail b.remaining) | r.unused | tail b.remaining
+  level b.scope r.result
+  def t = evaluate s a
+  if not (empty alts)
+  | by_cases s (head ts) a t (in_head (tail ts)) (tail (head alts))
+  | (if length gs == 2 | finish s (head ts) (unique (head ts)) t (lambdas b.binders (code (expect b.scope (value b.scope r.result) (group b.scope (at 1 gs))))) | complain s "expected def x : A = a")
+def in_head ts = if head (head ts) == symbol "parens" | append (but_last (words (head ts))) (in_head (tail ts)) | []
 def split_line gs
-  | empty (tail gs) and not (empty (cut (head gs)).equals) = [(cut (head gs)).before, append (take 2 (head gs)) (tail (cut (head gs)).equals)]
-  | otherwise = gs
-def cut ts
-  | empty ts or name (head ts) == "=" = halves [] ts
-  | otherwise = let r = cut (tail ts): halves (cons (head ts) r.before) r.equals
+  | empty gs or not (empty (tail gs)) or empty (cut (head gs)).equals = gs
+  | otherwise = [(cut (head gs)).before, append (take 2 (head gs)) (tail (cut (head gs)).equals)]
+def cut ts = split (\t -> name t == "=") ts
 def finish s x u t c:
   introduce s x u t (evaluate s c)
   parsed (defined u c) []
 def program = extend false
 def defined x c = let _ = put program x c: [symbol "%define", x, c]
 
-def by_cases s x a t alts:
+def by_cases s x a t given alts:
   def u = unique x
   def inside = enter s
   introduce inside x u t (variable_of t u)
-  def cases = map (one_case inside a) alts
+  def cases = map (one_case inside a given) alts
   def is_point c = not (kind c.body == "function")
   def size = length (head cases).trees
   def stops cs = terminates size (concat (map (\c -> call_sizes u c.trees c.body) cs)) or complain s (name x ++ " might not terminate")
@@ -172,10 +187,10 @@ def by_cases s x a t alts:
   assign s u (evaluate s c)
   stops (append points (map (\c -> case (c.body (evaluate s u)) c.shapes [] c.trees) (filter (\c -> not (is_point c)) cases)))
   finish s x u t c
-def one_case s a alt:
+def one_case s a given alt:
   def parts = cut (tail (tail (at 1 alt)))
   empty parts.equals and complain s "a case needs an ="
-  def p = patterns s a parts.before [] [] []
+  def p = patterns s a (append given parts.before) [] [] []
   def here = p.scope
   def side t = code (expect here t (expression here (tail parts.equals)))
   if empty p.respect
@@ -233,13 +248,14 @@ def data_type s ts:
   def b = telescope s (tail ts) []
   empty b.remaining and complain s "expected data D:"
   def r = fruit b.scope (tail (tail (at 1 (head b.remaining))))
+  def alts = if empty (tail b.remaining) | r.unused | tail b.remaining
   level b.scope r.result
   def a = products b.binders (code r.result)
   def t = evaluate s a
   def n = (must_be s "U" (unroll t []).end).index
   def d = unique (head ts)
   introduce s (head ts) d t (rigid t d [n])
-  def cs = map (constructor s b.scope b.binders d n) (if empty r.unused | [] | tail (head r.unused))
+  def cs = map (constructor s b.scope b.binders d n) (if empty alts | [] | tail (head alts))
   assign s (siblings_of d) (map sibling cs)
   assign s (view_of d) (\v -> v)
   parsed (append [symbol "%begin", rigid_code d a [n], defined (view_of d) (lambda (symbol "v") (symbol "v"))] (map its_code cs)) []
@@ -262,8 +278,10 @@ def constructor s inside ps d n alt:
   any (\x -> not (positive d x.sort)) args and complain s "a constructor can't take functions from its own data type"
   tag made == "made" and made.atom == d and params made.operands == params u.inputs or complain s ("a constructor must make its own data type, not " ++ type_text made)
   def c = unique (head ts)
+  def about = facts c (length ps) t d
   introduce s (head ts) c t (rigid t c [length ps, t])
-  assign s (facts_of (head ts)) (facts c (length ps) t d)
+  assign s (facts_of (head ts)) about
+  empty ps or declare s (head ts) (constant (typed_making (making "making" about (length args) [] (\_ -> typed c t))))
   declared (alternative c (length args)) (rigid_code c a [length ps, a])
 def positive d t
   | tag t == "Π" = not (mentions d (quote type t.domain 0)) and positive d (t.family (someone t.domain))

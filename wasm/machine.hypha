@@ -1,5 +1,4 @@
 grammar "../hypha/ops.hypha" infixl infixr infix
-keywords "../hypha/let.hypha"
 keywords "struct.hypha"
 
 infixl * ~over +
