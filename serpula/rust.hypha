@@ -1,0 +1,78 @@
+use "../hypha/lists.hypha"
+use "regex.hypha"
+use "notation.hypha"
+use "toml.hypha"
+keywords "../digamma/host.hypha"
+host arguments print show file_text part size char byte
+
+def got x test default = (let e = first (\e -> e.head == x) test: if e | second e | default)
+def listed = [\_ i -> empty (second i), \_ i -> (second i).head, \a b -> a < b, \i -> [i.head + 1, (second i).tail], 256]
+
+def unescaped cs
+  | empty cs = []
+  | not (cs.head == 92) or empty cs.tail = cons cs.head (unescaped cs.tail)
+  | second cs == 120 = cons (hex_in (at 2 cs) * 16 + hex_in (at 3 cs)) (unescaped (drop 4 cs))
+  | named (byte (second cs)) controls = cons (second (named (byte (second cs)) controls)) (unescaped (drop 2 cs))
+  | second cs == 92 = cons 92 (unescaped (drop 2 cs))
+  | second cs == 48 = cons 0 (unescaped (drop 2 cs))
+  | otherwise = cons 92 (unescaped cs.tail)
+def hex_in b = second (hex (byte b))
+def span m n = let a = at (2 * n) m: if a == false or at (2 * n + 1) m == false | [] | [a.head, (at (2 * n + 1) m).head]
+
+def all_parsed rs f n = if empty rs | [[], [], n] | (let [r, m] = parsed rs.head f n: let [qs, firsts, k] = all_parsed rs.tail f m: [cons r qs, cons n firsts, k])
+record search: regex groups codes end anchored whole
+def ends_character s i = i == length s.codes or let b = at i s.codes: b < 128 or not (b < 192)
+def found s i:
+  if s.end < i
+  | false
+  | def m = matcher listed all_forms false (if s.anchored | s.regex | find s.regex) (no_groups s.groups) [i, drop i (take s.end s.codes)] 0
+    def e = m and at 1 (whole_of s m 0)
+    (if m and s.whole and (whole_of s m 0).head == e and not (ends_character s e) | (if s.anchored | false | found s (i + 1)) | m)
+def whole_of s m n = if at (2 * n) m == false or at (2 * n + 1) m == false | whole_of s m (n + 1) | span m n
+def matches s i last limit:
+  def m0 = limit < 1 or found s i
+| m0 == true or m0 == false = []
+| otherwise:
+    def [a, b] = whole_of s m0 0
+    def m = (if a == b and b == last | found s (i + 1) | m0)
+    (if m | (let [_, e] = whole_of s m 0: cons m (matches s e e (limit - 1))) | [])
+
+def id_of m firsts n = (if span m firsts.head == [] | id_of m firsts.tail (n + 1) | [n, firsts.head])
+def told m firsts groups:
+  def [id, from] = id_of m firsts 0
+  def below = (if length firsts == id + 1 | groups | at (id + 1) firsts)
+  [id, map (span m) (counting from below)]
+def wanted m
+  | empty m = m
+  | kind m.head == "number" = [0, [m]]
+  | kind m.head == "list" and not (empty m.head) and kind m.head.head == "string" = [got "id" m 0, got "spans" m [got "span" m []]]
+  | otherwise = [0, m]
+def alike want got = length want == length got and every (\x -> x) (zip (\w g -> w.head == g.head and take (length (second w)) (second g) == second w and (length (second w) == 1 or length (second w) == length (second g))) want got)
+
+def outcome test:
+  def given x = got x test
+  def flags = concat (map (\[x, default, f] -> if given x default | [f] | []) [["unicode", true, "u"], ["utf8", true, "8"], ["case-insensitive", false, "i"]])
+  def rs = let r = given "regex" "": if kind r == "string" | [r] | r
+  def cs = codes_in (given "haystack" "") 0
+  def codes = if given "unescape" false | unescaped cs | cs
+  def [from, end] = ends_of (given "bounds" [0, length codes])
+  def kept = attempt (\_ -> all_parsed rs flags 0) (\why -> why)
+  def compiles = given "compiles" true
+| kept.head == "missing" = kept
+| kept.head == "wrong" = (if compiles | kept | ["ok"])
+| not compiles = ["wrong", "not refused"]
+| not (given "search-kind" "leftmost" == "leftmost") = ["missing", given "search-kind" ""]
+| not (given "match-kind" "leftmost-first" == "leftmost-first") = ["missing", "all matches"]
+| not (given "line-terminator" "" == "") = ["missing", "line-terminator"]
+| otherwise:
+    def [qs, firsts, groups] = kept
+    def s = search (any_of qs) groups codes end (given "anchored" false) (given "utf8" true)
+    def ms = map (\m -> told m firsts groups) (matches s from (0 - 1) (given "match-limit" (length codes + 1)))
+    (if alike (map wanted (given "matches" [])) ms | ["ok"] | ["wrong", rs, given "haystack" "", "gave", ms])
+def ends_of b = if kind b.head == "list" | [got "start" b 0, got "end" b 0] | b
+def said file test:
+  def o = attempt (\_ -> outcome test) (\why -> ["wrong", why])
+  if o.head == "wrong" | show [o.head, file, got "name" test "", o.tail] | o.head ++ (if empty o.tail | "" | " " ++ second o)
+
+def tried file = every (\t -> let _ = print (said file t): true) (tables (file_text file) 0 "test")
+def all_tried = every tried (arguments 0).tail
