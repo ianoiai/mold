@@ -48,7 +48,7 @@ def tcp run hear say:
     | otherwise = [sent + 1, say ["segment", "FIN ACK", sent, heard, 0] world]
   def source = [\_ i -> empty i.letters, \_ i -> i.letters.head, \a b -> a < b, next, 256, act]
   \first world -> run source (fill first 0 world)
-def plainly source i = machine source protocol connection i 0
+def plainly source i = machine source (protocol 0) connection i 0
 
 def on_lists run = tcp run (\w -> if empty w.head | false | [w.head.head, [w.head.tail, second w]]) (\m w -> [w.head, cons m (second w)])
 def answers run first events = reverse (second (on_lists run first [events, []]).world) []
