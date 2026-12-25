@@ -9,6 +9,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`α菌連.hypha`](α菌連.hypha) | use this one for relations between terms with names |
 | [`calling.hypha`](calling.hypha) | use this one if the terms have calls too |
 | [`rules.hypha`](rules.hypha) | typing rules as relations |
+| [`regular.hypha`](regular.hypha) | texts that a regex of [`serpula/`](../serpula) matches, as a relation |
 | [`find.hypha`](find.hypha) | `find`, a keyword for `U/Π/` and the theories on it |
 | [`search.hypha`](search.hypha), [`waiting.hypha`](waiting.hypha), [`names.hypha`](names.hypha), [`calls.hypha`](calls.hypha) | how it works, each on top of those before |
 | [`notation.hypha`](notation.hypha), [`naming.hypha`](naming.hypha) | the keywords `fresh`, `either` and `new` |
@@ -18,6 +19,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`litmus-α.hypha`](litmus-α.hypha) | those of names |
 | [`litmus-calling.hypha`](litmus-calling.hypha) | of calls |
 | [`litmus-rules.hypha`](litmus-rules.hypha) | of typing rules |
+| [`litmus-regular.hypha`](litmus-regular.hypha) | of regexes |
 | [`litmus-find.hypha`](litmus-find.hypha) | and of `find` |
 
     node spore/spore.mjs gen/hypha.vau 菌連/demo.hypha
@@ -85,6 +87,15 @@ for an unknown. Without a count in `labels`, names stay as they are.
 Goals can wait until one of the unknowns they are `on` is known. They are part of the state; `shown` is what to print for one, if
 it still waits in an answer. `is_unsolved s` asks whether an equation still waits. `surely f s` is what `f`, which has one answer
 at most, says already: ⊤ or ⊥, or `"maybe"` if it would have to wait.
+
+## How it works: regular.hypha
+
+`matches text` is a relation, true of the lists of characters that the regex matches. It is a walk over serpula's table: a row is a goal, and each way out of it
+is one of its answers. So the same automaton checks a text, fills a hole in one, lists what it matches, the shortest first, and says what two regexes both match. A
+character that isn't known waits, with `within from below c`, and is in the answer if nothing else says what it is.
+
+This tries one path after another, so it can take exponential time where serpula is linear: that needs the states of all paths at once, which here would be
+tabling (Tamaki and Sato 1986). And there is no end if fewer texts match than are asked for.
 
 ## How it works: names.hypha
 

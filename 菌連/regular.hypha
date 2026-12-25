@@ -1,0 +1,29 @@
+use "../hypha/lists.hypha"
+use "waiting.hypha"
+use "../serpula/regex.hypha"
+use "../serpula/notation.hypha"
+keywords "notation.hypha"
+infix ≐ ~like ==
+
+def within from below c s:
+  def w = walk s c
+| is_unknown w ∧ below == from + 1 = bind w from s
+| is_unknown w = wait [w] (within from below c) ["in", c, from, below] s
+| kind w == "number" ∧ from ≤ w ∧ w < below = [s]
+| ⊤ = []
+def taken table k xs = any_way (map (way_taken table xs) (at k table))
+def any_way gs = if empty gs | no | one_of gs.head (any_way gs.tail)
+def way_taken table xs [from, below, row]
+  | row < 0 = xs ≐ []
+  | ⊤ = fresh c more:
+      xs ≐ cons c more
+      within from below c
+      taken table row more
+def matches text:
+  def r = without_tags (parsed text [] 0).head
+  def [table, starts] = compiled (how_for all_ways ⊥ ⊥ r []) (flat [r])
+  taken table (second starts.head)
+def without_tags r
+  | r.head == "tag" = [""]
+  | member r.head ["in", ""] = r
+  | ⊤ = cons r.head (map without_tags r.tail)

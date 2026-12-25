@@ -1,0 +1,15 @@
+use "regular.hypha"
+keywords "../spore/host.hypha"
+keywords "../litmus/litmus.hypha"
+host byte
+def text_in cs = if empty cs | "" | byte cs.head ++ text_in cs.tail
+def shown x = if kind x == "list" | map shown x | (if kind x == "symbol" | name x | x)
+def codes t = codes_in t 0
+
+litmus:
+  [1, 0] = map (λ t → length (solve 1 λ _ → matches "a(b|c)*d" (codes t))) ["abcbd", "abcb"]
+  ["ad", "abd", "acd", "abbd", "acbd", "abcd"] = map text_in (solve 6 λ q → matches "a(b|c)*d" q)
+  // what two regexes match
+  ["baabb", "bbabb"] = map text_in (solve 2 λ q → both (matches "(a|b)*abb" q) (matches "b(a|b){4}" q))
+  // the characters in two holes, one of which could be any digit
+  [["_0", 98], "if", ["in", "_0", 48, 58]] = shown (solve 1 λ q → fresh x y: both (q ≐ [x, y]) (matches "[0-9]-b" [x, 45, y])).head
