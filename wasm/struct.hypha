@@ -17,7 +17,9 @@ def last xs = if empty (tail xs) | head xs | last (tail xs)
 def but_last xs = if empty (tail xs) | [] | cons (head xs) (but_last (tail xs))
 def defined s rs:
   map (\r -> variable s (symbol (head r))) rs
-  def define r = [symbol "%define", symbol (head r), [symbol "%constant", noted (\_ -> 0) (cons "wasm" (tail r))]]
+  def define r = [symbol "%define", symbol (head r), [symbol "%constant", noted nothing (cons "wasm" (tail r))]]
   [cons (symbol "%begin") (map define rs), []]
+
+def nothing _ = nothing
 
 def keywords = [["struct", struct], ["wasm", instructions]]

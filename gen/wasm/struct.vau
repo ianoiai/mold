@@ -1,5 +1,5 @@
-"427602141-787563525"
-((#%group 1 use "../hypha/prelude.hypha") (#%group 3 def struct s ts) (#%group 4 def line g) (#%group 5 def fields_of p fields) (#%group 10 def length xs) (#%group 11 def instructions s ts) (#%group 15 def listed t) (#%group 16 def last xs) (#%group 17 def but_last xs) (#%group 18 def defined s rs) (#%group 23 def keywords))
+"607369498-914477562"
+((#%group 1 use "../hypha/prelude.hypha") (#%group 3 def struct s ts) (#%group 4 def line g) (#%group 5 def fields_of p fields) (#%group 10 def length xs) (#%group 11 def instructions s ts) (#%group 15 def listed t) (#%group 16 def last xs) (#%group 17 def but_last xs) (#%group 18 def defined s rs) (#%group 23 def nothing _) (#%group 25 def keywords))
 (%use "../hypha/prelude.hypha")
 (%define struct (%λ (s) (%λ (ts) ((defined s) ((fields_of (name (head ts))) ((map name) (line (head (tail (head (tail ts)))))))))))
 (%define line (%λ (g) (tail (tail g))))
@@ -9,5 +9,6 @@
 (%define listed (%λ (t) (%if ((== (kind t)) "list") ((map (%λ (g) (head (line g)))) (tail t)) t)))
 (%define last (%λ (xs) (%if (empty (tail xs)) (head xs) (last (tail xs)))))
 (%define but_last (%λ (xs) (%if (empty (tail xs)) (%list) ((cons (head xs)) (but_last (tail xs))))))
-(%define defined (%λ (s) (%λ (rs) ((%λ () ((map (%λ (r) ((variable s) (symbol (head r))))) rs) (%define define (%λ (r) (%list (symbol "%define") (symbol (head r)) (%list (symbol "%constant") ((noted (%λ (_) 0)) ((cons "wasm") (tail r))))))) (%list ((cons (symbol "%begin")) ((map define) rs)) (%list)))))))
+(%define defined (%λ (s) (%λ (rs) ((%λ () ((map (%λ (r) ((variable s) (symbol (head r))))) rs) (%define define (%λ (r) (%list (symbol "%define") (symbol (head r)) (%list (symbol "%constant") ((noted nothing) ((cons "wasm") (tail r))))))) (%list ((cons (symbol "%begin")) ((map define) rs)) (%list)))))))
+(%define nothing (%λ (_) nothing))
 (%define keywords (%list (%list "struct" struct) (%list "wasm" instructions)))

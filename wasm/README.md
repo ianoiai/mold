@@ -48,7 +48,7 @@ An int fits in 31 bits. Everything else is as it is in hypha, but `==` only know
 | `wasm int int -> test: < "48" "a<b"` | makes `<` an instruction, or more of them: a line for each |
 
 An instruction is a function that does nothing, noted `["wasm", types, type, bytes, JavaScript]`, or with a list for what depends on
-the program.
+the program. The JavaScript of one can name `run` and `to_word`, below, and one with `""` for its bytes is only for JavaScript.
 
 **Functions.** A function takes up to 3 arguments, or a list if its arity is 0. If it isn't clear which one is called, that is
 decided here (Marlow and Peyton Jones 2004): `exactly` is a call with as many as it takes. `call_all` is for what isn't a function:
@@ -163,6 +163,12 @@ which is `c` with its value for `x`: bytes to make it, and to get it.
 This writes a module whose default export is a function of what the system calls are, and of memory for them, that runs the
 program. A function that isn't `plain` gets its continuation as `k`, and returns what to do next, which a loop does (a trampoline:
 Baker 1995 has other ways, and the history). So does a continuation.
+
+That loop is `run`, and it catches what is thrown, so an instruction can give the system a function to call later, for an event:
+`x=>run(()=>a.f1(x,()=>0))` calls the function `a` with `x`. A fault there reaches `caught`, as in `main`.
+
+An argument of type `word` is text as a string of JavaScript, or any other value as it is: `to_word`. Text that is written in the
+program becomes one at once.
 
 `function_text f` is a function as a value, and `operand t c` is `c` as one of type `t`, or something is thrown. `body_text c back` has
 statements that go on to the continuation `back` with `c`; for a plain function, that is false.
