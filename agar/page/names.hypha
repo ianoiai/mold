@@ -33,7 +33,7 @@ def about_lit go_to = if empty lights.places | void | about_places lights.places
 def about_places t n go_to:
   def said = words [text_of t, ": ", n, (if same n 1 | " place" | " places"), from_of t]
   def way = if empty lights.home | [] | [["Go to its definition", \_ -> go_to lights.home]]
-  say_with said (joined way (if same n 1 | [] | [["See all places", \_ -> zoom 0]]))
+  say_with said (joined way (if same n 1 | [] | [["See all places", zoom_whole]]))
 def from_of t
   | matches t ".local" = ", a local name"
   | not (matches t "a") = " in this file. Its meaning is not known"

@@ -41,14 +41,13 @@ def group_in x = let g = around x ".group": if empty g | [] | g
 def minimize a yes:
   class a "small" yes
   keep_as "mold-small" (as_array (map file_of (keep is_small articles)))
-def settle as:
-  measure as
-  arrange 0
-  zoom now.z
+def nothing _ = void
+def settle change as:
+  steady (title_of (if empty chosen.file | as.head | chosen.file)) (\_ -> let _ = change 0: let _ = measure as: let _ = arrange 0: zoom now.z)
   draw_strings 0
 def go_to e:
   def a = around e "article"
-  if is_small a | (let _ = minimize a false: settle [a]) | void
+  if is_small a | settle (\_ -> minimize a false) [a] | void
   pick a (group_in e)
   show_at e
 
@@ -91,7 +90,7 @@ def drawn_again a mine took:
   def draws_all = call (new "RegExp" ["^(agar/(gloss|html)\\.hypha|⊢/(formers|notation))"]) "test" [file_of a]
   if draws_all | draw_others (parted (keep (\b -> not (a == b)) articles)) 0 mine | void
   light []
-  settle [a]
+  settle nothing [a]
 def in_sight a:
   def w = box_of wall
   def r = box_of a
@@ -110,7 +109,7 @@ def undo _:
   each (\a -> write_text a (get a "given")) as
   set_latest to_mold (plus to_mold.latest 1)
   draw as
-  settle articles
+  settle nothing articles
   say (words ["As it was: ", call (as_array (map file_of as)) "join" [", "], "."])
 def change_kept kept_ones a = let t = get kept_ones (file_of a): if missing t | void | change a t
 
