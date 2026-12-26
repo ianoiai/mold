@@ -1,4 +1,4 @@
-"339150322-42875110"
+"377828468-690908468"
 ((#%group 1 use "../Π/rules.hypha") (#%group 3 record paths (block (#%group 3 form from_type to_type origin target))) (#%group 16 def end r p) (#%group 18 def path) (#%group 22 record one_side (block (#%group 22 body_read codes_found))) (#%group 24 def path_lambda s ts) (#%group 39 def reflexivity s a) (#%group 40 def corner s e) (#%group 45 def flip s r) (#%group 46 def turned p) (#%group 47 def turning) (#%group 50 def joined p q) (#%group 51 def joining) (#%group 56 def along f p) (#%group 57 def going_along) (#%group 62 def end_of) (#%group 66 def coercion) (#%group 72 def path_type s l a b) (#%group 73 def equation s a b) (#%group 75 def cast a b x) (#%group 82 def recast a b x r) (#%group 83 def stuck_cast a b x) (#%group 85 record remaking (block (#%group 85 remade_operands reached))) (#%group 86 def remake t params args done) (#%group 89 def remade t params args done v) (#%group 91 def keywords))
 (%use "../Π/rules.hypha")
 (%define paths (%λ (form) (%λ (from_type) (%λ (to_type) (%λ (origin) (%λ (target) (%list form from_type to_type origin target)))))))
@@ -38,10 +38,10 @@
 (%define coercion (%λ (s) (%λ (l) (%λ (r) (%λ (q) (%λ (a) ((%λ (A) ((%λ (B) ((((infer s) A) "U") (%λ (n) ((%λ (a) ((typed ((%λ (a) ((%λ (B) ((%λ (A) (%if ((== A) B) a (%list (%list (%list (reference "cast") A) B) a))) (as_code A))) (as_code B))) (as_code a))) ((%λ (B) B) ((as_value s) B)))) (((expect s) ((%λ (A) A) ((as_value s) A))) a))))) (((end_of s) l) q))) (((end_of s) l) r))))))))
 (%define path_type (%λ (s) (%λ (l) (%λ (a) (%λ (b) ((((formed s) "≡") (%list)) (%list (((end_of s) l) ((number s) 0)) (((end_of s) l) ((number s) 1)) a b)))))))
 (%define equation (%λ (s) (%λ (a) (%λ (b) ((%λ (t) ((%λ (A) ((((formed s) "≡") (%list)) (%list A A a b))) ((typed (((quote type) t) 0)) (%list "U" (level_of t))))) ((type_of s) a))))))
-(%define cast (%λ (a) (%λ (b) (%λ (x) (%if (((equal type) a) b) x (%if (%macro-∧ (%λ () ((== (tag a)) (tag b))) (%λ () (is_former (tag b)))) ((((((how (tag b)) "cast") stuck_cast) a) b) x) (%if (%macro-∧ (%λ () ((== (tag x)) "made")) (%λ () ((== (tag b)) "made"))) ((((recast a) b) x) ((((remake (built (info x))) ((take (count (info x))) (operands b))) (operands x)) (%list))) (%if ⊤ (((stuck_cast a) b) x)))))))))
+(%define cast (%λ (a) (%λ (b) (%λ (x) (%if (((equal type) a) b) x (%if (%macro-∧ (%λ () ((== (tag a)) (tag b))) (%λ () (is_former (tag b)))) ((((((how (tag b)) "cast") stuck_cast) a) b) x) (%if (%macro-∧ (%λ () ((== (tag x)) "made")) (%λ () ((== (tag b)) "made"))) ((((recast a) b) x) ((((remake (built (info x))) ((take (count (info x))) (operands_of b))) (operands_of x)) (%list))) (%if ⊤ (((stuck_cast a) b) x)))))))))
 (%define %Π-cast (%λ (a) (%λ (b) (%λ (f) (%λ (y) ((%λ (z) (((cast ((family a) z)) ((family b) y)) (f z))) (((cast (domain b)) (domain a)) y)))))))
 (%begin ((((%from "⊢/notation.hypha" says) (%list "Π")) "cast") %Π-cast))
-(%define recast (%λ (a) (%λ (b) (%λ (x) (%λ (r) (%if (((equal type) (reached r)) b) ((((made_value "made") (atom x)) (remade_operands r)) (info x)) (((stuck_cast a) b) x)))))))
+(%define recast (%λ (a) (%λ (b) (%λ (x) (%λ (r) (%if (((equal type) (reached r)) b) ((((made_value "made") (atom x)) ((map worth) (remade_operands r))) (info x)) (((stuck_cast a) b) x)))))))
 (%define stuck_cast (%λ (a) (%λ (b) (%λ (x) ((unquote b) ((call (reference "cast")) (%list ((argument type) a) ((argument type) b) ((argument a) x))))))))
 (%define remaking (%λ (remade_operands) (%λ (reached) (%list remade_operands reached))))
 (%define remade_operands (%λ (%record) ((%runtime head) %record)))

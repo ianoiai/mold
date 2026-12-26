@@ -63,7 +63,8 @@ expression: `as_expression` and `variables_of`.
 | `index_type`, `index` | the indices as one: `⋆`, itself, or pairs |
 | `row_of` | the row of a constructor. `is_child` says which arguments are children |
 | `shape f k n xs` | the shape for constructor `k` of `n`, by `f`, which makes an expression or a pattern |
-| `pattern_of`, `value_of` | what a constructor is in a pattern, and as a value where its type is known |
+| `pattern_of`, `value_of` | what a constructor is in a pattern, and as a value |
+| `like` | a constructor without its parameters: they are in the name of the type expected |
 
 **Names.** `described` makes a type without constructors, such as `List A`, and puts it into the row with `called`. This is a label of
 McBride and McKinna (2004): what a type is called is part of the type. So two types with the same constructors differ, and normal

@@ -93,7 +93,7 @@ def filled_hole here x s t:
   assign here (symbol "%holes") (append (evaluate here (symbol "%holes")) [assumption u a])
   typed (give_code [reference "$", u] (map local ys)) t
 def give_code f xs = if empty xs | f | give_code [f, head xs] (tail xs)
-def agree s t u = if tag t == "made" ∧ tag u == "made" ∧ t.atom == u.atom | solve s t.operands u.operands | solve_one s type t u
+def agree s t u = if tag t == "made" ∧ tag u == "made" ∧ t.atom == u.atom | solve s (operands_of t) (operands_of u) | solve_one s type t u
 
 def match_code p:
   def hs = map (λ h → 1⌷h.head) (holes p)

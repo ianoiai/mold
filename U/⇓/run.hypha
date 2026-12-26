@@ -21,7 +21,7 @@ def written t v
   | how (tag t) "irrelevant" ⊥ = text (quote t v 0)
   | kind v == "function" = "a function"
   | tag v == "stuck" = text ((1⌷v) 0)
-  | tag v == "made" = let [_, x, args, [n, …_]] = v: stem (name x) ++ words_of (drop n args)
+  | tag v == "made" = stem (name v.atom) ++ words_of (drop (head v.info) (operands_of v))
   | ⊤ = show v
 def words_of args = if empty args | "" | let [[t, v], …args] = args: " " ++ word t v ++ words_of args
 def word t v = if tag v == "made" ∧ head (3⌷v) < length (2⌷v) | "(" ++ written t v ++ ")" | written t v

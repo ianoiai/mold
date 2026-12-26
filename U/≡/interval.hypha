@@ -75,11 +75,11 @@ def equation s a b = let t = type_of s a: let A = typed (quote type t 0) ["U", l
 def cast a b x
   | equal type a b = x
   | tag a == tag b ∧ is_former (tag b) = how (tag b) "cast" stuck_cast a b x
-  | tag x == "made" ∧ tag b == "made" = recast a b x (remake x.info.built (take x.info.count b.operands) x.operands [])
+  | tag x == "made" ∧ tag b == "made" = recast a b x (remake x.info.built (take x.info.count (operands_of b)) (operands_of x) [])
   | ⊤ = stuck_cast a b x
 former "Π":
   cast a b f = λ y → let z = cast b.domain a.domain y: cast (a.family z) (b.family y) (f z)
-def recast a b x r = if equal type r.reached b | made_value "made" x.atom r.remade_operands x.info | stuck_cast a b x
+def recast a b x r = if equal type r.reached b | made_value "made" x.atom (map worth r.remade_operands) x.info | stuck_cast a b x
 def stuck_cast a b x = unquote b (call (reference "cast") [argument type a, argument type b, argument a x])
 
 record remaking: remade_operands reached

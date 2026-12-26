@@ -93,7 +93,7 @@ a former makes of it. The records are for reading them; `form` is what `tag` giv
 
 | | |
 |---|---|
-| `["made", x, args, info]` | data: the type or constructor `x`, with `[type, value]` pairs. `info` is `[universe]` for a type, and `[number of parameters, t]` for a constructor |
+| `["made", x, vs, info]` | data: the type or constructor `x`, with values. `info` is `[universe, t]` for a type, and `[number of parameters, t]` for a constructor, where `t` is the type of `x`. `operands_of` gives `[type, value]` pairs, and works the types out |
 | `["stuck", u, t]` | `u`, of type `t`, waits for a variable |
 | `type` | the type of a type, in any universe |
 

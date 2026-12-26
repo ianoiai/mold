@@ -32,11 +32,11 @@ def index_type s t:
 def index s t args
   | empty args = of_library "⋆"
   | empty (tail args) = as_expression (head args).sort (head args).worth
-  | ⊤ = let [a, b] = t.operands: given_each s (in_full "pair") [a_type a.worth, as_expression b.sort b.worth, as_expression a.worth (head args).worth, index s (b.worth (head args).worth) (tail args)]
+  | ⊤ = let [a, b] = (operands_of t): given_each s (in_full "pair") [a_type a.worth, as_expression b.sort b.worth, as_expression a.worth (head args).worth, index s (b.worth (head args).worth) (tail args)]
 
 def row_of s d n i t
-  | tag t ≠ "Π" = given_each s (in_full "ends") [i, index s (value s i) (drop n t.operands)]
-  | is_child d t.domain = given_each s (in_full "child") [i, index s (value s i) (drop n t.domain.operands), row_of s d n i (t.family (someone t.domain))]
+  | tag t ≠ "Π" = given_each s (in_full "ends") [i, index s (value s i) (drop n (operands_of t))]
+  | is_child d t.domain = given_each s (in_full "child") [i, index s (value s i) (drop n (operands_of t.domain)), row_of s d n i (t.family (someone t.domain))]
   | mentions d (quote type t.domain 0) = complain s "a row can't have a function to its own type"
   | ⊤ = given_each s (in_full "field") [i, a_type t.domain, under_one s t (λ inside u → row_of inside d n i u)]
 def is_child d t = tag t == "made" ∧ t.atom == d
@@ -58,15 +58,13 @@ def pattern_for k n are s ps:
 def written x xs = if empty xs | inner x | [symbol "parens", append [symbol "group", 0, inner x] xs]
 def children_written xs = if empty xs | inner "none" | written "more" [symbol "_", symbol "_", head xs, children_written (tail xs)]
 
-def value_of k n are = λ s t xs → value_for k n are s t xs
-def value_for k n are s t xs:
-  def family = map (λ a → as_expression a.sort a.worth) (take 2 t.operands)
+def value_of s k n are family xs:
   def node = application s (given_each s (in_full "node") family) (shape (λ x ys → given_each s (of_library x) ys) k n (picked ⊥ are xs))
   application s node (children_of s family (type_of s node).domain (picked ⊤ are xs))
 def children_of s family t xs:
   if empty xs
   | given_each s (in_full "none") family
-  | def [_, i, is] = (worth (2⌷t.operands)).operands
+  | def [_, i, is] = operands_of (worth (2⌷(operands_of t)))
     def more = given_each s (in_full "more") (append family [as_expression i.sort i.worth, as_expression is.sort is.worth, head xs])
     application s more (children_of s family (type_of s more).domain (tail xs))
 
@@ -91,7 +89,7 @@ def described s ts:
   def given = map (λ v → evaluate o.within v.local) o.taken
   def u = unique x
   def u_type = evaluate s (products (binders_of o.taken) (data ["U", 0]))
-  introduce s (tag_name x) u u_type (rigid u_type u [0])
+  introduce s (tag_name x) u u_type (rigid u_type u [0, u_type])
   put made_by u (map (λ c → [symbol (stem (name c.maker)), children_among d n c]) cs)
   def of_its_own = typed u u_type
   def row = define s (row_name x) o (given_each o.within (in_full "called") [i, given_each o.within of_its_own (variables_of o.taken), rows o.within i (map (λ c → row_of o.within d n i (instance c.of.signature given)) cs)])
@@ -102,17 +100,28 @@ def described s ts:
   def place = given_each p.within (in_full "at") [j, index p.within (value p.within j) (map (λ v → argument v.its_sort (evaluate p.within v.local)) (drop n p.taken))]
   def itself = define s x p (given_each p.within (in_full "Tree") [j, row_here, place])
   assign s d (evaluate s (code (term s [x]).result))
-  parsed (append [symbol "%begin", rigid_code u (quote type u_type 0) [0], row, itself] (map (λ k → constructor_of s d n k (length cs) (k⌷cs)) (range (length cs)))) []
+  parsed (append [symbol "%begin", rigid_code u (quote type u_type 0) [0, quote type u_type 0], row, itself] (map (λ k → constructor_of s x u d n k (length cs) (k⌷cs)) (range (length cs)))) []
 def children_among d n c = map (λ y → is_child d y.sort) (drop n (unroll c.of.signature []).inputs)
-def constructor_of s d n k total c:
+def named_like x u full = λ s t xs → like x u full s t xs
+def like x u full s t xs:
+  def label = label_in (1⌷operands_of t).worth
+  (label ∧ label.atom == u) ∨ complain s ("expected " ++ type_text t ++ ", which " ++ name x ++ " doesn't make")
+  given_each s full (append (map (λ a → as_expression a.sort a.worth) (operands_of label)) xs)
+def label_in row = if tag row == "made" ∧ row.atom == code (in_full "called") | 1⌷row.values | ⊥
+def constructor_of s of_type u d n k total c:
   def x = symbol (stem (name c.maker))
   def are = children_among d n c
   def o = open s all (evaluate s (quote type c.of.signature 0)) []
-  def fill = value_of k total are
-  def it = define s x o (expect o.within o.made_of (fill o.within o.made_of (drop n (variables_of o.taken))))
+  def [i, its_row, _] = operands_of o.made_of
+  def xs = variables_of o.taken
+  def r = unique (symbol "row")
+  assign o.within r its_row.worth
+  def itself = value_of o.within k total are [as_expression i.sort i.worth, typed r its_row.sort] (drop n xs)
+  def row = given_each o.within (term s [row_name of_type]).result (take n xs)
+  def it = define s x o (typed [lambda r (code (expect o.within o.made_of itself)), code row] o.made_of)
   def full = (term s [x]).result
   assign s (facts_of x) (pattern_of k total are)
-  n == 0 ∨ declare s x (constant (typed_making (making "making" o.made_of.atom (length are) fill [] (λ _ → full))))
+  n == 0 ∨ declare s x (constant (typed_making (making "making" o.made_of.atom (length are) (named_like x u full) [] (λ _ → full))))
   it
 def reading_row s ts = parsed (term s [row_name (head ts)]).result (tail ts)
 
