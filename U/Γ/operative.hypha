@@ -8,13 +8,12 @@ former "⇝":
   read t v k = quote t.call_type v k
   same t a b k = same t.call_type a b k
   apply s f a = operate s f a
-  text d = operative_text (inside 1 d.operand_type) (text d.operand_type) (bound_in d.call_type 3)
-  grade = 3
+  notation d = operative_code d.operand_type (bound_in d.call_type 3)
   wrong = "an operative"
 record printed: ctx operand env yields                      // the names of Γ, c and r, and what is under them
-def operative_text short a xs
-  | any (λ x → mentions x xs.yields) (take 3 xs) = "ϝ " ++ text xs.ctx ++ " (" ++ text xs.operand ++ " : " ++ a ++ ") " ++ text xs.env ++ " ⇝ " ++ text xs.yields
-  | ⊤ = short ++ " ⇝ " ++ text xs.yields
+def operative_code a xs
+  | any (λ x → mentions x xs.yields) (take 3 xs) = operator "⇝" [[[symbol "ϝ", xs.ctx], typed_name xs.operand a], xs.env] xs.yields
+  | ⊤ = operator "⇝" a xs.yields
 def bound_in p n = if n == 0 | [p] | (let f = 2⌷p.tail: cons (head (1⌷f)) (bound_in (2⌷f) (n - 1)))
 def context_type = data ["□", data ["U", 0]]
 def environment_type G = [reference "$", G]
@@ -48,7 +47,7 @@ def operate s f a:
   def G = captured s e []
   def xs = map local G
   def given = variables s (settled s (quote type t.operand_type 0))
-  any (λ x → x ∈ xs) given ∧ complain s ("the type of an operand can't depend on a variable in it: " ++ type_text t.operand_type)
+  any (λ x → x ∈ xs) given ∧ complain s ("the type of an operand can't depend on a variable in it: " ++ type_text s t.operand_type)
   def here = module s "context.hypha"
   def r = unique (symbol "r")
   def operand = lambda r (put_in (projections here G r []) e)
@@ -80,7 +79,7 @@ def captured_each s xs done = match xs
   | [x, …xs] ∧ any (λ d → d.local == x) done = captured_each s xs done
   | [x, …xs]:
       def t = settled s (quote type (local_type s x) 0)
-      level_of (evaluate s t) == 0 ∨ complain s ("an operand can only use variables of types in U 0, not " ++ stem (name x) ++ " : " ++ text t)
+      level_of (evaluate s t) == 0 ∨ complain s ("an operand can only use variables of types in U 0, not " ++ stem (name x) ++ " : " ++ text s t)
       captured_each s xs (append (captured s t done) [captive x t])
 
 def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [renaming (head G).local y] (context here (tail G)))

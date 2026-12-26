@@ -115,7 +115,7 @@ def children_among d n c = map (λ y → is_child d y.sort) (drop n (unroll c.of
 def named_like x u full = λ s t xs → like x u full s t xs
 def like x u full s t xs:
   def label = label_in (1⌷operands_of t).worth
-  (label ∧ label.atom == u) ∨ complain s ("expected " ++ type_text t ++ ", which " ++ name x ++ " doesn't make")
+  (label ∧ label.atom == u) ∨ complain s ("expected " ++ type_text s t ++ ", which " ++ name x ++ " doesn't make")
   given_each s full (append (map (λ a → as_expression a.sort a.worth) (operands_of label)) xs)
 def label_in row = if tag row == "made" ∧ row.atom == code (in_full "called") | 1⌷row.values | ⊥
 def constructor_of s of_type u d n k total c:

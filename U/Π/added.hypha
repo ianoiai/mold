@@ -8,7 +8,7 @@ def late s ts:
   def f = (term s (tail ts)).result
   def n = assume s (symbol "n") t
   def e = application n.scope f (term n.scope [symbol "n"]).result
-  def now_text _ = text (quote t (value n.scope e) 0)
+  def now_text _ = text s (quote t (value n.scope e) 0)
   def before = now_text 0
   def _ = solve_one n.scope t (evaluate n.scope n.own) (value s (number s 2))
   parsed (before ++ ", " ++ now_text 0) ts.tail.tail

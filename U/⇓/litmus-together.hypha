@@ -21,7 +21,7 @@ litmus:
   fails "not a type: this has type ℕ" = Path (⟨ i ⟩ 3) 0 0
   "λ x0 → refl : ÷ (2 ≡ 3) → 2 ≡ 3" = λ (p : ÷ (2 ≡ 3)) → since p (λ (q : 2 ≡ 3) → q)
   fails "since can't say which one x ≡ x is about" = λ (p : ÷ ℕ) → since p (λ (n : ℕ) → refl n)
-  "λ x0 → λ x1 → λ x2 → λ x3 → irr : (x0 : U 0) → (x1 : U 0) → (x0 ≡ x1) → ÷ x0 → ÷ x1" = λ (A B : U 0) (p : A ≡ B) (x : ÷ A) → coe (⟨ i ⟩ ÷ (p @ i)) 0 1 x
+  "λ x0 → λ x1 → λ x2 → λ x3 → irr : (x0 : U 0) → (x1 : U 0) → x0 ≡ x1 → ÷ x0 → ÷ x1" = λ (A B : U 0) (p : A ≡ B) (x : ÷ A) → coe (⟨ i ⟩ ÷ (p @ i)) 0 1 x
 
 data P : U 0
   | mk : Π (n : ℕ) → ÷ ℕ → n ≡ n → P

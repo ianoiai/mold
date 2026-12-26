@@ -11,20 +11,20 @@ def run_rule s ts:
   load h (code e)
   def t = type_of s e
   def v = evaluate h (code e)
-  [(if tag t == "U" | type_text (value s e) | written t v) ++ " : " ++ type_text t, head unused]
+  [(if tag t == "U" | type_text s (value s e) | written s t v) ++ " : " ++ type_text s t, head unused]
 def load h c
   | kind c == "list" = map (load h) c
   | ¬ (kind c == "symbol" ∧ bound c program) ∨ known h c = c
   | bound c reprs = assign h c (eval c reprs)
   | ⊤ = let _ = assign h c "itself": let _ = load h (eval c program): evaluate h [symbol "%define", c, eval c program]
-def written t v
-  | how (tag t) "irrelevant" ⊥ = text (quote t v 0)
+def written s t v
+  | how (tag t) "irrelevant" ⊥ = text s (quote t v 0)
   | kind v == "function" = "a function"
-  | tag v == "stuck" = text ((1⌷v) 0)
-  | tag v == "made" = stem (name v.atom) ++ words_of (drop (head v.info) (operands_of v))
+  | tag v == "stuck" = text s ((1⌷v) 0)
+  | tag v == "made" = stem (name v.atom) ++ words_of s (drop (head v.info) (operands_of v))
   | ⊤ = show v
-def words_of args = if empty args | "" | let [[t, v], …args] = args: " " ++ word t v ++ words_of args
-def word t v = if tag v == "made" ∧ head (3⌷v) < length (2⌷v) | "(" ++ written t v ++ ")" | written t v
+def words_of s args = if empty args | "" | let [[t, v], …args] = args: " " ++ word s t v ++ words_of s args
+def word s t v = if tag v == "made" ∧ head (3⌷v) < length (2⌷v) | "(" ++ written s t v ++ ")" | written s t v
 
 def repr s ts:
   def x = head ts

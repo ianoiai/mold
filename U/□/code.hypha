@@ -7,7 +7,7 @@ former "□":
   arguments t = [argument type t.coded_type]
   read t v k = if tag v == "code" | [reference "box", renamed (λ v j → v.unstuck j) v.contents k []] | read_data t v k
   same t a b k = quote t a k == quote t b k
-  text d = "□ " ++ inside 0 d.coded_type
+  notation d = [symbol "□", d.coded_type]
   wrong = "code"
 def content s t = (must_be s "□" t).coded_type
 def is_unknown v = tag v == "stuck"
@@ -61,7 +61,7 @@ def closed s c xs all
 former "□":
   pattern s t p = code_pattern s t (words p)
 def code_pattern s t ps:
-  length ps == 2 ∧ name (head ps) == "box" ∨ complain s ("a pattern for " ++ type_text t ++ " is a name or (box p)")
+  length ps == 2 ∧ name (head ps) == "box" ∨ complain s ("a pattern for " ++ type_text s t ++ " is a name or (box p)")
   def outside = locals s
   def here = enter s
   def reading = enter here

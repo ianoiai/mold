@@ -26,7 +26,7 @@ litmus:
     def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f
     eta suc
   // coe is stuck, but it keeps what it is stuck on
-  fails "expected (x0 : ℕ → U 0) → (x1 : ℕ) → (x2 : ℕ) → (x1 ≡ x2) → (x4 : x0 x1) → (x5 : x0 x1) → (λ x6 → cast (x0 x1) (x0 x2) x4) ≡ (λ x6 → cast (x0 x1) (x0 x2) x5), got (x0 : ℕ → U 0) → (x1 : ℕ) → (x2 : ℕ) → (x1 ≡ x2) → (x4 : x0 x1) → x0 x1 → (λ x6 → cast (x0 x1) (x0 x2) x4) ≡ (λ x6 → cast (x0 x1) (x0 x2) x4)":
+  fails "expected (x0 : ℕ → U 0) → (x1 : ℕ) → (x2 : ℕ) → x1 ≡ x2 → (x4 : x0 x1) → (x5 : x0 x1) → (λ x6 → cast (x0 x1) (x0 x2) x4) ≡ (λ x6 → cast (x0 x1) (x0 x2) x5), got (x0 : ℕ → U 0) → (x1 : ℕ) → (x2 : ℕ) → x1 ≡ x2 → (x4 : x0 x1) → x0 x1 → (λ x6 → cast (x0 x1) (x0 x2) x4) ≡ (λ x6 → cast (x0 x1) (x0 x2) x4)":
     def bad : Π (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → x) ≡ coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → y) = λ (P : ℕ → U 0) (a b : ℕ) (e : a ≡ b) (x y : P a) → refl (coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → x))
   fails "expected (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1, got (x0 : ℕ) → ℕ → x0 ≡ x0":
     def bad : Π (a : ℕ) → Π (b : ℕ) → a ≡ b = λ (a : ℕ) → λ (b : ℕ) → refl a
@@ -134,7 +134,7 @@ litmus:
     def x : ℕ
   fails "expected U 0, got U 1":
     def f (A : U 0) : U 0 = U 0
-  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → refl : (x0 : ℕ) → (x1 : ℕ) → (x2 : ℕ) → (x0 ≡ x1) → (x2 ≡ x1) → suc x0 ≡ suc x2" = λ (a b c : ℕ) (p : a ≡ b) (q : c ≡ b) → under suc (p ∙ ~ q)
+  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → refl : (x0 : ℕ) → (x1 : ℕ) → (x2 : ℕ) → x0 ≡ x1 → x2 ≡ x1 → suc x0 ≡ suc x2" = λ (a b c : ℕ) (p : a ≡ b) (q : c ≡ b) → under suc (p ∙ ~ q)
   fails "expected b ≡ d, got c ≡ d" = λ (a b c d : ℕ) (p : a ≡ b) (q : c ≡ d) → p ∙ q
   fails "not a path: this has type ℕ" = 3 ∙ refl 3
   fails "not a function: this has type ℕ" = under 3 (refl 3)
@@ -218,7 +218,7 @@ data Ty : U 0
   | ⇒ : Ty → Ty → Ty
 
 litmus:
-  "(𝔹 ⇒ 𝔹) ⇒ (𝔹 ⇒ 𝔹) : Ty" = (𝔹 ⇒ 𝔹) ⇒ 𝔹 ⇒ 𝔹
+  "(𝔹 ⇒ 𝔹) ⇒ 𝔹 ⇒ 𝔹 : Ty" = (𝔹 ⇒ 𝔹) ⇒ 𝔹 ⇒ 𝔹
   "𝔹 ⇒ 𝔹 : Ty":
     def f : Ty → Ty
       | 𝔹 = 𝔹

@@ -91,7 +91,7 @@ def what_it_is o it whole
 former "observer":
   arguments t = [argument type (its_whole_type t)]
   read t v k = quote (its_whole_type t) v k
-  text d = text (1⌷d)
+  notation d = 1⌷d
   wrong = "an observation"
   apply s f a = observed_by s (type_of s f) a
 def its_whole_type [_, _, _, full] = 1⌷full

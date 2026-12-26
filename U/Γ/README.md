@@ -81,7 +81,7 @@ mentions, and those their types mention, become the environment. One variable is
 | `captured s c done` | a `captive` for each variable in `c`, after those that its type mentions |
 | `projections here G r done` | renamings of the variables `G`, to code for each from `r` |
 | `bound_in p n` | code for a `Π` of `n` variables, as a list: the variables, and what is under them |
-| `operative_text short a xs` | the type as text; `xs` is what is `printed` |
+| `operative_code a xs` | the type as code to print; `xs` is what is `printed` |
 
 ## How it works: the solver
 

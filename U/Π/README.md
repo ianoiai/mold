@@ -75,7 +75,7 @@ means is what its former says; see [`⊢/`](../../⊢). What it doesn't say is a
 | `element t args end` | a value of type `t` that has `args` and waits for more, or else is `end` of its type and `args` |
 | `read t v k` | normal code for `v : t` |
 | `same t a b k` | are `a`, `b : t` equal? |
-| `text d`, `grade` | normal code for a type, which is the list `d`, as text; and 3 if it is infix, 1 if a call |
+| `notation d` | code to print for the normal code of a type, which is the list `d`: `operator "→" a b`, say, or a call |
 | `irrelevant` | `⊤` if all values of such a type are equal |
 | `wrong` | what something should have been, if it has no such type |
 | `pattern s t p` | what the pattern `p` for a `t` is, if it isn't a name or a constructor |
@@ -195,5 +195,6 @@ of every call of `f` in the code `c`, and `call_sizes f trees c` their tables, w
 
 If what a call starts with is a former that says how it is `seen`, its text is that of `seen c`: names in [`U/μ/`](../μ) are shown so.
 
-`numeral c n` is `n` plus the value of `c`, or 0 if it has none. `grade c` is 0 for a word, 1 for a call, 2 for an operator and 3 for the rest, which
-`inside` uses to know what needs parentheses.
+`tree` is code as a tree of [`菌連/phrases.hypha`](../../菌連/phrases.hypha), and `between` its text. `printed` writes that function, from the grammar that
+says what fruiting reads. So there are only the parentheses that are needed to read it again, with the operators of the file that is checked: hence the scope
+`s`. `typed_name x a` is `(x : a)`, and `numeral c n` is `n` plus the value of `c`, or 0 if it has none.
