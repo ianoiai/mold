@@ -3,7 +3,7 @@ set -e
 to=$(mkdir -p "$1" && cd "$1" && pwd)
 cd "$(dirname "$0")/../.."
 in_order() {
-	for d in README.md agar spore mycelium fruiting hypha litmus phagy serpula wasm hartig septa ⊢ 菌連 U/README.md U/Π U/≡ U/□ U/Γ U/⇓ U/÷ LICENSE build check .github; do
+	for d in README.md agar spore mycelium fruiting hypha litmus phagy serpula wasm hartig septa ⊢ 菌連 U/README.md U/Π U/≡ U/□ U/Γ U/⇓ U/÷ U LICENSE build check .github; do
 		git -c core.quotepath=off ls-files "$d" | grep 'README' || true
 		git -c core.quotepath=off ls-files "$d" | grep -v 'README\|woff2$' || true
 	done
@@ -11,6 +11,6 @@ in_order() {
 }
 spore() { node spore/spore.mjs "$@"; }
 spore gen/hypha.vau --js agar/page/page.hypha > "$to/page.js" &
-spore gen/agar.vau --page $(in_order) > "$to/index.html"
+spore gen/agar.vau --page $(in_order | awk '!said[$0]++') > "$to/index.html"
 wait
 cp agar/page/iosevka/iosevka.woff2 agar/page/host.js gen/spore.wasm "$to"
