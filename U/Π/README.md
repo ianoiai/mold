@@ -120,7 +120,7 @@ are compared by running code while rewriting, with variables standing for themse
 give each other.
 
 **Expressions with types.** `expect s t e` is `e`, if its type is `t`; a hole decides what it is. A constructor of a data type with
-parameters is a `making`, which gathers its arguments: `expect` gives it the parameters of `t`, and `type_of`, `code` and `value` take it as
+parameters is a `making`, which gathers its arguments: `expect` has it `filling` in the parameters from `t`, and `type_of`, `code` and `value` take it as
 `spelled_out`, with parameters. `level s e` is for an `e` that must
 be a type: which universe is it in? `level_of t` is the same for a type we only have as a value, and `level_in t v` for an argument
 `v : t`: 0 if it isn't a type or a family of them. `as_code`, `as_value`, `infer` and `expect` are what the premises and
@@ -152,6 +152,8 @@ with nothing yet in place of the rest. `fits t u` asks whether `u` is `t`, where
 **Cases.** While the cases are checked, `x` itself is opaque; only once they cover everything and are known to terminate does it
 get a value. Cases for constructors that make no values of the data type itself come after that: the function must respect
 them, and what that means is up to the former of what they make.
+
+A constructor's facts can also be a function from patterns to a pattern, for notation: `data` in [`U/μ/`](../μ) does that.
 
 **Equal indices.** A pattern for a constructor makes two types equal: the one expected, and what the constructor makes. `solve` does
 that by unification, as McBride (1998) and Goguen, McBride and McKinna (2006) do: a variable on either side is decided, and equal

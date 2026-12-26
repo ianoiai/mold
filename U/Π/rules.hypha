@@ -24,7 +24,7 @@ def value s e0:
   def e = forced e0
   if length e == 4 | (3⌷e) s | evaluate s (code e)
 def expect s t e
-  | is_making e ∧ tag t == "made" ∧ t.atom == (1⌷e).made_with.owner ∧ length (1⌷e).so_far == (1⌷e).wants = expect s t (made_for s t (1⌷e))
+  | is_making e ∧ tag t == "made" ∧ t.atom == (1⌷e).makes_a ∧ length (1⌷e).so_far == (1⌷e).wants = expect s t ((1⌷e).filling s t (1⌷e).so_far)
   | tag (type_of s e) == "hole" = (1⌷type_of s e) s t
   | equal type t (type_of s e) = e
   | ⊤ = complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type_of s e))
@@ -41,14 +41,12 @@ def level_in t v
   | ⊤ = 0
 def shown s e = if is_typed e | text (quote (type_of s e) (value s e) 0) ++ " : " ++ type_text (type_of s e) | e
 
-record making: making_tag made_with wants so_far spelled_out  // a constructor without its parameters yet, and if they were given
+record making: making_tag makes_a wants filling so_far spelled_out  // a constructor without its parameters yet: of which type, and what it is there
 def typed_making m = [symbol "%typed", m]
 def is_making e = is_typed e ∧ tag (1⌷e) == "making"
 def forced e = if is_making e | (1⌷e).spelled_out 0 | e
-def making_more s m a = typed_making (making "making" m.made_with m.wants (append m.so_far [a]) (lazily λ _ → application s (m.spelled_out 0) a))
-def made_for s t m:
-  def params = take m.made_with.parameters t.operands
-  given_each s (typed (call m.made_with.maker params 0) (instance m.made_with.signature (map worth params))) m.so_far
+def making_more s m a = typed_making (making "making" m.makes_a m.wants m.filling (append m.so_far [a]) (lazily λ _ → application s (m.spelled_out 0) a))
+def made_for c = λ s t xs → let params = take c.parameters t.operands: given_each s (typed (call c.maker params 0) (instance c.signature (map worth params))) xs
 def given_each s e xs = if empty xs | e | given_each s (application s e (head xs)) (tail xs)
 def lazily make:
   def cell = extend ⊥
@@ -219,9 +217,10 @@ def after s a ps forced accepts trees shapes xs p:
     | complain s "a case for a constructor to respect must have it as the last pattern"
 
 def pattern s t p allowed
-  | kind (head (words p)) == "symbol" ∧ known s (facts_of (head (words p))) = constructed s t (evaluate s (facts_of (head (words p)))) (tail (words p)) allowed
+  | kind (head (words p)) == "symbol" ∧ known s (facts_of (head (words p))) = by_facts s t (evaluate s (facts_of (head (words p)))) (tail (words p)) allowed
   | kind p == "symbol" = let v = assume s p t: read_pattern v.scope "x" [[v.own]] (argument_tree v.own []) []
   | ⊤ = how (tag t) "pattern" no_pattern s t p
+def by_facts s t c ps allowed = if kind c == "function" | pattern s t (c s ps) allowed | constructed s t c ps allowed
 def no_pattern s t _ = complain s ("not a pattern for " ++ type_text t)
 def constructed s t c ps allowed:
   tag t == "made" ∧ t.atom == c.owner ∨ complain s ("not a pattern for " ++ type_text t)
@@ -319,7 +318,7 @@ def constructor s inside ps d n alt:
   def about = facts c (length ps) t d
   introduce s (head ts) c t (rigid t c [length ps, t])
   assign s (facts_of (head ts)) about
-  empty ps ∨ declare s (head ts) (constant (typed_making (making "making" about (length args) [] (λ _ → typed c t))))
+  empty ps ∨ declare s (head ts) (constant (typed_making (making "making" d (length args) (made_for about) [] (λ _ → typed c t))))
   declared (alternative c (length args) about) (rigid_code c a [length ps, a])
 def positive d t
   | tag t == "Π" = ¬ (mentions d (quote type t.domain 0)) ∧ positive d (t.family (someone t.domain))

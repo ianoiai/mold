@@ -1,62 +1,87 @@
 use "μ.hypha"
 keywords "../../litmus/litmus.hypha"
 
+// as with the `data` of U/Π
 data Id (A : U 0) (a : A) : A → U 0
   | same : Id A a a
 def cong (A B : U 0) (f : A → B) : Π (a b : A) → Id A a b → Id B (f a) (f b)
   | a _ same = same
-
-def Nat_row : Row ⊤ = or (ends ⋆) (child ⋆ (ends ⋆))
-def Nat : U 0 = μ ⊤ Nat_row ⋆
-def z : Nat = node (left ⋆) none
-def s (n : Nat) : Nat = node (right ⋆) (more ⋆ stop n none)
+data Nat : U 0
+  | z : Nat
+  | s : Nat → Nat
 def add : Nat → Nat → Nat
-  | (node (left ⋆) none) n = n
-  | (node (right ⋆) (more _ _ m none)) n = s (add m n)
-
-def List_row (A : U 0) : Row ⊤ = or (ends ⋆) (field A (λ (x : A) → child ⊤ ⋆ (ends ⊤ ⋆)))
-def List (A : U 0) : U 0 = μ ⊤ (List_row A) ⋆
-def empty_list (A : U 0) : List A = node (left ⋆) none
-def link (A : U 0) (x : A) (xs : List A) : List A = node (right (pair x ⋆)) (more ⋆ stop xs none)
+  | z n = n
+  | (s m) n = s (add m n)
+data List (A : U 0) : U 0
+  | empty_list : List A
+  | link : A → List A → List A
 def join (A : U 0) : List A → List A → List A
-  | (node (left ⋆) none) ys = ys
-  | (node (right (pair x ⋆)) (more _ _ xs none)) ys = link A x (join A xs ys)
-
-def Vec_row (A : U 0) : Row Nat = or (ends z) (field Nat (λ (n : Nat) → field Nat A (λ (x : A) → child Nat n (ends Nat (s n)))))
-def Vec (A : U 0) (n : Nat) : U 0 = μ Nat (Vec_row A) n
-def nil (A : U 0) : Vec A z = node (left ⋆) none
-def cons (A : U 0) (n : Nat) (x : A) (xs : Vec A n) : Vec A (s n) = node (right (pair n (pair x ⋆))) (more n stop xs none)
+  | empty_list ys = ys
+  | (link x xs) ys = link x (join A xs ys)
+data Vec (A : U 0) : Nat → U 0
+  | nil : Vec A z
+  | cons : Π (n : Nat) → A → Vec A n → Vec A (s n)
 def append (A : U 0) : Π (n m : Nat) → Vec A n → Vec A m → Vec A (add n m)
-  | _ m (node (left ⋆) none) ys = ys
-  | _ m (node (right (pair n (pair x ⋆))) (more _ _ xs none)) ys = cons A (add n m) x (append A n m xs ys)
-def Want (A : U 0) : Nat → U 0
-  | (node (left ⋆) none) = ⊤
-  | (node (right ⋆) (more _ _ n none)) = A
-def first_or (A : U 0) : Π (n : Nat) → Vec A n → Want A n
-  | _ (node (left ⋆) none) = ⋆
-  | _ (node (right (pair _ (pair x ⋆))) (more _ _ xs none)) = x
-def first (A : U 0) (n : Nat) (xs : Vec A (s n)) : A = first_or A (s n) xs
-
+  | _ m nil ys = ys
+  | _ m (cons n x xs) ys = cons (add n m) x (append A n m xs ys)
+def first (A : U 0) : Π (n : Nat) → Vec A (s n) → A
+  | _ (cons _ x xs) = x
 def zero_right : Π (n : Nat) → Id Nat (add n z) n
-  | (node (left ⋆) none) = same
-  | (node (right ⋆) (more _ _ n none)) = cong Nat Nat s (add n z) n (zero_right n)
+  | z = same
+  | (s n) = cong Nat Nat s (add n z) n (zero_right n)
 
-// the same by `ind`, which knows nothing of Nat
-def claim : Π (i : ⊤) → μ ⊤ Nat_row i → U 0
+// the same proof by `ind`, which knows nothing of Nat: here one sees what `data` writes
+def claim : Π (i : ⊤) → μ ⊤ (row Nat) i → U 0
   | ⋆ n = Id Nat (add n z) n
-def step : Π (c : Shape ⊤ Nat_row) (xs : Tree ⊤ Nat_row (children ⊤ Nat_row c)) → Holds ⊤ Nat_row claim (children ⊤ Nat_row c) xs → claim (index ⊤ Nat_row c) (node c xs)
+def step : Π (c : Shape ⊤ (row Nat)) (xs : Tree ⊤ (row Nat) (children ⊤ (row Nat) c)) → Holds ⊤ (row Nat) claim (children ⊤ (row Nat) c) xs → claim (index ⊤ (row Nat) c) (node c xs)
   | (left ⋆) none _ = same
   | (right ⋆) (more _ _ n none) (pair p _) = cong Nat Nat s (add n z) n p
-def zero_right_again (n : Nat) : Id Nat (add n z) n = ind ⊤ Nat_row claim step (at ⋆) n
+def zero_right_again (n : Nat) : Id Nat (add n z) n = ind ⊤ (row Nat) claim step (at ⋆) n
+
+data Fin : ℕ → U 0
+  | here : Π (n : ℕ) → Fin (suc n)
+  | there : Π (n : ℕ) → Fin n → Fin (suc n)
+data Le : ℕ → ℕ → U 0
+  | low : Π (n : ℕ) → Le 0 n
+  | up : Π (m n : ℕ) → Le m n → Le (suc m) (suc n)
 
 litmus:
-  "1 : ℕ" = first ℕ (s z) (append ℕ (s z) (s z) (cons ℕ z 1 (nil ℕ)) (cons ℕ z 2 (nil ℕ)))
-  "2 : ℕ" = count Nat (Vec_row ℕ) (at (s z)) (cons ℕ z 1 (nil ℕ))
-  "3 : ℕ" = count ⊤ (List_row ℕ) (at ⋆) (join ℕ (link ℕ 1 (empty_list ℕ)) (link ℕ 2 (empty_list ℕ)))
+  "1 : ℕ" = first ℕ (s z) (append ℕ (s z) (s z) (cons z 1 nil) (cons z 2 nil))
+  "2 : ℕ" = count Nat (row Vec ℕ) (at (s z)) (cons z 1 nil)
+  "3 : ℕ" = count ⊤ (row List ℕ) (at ⋆) (join ℕ (link 1 empty_list) (link 2 empty_list))
+  "5 : ℕ":
+    def f : Π (n : ℕ) → Fin n → ℕ
+      | _ (here n) = n
+      | _ (there n x) = suc (f n x)
+    f 6 (there 5 (there 4 (here 3)))
+  "2 : ℕ":
+    def f : Π (m : ℕ) → Le (suc m) 3 → ℕ
+      | m (up _ n p) = n
+    f 0 (up 0 2 (low 2))
   fails "f doesn't cover every case":
-    def f : Nat → ℕ
-      | (node (left ⋆) none) = 0
+    def f : Π (m : ℕ) → Le m 3 → ℕ
+      | _ (up _ n p) = n
   "2 : ℕ":           // a type is what its row says, so this is Nat too
-    def Other : U 0 = μ ⊤ (or (ends ⋆) (child ⋆ (ends ⋆))) ⋆
+    data Other : U 0
+      | this : Other
+      | that : Other → Other
     def one : Other = s z
-    count ⊤ Nat_row (at ⋆) one
+    count ⊤ (row Nat) (at ⋆) one
+  fails "a row can't have a function to its own type":
+    data Tree : U 0
+      | grow : (ℕ → Tree) → Tree
+    0
+  fails "a row needs a constructor":
+    data No : U 0
+    0
+  fails "expected U 0, got U 1":
+    data Big : U 1
+      | big : U 0 → Big
+    0
+  fails "a constructor can't take functions from its own data type":
+    data Bad : U 0
+      | bad : (Bad → ℕ) → Bad
+    0
+  fails "this constructor needs another number of patterns":
+    def f : Π (n : ℕ) → Fin n → ℕ
+      | _ here = 0
