@@ -28,8 +28,8 @@ def expect s t e
   | is_making e ∧ tag t == "made" ∧ t.atom == (1⌷e).makes_a ∧ length (1⌷e).so_far == (1⌷e).wants = expect s t ((1⌷e).filling s t (1⌷e).so_far)
   | tag (type_of s e) == "hole" = (1⌷type_of s e) s t
   | equal type t (type_of s e) = e
-  | ⊤ = complain s ("expected " ++ type_text t ++ ", got " ++ type_text (type_of s e))
-def must_be s what t = if tag t == what | t | complain s ("not " ++ how what "wrong" "a type" ++ ": this has type " ++ type_text t)
+  | ⊤ = complain s ("expected " ++ type_text s t ++ ", got " ++ type_text s (type_of s e))
+def must_be s what t = if tag t == what | t | complain s ("not " ++ how what "wrong" "a type" ++ ": this has type " ++ type_text s t)
 def level s e = (must_be s "U" (type_of s e)).index
 def level_of t
   | tag t == "U" = t.index + 1
@@ -40,7 +40,7 @@ def level_in t v
   | tag t == "U" = level_of v
   | tag t == "Π" = let y = someone t.domain: level_in (t.family y) (v y)
   | ⊤ = 0
-def shown s e = if is_typed e | text (quote (type_of s e) (value s e) 0) ++ " : " ++ type_text (type_of s e) | e
+def shown s e = if is_typed e | text s (quote (type_of s e) (value s e) 0) ++ " : " ++ type_text s (type_of s e) | e
 
 record making: making_tag makes_a wants filling so_far spelled_out  // a constructor without its parameters yet: of which type, and what it is there
 def typed_making m = [symbol "%typed", m]
@@ -204,7 +204,7 @@ def pattern_code p = if p == "x" | p | (if p.maker == "other" | 1⌷p | data [[s
 
 def patterns s a ps forced accepts trees shapes xs
   | empty ps = read_patterns s shapes xs trees [] a
-  | tag (evaluate s a) ≠ "Π" = complain s ("too many patterns for " ++ type_text (evaluate s a))
+  | tag (evaluate s a) ≠ "Π" = complain s ("too many patterns for " ++ type_text s (evaluate s a))
   | ⊤ = after s a ps forced accepts trees shapes xs (pattern s (evaluate s a).domain (head ps) (λ v → accepts (append (map (λ q → evaluate s q.whole) trees) [v])))
 def after s a ps forced accepts trees shapes xs p:
   def here = p.scope
@@ -222,9 +222,9 @@ def pattern s t p allowed
   | kind p == "symbol" = let v = assume s p t: read_pattern v.scope "x" [[v.own]] (argument_tree v.own []) []
   | ⊤ = how (tag t) "pattern" no_pattern s t p
 def by_facts s t c ps allowed = if kind c == "function" | pattern s t (c s ps) allowed | constructed s t c ps allowed
-def no_pattern s t _ = complain s ("not a pattern for " ++ type_text t)
+def no_pattern s t _ = complain s ("not a pattern for " ++ type_text s t)
 def constructed s t c ps allowed:
-  tag t == "made" ∧ t.atom == c.owner ∨ complain s ("not a pattern for " ++ type_text t)
+  tag t == "made" ∧ t.atom == c.owner ∨ complain s ("not a pattern for " ++ type_text s t)
   def params = take c.parameters (operands_of t)
   def its_type = instance c.signature (map worth params)
   def made_of = unroll its_type []
@@ -251,7 +251,7 @@ def solve_now s t a b
   | can_be t a b = solved s (a.unstuck 0) (quote t b 0)
   | can_be t b a = solved s (b.unstuck 0) (quote t a 0)
   | is_alike s t a b = solve s (operands_of a) (operands_of b)
-  | ⊤ = complain s ("this pattern is for " ++ text (quote t b 0) ++ ", not " ++ text (quote t a 0))
+  | ⊤ = complain s ("this pattern is for " ++ text s (quote t b 0) ++ ", not " ++ text s (quote t a 0))
 def apart s as bs = if empty as | [] | append (apart_one s (head as).sort (head as).worth (head bs).worth) (apart s (tail as) (tail bs))
 def apart_one s t a b = if is_alike s t a b | apart s (operands_of a) (operands_of b) | [difference t a b]
 def is_alike s t a b = tag a == "made" ∧ tag b == "made" ∧ a.atom == b.atom ∧ is_free s t
@@ -318,7 +318,7 @@ def constructor s inside ps d n alt:
   def args = drop (length ps) u.inputs
   n < level inside e ∧ complain s (name (head ts) ++ " is too big for U " ++ show n)
   any (λ x → ¬ (positive d x.sort)) args ∧ complain s "a constructor can't take functions from its own data type"
-  tag made == "made" ∧ made.atom == d ∧ params (operands_of made) == params u.inputs ∨ complain s ("a constructor must make its own data type, not " ++ type_text made)
+  tag made == "made" ∧ made.atom == d ∧ params (operands_of made) == params u.inputs ∨ complain s ("a constructor must make its own data type, not " ++ type_text s made)
   def c = unique (head ts)
   def about = facts c (length ps) t d
   introduce s (head ts) c t (rigid t c [length ps, t])

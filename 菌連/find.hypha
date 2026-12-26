@@ -110,7 +110,7 @@ def found s types t:
   def goal = term_of (quote type t 0)
   def q = unknown_ 0
   def tries d = if deepest < d | no | λ now → after (proves d s ctx q goal now) (λ _ → tries (d + 1) now)
-  first_checked s t q patience (tries 1 (extend ⊥)) ∨ complain s ("found nothing for " ++ type_text t)
+  first_checked s t q patience (tries 1 (extend ⊥)) ∨ complain s ("found nothing for " ++ type_text s t)
 def after a b
   | empty a = b 0
   | kind a == "function" = λ _ → after (a 0) b

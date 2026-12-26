@@ -228,7 +228,7 @@ $ hypha U/□/demo.hypha
 "6402373705728000 : ℕ"
 "box (λ x0 → x0 * (x0 * (x0 * 1))) : □ (ℕ → ℕ)"
 "8000 : ℕ"
-"box (λ x0 → ((1 * x0) + (x0 * 1)) + 0) : □ (ℕ → ℕ)"
+"box (λ x0 → 1 * x0 + x0 * 1 + 0) : □ (ℕ → ℕ)"
 "75 : ℕ"
 "box (2 * 3) : □ ℕ"
 $ hypha U/÷/demo.hypha
@@ -268,7 +268,7 @@ $ hypha U/Γ/demo.hypha
 "λ x0 → 1 : ℕ → ℕ"
 "8 : ℕ"
 $ hypha U/Γ/solver-demo.hypha
-"λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → (x0 + x1) * (x0 + x1) ≡ (x0 * x0) + (((x0 * x1) + ((x0 * x1) + 0)) + (x1 * x1))"
+"λ x0 → λ x1 → refl : (x0 : ℕ) → (x1 : ℕ) → (x0 + x1) * (x0 + x1) ≡ x0 * x0 + (x0 * x1 + (x0 * x1 + 0) + x1 * x1)"
 "λ x0 → λ x1 → unsolved : ℕ → ℕ → Unsolved"
 $ hypha septa/demo.hypha
 (("screen" 1) ("screen" 3))

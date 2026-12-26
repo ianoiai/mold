@@ -52,7 +52,7 @@ These are from [`demo.hypha`](demo.hypha).
 product counts as constant:
 
     derivative (box (λ (x : ℕ) → x * x + 3))
-                                    // box (λ x0 → ((1 * x0) + (x0 * 1)) + 0)
+                                    // box (λ x0 → 1 * x0 + x0 * 1 + 0)
     run ($ (derivative (power 3)) 5)                                                 // 75
 
 **An optimizer that can't be wrong.** `Same c` is code that means the same as `c`, with the proof of it. `simplify` gives

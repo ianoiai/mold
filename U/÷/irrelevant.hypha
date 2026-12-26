@@ -7,7 +7,7 @@ former "÷":
   same _ _ _ _ = ⊤
   irrelevant = ⊤
   cast _ _ x = x
-  text d = "÷ " ++ inside 0 (1⌷d)
+  notation d = [symbol "÷", 1⌷d]
   wrong = "irrelevant"
 def irr = ϝ _ _ → ["irr"]
 def since = ϝ b _ _ e → let t = eval b e: unquote t (λ k → quote t (someone t) k)
@@ -21,8 +21,8 @@ def since_rule s p f:
   def g = expect s ["Π", a, 2⌷t] f
   def x = unique (symbol "x")
   def b = (2⌷t) (variable_of a x)
-  how (tag b) "irrelevant" ⊥ ∨ complain s ("since is only for what is irrelevant itself, not " ++ type_text b)
-  mentions x (quote type b 0) ∧ complain s ("since can't say which one " ++ type_text b ++ " is about")
+  how (tag b) "irrelevant" ⊥ ∨ complain s ("since is only for what is irrelevant itself, not " ++ type_text s b)
+  mentions x (quote type b 0) ∧ complain s ("since can't say which one " ++ type_text s b ++ " is about")
   typed (applied (reference "since") [quote type b 0, code p, code g]) b
 
 def keywords = [["÷", forming "÷" 1], ["irr", reading 1 irr_rule], ["since", reading 2 since_rule]]

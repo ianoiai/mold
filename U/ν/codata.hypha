@@ -149,7 +149,7 @@ def numbered x ys = map (λ n → symbol (x ++ show n)) (range (length ys))
 former "observer":
   arguments t = [argument type (1⌷(1⌷t))]
   read t v k = quote (1⌷(1⌷t)) v k
-  text d = text (1⌷d)
+  notation d = 1⌷d
   wrong = "an observation"
   apply s f a = observed_by s (type_of s f) a
 def observed_by s [_, full, u, wants, so_far] a:

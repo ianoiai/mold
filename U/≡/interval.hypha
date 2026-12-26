@@ -7,8 +7,7 @@ former "≡":
   read _ _ _ = data ["refl"]
   same _ _ _ _ = ⊤
   irrelevant = ⊤
-  text d = inside 2 d.origin ++ " ≡ " ++ inside 2 d.target
-  grade = 3
+  notation d = operator "≡" d.origin d.target
   wrong = "a path"
   cast _ b _ = ["path", b.origin, b.target]
   makes s t = if equal type t.from_type t.to_type | t.from_type | complain s "both ends of a constructor must have the same type"
