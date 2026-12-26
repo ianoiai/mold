@@ -18,5 +18,28 @@ litmus:
   "((%λ (x0) (%λ (x1) x1)))" = show (checks names ((fn λ _ → fn λ A → fn λ x → x) · zero) (pi U0 λ A → to A A))
   "(((((cons ℕ) (suc zero)) zero) ((((cons ℕ) zero) zero) (nil ℕ))))" = show (finds 7 names (vec ℕ (suc (suc zero))))
   [] = finds 3 names (pi U0 λ A → A)
-  // f is used twice, so when the second Π needs its universe, that is an unknown with a substitution to wait for
-  "(((\"Π\" (\"Π\" ℕ (%λ (y0) (\"U\" (_1 y2 \"↔\" y0)))) (%λ (x3) (\"U\" (_4 x5 \"↔\" x3)))) \"if\" (\"#\" x5 _1) (\"larger\" 0 (_1 y2 \"↦\" zero) _6) (\"typed\" (\"U\" (_1 y2 \"↔\" x7)) (\"U\" _8)) (\"larger\" 0 _8 _9) (\"larger\" 0 _6 _4)))" = show (infers names (fn λ f → pi (vec ℕ ((fn λ _ → zero) · (f · zero))) λ _ → pi ℕ λ _ → f · zero))
+  // f is used twice, and nothing says which universe, so it is the least
+  "((\"Π\" (\"Π\" ℕ (%λ (y0) (\"U\" 0))) (%λ (x1) (\"U\" 0))))" = show (infers names (fn λ f → pi (vec ℕ ((fn λ _ → zero) · (f · zero))) λ _ → pi ℕ λ _ → f · zero))
+
+// levels that nobody wrote: `anywhere 0` is a universe, but it isn't said which
+def anywhere _ = ["U", unknown_ 0]
+def id_type _ = pi (anywhere 0) λ A → to A A
+def used = append names [[symbol "p", to ["U", 1] ℕ], [symbol "q", to ["U", 2] ℕ], [symbol "+", to ℕ (to ℕ ℕ)]]
+def with_F A B = append names [[symbol "F", to A B]]
+litmus:
+  "((\"U\" 1))" = show (infers names (id_type 0))
+  [] = let u = anywhere 0: checks names u u
+  "((\"U\" 0))" = let u = anywhere 0: show (checks names u (anywhere 0))
+  // below F's result, which is below U 5: the least that will do
+  "((F (\"U\" 0)))" = let v = anywhere 0: show (checks (with_F (anywhere 0) v) (symbol "F" · v) ["U", 5])
+  // id at its own type needs a level above itself, but two ids are fine
+  [] = let t = id_type 0: checks names (fn λ i → i · t · i) (to t t)
+  1 = let t = id_type 0: length (checks names (fn λ i → i · t) (to (id_type 0) (to t t)))
+  // up, not down, and what a function takes is as it is written
+  [ℕ] = checks names ℕ ["U", 3]
+  1 = length (checks names (fn λ f → f) (to (to ℕ U0) (to ℕ ["U", 1])))
+  [] = checks names (fn λ f → f) (to (to ℕ ["U", 1]) (to ℕ U0))
+  [] = checks names (fn λ f → f) (to (to ["U", 1] ℕ) (to U0 ℕ))
+  // x's type is taken to be what is first asked of it, so here the order matters
+  1 = length (checks used ((fn λ x → symbol "+" · (symbol "p" · x) · (symbol "q" · x)) · ℕ) ℕ)
+  [] = checks used ((fn λ x → symbol "+" · (symbol "q" · x) · (symbol "p" · x)) · ℕ) ℕ

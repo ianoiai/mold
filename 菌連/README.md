@@ -202,10 +202,22 @@ doing what `walk` does but for calls, and `walk` at a type. And what was found i
 **Goals in direct style.** `shift` gives what follows to each answer (Danvy and Filinski 1990).
 
 **What premises mean.** `x ⇐ A` waits for the conclusion if `x` isn't known, as that says more about it. What waits is in the state,
-so every branch has its own. `typed` gives only the type. `is_larger m n k` says that `k` is the larger one.
+so every branch has its own. `typed` gives only the type. `fit u t` is for what is in `u`, where a `t` is expected.
 
 **Which rule.** `once_known w c x t` checks `x` once `w`, what is missing of it, is known. In `by_abstraction`, `is_new` means that
 nothing says yet that `A` is a type, so it is checked too.
+
+## How it works: levels.hypha
+
+Universes grow: what is in `U 0` is also in `U 1`. So a level that nobody wrote is only known to be at least something, and
+`at_most m d n` says that m + d ≤ n. It waits until both are known. `settled` then gives each the least number that will do, once nothing else
+is left to say what it is.
+
+A level that has to be above itself has no such number. A goal that waits can't see that, as it only knows two of them. So `raised` goes round all of them
+at once, as in Bellman's shortest paths (1958): without a loop, that is over after as many rounds as there are unknowns. If not, some `at_most` is still
+wrong, and refuses. That universes can be left out like this is Huet's idea (1987), and Harper and Pollack's (1991).
+
+Where a type isn't known at all yet, `fit` takes it to be the same, and not a larger one. So a term can be refused that would be fine with its types written.
 
 ## How it works: find.hypha
 

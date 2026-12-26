@@ -1,4 +1,5 @@
 use "calling.hypha"
+use "levels.hypha"
 
 def now = extend ⊥
 def enter_state s = put now (symbol "state") s
@@ -44,15 +45,17 @@ def expect c t x:
 def typed _ t = t
 def as_code x = x
 def as_value _ x = x
-def larger m n = let k = unknown_ 0: let _ = do (is_larger m n k): k
-def is_larger m n k s:
-  def a = walk s m
-  def b = walk s n
-  if is_open a ∨ is_open b
-  | wait (map base (filter is_open [a, b])) (is_larger a b k) ["larger", a, b, k] s
-  | ≐ k (if a < b | b | a) s
+// at least both: which one it is, is only settled at the end
+def larger m n:
+  def k = unknown_ 0
+  do (at_most m 0 k)
+  do (at_most n 0 k)
+  k
 
-def universe n = ["U", n + 1]
+def universe n:
+  def k = unknown_ 0
+  do (at_most n 1 k)
+  ["U", k]
 def product = rule a b:
   a ⇒ U m
   b ⇒ U n
@@ -64,6 +67,21 @@ def application = rule f a:
   f ⇒ Π A B
   a ⇐ A
   [f, a] ⇒ B · a
+
+// what is in `u` is where a `t` is expected. If either isn't known yet, they are the same
+def fit u t y:
+  def a = value_of u
+  def b = value_of t
+  if is_type_of "U" a ∧ is_type_of "U" b
+  | do (at_most (piece 1 a) 0 (piece 1 b))
+  | if is_type_of "Π" a ∧ is_type_of "Π" b ∧ is_tie (piece 2 a) ∧ is_tie (piece 2 b)
+    | fit_results (piece 2 a) (piece 2 b) (equals (piece 1 a) (piece 1 b)) y
+    | equals u t
+def fit_results a b _ y:
+  do (# y [a, b])
+  fit (open_at a y) (open_at b y) (name_ "x")
+def is_type_of f w = is_pair w ∧ ¬ (is_open w) ∧ piece 0 w == f
+def piece n w = if n == 0 | value_of (head w) | piece (n - 1) (value_of (tail w))
 
 def check c x t:
   def before = jobs_left 0
@@ -84,13 +102,13 @@ def once_known w c x t = do (wait (waits_for (state 0) w) (goal (λ _ → check 
 def by_form c w t
   | is_name w = by_name c (filter (λ g → head g == w) c.names) t
   | is_tie w = by_abstraction c w t (name_ (name (bound_by w)))
-  | is_call w = equals t (application c w.callee w.handed)
+  | is_call w = fit (application c w.callee w.handed) t (name_ "x")
   | ¬ (is_pair w) = refuse 0
   | is_open (part 0 w) = once_known (part 0 w) c w t
   | part 0 w == "U" = by_level c w t (part 1 w)
   | part 0 w == "Π" = by_product c w (part 1 w) (part 2 w) t (name_ "x")
   | ⊤ = refuse 0
-def by_name c gs t = if empty gs | refuse 0 | equals t gs.head.tail.head
+def by_name c gs t = if empty gs | refuse 0 | fit gs.head.tail.head t (name_ "x")
 def by_abstraction c w t y:
   def A = unknown_ 0
   def B = unknown_ 0
@@ -101,15 +119,14 @@ def by_abstraction c w t y:
   is_new ∧ check (scope 0 c.names) A ["U", unknown_ 0]
 def inside c y A = scope c.depth (cons [y, A] c.names)
 def by_level c w t n
-  | is_open n = once_known n c w t
-  | kind n == "number" = equals t (universe n)
+  | is_open n ∨ kind n == "number" = fit (universe n) t (name_ "x")
   | ⊤ = refuse 0
 def by_product c w a b t y
   | is_open b = once_known b c w t
   | ¬ (is_tie b) = refuse 0
   | ⊤:
       do (# y [a, b, c.names])
-      equals t (product_over c y a (open_at b y))
+      fit (product_over c y a (open_at b y)) t (name_ "x")
 def product_over c y a b = product_in c (inside c y a) a b
 def product_in c d a b = product d a b
 
@@ -133,11 +150,12 @@ def found_call c x t f a:
   equals x (f · a)
 
 def start = extend ⊥
-def answers n f = map (λ r → answer r.tail.head (head r)) (take n (reset (λ _ → let _ = enter_state start: let v = f 0: let _ = do guessed: [[state 0, v]])))
+def answers n f = map (λ r → answer r.tail.head (head r)) (take n (reset (λ _ → let _ = enter_state start: let v = f 0: let _ = settle 0: [[state 0, v]])))
 def is_type names t = check (scope 0 names) t ["U", unknown_ 0]
 def checks names x t = answers 1 λ _ → let _ = is_type names t: let _ = check (scope 0 names) x t: x
 def infers names x = answers 1 λ _ → let t = unknown_ 0: let _ = check (scope 0 names) x t: t
-def finds n names t = answers 1 λ _ → let x = unknown_ 0: let _ = is_type names t: let _ = check (scope n names) x t: let _ = do guessed: let _ = check (scope 0 names) x t: let _ = nothing_left (waiting (state 0)): x
+def finds n names t = answers 1 λ _ → let x = unknown_ 0: let _ = is_type names t: let _ = check (scope n names) x t: let _ = settle 0: let _ = check (scope 0 names) x t: let _ = nothing_left (waiting (state 0)): x
+def settle _ = let _ = do guessed: do settled
 def nothing_left ps = every (λ p → head p.shown == "#") ps ∨ refuse 0
 def are_types names = answers 1 λ _ → each_type names []
 def each_type names before = if empty names | ⊤ | (let [x, …names] = names: let _ = is_type before (1⌷x): each_type names (append before [x]))

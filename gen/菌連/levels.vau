@@ -1,0 +1,12 @@
+"469300732-80020608"
+((#%group 1 use "names.hypha") (#%group 2 use "waiting.hypha") (#%group 5 def at_most m d n s) (#%group 14 def settled s) (#%group 20 def distinct xs seen) (#%group 21 def raised gs n low) (#%group 22 def asked gs x low) (#%group 23 def least a low) (#%group 24 def highest xs) (#%group 25 def give_each low s))
+(%use "names.hypha")
+(%use "waiting.hypha")
+(%define at_most (%λ (m) (%λ (d) (%λ (n) (%λ (s) ((%λ () (%define a (base ((walk s) m))) (%define b (base ((walk s) n))) (%if (%macro-∨ (%λ () (is_unknown a)) (%λ () (is_unknown b))) (%if ((== a) b) (%if ((< 0) d) (%list) (%list s)) ((((wait ((filter is_unknown) (%list a b))) (((at_most a) d) b)) (%list "≤" a d b)) s)) (%if ((< b) ((+ a) d)) (%list) (%list s))))))))))
+(%define settled (%λ (s) ((%λ () (%define gs ((map (%λ (p) (shown p))) ((filter (%λ (p) ((== (head (shown p))) "≤"))) (waiting s)))) (%define xs ((distinct (concat ((map (%λ (%in0) ((%λ (a) ((%λ (b) ((filter is_unknown) (%list a b))) ((%runtime head) ((%runtime tail) ((%runtime tail) ((%runtime tail) %in0)))))) ((%runtime head) ((%runtime tail) %in0))))) gs))) (%list))) (%if (empty xs) (%list s) ((then ((give_each (((raised gs) (length xs)) ((map (%λ (x) (%list x 0))) xs))) s)) settled))))))
+(%define distinct (%λ (xs) (%λ (seen) (%if (empty xs) seen ((distinct (tail xs)) (%if ((∈ (head xs)) seen) seen ((append seen) (%list (head xs)))))))))
+(%define raised (%λ (gs) (%λ (n) (%λ (low) (%if ((== n) 0) low (((raised gs) ((- n) 1)) ((map (%λ (%in0) ((%λ (x) ((%λ (i) (%list x (highest ((cons i) (((asked gs) x) low))))) ((%runtime head) ((%runtime tail) %in0)))) ((%runtime head) %in0)))) low)))))))
+(%define asked (%λ (gs) (%λ (x) (%λ (low) ((map (%λ (%in0) ((%λ (a) ((%λ (d) ((+ ((least a) low)) d)) ((%runtime head) ((%runtime tail) ((%runtime tail) %in0))))) ((%runtime head) ((%runtime tail) %in0))))) ((filter (%λ (g) ((== ((⌷ 3) g)) x))) gs))))))
+(%define least (%λ (a) (%λ (low) (%if (is_unknown a) (head (tail (head ((filter (%λ (l) ((== (head l)) a))) low)))) a))))
+(%define highest (%λ (xs) (%if (empty (tail xs)) (head xs) ((%λ (m) (%if ((< m) (head xs)) (head xs) m)) (highest (tail xs))))))
+(%define give_each (%λ (low) (%λ (s) (%if (empty low) (%list s) ((then (((≐ (head (head low))) (head (tail (head low)))) s)) (give_each (tail low)))))))
