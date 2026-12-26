@@ -74,3 +74,14 @@ litmus:          // nor are those that can't be inside another pattern
   fails "f doesn't cover every case":
     def f : Π (n : ℕ) → By n → ℕ
       | _ (by high) = 7
+
+data Same (A : U 0) (a : A) : A → U 0
+  | this : Same A a a
+data Some (A : U 0) (B : A → U 0) : U 0
+  | some : Π (a : A) → B a → Some A B
+
+litmus:          // what is inside can be about what comes before it
+  "3 : ℕ":
+    def f : Π (i : ℕ) → Some ℕ (λ (n : ℕ) → Same ℕ n i) → ℕ
+      | _ (some n this) = n
+    f 3 (some 3 this)

@@ -270,7 +270,7 @@ def can_make s t of_type v allowed
 def typical s t = if tag t == "made" ∧ is_free s t | only_one s t (evaluate s (siblings_of t.atom)) | someone t
 def only_one s t cs
   | length cs ≠ 1 ∨ any (λ x → tag x.sort == "made" ∧ x.sort.atom == t.atom) (unroll (head cs).of.signature []).inputs = someone t
-  | ⊤ = let params = take (head cs).of.parameters (operands_of t): typically s (instance (head cs).of.signature (map worth params)) (evaluate s (call (head cs).maker params 0))
+  | ⊤ = let params = take (head cs).of.parameters (operands_of t): typically s (instance (head cs).of.signature (map worth params)) (give (evaluate s (call (head cs).maker [] 0)) (map worth params))
 def typically s t v = if tag t == "Π" | (let y = typical s t.domain: typically s (t.family y) (v y)) | v
 def is_clash s d = tag d.one == "made" ∧ tag d.other == "made" ∧ d.one.atom ≠ d.other.atom ∧ is_free s d.sort_of
 def ending s c vs = what_makes s (unroll (instance c.of.signature vs) []).end
