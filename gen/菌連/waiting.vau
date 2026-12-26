@@ -1,4 +1,4 @@
-"784026458-439056838"
+"221218567-760494395"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 4 record pause (block (#%group 4 on goal shown))) (#%group 5 def pauses) (#%group 6 def waiting s) (#%group 7 def is_unsolved s) (#%group 8 def with_waiting ps s) (#%group 12 def wait xs f what s) (#%group 13 def wake x s) (#%group 17 def each f xs s) (#%group 21 def matters labels p) (#%group 23 def surely f s) (#%group 24 def same_length xs ys))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")

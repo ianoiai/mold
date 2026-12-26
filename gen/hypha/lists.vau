@@ -1,5 +1,5 @@
-"514180463-24624731"
-((#%group 1 use "prelude.hypha") (#%group 3 def is_pair v) (#%group 4 infixr ⌷ ~ over * ~ over ++) (#%group 5 def ⌷ n xs) (#%group 6 def last xs) (#%group 7 def but_last xs) (#%group 8 def length xs) (#%group 9 def take n xs) (#%group 10 def drop n xs) (#%group 11 def reverse xs ys) (#%group 12 def concat xss) (#%group 13 def zip f xs ys) (#%group 14 def every p xs) (#%group 15 def first p xs) (#%group 16 def split p xs) (#%group 17 def once xs) (#%group 18 def leaves v rest) (#%group 19 def give f xs) (#%group 20 def larger a b) (#%group 21 def largest xs) (#%group 22 def stay x))
+"830201626-377704354"
+((#%group 1 use "prelude.hypha") (#%group 3 def is_pair v) (#%group 4 infixr ⌷ ~ over * ~ over ++) (#%group 5 def ⌷ n xs) (#%group 6 def last xs) (#%group 7 def but_last xs) (#%group 8 def length xs) (#%group 9 def take n xs) (#%group 10 def drop n xs) (#%group 11 def reverse xs ys) (#%group 12 def concat xss) (#%group 13 def zip f xs ys) (#%group 14 def every p xs) (#%group 15 def first p xs) (#%group 16 def split p xs) (#%group 17 def once xs) (#%group 18 def leaves v rest) (#%group 19 def give f xs) (#%group 20 def larger a b) (#%group 21 def largest xs) (#%group 22 def stay x) (#%group 23 def ahead x))
 (%use "prelude.hypha")
 (%define is_pair (%λ (v) (%macro-∧ (%λ () ((== (kind v)) "list")) (%λ () (¬ (empty v))))))
 (%define ⌷ (%λ (n) (%λ (xs) (%if ((== n) 0) (head xs) ((⌷ ((- n) 1)) (tail xs))))))
@@ -20,3 +20,4 @@
 (%define larger (%λ (a) (%λ (b) (%if ((< a) b) b a))))
 (%define largest (%λ (xs) (%if (empty xs) 0 ((larger (head xs)) (largest (tail xs))))))
 (%define stay (%λ (x) x))
+(%define ahead (%λ (x) x))

@@ -20,3 +20,4 @@ def give f xs = if empty xs | f | give (f (head xs)) (tail xs)
 def larger a b = if a < b | b | a
 def largest xs = if empty xs | 0 | larger (head xs) (largest (tail xs))
 def stay x = x
+def ahead x = x
