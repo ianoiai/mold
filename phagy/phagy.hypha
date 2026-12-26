@@ -3,7 +3,7 @@ use "../hypha/lists.hypha"
 def unknown c = noted (λ a → residual [c, lift a]) [c, ⊤]
 def known f c = noted f [c, ⊥]
 record noted_as: written_as is_hole made_by with_args                 // of an unknown value or an open function
-record definition: code function_of known_as id plain_code is_held   // known_as: its name, at the top of a file
+record definition: code function_of known_as id is_held   // known_as: its name, at the top of a file
 record one_call: args_shape made_name guard_then                      // a call being evaluated
 record made_node: node_mark made_of taken_in weight its_holes         // a function in a shape
 
@@ -17,7 +17,6 @@ def state = extend ⊥
 def now x = eval (symbol x) state
 def set x v = put state (symbol x) v
 def fields = ["scope", "count", "guard", "active", "loops", "shared", "written", "met", "floor", "handler"]
-set "plainly" ⊥
 def fresh_run scope = zip set fields [scope, 0, 0, extend ⊥, [], [], [], [], 0, ⊥]
 fresh_run ⊥
 set "files" []
@@ -47,7 +46,6 @@ def calls f cs = if empty cs | f | calls [f, head cs] (tail cs)
 def applied f cs = if empty cs | [f] | calls f cs
 def variable _ = let _ = set "count" (now "count" + 1): symbol ("%" ++ show (now "count"))
 def residual c
-  | now "plainly" = error "unknown"
   | ¬ (now "scope") = shift λ _ → stuck
   | is_pair c ∧ now "handler" ∧ can_fail c = guarded c (now "handler")
   | is_pair c = shift λ k → let x = variable 0: named x c (k (unknown x))
@@ -119,14 +117,14 @@ def attempted_in go k:
   k [⊤, v]
 
 def arity x = if is_pair x ∧ is_form "%λ" x ∧ length (1⌷x) == 1 | 1 + arity (2⌷x) | 0
-def defined x f name plainly:
-  def d = definition x f name (symbol (show (fresh 0))) plainly (has_mark "stay" x)
+def defined x f name:
+  def d = definition x f name (symbol (show (fresh 0))) (has_mark "stay" x)
   def g = awaiting d (arity x) []
   if name | noted g [name, ⊥, d, []] | g
 def awaiting d n args:
   noted (λ a → let all = append args [a]: if n == 1 | call d all | awaiting d (n - 1) all) [⊥, ⊥, d, args]
 def call d args:
-  def r = done_ahead d args ∨ done_plainly d args
+  def r = done_ahead d args
   def shape = ¬ r ∧ d.known_as ∧ d.is_held ∧ laid args
 | r = head r
 | shape ∧ (shared_before d (numbered shape) ∨ ¬ (some is_open shape)) = residual (applied (shared_function d args shape) (holes shape))
@@ -158,22 +156,6 @@ def done_ahead d args
   | ⊤ = [apply (evaluate (1⌷eval about (1⌷closure d.function_of)) d.known_as) args]
 def is_elsewhere c = is_pair c ∧ is_form "%of" c ∧ is_pair c.tail.tail
 
-def not_plain = extend ⊥
-def done_plainly d args
-  | ¬ d.plain_code ∨ bound d.id not_plain ∨ any has_function args = ⊥
-  | ⊤ = checked d (plainly λ _ → apply d.plain_code args)
-def plainly go:
-  set "plainly" ⊤
-  def r = attempt (λ _ → [go 0]) (λ _ → [])
-  set "plainly" ⊥
-  r
-def checked d r
-  | ¬ (empty r) ∧ ¬ (has_function (head r)) = r
-  | ⊤ = let _ = put not_plain d.id ⊤: ⊥
-def has_function v
-  | is_pair v = has_function (head v) ∨ has_function (tail v)
-  | kind v == "function" = ¬ (is_unknown v)
-  | ⊤ = is_env v ∨ kind v == "operative"
 def inside e = now "floor" ≤ e.guard_then
 def known_in x d args:
   def of_d = filter (λ l → 0⌷l == d.code) (now x)
@@ -251,7 +233,7 @@ def remade_function hows v seen:
   def args = zip (λ x how → remade how x seen_now) (given v) all
   if before | ⊥ | zip (λ x how → put e x (remade how (eval x (1⌷closure f)) seen_now)) (locals f) (drop (length args) all)
   if note v | given_again (with_code g (note v).made_by) args | g
-def with_code g d = if g == d.function_of | d | definition d.code g d.known_as d.id ⊥ d.is_held
+def with_code g d = if g == d.function_of | d | definition d.code g d.known_as d.id d.is_held
 
 def made = extend ⊥
 def is_made v = is_pair v ∧ head v == made
@@ -340,14 +322,12 @@ def joined c yes no:
 def without_function v = if some is_open v | shift (λ _ → giving) | lift v
 def defining [x, v] e:
   def name = if e == self e | code_at_top e x | ⊥
-  def plainly = if name ∧ is_pair v ∧ is_form "%λ" v | eval v (plain_for e) | ⊥
   def value
-    | 0 < arity v = defined v (eval v e) name plainly
+    | 0 < arity v = defined v (eval v e) name
     | name ∧ is_instruction v = instruction (1⌷v) name
     | name = at_top (left_by ⊥ λ _ → eval v e) name
     | ⊤ = eval v e
   put e x value
-  if name | put (plain_for e) x (plainly ∨ (if has_function value | unknown name | value)) | ⊥
 def has_mark x c = is_pair c ∧ (is_form x c ∨ is_form "%λ" c ∧ has_mark x (last c))
 def is_instruction x = is_pair x ∧ is_form "%constant" x ∧ kind (1⌷x) == "function" ∧ is_pair (note (1⌷x))
 def instruction f name
@@ -356,28 +336,14 @@ def instruction f name
 def with_all n f args = λ a → if n == 1 | f (append args [a]) | with_all (n - 1) f (append args [a])
 def at_top v name = if v == stuck ∨ is_env v | unknown name | (if is_open v | known v name | v)
 
-def plain = extend ⊥
-map (λ x → put plain (symbol x) (eval (symbol x) here)) ["%λ", "%list", "%begin", "%constant", "%define", "⊤", "⊥"
-  , "+", "-", "*", "<", "++", "head", "tail", "symbol", "stem", "symbolic", "name", "cons"]
-def sure v = if is_unknown v | error "unknown" | v
-def sure_of x f = put plain (symbol x) (λ v → f (sure v))
-sure_of "empty" empty
-sure_of "¬" (λ v → ¬ v)
-sure_of "kind" kind
-sure_of "show" (λ v → if some is_unknown v | error "unknown" | show v)
-def surely_alike a b = let r = alike a b: if r == "maybe" | error "unknown" | r
-def sure_choice [test, a, …b] e = if sure (eval test e) | eval a e | eval (or_nothing b) e
 def or_nothing b = if empty b | [symbol "%begin"] | head b
-put plain (symbol "==") surely_alike
-put plain (symbol "%if") (operative sure_choice)
-put plain (symbol "%runtime") (operative λ xs _ → eval (head xs) plain)
 def primitives = extend ⊥
 def host x = symbol ("%" ++ x)
 def primitive x n total ready f:
   def run args = if ready args | apply f args | residual (calls (host x) (map lift args))
   put primitives (host x) [n, total, symbol x]
   def two a b = run [a, b]
-  def d = [two_λs, two, ⊥, symbol (show (fresh 0)), ⊥, ⊥]
+  def d = [two_λs, two, ⊥, symbol (show (fresh 0)), ⊥]
   meaning x (known (if n == 1 | λ a → run [a] | λ a → noted (two a) [⊥, ⊥, d, [a]]) (host x))
 def two_λs = [symbol "%λ", [symbol "a"], [symbol "%λ", [symbol "b"], symbol "a"]]
 def needing total ps xs = map (λ x → primitive x (length ps) total (λ args → every (== ⊤) (zip (λ p a → p a) ps args)) (eval (symbol x) here)) xs
@@ -471,17 +437,16 @@ def applied_to vs = let e = extend ⊥: eval (placed vs e 0) e
 def twin f k = let [code, e] = closure f: eval (cons (symbol "%λ") [head code, on (cons (symbol "%begin") (tail code))]) (with_rest e k)
 def twin_of d:
   def c = with_last d.code
-  definition c (eval c (1⌷closure d.function_of)) ⊥ (symbol (name d.id ++ "rest")) ⊥ ⊥
+  definition c (eval c (1⌷closure d.function_of)) ⊥ (symbol (name d.id ++ "rest")) ⊥
 def with_last c = if arity c == 0 | [symbol "%λ", [rest], on c] | [head c, 1⌷c, with_last (2⌷c)]
 meaning "%going" (operative λ xs e → step (head xs) e (eval (1⌷xs) e))
 
 def about = symbol "%about"
 def self e = head (eval about e)
-put root about [root, ⊥, ⊥, ⊥, plain]
-def plain_for e = 4⌷eval about e
+put root about [root, ⊥, ⊥, ⊥]
 def code_at_top e x = let path = 3⌷eval about e: if path == ⊥ | host (name x) | cons (symbol "%of") (append path [x])
 def about_file outside program scope path:
-  put outside about [extend outside, program, scope, path, extend plain]
+  put outside about [extend outside, program, scope, path]
   self outside
 def file_env program scope path:
   def seen = first (λ r → 0⌷r == program ∧ 1⌷r == scope) (now "files")
@@ -494,7 +459,7 @@ def since done xs new = if empty xs ∨ xs == done | new | since done (tail xs) 
 def from e names
   | empty names = self e
   | ⊤ = let r = eval about e: from (file_env (1⌷r) (used (2⌷r) (head names)) (append (3⌷r) [head names])) (tail names)
-map (λ r → meaning (head r) (operative (1⌷r))) [["%if", choice], ["%define", defining], ["%use", λ xs e → let f = from e xs: let _ = import (plain_for f) (plain_for e): import f e]
+map (λ r → meaning (head r) (operative (1⌷r))) [["%if", choice], ["%define", defining], ["%use", λ xs e → import (from e xs) e]
   , ["%of", λ xs e → let ys = reverse xs []: eval (head ys) (from e (reverse (tail ys) []))]
   , ["%from", λ xs _ → unknown (cons (symbol "%from") xs)], ["%runtime", λ xs _ → eval (head xs) root]]
 

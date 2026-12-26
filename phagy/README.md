@@ -159,8 +159,8 @@ that is `λ %got → going (def m = %got; send to m) %rest`, where `%going` is `
 | `called vs k` | the first of `vs`, called with the others |
 | `twin f k`, `twin_of d` | the same function, or definition, but giving `k` its value. A twin of a definition gets `k` as its last argument |
 
-**Calls.** A definition is `[code, function, name or ⊥, id, plainly, stays]`: its λs, their value, code for it if it is at the top of a
-file, what it is in `plain`, and if its body is `stay`. A call is evaluated, unless it comes back while it is. Then evaluation starts over, and a function
+**Calls.** A definition is `[code, function, name or ⊥, id, stays]`: its λs, their value, code for it if it is at the top of a
+file, and if its body is `stay`. A call is evaluated, unless it comes back while it is. Then evaluation starts over, and a function
 of what is unknown in its arguments is written for it. So it is for a large call that is met again elsewhere: many ways can lead to
 one, and it is written at most twice. These are the program points of Bulyonkov (1984), but for the first copy.
 
@@ -175,15 +175,10 @@ the other call, with the function unknown. In any other case, what differs and i
 with the same code, that is only what differs in what it captured: a counter in an actor, say, and not what the actor does.
 If the other call is a function that is being written, that one is written again as a call of the one that knows less.
 
-Most calls only pass on what is unknown in their arguments, if there is any. ϝ evaluates those as they are, with definitions that
-are kept for that, in `plain`. What needs to know something unknown fails there, as does what uses a name that isn't in `plain`,
-and the definition is evaluated here from then on: `not_plain` has those that failed.
-
 | | |
 |---|---|
 | `call_apart d args` | a call that has to be evaluated with what is unknown in mind |
 | `done_ahead d args` | what a definition that is `ahead` gives, from the program's own files, or ⊥ |
-| `done_plainly d args` | `[what the call gives]`, or ⊥ |
 | `known_in x d args` | what is said about this call in the field `x` |
 | `noticed d args before v` | `v`, for a call that made more than a hundred variables if the count was `before` |
 | `within d args entry` | evaluate a call, knowing that it is being evaluated |
@@ -214,8 +209,7 @@ so it is only the same as itself. A primitive with one of its two arguments is k
 
 **Files.** The definitions of a file are evaluated like this too, once for each program. `files` has
 `[program, scope, environment, the expressions evaluated there]`. `about` says what a file's environment is about: itself, the
-program's scope, its own, the path between them, which is what each `use` calls the next, or ⊥ for `root`; and what is kept of
-it in `plain`. It is in an environment outside, so that `use` doesn't take it along. `from e names` is the file they lead to, from the
+program's scope, its own, the path between them, which is what each `use` calls the next, or ⊥ for `root`. It is in an environment outside, so that `use` doesn't take it along. `from e names` is the file they lead to, from the
 one `e` belongs to.
 
 **The keyword.** `tidy s c` puts the shortest names that mean the right thing in `s`.
