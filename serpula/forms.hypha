@@ -1,0 +1,38 @@
+use "../hypha/lists.hypha"
+
+record searching: forms_in_use asked_for keeps_on no_notes look_places leaps        // how to search
+
+def member x xs = if empty xs | ⊥ | (if x == head xs | ⊤ | member x (tail xs))
+def set n v xs = if n == 0 | cons v (tail xs) | cons (head xs) (set (n - 1) v (tail xs))
+def form_of x forms = if x == forms.head.head | head forms | form_of x (tail forms)
+
+def plain = [["|", ⊥, [[1], [2]]], ["*", ⊥, [[1, 0], []]]]
+def lazy = ["*?", ⊥, [[], [1, 0]]]
+def tag = ["tag", ⊤, [[]]]
+
+def flat rs
+  | empty rs = []
+  | rs.head.head == "." = flat (append rs.head.tail rs.tail)
+  | rs.head.head == "" = flat rs.tail
+  | ⊤ = cons rs.head (flat rs.tail)
+
+def all_forms = cons tag (cons lazy plain)
+def all_ways = cons [""] all_forms
+def character c = ["in", c, c + 1]
+def seq rs = if empty rs | [""] | [".", head rs, seq (tail rs)]
+def either rs = if empty (tail rs) | head rs | ["|", head rs, either (tail rs)]
+def many r = ["*", r]
+def some_of r = [".", r, many r]
+def maybe r = ["|", r, [""]]
+def group n r = seq [["tag", 2 * n], r, ["tag", 2 * n + 1]]
+def find r = [".", ["*?", ["in", 0, 1114112]], r]
+def no_groups n = if n == 0 | [] | cons ⊥ (cons ⊥ (no_groups (n - 1)))
+def goes_on forms = any (λ f → head f == "") forms
+def nowhere = 0 - 1
+
+def insert key x xs
+  | empty xs = [x]
+  | key x == key (head xs) = xs
+  | key x < key (head xs) = cons x xs
+  | ⊤ = cons (head xs) (insert key x (tail xs))
+def ends_of rs = if empty rs | [] | let [[from, to, …_], …rs] = rs: insert (λ x → x) from (insert (λ x → x) to (ends_of rs))

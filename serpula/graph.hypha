@@ -1,25 +1,19 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
-use "protocols.hypha"
 
 def graph forms letters called r:
-  def states = all_states forms (length letters) [opened_by forms [flat [r]]] []
-  def told i ts = map (λ [c, to, deeds] → [i, c⌷letters, index to states 0, deeds]) (steps_by forms (length letters) ts)
-  [(if length called == length states | called | map show (below (length states) 0)), concat (zip told (below (length states) 0) states)]
-def all_states forms n todo known
-  | empty todo = known
-  | member todo.head known = all_states forms n todo.tail known
+  def how = how_for forms ⊥ ⊥ r []
+  def [table, starts] = compiled how (flat [r])
+  drawn (steps_from_state table how letters) (λ _ → called) [[1⌷starts.head]]
+def drawn steps_of names_for states0:
+  def [states, steps] = all_states steps_of states0 [] []
+  def called = names_for states
+  [(if length called == length states | called | map show (below (length states) 0)), map (λ [from, letter, to, deeds] → [index from states 0, letter, index to states 0, deeds]) steps]
+def all_states steps_of todo known steps
+  | empty todo = [known, steps]
+  | todo.head ∈ known = all_states steps_of todo.tail known steps
   | length known == most_states = error ("a graph with more than " ++ show most_states ++ " states")
-  | ⊤ = all_states forms n (append todo.tail (map (⌷ 1) (steps_by forms n todo.head))) (append known [todo.head])
-def opened_by forms lefts = open forms (map (λ l → [l, []]) lefts) ⊥ 0 []
-def steps_by forms n ts:
-  def step_by c = let new = after c (live ts) []: if empty new | [] | [[c, opened_by forms (map head new), concat (deeds c (live ts))]]
-  concat (map step_by (below n 0))
-def after c ts seen
-  | empty ts = []
-  | c < head (range (head ts)) ∨ 1⌷range (head ts) ≤ c ∨ member ts.head.head.tail seen = after c (tail ts) seen
-  | ⊤ = (let rest = ts.head.head.tail: cons [rest, 1⌷ts.head] (after c (tail ts) (cons rest seen)))
-def deeds c ts
-  | empty ts = []
-  | c < head (range (head ts)) ∨ 1⌷range (head ts) ≤ c = deeds c (tail ts)
-  | ⊤ = (let more = deeds c (tail ts): if member (does (head ts)) more | more | cons (does (head ts)) more)
+  | ⊤ = (let new = steps_of todo.head: all_states steps_of (append todo.tail (map (⌷ 2) new)) (append known [todo.head]) (append steps new))
+def steps_from_state table how letters rows:
+  def step letter c = let new = (went how c (ways_from table rows) [] []).head: if empty new | [] | [[rows, letter, map (⌷ 1) new, concat (deeds new)]]
+  concat (zip step letters (below (length letters) 0))

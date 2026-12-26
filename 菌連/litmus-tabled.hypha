@@ -1,0 +1,13 @@
+use "../hypha/lists.hypha"
+use "tabled.hypha"
+keywords "../litmus/litmus.hypha"
+
+// numbers in binary that 3 divides, by what is left over so far
+def thirds over xs = in_order [digit over 0 xs, digit over 1 xs, if over == 0 | done 0 0 [] xs | no]
+def digit over d xs = reads d (d + 1) xs (later thirds (left_over (2 * over + d)) ["digit"])
+def left_over n = if n < 3 | n | left_over (n - 3)
+
+litmus:
+  [[0, 1, 2, "digit"], [1, 2, 0, "digit"]] = ways_out thirds 1
+  // what is left over is a state: the third one is met last, and an end is ⊥
+  [[[[0, 1, 0, "digit"], [1, 2, 1, "digit"], [0, 0, ⊥]], [[0, 1, 2, "digit"], [1, 2, 0, "digit"]], [[0, 1, 1, "digit"], [1, 2, 2, "digit"]]], [0]] = tabled thirds (λ ways → ways) ⊥ [0]

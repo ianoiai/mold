@@ -1,17 +1,13 @@
 use "../hypha/lists.hypha"
 use "regex.hypha"
 
-def live ts = filter (λ t → ¬ (accepts t)) ts
-def around f ts = map (λ t → [cons t.head.head (f t.head.tail), 1⌷t]) (live ts)
 def beside a b = if empty a | b | (if empty b | a | [["both", a, b]])
-def both_ways open r:
+def both_ways inside is_over r:
   def [a, b] = r.tail
-  def [xs, ys] = [open a, open b]
-  [append (around (λ l → beside l b) xs) (around (λ l → beside a l) ys), any accepts xs ∧ any accepts ys]
-def cut_short open r:
+  [[inside a (λ l → beside l b), inside b (λ l → beside a l)], is_over a ∧ is_over b]
+def cut_short inside is_over r:
   def [a, b] = r.tail
-  def xs = open a
-  [append (around (λ l → if empty l | [] | [["unless", l, b]]) xs) (live (open b)), any accepts xs]
+  [[inside a (λ l → if empty l | [] | [["unless", l, b]]), inside b (λ l → l)], is_over a]
 def both_of r s = ["both", flat [r], flat [s]]
 def unless s r = ["unless", flat [r], flat [s]]
 def protocol _ = append [["both", ⊥, both_ways], ["unless", ⊥, cut_short]] plain

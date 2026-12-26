@@ -10,6 +10,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`calling.hypha`](calling.hypha) | use this one if the terms have calls too |
 | [`rules.hypha`](rules.hypha) | typing rules as relations |
 | [`regular.hypha`](regular.hypha) | texts that a regex of [`serpula/`](../serpula) matches, as a relation |
+| [`tabled.hypha`](tabled.hypha) | relations over a text as automata, for [`serpula/`](../serpula) |
 | [`find.hypha`](find.hypha) | `find`, a keyword for `U/Π/` and the theories on it |
 | [`search.hypha`](search.hypha), [`waiting.hypha`](waiting.hypha), [`names.hypha`](names.hypha), [`calls.hypha`](calls.hypha) | how it works, each on top of those before |
 | [`notation.hypha`](notation.hypha), [`naming.hypha`](naming.hypha) | the keywords `fresh`, `either` and `new` |
@@ -20,6 +21,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`litmus-calling.hypha`](litmus-calling.hypha) | of calls |
 | [`litmus-rules.hypha`](litmus-rules.hypha) | of typing rules |
 | [`litmus-regular.hypha`](litmus-regular.hypha) | of regexes |
+| [`litmus-tabled.hypha`](litmus-tabled.hypha) | of such an automaton |
 | [`litmus-find.hypha`](litmus-find.hypha) | and of `find` |
 
     node spore/spore.mjs gen/hypha.vau 菌連/demo.hypha
@@ -96,6 +98,22 @@ character that isn't known waits, with `within from below c`, and is in the answ
 
 This tries one path after another, so it can take exponential time where serpula is linear: that needs the states of all paths at once, which here would be
 tabling (Tamaki and Sato 1986). And there is no end if fewer texts match than are asked for.
+
+## How it works: tabled.hypha
+
+A relation over a text can be an automaton. `reads from below xs then_do` takes one letter off `xs`, and `later rel key said xs` waits for the rest, which has to be in `rel key`.
+`done from below said xs` needs no more, if the next letter is in that range. `ways_out rel key` runs `rel key` on a text nobody knows, and all that it can do is
+`[[from, below, key after it or ⊥ | said]]`.
+
+`tabled rel cut end keys` does that for each key that is met from `keys` on, once. This is tabling (Tamaki and Sato 1986), and ends when there are finitely many. It gives
+`[the ways of each row, the rows of keys]`, with rows in place of keys, and `end` where there is none. Keys with the same ways share a row, and
+`cut` can leave out ways first.
+
+- `in_order` takes the answers of one goal before those of the next. `either` takes turns, which loses what is preferred. It takes all of them, so there have to be finitely many.
+- A key is data, as functions can't be compared.
+- `later` makes the goal only when there is more text, as a grammar can go on for ever.
+
+[`serpula/states.hypha`](../serpula/states.hypha) is a relation like that for regexes and protocols.
 
 ## How it works: names.hypha
 

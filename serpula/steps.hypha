@@ -17,7 +17,7 @@ def body_of p = 1⌷p 0
 def has_names p = is_pair (head (body_of p))
 def life p = if has_names p | ["to", (body_of p).head.head] | body_of p
 def forms_in p = if has_names p | cons ["to", ⊥, by_name (body_of p)] (protocol 0) | protocol 0
-def by_name equations open r = let ts = open (flat (first (λ e → e.head == 1⌷r) equations).tail): [live ts, any accepts ts]
+def by_name equations inside is_over r = let left = flat (first (λ e → e.head == 1⌷r) equations).tail: [[inside left (λ l → l)], is_over left]
 def number_of p x = index x p.alphabet 0
 def until r s = unless s r
 def all_do deed r

@@ -4,7 +4,8 @@ use "graph.hypha"
 use "steps.hypha"
 
 def chart p:
-  def [forms, r, n] = [forms_in p, life p, length (alphabet p)]
-  graph forms (alphabet p) (if has_names p | names_of p (all_states forms n [opened_by forms [[r]]] []) | []) r
-def names_of p states = map (λ s → name_of (body_of p) (forms_in p) s) states
-def name_of equations forms s = first (λ x → x == ⊥ ∨ opened_by forms [[["to", x]]] == s) (append (map head equations) [⊥]) ∨ "?"
+  def names = if has_names p | map head (body_of p) | []
+  def how = how_for (forms_in p) ⊥ ⊥ (life p) []
+  def [table, starts] = compiled_all how (cons (flat [life p]) (map (λ x → [["to", x]]) names))
+  def name_of rows = first (λ x → [1⌷(1 + index x names 0)⌷starts] == rows) names ∨ "?"
+  drawn (steps_from_state table how (alphabet p)) (λ states → if empty names | [] | map name_of states) [[1⌷starts.head]]

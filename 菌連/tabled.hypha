@@ -1,0 +1,47 @@
+use "../hypha/lists.hypha"
+use "waiting.hypha"
+keywords "notation.hypha"
+infix ≐ ~like ==
+
+// goals that wait for the rest of a text say as what: `later` with a key, for one that can go on, and `done` for one that needn't
+def later rel key said xs = wait [xs] (λ s → rel key xs s) (cons "later" (cons key said))
+def done from below said xs = wait [xs] yes (cons "done" (cons from (cons below (cons ⊥ said))))
+def reads from below xs then_do = fresh c more:
+  xs ≐ cons c more
+  within from below c
+  then_do more
+def within from below c s:
+  def w = walk s c
+| is_unknown w = wait [w] (within from below c) ["in", from, below] s
+| from ≤ w ∧ w < below = [s]
+| ⊤ = []
+def in_order goals s = concat (map (λ g → answers (g s)) goals)
+def answers a = if empty a | [] | (if kind a == "function" | answers (a 0) | cons (head a) (answers (tail a)))
+
+// all that a goal can do with a letter, for each key that one waits for: [from, below, key or ⊥ | said]
+def ways_out rel key = let xs = unknown_ 0: map (way_out rel) (answers (rel key xs (extend ⊥)))
+def way_out rel s:
+  def ps = map (λ p → p.shown) (waiting s)
+  def [_, from, below] = first (λ p → p.head == "in") ps ∨ ["in", 0, 0]
+  def end = first (λ p → p.head == "done") ps
+  if end | end.tail | cons from (cons below (first (λ p → p.head == "later") ps).tail)
+
+// keys with the same ways out are one row. [the ways of each row, the row of each key]
+def tabled rel cut end keys:
+  def [of_key, of_ways] = [extend ⊥, extend ⊥]
+  def row_of key = eval (text_of key) of_key
+  def rows = all_rows (λ key → cut (ways_out rel key)) of_key of_ways keys [] 0
+  def numbered w = append (take 2 w) (cons (if 2⌷w | row_of (2⌷w) | end) (drop 3 w))
+  [map (map numbered) (reverse rows []), map row_of keys]
+def all_rows ways_of of_key of_ways todo rows n
+  | empty todo = rows
+  | bound (text_of todo.head) of_key = all_rows ways_of of_key of_ways todo.tail rows n
+  | ⊤:
+      def ways = ways_of todo.head
+      def before = bound (text_of ways) of_ways
+      put of_key (text_of todo.head) (if before | eval (text_of ways) of_ways | n)
+      if before
+      | all_rows ways_of of_key of_ways todo.tail rows n
+      | def _ = put of_ways (text_of ways) n
+        all_rows ways_of of_key of_ways (append (filter (λ k → k) (map (⌷ 2) ways)) todo.tail) (cons ways rows) (n + 1)
+def text_of x = symbol (show x)
