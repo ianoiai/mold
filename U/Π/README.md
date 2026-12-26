@@ -22,7 +22,7 @@ A line that is just an expression shows its normal form and its type.
 | [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
 | [`print.hypha`](print.hypha) | normal code as text |
 
-`U/≡/`, `U/□/`, `U/Γ/`, `U/⇓/`, `U/÷/` and `U/μ/` are on top of this.
+`U/≡/`, `U/□/`, `U/Γ/`, `U/⇓/`, `U/÷/`, `U/μ/` and `U/ν/` are on top of this.
 
 ## Definitions
 
@@ -175,7 +175,8 @@ variables are. `left` is the type of what is left. The last pattern can be for a
 what type that has, for a function `f` of the last argument. `pattern` reads one, as a `read_pattern`, and `constructed` reads that of
 a constructor, whose facts are `c`.
 
-**Data types.** `view_of d` names a function that makes `["made", ...]` of a value of `d`, which here it is already. `unroll t` gives
+**Data types.** `heading` reads what comes before the constructors. `data_that_holds f` is `data`, where a type in `U n` can hold what
+is in `U (f n)`: `U/ν/` needs that once. `view_of d` names a function that makes `["made", ...]` of a value of `d`, which here it is already. `unroll t` gives
 the end of a type and variables for its arguments. `split_line` reads `A = a` as two lines, and
 `in_head` gives the names before the colon.
 

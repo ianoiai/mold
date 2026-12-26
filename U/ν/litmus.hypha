@@ -1,0 +1,102 @@
+use "ν.hypha"
+keywords "../../litmus/litmus.hypha"
+
+codata Stream (A : U 0) : U 0
+  | first : Stream A → A
+  | rest : Stream A → Stream A
+codef nats : ℕ → Stream ℕ
+  | (first (nats n)) = n
+  | (rest (nats n)) = nats (suc n)
+def nth (A : U 0) : ℕ → Stream A → A
+  | 0 s = first s
+  | (suc n) s = nth A n (rest s)
+codef map (A B : U 0) (f : A → B) : Stream A → Stream B
+  | (first (map s)) = f (first s)
+  | (rest (map s)) = map A B f (rest s)
+codef zip (A B : U 0) : Stream A → Stream B → Stream (Σ A (λ (a : A) → B))
+  | (first (zip s t)) = pair (first s) (first t)
+  | (rest (zip s t)) = zip A B (rest s) (rest t)
+codef fib : ℕ → ℕ → Stream ℕ
+  | (first (fib a b)) = a
+  | (rest (fib a b)) = fib b (a + b)
+codata Machine (A B : U 0) : U 0
+  | says : Machine A B → B
+  | next : Machine A B → A → Machine A B
+codef sum : ℕ → Machine ℕ ℕ
+  | (says (sum n)) = n
+  | (next (sum n) a) = sum (n + a)
+codef ones : Stream ℕ
+  | (first ones) = 1
+  | (rest ones) = ones
+
+data Id (A : U 0) (a : A) : A → U 0
+  | same : Id A a a
+def nth_map (A B : U 0) (f : A → B) : Π (n : ℕ) (s : Stream A) → Id B (nth B n (map A B f s)) (f (nth A n s))
+  | 0 s = same
+  | (suc n) s = nth_map A B f n (rest s)
+
+codef double : Stream ℕ → Stream ℕ                          // what a line gives can be by cases
+  | (first (double s)) = first s + first s
+  | (rest (double s)) = double (rest s)
+codef down : ℕ → Stream ℕ
+  | (first (down n)) = n
+  | (rest (down 0)) = down 9
+  | (rest (down (suc n))) = down n
+
+litmus:
+  "8 : ℕ" = nth ℕ 5 (nats 3)
+  "56 : ℕ" = nth ℕ 10 (map ℕ ℕ (λ (n : ℕ) → n + 1) (fib 0 1))
+  "pair ℕ (λ x0 → ℕ) 2 1 : Σ ℕ (λ x0 → ℕ)" = nth (Σ ℕ (λ (n : ℕ) → ℕ)) 2 (zip ℕ ℕ (nats 0) ones)
+  "7 : ℕ" = says (next (next (sum 0) 3) 4)
+  "1 : ℕ" = nth ℕ 7 ones
+  "8 : ℕ" = nth ℕ 3 (down 1)
+  "14 : ℕ" = nth ℕ 2 (double (nats 5))
+  "λ x0 → Stream x0 : U 0 → U 0" = Stream
+  "λ x0 → λ x1 → first x0 (out ⊤ (row (Stream x0)) ⋆ x1) : (x0 : U 0) → Stream x0 → x0" = first
+  "λ x0 → first ℕ (out ⊤ (row (Stream ℕ)) ⋆ x0) : Stream ℕ → ℕ" = λ (s : Stream ℕ) → first s
+  fails "ones doesn't say what rest is":
+    codef ones : Stream ℕ
+      | (first ones) = 1
+    ones
+  fails "what comes next must be a call of f":
+    codef f : ℕ → Stream ℕ
+      | (first (f n)) = n
+      | (rest (f n)) = rest (f n)
+    f
+  fails "f%first doesn't cover every case":
+    codef f : ℕ → Stream ℕ
+      | (first (f 0)) = 0
+      | (rest (f n)) = f n
+    f
+  fails "unfold is not a pattern: use out":
+    def f : Stream ℕ → ℕ
+      | (unfold S g i s) = 0
+    f
+  fails "f might not terminate":
+    def f : Stream ℕ → ℕ
+      | s = f (rest s)
+    f
+  fails "only ν can hold what is as big as itself":
+    final data Big : U 0
+      | big : U 0 → Big
+    Big
+  fails "bad must take a value of the type itself":
+    codata Bad : U 0
+      | bad : ℕ → Bad
+    Bad
+  fails "bad can only give the type itself, or a function to it":
+    codata Bad : U 0
+      | bad : Bad → (Bad → ℕ)
+    Bad
+  fails "codata has no indices, and is in U 0":
+    codata Bad : ℕ → U 0
+      | bad : Bad 0 → ℕ
+    Bad
+  // two states that can't be told apart by what they are: nothing is assumed about it
+  fails "f doesn't cover every case":
+    data At : Stream ℕ → U 0
+      | here : At ones
+      | there : At (nats 0)
+    def f : At ones → ℕ
+      | here = 0
+    f

@@ -1,0 +1,7 @@
+"842841429-428397521"
+((#%group 1 use "../Π/rules.hypha") (#%group 3 def finished_with) (#%group 4 def final s ts) (#%group 7 def sealed s ts) (#%group 14 def keywords))
+(%use "../Π/rules.hypha")
+(%define finished_with (extend ⊥))
+(%define final (%λ (s) (%λ (ts) ((%λ () (%macro-∧ (%λ () ((bound (symbol "ν")) finished_with)) (%λ () ((complain s) "only ν can hold what is as big as itself"))) ((parsed (result (((data_that_holds (%λ (_) 1)) s) (tail ts)))) (%list)))))))
+(%define sealed (%λ (s) (%λ (ts) ((%λ () (%define d (code (result ((term s) (%list (head ts)))))) (%define cs ((evaluate s) (siblings_of d))) ((map (%λ (c) (((assign s) (facts_of (symbol (stem (name (maker c)))))) (%λ (s) (%λ (_) ((complain s) ((++ (stem (name (maker c)))) " is not a pattern: use out"))))))) cs) (((assign s) (siblings_of d)) (%list (((alternative d) 0) ((((facts d) 0) type) d)))) (((put finished_with) (symbol "ν")) ⊤) ((parsed (%list (symbol "%begin"))) (%list)))))))
+(%define keywords (%list (%list "final" final) (%list "sealed" sealed)))

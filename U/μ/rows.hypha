@@ -12,6 +12,7 @@ data Row (I : U 0) : U 1
   | ends : I → Row I
   | field : Π (A : U 0) → (A → Row I) → Row I
   | child : I → Row I → Row I
+  | every : Π (A : U 0) → (A → I) → Row I → Row I
   | or : Row I → Row I → Row I
   | called : U 0 → Row I → Row I
 
@@ -19,6 +20,7 @@ def Shape (I : U 0) : Row I → U 0
   | (ends i) = ⊤
   | (field A D) = Σ A (λ (a : A) → Shape I (D a))
   | (child i D) = Shape I D
+  | (every A f D) = Shape I D
   | (or D E) = Or (Shape I D) (Shape I E)
   | (called T D) = Shape I D
 
@@ -26,11 +28,13 @@ data Place (I : U 0) : U 0
   | at : I → Place I
   | stop : Place I
   | then : I → Place I → Place I
+  | never : Place I
 
 def index (I : U 0) : Π (D : Row I) → Shape I D → I
   | (ends i) s = i
   | (field A D) (pair a s) = index I (D a) s
   | (child i D) s = index I D s
+  | (every A f D) s = index I D s
   | (or D E) (left s) = index I D s
   | (or D E) (right s) = index I E s
   | (called T D) s = index I D s
@@ -38,6 +42,7 @@ def children (I : U 0) : Π (D : Row I) → Shape I D → Place I
   | (ends i) s = stop
   | (field A D) (pair a s) = children I (D a) s
   | (child i D) s = then i (children I D s)
+  | (every A f D) s = never
   | (or D E) (left s) = children I D s
   | (or D E) (right s) = children I E s
   | (called T D) s = children I D s
@@ -51,6 +56,7 @@ def μ (I : U 0) (D : Row I) (i : I) : U 0 = Tree I D (at i)
 def Holds (I : U 0) (D : Row I) (P : Π (i : I) → μ I D i → U 0) : Π (is : Place I) → Tree I D is → U 0
   | (at i) x = P i x
   | stop none = ⊤
+  | never x = ⊤
   | (then i is) (more _ _ x xs) = Σ (P i x) (λ (p : P i x) → Holds I D P is xs)
 def ind (I : U 0) (D : Row I) (P : Π (i : I) → μ I D i → U 0) (step : Π (s : Shape I D) (xs : Tree I D (children I D s)) → Holds I D P (children I D s) xs → P (index I D s) (node s xs)) : Π (is : Place I) (x : Tree I D is) → Holds I D P is x
   | _ (node s xs) = step s xs (ind I D P step (children I D s) xs)

@@ -10,6 +10,7 @@ record opened: scope binders remaining                      // under these binde
 record halves: before equals                                // a line's terms, up to its = and from there
 record unrolled: end inputs                                 // for A → B → C: C, and arguments for A and B
 record difference: sort_of one other                         // two values of a type, that patterns make equal
+record headed: inner_scope parameters_bound sort_code own_code its_lines   // what comes first in `data`, and the lines after it
 record case: body shapes clause trees                       // body is code, or a function giving it
 record read_pattern: scope shape variables tree respect     // see "cases"
 record read_patterns: scope shapes variables trees respect left
@@ -279,20 +280,24 @@ def what_makes s t = how (tag t) "makes" (λ _ t → t) s t
 def siblings_of d = symbol (name d ++ "%all")
 def facts_of c = symbol (name c ++ "%con")
 def view_of d = symbol (name d ++ "%view")
-def data_type s ts:
-  def [x, …ps] = ts
-  def b = telescope s ps []
+def data_type s ts = data_that_holds (λ n → n) s ts
+def heading s ts:
+  def b = telescope s (tail ts) []
   empty b.remaining ∧ complain s "expected data D:"
   def [g, …cases] = b.remaining
   def r = fruit b.scope (1⌷g).tail.tail
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
-  def a = products b.binders (code r.result)
+  headed b.scope b.binders (products b.binders (code r.result)) (code r.result) (if empty alts | [] | alts.head.tail)
+def data_that_holds what_in s ts:
+  def x = head ts
+  def h = heading s ts
+  def a = h.sort_code
   def t = evaluate s a
   def n = (must_be s "U" (unroll t []).end).index
   def d = unique x
   introduce s x d t (rigid t d [n, t])
-  def cs = map (constructor s b.scope b.binders d n) (if empty alts | [] | alts.head.tail)
+  def cs = map (constructor s h.inner_scope h.parameters_bound d (what_in n)) h.its_lines
   assign s (siblings_of d) (map sibling cs)
   assign s (view_of d) (λ v → v)
   parsed (append [symbol "%begin", rigid_code d a [n, a], defined (view_of d) (lambda (symbol "v") (symbol "v"))] (map its_code cs)) []

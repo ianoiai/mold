@@ -21,6 +21,7 @@ and Setzer (1999, and 2006 for families, whose indices are computed as here), an
 | `ends i` | nothing more, and what this makes has index `i` |
 | `field A D` | an `A`, and then `D a`, which can depend on it |
 | `child i D` | a value of the type itself, with index `i`, and then `D` |
+| `every A f D` | only for [`ν`](../ν): a child with index `f a` for each `a : A`, and then `D` |
 | `or D E` | the constructors of `D` and those of `E` |
 | `called T D` | `D`, with a name: a type `T` that is only for this |
 | `μ I D i` | the type |

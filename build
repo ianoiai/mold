@@ -3,7 +3,7 @@ set -e
 cd "$(dirname "$0")"
 spore() { node spore/spore.mjs "$@"; }
 for f in hypha agar; do { cat hypha/start.vau; echo "(run \"../$f/$f.hypha\")"; } > gen/$f.vau; done
-files="hypha/lists hypha/ops hypha/prelude mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha spore/host ⊢/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls U/Π/values U/Π/print U/Π/cases U/Π/rules U/≡/interval U/□/code U/□/compare U/Γ/operative U/⇓/run U/÷/irrelevant U/μ/data phagy/phagy 菌連/notation 菌連/naming 菌連/rules 菌連/find septa/septa wasm/struct wasm/core wasm/wasm wasm/js agar/gloss agar/diagram agar/html agar/agar"
+files="hypha/lists hypha/ops hypha/prelude mycelium/mycelium fruiting/fruiting hypha/language hypha/hypha spore/host ⊢/rule ⊢/formers ⊢/notation 菌連/search 菌連/waiting 菌連/names 菌連/calls U/Π/values U/Π/print U/Π/cases U/Π/rules U/≡/interval U/□/code U/□/compare U/Γ/operative U/⇓/run U/÷/irrelevant U/μ/data U/ν/final U/ν/codata phagy/phagy 菌連/notation 菌連/naming 菌連/rules 菌連/find septa/septa wasm/struct wasm/core wasm/wasm wasm/js agar/gloss agar/diagram agar/html agar/agar"
 for f in ${*:-$files}; do
 	mkdir -p gen/${f%/*} && spore gen/hypha.vau --translate $f.hypha > new && mv new gen/$f.vau
 done

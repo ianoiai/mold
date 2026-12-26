@@ -1,0 +1,34 @@
+use "../μ/rows.hypha"
+keywords "final.hypha"
+
+def Kids (I : U 0) (X : I → U 0) : Π (D : Row I) → Shape I D → U 0
+  | (ends i) s = ⊤
+  | (field A D) (pair a s) = Kids I X (D a) s
+  | (child i D) s = Σ (X i) (λ (x : X i) → Kids I X D s)
+  | (every A f D) s = Σ (Π (a : A) → X (f a)) (λ (x : Π (a : A) → X (f a)) → Kids I X D s)
+  | (or D E) (left s) = Kids I X D s
+  | (or D E) (right s) = Kids I X E s
+  | (called T D) s = Kids I X D s
+data Step (I : U 0) (D : Row I) (X : I → U 0) : I → U 0
+  | step : Π (s : Shape I D) → Kids I X D s → Step I D X (index I D s)
+
+def each_kid (I : U 0) (X Y : I → U 0) (g : Π (i : I) → X i → Y i) : Π (D : Row I) (s : Shape I D) → Kids I X D s → Kids I Y D s
+  | (ends i) s k = ⋆
+  | (field A D) (pair a s) k = each_kid I X Y g (D a) s k
+  | (child i D) s (pair x k) = pair (g i x) (each_kid I X Y g D s k)
+  | (every A f D) s (pair x k) = pair (λ (a : A) → g (f a) (x a)) (each_kid I X Y g D s k)
+  | (or D E) (left s) k = each_kid I X Y g D s k
+  | (or D E) (right s) k = each_kid I X Y g E s k
+  | (called T D) s k = each_kid I X Y g D s k
+def after (I : U 0) (D : Row I) (X Y : I → U 0) (g : Π (i : I) → X i → Y i) : Π (i : I) → Step I D X i → Step I D Y i
+  | _ (step s k) = step s (each_kid I X Y g D s k)
+
+final data ν (I : U 0) (D : Row I) : I → U 0
+  | unfold : Π (S : I → U 0) → (Π (i : I) → S i → Step I D S i) → Π (i : I) → S i → ν I D i
+def out (I : U 0) (D : Row I) : Π (i : I) → ν I D i → Step I D (ν I D) i
+  | _ (unfold S f i s) = after I D S (ν I D) (unfold I D S f) i (f i s)
+sealed ν
+
+def at_unit (P : ⊤ → U 0) (p : P ⋆) : Π (i : ⊤) → P i
+  | ⋆ = p
+def from (D : Row ⊤) (S : U 0) (f : S → Step ⊤ D (λ (i : ⊤) → S) ⋆) (s : S) : ν ⊤ D ⋆ = unfold (λ (i : ⊤) → S) (at_unit (λ (i : ⊤) → S → Step ⊤ D (λ (i : ⊤) → S) i) f) ⋆ s

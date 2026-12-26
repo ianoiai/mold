@@ -1,15 +1,19 @@
 use "../Π/rules.hypha"
 
-def library = extend ⊥                                      // `scope` is that of μ.hypha
+def library = extend ⊥                                      // the names of rows.hypha, once `these are the rows`
 def remember s ts:
-  put library (symbol "scope") s
-  map (λ x → assign s (facts_of (inner x)) (evaluate s (facts_of (symbol x)))) ["node", "none", "more", "pair", "left", "right", "⋆"]
+  known_to_library s ["⊤", "⋆", "Σ", "pair", "left", "right", "ends", "field", "child", "or", "called", "at", "Tree", "node", "none", "more"]
+  map (named_inside s) ["node", "none", "more", "pair", "left", "right", "⋆"]
   shown_by "Tree" type_seen
   shown_by "node" value_seen
   shown_by "called" row_seen
   parsed [symbol "%begin"] []
+def named_inside s x:
+  declare s (inner x) (constant (of_library x))
+  assign s (facts_of (inner x)) (evaluate s (facts_of (symbol x)))
 def inner x = symbol ((if x == "⋆" | "unit" | x) ++ "%row")
-def of_library x = (term (eval (symbol "scope") library) [symbol x]).result
+def known_to_library s xs = map (λ x → put library (symbol x) (term s [symbol x]).result) xs
+def of_library x = eval (symbol x) library
 def in_full x = forced (of_library x)
 
 record opening: within taken made_of                       // under variables for what a type takes, with this type left
@@ -74,6 +78,14 @@ def define s x o e:
 def tag_name x = symbol (name x ++ "%tag")
 def row_name x = symbol (name x ++ "%row")
 
+record new_name: called_as as_type defines_it
+def a_name s x bs:
+  def u = unique x
+  def a = products bs (data ["U", 0])
+  def t = evaluate s a
+  introduce s (tag_name x) u t (rigid t u [0, t])
+  new_name u (typed u t) (rigid_code u a [0, a])
+
 def described s ts:
   def x = head ts
   def apart_from_s = enter s
@@ -87,12 +99,10 @@ def described s ts:
   def o = open s n t []
   def i = index_type o.within o.made_of
   def given = map (λ v → evaluate o.within v.local) o.taken
-  def u = unique x
-  def u_type = evaluate s (products (binders_of o.taken) (data ["U", 0]))
-  introduce s (tag_name x) u u_type (rigid u_type u [0, u_type])
+  def own = a_name s x (binders_of o.taken)
+  def u = own.called_as
   put made_by u (map (λ c → [symbol (stem (name c.maker)), children_among d n c]) cs)
-  def of_its_own = typed u u_type
-  def row = define s (row_name x) o (given_each o.within (in_full "called") [i, given_each o.within of_its_own (variables_of o.taken), rows o.within i (map (λ c → row_of o.within d n i (instance c.of.signature given)) cs)])
+  def row = define s (row_name x) o (given_each o.within (in_full "called") [i, given_each o.within own.as_type (variables_of o.taken), rows o.within i (map (λ c → row_of o.within d n i (instance c.of.signature given)) cs)])
   def p = open s all t []
   def params = take n p.taken
   def row_here = given_each p.within (term s [row_name x]).result (variables_of params)
@@ -100,7 +110,7 @@ def described s ts:
   def place = given_each p.within (in_full "at") [j, index p.within (value p.within j) (map (λ v → argument v.its_sort (evaluate p.within v.local)) (drop n p.taken))]
   def itself = define s x p (given_each p.within (in_full "Tree") [j, row_here, place])
   assign s d (evaluate s (code (term s [x]).result))
-  parsed (append [symbol "%begin", rigid_code u (quote type u_type 0) [0, quote type u_type 0], row, itself] (map (λ k → constructor_of s x u d n k (length cs) (k⌷cs)) (range (length cs)))) []
+  parsed (append [symbol "%begin", own.defines_it, row, itself] (map (λ k → constructor_of s x u d n k (length cs) (k⌷cs)) (range (length cs)))) []
 def children_among d n c = map (λ y → is_child d y.sort) (drop n (unroll c.of.signature []).inputs)
 def named_like x u full = λ s t xs → like x u full s t xs
 def like x u full s t xs:

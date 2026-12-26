@@ -1,0 +1,14 @@
+use "../Π/rules.hypha"
+
+def finished_with = extend ⊥
+def final s ts:
+  bound (symbol "ν") finished_with ∧ complain s "only ν can hold what is as big as itself"
+  parsed (data_that_holds (λ _ → 1) s (tail ts)).result []
+def sealed s ts:
+  def d = code (term s [head ts]).result
+  def cs = evaluate s (siblings_of d)
+  map (λ c → assign s (facts_of (symbol (stem (name c.maker)))) (λ s _ → complain s (stem (name c.maker) ++ " is not a pattern: use out"))) cs
+  assign s (siblings_of d) [alternative d 0 (facts d 0 type d)]
+  put finished_with (symbol "ν") ⊤
+  parsed [symbol "%begin"] []
+def keywords = [["final", final], ["sealed", sealed]]
