@@ -192,5 +192,7 @@ of every call of `f` in the code `c`, and `call_sizes f trees c` their tables, w
 
 ## How it works: print.hypha
 
+If what a call starts with is a former that says how it is `seen`, its text is that of `seen c`: names in [`U/μ/`](../μ) are shown so.
+
 `numeral c n` is `n` plus the value of `c`, or 0 if it has none. `grade c` is 0 for a word, 1 for a call, 2 for an operator and 3 for the rest, which
 `inside` uses to know what needs parentheses.

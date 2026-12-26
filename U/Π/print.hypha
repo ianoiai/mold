@@ -1,7 +1,10 @@
 use "values.hypha"
 
 def type_text t = text (quote type t 0)
-def text c
+def as_seen c = if kind c == "list" ∧ length c == 2 ∧ kind (first_of c) == "symbol" | how (first_of c) "seen" (λ c → c) c | c
+def first_of c = if kind c == "list" ∧ length c == 2 | first_of (head c) | c
+def text c0 = text_of (as_seen c0)
+def text_of c
   | 0 < numeral c 1 = show (numeral c 1 - 1)
   | kind c == "symbol" = stem (name c)
   | kind c ≠ "list" = show c
@@ -17,12 +20,14 @@ former "Π":
   grade = 3
 def product_text a x b = (if mentions x b | "(" ++ text x ++ " : " ++ text a ++ ")" | inside 1 a) ++ " → " ++ text b
 def mentions x c = c == x ∨ kind c == "list" ∧ any (mentions x) c
-def numeral c n
+def numeral c0 n = numeral_of (as_seen c0) n
+def numeral_of c n
   | kind c == "list" = (if stem (name (head c)) == "suc" | numeral (1⌷c) (n + 1) | 0)
   | kind c == "symbol" ∧ stem (name c) == "zero" = n
   | ⊤ = 0
 def inside n c = if n < grade c | "(" ++ text c ++ ")" | text c
-def grade c
+def grade c0 = grade_of (as_seen c0)
+def grade_of c
   | 0 < numeral c 1 ∨ kind c ≠ "list" ∨ name (head c) == "%from" = 0
   | name (head c) == "%list" = (if empty c.tail.tail | 0 | how (1⌷c) "grade" 1)
   | is_infix c = 2
