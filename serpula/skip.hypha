@@ -8,7 +8,7 @@ def share_of sets b = if 127 < b | (if is_wide b ∧ any (λ rs → within b rs 
 def within b rs = any (λ r → r.head ≤ b ∧ b < 1⌷r) rs
 
 def low_byte n = if n < 256 | n | low_byte (n - (if n < 4096 | 256 | 4096))
-def from_to a b = if a < b | cons a (from_to (a + 1) b) | []
+def from_to a b = ahead (if a < b | cons a (from_to (a + 1) b) | [])
 def any_byte = from_to 0 256
 def bytes_in rs = concat (map (λ r → from_to r.head (smaller_of 256 (1⌷r))) rs)
 def width_of rs n = if empty rs | n | width_of rs.tail (n + 1⌷rs.head - rs.head.head)

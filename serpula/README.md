@@ -268,7 +268,7 @@ character of that class. So all of that is known, and is written once for each c
 it comes to nothing but calls of `run`, phagy leaves one function for each state, with registers for parameters, and no trace of threads, lists or `go`.
 `cuts_of` has the characters where another class starts: those after which `went` says something else than before.
 
-A state is made of known things only, so ϝ runs `went` as it is. `run` is `stay`, so phagy doesn't look for loops: a state it has met is a function.
+A state is made of known things only, so what finds the next one is marked `ahead`: ϝ runs `went`, as `reached`, and the like as they are. `run` is `stay`, so phagy doesn't look for loops: a state it has met is a function.
 
 **Leaps.** While a search is where it started, most characters can't begin a match, and those needn't be read. `beginnings` has the characters that can be first in a
 match, second, and so on up to 16, or to where a match can end. `skip_for` makes a table of these: how far a search can go on if a character, or two in turn,
@@ -292,7 +292,7 @@ Owens, Reppy and Turon (2009) make derivatives by classes of characters, and thi
 the first of each class that the looks tell apart, `cut_up` parts a range between them, and the key has that one in place of the letter. Keys after which the ways are all the same share a
 row, so a look that can't be met any more makes no more states. `starting` asks `source` for the first one, and leaves one automaton for each.
 
-**Too many states.** A state is a list of rows, so there can be 2^n. `few_states table how room todo known` makes the states in `todo` until there are none left, or more than `room`.
+**Too many states.** A state is a list of rows, so there can be 2^n. `few_states table how room todo known`, with `most_states` for `room` in `few_enough`, makes the states in `todo` until there are none left, or more than `room`.
 If there are too many, the table is left as it is. This is Thompson's simulation (1968), with a register list per thread as in
 Pike's: `rows wanted plan k regs i s`, the sixth entry of `source`, has to be a function that phagy leaves alone. It starts in row `k`, and leaps by `plan` if that isn't `[]`. `wanted` is 1 to stop
 at the first match, 2 for every one, and 0 for the one that is preferred. With `all_ways` the row is -2 in place of -1, so what is less

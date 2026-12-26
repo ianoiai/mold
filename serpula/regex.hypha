@@ -12,24 +12,26 @@ def and_then how won rest = if how.asked_for == "every" | append won rest | rest
 def best_of how won best i = if how.keeps_on | i | (if empty won ∨ how.asked_for == "every" | best | won.head)
 def how_for forms yes stays r regs:
   def blank = map (λ _ → ⊥) regs
-  def asked = asked_before r []
+  def asked = asked_by r
   [forms, yes, stays, blank, (if empty asked | [] | reps asked)]
 def reps ranges = cons (0 - 1) (filter (λ c → 0 - 1 < c) (ends_of ranges))
+def asked_by r = ahead (asked_before r [])
 def asked_before r rest
   | ¬ (is_pair r) = rest
   | head r == "look" = append (1⌷r) rest
   | ⊤ = asked_before (head r) (asked_before (tail r) rest)
 def class_of less c tree go = if empty tree.tail | go tree.head | (if less c tree.head | class_of less c (1⌷tree) go | class_of less c (2⌷tree) go)
-def tree_from low cuts = if empty cuts | [low] | (let [before, from] = halves cuts cuts []: [from.head, tree_from low before, tree_from from.head from.tail])
+def tree_from low cuts = ahead (if empty cuts | [low] | (let [before, from] = halves cuts cuts []: [from.head, tree_from low before, tree_from from.head from.tail]))
 def halves xs far before = match far
   | [_, _, …far] = let [x, …xs] = xs: halves xs far (cons x before)
   | ⊤ = [reverse before [], xs]
 
-def ways_from table rows = up_to_end (concat (zip (λ r j → map (cons j) (r⌷table)) rows (below (length rows) 0)))
+def ways_from table rows = ahead (up_to_end (concat (zip (λ r j → map (cons j) (r⌷table)) rows (below (length rows) 0))))
 def up_to_end ways = if empty ways | [] | cons ways.head (if ends ways.head ∧ ways.head.to_row == nowhere | [] | up_to_end ways.tail)
 def is_end way = way.to_row < 0
 def ends way = is_end way ∧ way.low_end == way.high_end
 def nothing_more stops ways = every ends ways ∨ stops ∧ any ends ways
+def reached how k ways = ahead (went how k ways [] [])
 def went how k ways new won
   | empty ways = [(if only_whether how | sorted new | reverse new []), reverse won []]
   | ¬ (ways.head.low_end ≤ k ∧ k < ways.head.high_end ∨ ends ways.head) ∨ is_repeated ways.head new won = went how k ways.tail new won
@@ -39,7 +41,7 @@ def went how k ways new won
 def is_repeated way new won = if is_end way | any (λ w → drop 3 w == drop 5 way) won | any (λ n → 1⌷n == way.to_row) new
 def thread way = cons way.head (drop 3 way)
 def sorted ts = if empty ts | [] | insert (⌷ 1) ts.head (sorted ts.tail)
-def cuts_of how limit ways = needed (went how 0 ways [] []) (λ k → went how k ways [] []) (filter (λ x → 0 < x ∧ x < limit) (ends_of (map tail ways)))
+def cuts_of how limit ways = ahead (needed (went how 0 ways [] []) (λ k → went how k ways [] []) (filter (λ x → 0 < x ∧ x < limit) (ends_of (map tail ways))))
 def needed before f xs = if empty xs | [] | (let now = f xs.head: let more = needed now f xs.tail: if now == before | more | cons xs.head more)
 
 def noted regs notes i = if empty notes | regs | zip (λ r n → if n | i | r) regs notes
@@ -47,12 +49,12 @@ def moved threads regs i = map (λ t → noted ((head t)⌷regs) (2⌷t) i) thre
 def run source table how rows regs best i s = stay (run_from source table how (ways_from table rows) rows regs best i s)
 def run_from source table how ways rows regs best i s:
   def on k go:
-    def [new, won] = went how k ways [] []
+    def [new, won] = reached how k ways
     def found = moved won regs i
     and_then how found (go new (best_of how found best i))
 | nothing_more (stops how) ways ∨ source.ends_at s i = on nowhere (λ _ best → best)
 | ⊤ = class_of source.is_before (source.letter_at s i) (tree_from 0 (cuts_of how source.above_all ways)) λ k → on k λ new best → (if empty new ∧ how.keeps_on | run source table how rows regs best (next_of source s i) s | (if empty new | best | onward source table how (map (⌷ 1) new) (moved new regs i) best (after source (deeds new) s i) s))
-def deeds new = once (filter (λ d → ¬ (empty d)) (map (drop 3) new))
+def deeds new = ahead (once (filter (λ d → ¬ (empty d)) (map (drop 3) new)))
 def after source ds s i = if empty ds | next_of source s i | (if empty ds.tail | source.acts_at ds.head i | error ("two things to do at once: " ++ show ds))
 def next_of source s i = if empty (drop 8 source) | source.next_at i | source.steps_to s i
 def below n i = if i == n | [] | cons i (below n (i + 1))
@@ -80,7 +82,7 @@ def automaton source forms yes r regs i s:
   def own = once (map (⌷ 1) starts)
   def jump = jump_for source fixed table start own
   def how = append fixed [if empty jump | [] | [own, jump, starts]]
-| few_states table how most_states (map (λ row → [row]) own) [] = (if empty jump | starting source starts (λ row → run source table how [row] [regs] (at_first how) i s) i s | leap [regs] i s source table how)
+| few_enough table how (map (λ row → [row]) own) [] = (if empty jump | starting source starts (λ row → run source table how [row] [regs] (at_first how) i s) i s | leap [regs] i s source table how)
 | ⊤ = starting source starts (λ row → source.acts_at table (if stops how | 1 | (if how.asked_for == "every" | 2 | 0)) (if empty how.look_places | jump | []) row regs i s) i s
 def onward source table how rows regs best i s = if ¬ (empty how.leaps) ∧ empty rows.tail ∧ member rows.head how.leaps.head | leap regs i s source table how | run source table how rows regs best i s
 def leap regs i s source table how = stay (landed (jumped source (1⌷how.leaps) i s) regs s source table how)
@@ -92,6 +94,7 @@ def jump_for source how table start own
   | empty (drop 7 source) ∨ source.jumps_to == [] ∨ start.head ≠ ["*?", ["in", 0, 1114112]] ∨ goes_on how.forms_in_use ∨ how.asked_for == "every" = []
   | ⊤ = skip_for (beginnings table (filter (λ w → ¬ (member (2⌷w) own)) (concat (map (λ r → r⌷table) own))) most_ahead)
 def beginnings table ways n = if n == 0 ∨ empty ways ∨ any (λ w → 2⌷w < 0) ways | [] | cons (map (take 2) ways) (beginnings table (concat (map (λ r → r⌷table) (once (map (⌷ 2) ways)))) (n - 1))
+def few_enough table how todo known = ahead (few_states table how most_states todo known)
 def few_states table how room todo known
   | empty todo = ⊤
   | member todo.head known = few_states table how room todo.tail known
