@@ -13,10 +13,10 @@ def read holds last next tree terms:
         asked holds "stands" last w
     | fresh f x before after:
         tree ≐ ["call", f, x]
-        between holds last "%call" next
+        between holds last [] next
         joined before [] after terms
-        phrase holds last "%call" f before
-        phrase holds "%call" next x after
+        phrase holds last [] f before
+        phrase holds [] next x after
     | fresh o a b before after:
         tree ≐ ["infix", o, a, b]
         between holds last o next
@@ -43,7 +43,7 @@ def asked holds what a b s:
   def [x, y] = [walk s a, walk s b]
   if is_unknown x ∨ is_unknown y
   | wait (filter is_unknown [x, y]) (asked holds what a b) ["asked", what, a, b] s
-  | (if kind x ≠ "list" ∧ kind y ≠ "list" ∧ holds what x y | [s] | [])
+  | (if ¬ (is_pair x) ∧ ¬ (is_pair y) ∧ holds what x y | [s] | [])
 // terms = before ++ middle ++ after, where neither end is empty
 def joined before middle after terms s:
   def [ts, xs, ys] = map (spine s) [terms, before, after]
@@ -58,24 +58,24 @@ def upto i n = if i < n | cons i (upto (i + 1) n) | []
 def any_way gs = if empty gs | no | one_of gs.head (any_way gs.tail)
 
 // what `phrase` does for a tree that is known, as code: each answer is a case, and those that hold only if something does come first
+def answered use:
+  def [last, next, tree, terms] = map unknown_ [0, 0, 0, 0]
+  map (use [last, next, tree] terms) (take 100 (read ⊥ last next tree terms (extend ⊥)))
 def printed_rule s ts:
   def [self, holds, last, next, tree] = map (λ g → expression s [g]) ts
-  def known = map unknown_ [0, 0, 0]
-  def terms = unknown_ 0
-  def answers_of = take 100 (read ⊥ known.head (1⌷known) (2⌷known) terms (extend ⊥))
-  def cases = map (case_of self holds known (s_list [last, next, tree]) terms) answers_of
+  def cases = answered (case_of self holds (s_list [last, next, tree]))
   [chosen (append (filter head cases) (filter (λ c → empty c.head) cases)), []]
 def chosen [[tests, text], …cases] = if empty tests | text | [symbol "%if", all_true tests, text, chosen cases]
 def all_true [t, …ts] = if empty ts | t | [symbol "%if", t, all_true ts, ⊥]
 def s_list xs = cons (symbol "%list") xs
 def of f a b = [[[symbol "%runtime", symbol f], a], b]
-def case_of self holds known given terms s:
+def case_of self holds given known terms s:
   def [places, tests] = found_in s known given
   def ps = map (λ p → p.shown) (waiting s)
   def [conditions, others] = [filter (λ p → p.head == "asked") ps, filter (λ p → p.head ≠ "asked") ps]
   def at = place_of places s
   [append tests (map (λ [_, what, a, b] → [[[holds, what], at a], at b]) conditions), text_from self at others s terms]
-def place_of places s v = let w = walk s v: if is_unknown w | 1⌷first (λ p → p.head == w) places | w
+def place_of places s v = let w = walk s v: if is_unknown w | 1⌷first (λ p → p.head == w) places | (if kind w == "list" | s_list (map (place_of places s) w) | w)
 def text_from self at others s terms:
   def w = walk s terms
   def p = is_unknown w ∧ first (λ p → walk s (last p) == w) others
@@ -94,4 +94,29 @@ def found_in s v at:
 | ⊤ = [[], [of "==" at w]]
 def empty_list w = kind w == "list" ∧ empty w
 def part_of f at = if is_pair at ∧ (at.head == symbol "%list") | (if f == "head" | 1⌷at | cons at.head at.tail.tail) | [[symbol "%runtime", symbol f], at]
-def keywords = [["printed", printed_rule]]
+
+// how `phrase` goes on when a tree `f` is there and terms are left, as code. A case is an answer that starts with a phrase after the same `last`
+def grown_rule s ts:
+  def [grow, self, holds, made, last, f, terms, stopped] = map (λ g → expression s [g]) ts
+  def cases = concat (answered (growth_of grow self holds made last f terms))
+  [chosen (append cases [[[], stopped]]), []]
+def growth_of grow self holds made last f given [last_, next, tree] terms s:
+  def ps = map (λ p → p.shown) (waiting s)
+  def whole = first (λ p → p.head == "joined" ∧ walk s (last_of p) == walk s terms) ps
+  def phrase_of t = first (λ p → p.head == "phrase" ∧ walk s (last_of p) == walk s t) ps
+  def left = whole ∧ phrase_of (1⌷whole)
+  if ¬ left ∨ walk s (1⌷left) ≠ last_
+  | []
+  | def middle = 2⌷whole
+    def right = phrase_of (3⌷whole)
+    def r = symbol "%grown"
+    def token = [symbol "%runtime", symbol "head"]
+    def places = append [[last_, last], [walk s (3⌷left), f], [walk s (3⌷right), [token, r]]] (map (λ t → [walk s t, [token, given]]) middle)
+    def at = place_of places s
+    def here = filter (λ p → p.head == "asked" ∧ walk s (3⌷p) ≠ next) ps
+    def begins = (if empty middle | [[[[holds, "stands"], at (1⌷right)], [token, given]]] | [])
+    def tests = append (map (λ [_, what, a, b] → [[[holds, what], at a], at b]) here) begins
+    def after = [[self, at (1⌷right)], (if empty middle | given | [[symbol "%runtime", symbol "tail"], given])]
+    [[tests, [[symbol "%λ", [r], [[grow, [made, at tree]], [token, [[symbol "%runtime", symbol "tail"], r]]]], after]]]
+def last_of p = last p
+def keywords = [["printed", printed_rule], ["grown", grown_rule]]

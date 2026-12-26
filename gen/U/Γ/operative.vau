@@ -1,4 +1,4 @@
-"627274724-919346292"
+"904448817-454567461"
 ((#%group 1 use "../Π/rules.hypha") (#%group 2 use "../□/code.hypha") (#%group 4 record operative_value (block (#%group 4 form operand_type call_type))) (#%group 13 record printed (block (#%group 13 ctx operand env yields))) (#%group 14 def operative_code a xs) (#%group 17 def bound_in p n) (#%group 18 def context_type) (#%group 19 def environment_type G) (#%group 20 def code_type_in G a) (#%group 21 def operative_type a G c r b) (#%group 24 def simple_type) (#%group 29 def operative s ts) (#%group 44 def operate s f a) (#%group 56 def from here x) (#%group 58 def variables s c) (#%group 59 def symbols c) (#%group 63 def put_in ys c) (#%group 68 def settled s c) (#%group 69 def decided s x) (#%group 73 def local_type s x) (#%group 75 record captive (block (#%group 75 local domain))) (#%group 76 def captured s c done) (#%group 77 def captured_each s xs done) (#%group 85 def rest_of here G) (#%group 86 def context here G) (#%group 90 def environment here G) (#%group 94 def projections here G r done) (#%group 101 def keywords))
 (%use "../Π/rules.hypha")
 (%use "../□/code.hypha")

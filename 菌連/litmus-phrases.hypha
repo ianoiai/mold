@@ -5,7 +5,7 @@ use "../hypha/lists.hypha"
 use "../litmus/laws.hypha"
 use "../hypha/language.hypha"
 use "phrases.hypha"
-host runtime
+host runtime allows
 
 // a file with these operators, some with nothing between them, and one that is a word
 def here = new_scope hypha runtime "菌連/litmus-phrases.hypha"
