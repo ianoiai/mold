@@ -1,0 +1,97 @@
+use "../hypha/lists.hypha"
+use "waiting.hypha"
+keywords "notation.hypha"
+infix ≐ ~like ==
+
+// `terms` are read as `tree` between the operators `last` and `next`, each ⊥ if there is none. `holds` says what a table of operators does
+def phrase holds last next tree terms = once_any [tree, terms] (read holds last next tree terms) ["phrase", last, next, tree, terms]
+def read holds last next tree terms:
+  either
+    | fresh w:
+        tree ≐ ["word", w]
+        terms ≐ [w]
+        asked holds "stands" last w
+    | fresh f x before after:
+        tree ≐ ["call", f, x]
+        between holds last "%call" next
+        joined before [] after terms
+        phrase holds last "%call" f before
+        phrase holds "%call" next x after
+    | fresh o a b before after:
+        tree ≐ ["infix", o, a, b]
+        between holds last o next
+        joined before [o] after terms
+        phrase holds last o a before
+        phrase holds o next b after
+    | fresh x b after:
+        tree ≐ ["λ", x, b]
+        last ≐ ⊥
+        next ≐ ⊥
+        terms ≐ cons "λ" (cons x (cons "→" after))
+        phrase holds ⊥ ⊥ b after
+    | fresh x a after:
+        tree ≐ ["binder", x, a]
+        terms ≐ [["parens", cons x (cons ":" after)]]
+        phrase holds ⊥ ⊥ a after
+    | fresh inner:
+        terms ≐ [["parens", inner]]
+        phrase holds ⊥ ⊥ tree inner
+def between holds last o next = both (asked holds "takes" last o) (asked holds "stops" o next)
+
+def once_any xs g shown s = if any (λ x → ¬ (is_unknown (walk s x))) xs | g s | wait xs g shown s
+def asked holds what a b s:
+  def [x, y] = [walk s a, walk s b]
+  if is_unknown x ∨ is_unknown y
+  | wait (filter is_unknown [x, y]) (asked holds what a b) ["asked", what, a, b] s
+  | (if kind x ≠ "list" ∧ kind y ≠ "list" ∧ holds what x y | [s] | [])
+// terms = before ++ middle ++ after, where neither end is empty
+def joined before middle after terms s:
+  def [ts, xs, ys] = map (spine s) [terms, before, after]
+  match ts
+  | ts = any_way (map (λ n → both (before ≐ take_first n ts) (rest_is middle after (drop n ts))) (upto 1 (length ts))) s
+  | xs ∧ ys = (terms ≐ append xs (append middle ys)) s
+  | ⊤ = wait (if xs | [after] | [before]) (joined before middle after terms) ["joined", before, middle, after, terms] s
+def rest_is middle after ts = if empty ts | no | (if empty middle | after ≐ ts | (if empty ts.tail | no | both (middle.head ≐ ts.head) (after ≐ ts.tail)))
+def spine s xs = let w = walk s xs: if is_unknown w | ⊥ | (if empty w | [] | (let rest = spine s (tail w): rest ∧ cons (head w) rest))
+def take_first n xs = if n == 0 | [] | cons xs.head (take_first (n - 1) xs.tail)
+def upto i n = if i < n | cons i (upto (i + 1) n) | []
+def any_way gs = if empty gs | no | one_of gs.head (any_way gs.tail)
+
+// what `phrase` does for a tree that is known, as code: each answer is a case, and those that hold only if something does come first
+def printed_rule s ts:
+  def [self, holds, last, next, tree] = map (λ g → expression s [g]) ts
+  def known = map unknown_ [0, 0, 0]
+  def terms = unknown_ 0
+  def answers_of = take 100 (read ⊥ known.head (1⌷known) (2⌷known) terms (extend ⊥))
+  def cases = map (case_of self holds known (s_list [last, next, tree]) terms) answers_of
+  [chosen (append (filter head cases) (filter (λ c → empty c.head) cases)), []]
+def chosen [[tests, text], …cases] = if empty tests | text | [symbol "%if", all_true tests, text, chosen cases]
+def all_true [t, …ts] = if empty ts | t | [symbol "%if", t, all_true ts, ⊥]
+def s_list xs = cons (symbol "%list") xs
+def of f a b = [[[symbol "%runtime", symbol f], a], b]
+def case_of self holds known given terms s:
+  def [places, tests] = found_in s known given
+  def ps = map (λ p → p.shown) (waiting s)
+  def [conditions, others] = [filter (λ p → p.head == "asked") ps, filter (λ p → p.head ≠ "asked") ps]
+  def at = place_of places s
+  [append tests (map (λ [_, what, a, b] → [[[holds, what], at a], at b]) conditions), text_from self at others s terms]
+def place_of places s v = let w = walk s v: if is_unknown w | 1⌷first (λ p → p.head == w) places | w
+def text_from self at others s terms:
+  def w = walk s terms
+  def p = is_unknown w ∧ first (λ p → walk s (last p) == w) others
+| p ∧ p.head == "phrase" = [[[self, at (1⌷p)], at (2⌷p)], at (3⌷p)]
+| p = spaced (append [text_from self at others s (1⌷p)] (append (map at (2⌷p)) [text_from self at others s (3⌷p)]))
+| is_unknown w.tail ∨ ¬ (empty w.tail) = spaced [term_from self at others s w.head, text_from self at others s w.tail]
+| ⊤ = term_from self at others s w.head
+def term_from self at others s t = let w = walk s t: if is_pair w | of "++" "(" (of "++" (text_from self at others s (1⌷w)) ")") | at w
+def spaced [t, …ts] = if empty ts | t | of "++" t (of "++" " " (spaced ts))
+// where each unknown is in what is given, and what has to be equal. A tree is only looked at after its first word, so how long it is follows
+def found_in s v at:
+  def w = walk s v
+| is_unknown w = [[[w, at]], []]
+| empty_list w = [[], []]
+| is_pair w = let [[xs, ts], [ys, us]] = [found_in s w.head (part_of "head" at), found_in s w.tail (part_of "tail" at)]: [append xs ys, append ts us]
+| ⊤ = [[], [of "==" at w]]
+def empty_list w = kind w == "list" ∧ empty w
+def part_of f at = if is_pair at ∧ (at.head == symbol "%list") | (if f == "head" | 1⌷at | cons at.head at.tail.tail) | [[symbol "%runtime", symbol f], at]
+def keywords = [["printed", printed_rule]]

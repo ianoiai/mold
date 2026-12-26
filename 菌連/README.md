@@ -11,6 +11,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`rules.hypha`](rules.hypha) | typing rules as relations |
 | [`regular.hypha`](regular.hypha) | texts that a regex of [`serpula/`](../serpula) matches, as a relation |
 | [`tabled.hypha`](tabled.hypha) | relations over a text as automata, for [`serpula/`](../serpula) |
+| [`phrases.hypha`](phrases.hypha) | what fruiting reads as which tree, as a relation, and a printer made from it |
 | [`find.hypha`](find.hypha) | `find`, a keyword for `U/Π/` and the theories on it |
 | [`search.hypha`](search.hypha), [`waiting.hypha`](waiting.hypha), [`names.hypha`](names.hypha), [`calls.hypha`](calls.hypha) | how it works, each on top of those before |
 | [`notation.hypha`](notation.hypha), [`naming.hypha`](naming.hypha) | the keywords `fresh`, `either` and `new` |
@@ -22,6 +23,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`litmus-rules.hypha`](litmus-rules.hypha) | of typing rules |
 | [`litmus-regular.hypha`](litmus-regular.hypha) | of regexes |
 | [`litmus-tabled.hypha`](litmus-tabled.hypha) | of such an automaton |
+| [`litmus-phrases.hypha`](litmus-phrases.hypha) | of printing, against fruiting itself |
 | [`litmus-find.hypha`](litmus-find.hypha) | and of `find` |
 
     node spore/spore.mjs gen/hypha.vau 菌連/demo.hypha
@@ -114,6 +116,24 @@ A relation over a text can be an automaton. `reads from below xs then_do` takes 
 - `later` makes the goal only when there is more text, as a grammar can go on for ever.
 
 [`serpula/states.hypha`](../serpula/states.hypha) is a relation like that for regexes and protocols.
+
+## How it works: phrases.hypha
+
+`phrase holds last next tree terms` says that `terms`, between the operators `last` and `next`, are read as `tree`. It is one grammar for both directions, as in
+Rendel and Ostermann's invertible syntax (2010): from a tree it finds terms, those without needless parentheses first, and from terms the tree. A tree is one of
+
+    ["word", w]   ["call", f, x]   ["infix", o, a, b]   ["λ", x, b]   ["binder", x, a]
+
+and a term is a word or `["parens", terms]`. An operator needs no parentheses if `last` lets it in and it lets nothing go to `next`. Its operands are then
+between `last` and it, and it and `next`, so an operator at the edge of an operand is asked about too. That is right for any operators, also where two have no
+precedence between them, which a number for each could not say (precedence as a graph is Danielsson and Norell's, 2011). A call is an operator too, `"%call"`.
+`holds` is what knows the operators, as `allows s` in [`fruiting/`](../fruiting) does. Fruiting takes a `λ` in more places than this does, and still parses by itself.
+
+`printed self holds last next t` is code: what `phrase` does for a tree `t` that is known. `read` is run once while rewriting, with nothing known, so each
+answer is a case. What waits in it is what the case does: `asked` is a test, `phrase` a call of `self`, and `joined` puts texts together. So no solver is left
+in the program, which goes over the tree once. `found_in` gives where the unknowns of a case are in `t`, and what has to be equal.
+
+[`litmus-phrases.hypha`](litmus-phrases.hypha) has fruiting read what is printed for random trees, and also with each pair of parentheses left out.
 
 ## How it works: names.hypha
 

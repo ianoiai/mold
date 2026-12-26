@@ -217,7 +217,7 @@ def fresh _:
   put counted (symbol "n") (eval (symbol "n") counted + 1)
   eval (symbol "n") counted
 map (λ [x, f] → put runtime (symbol x) f) [["values_of", values_of], ["module_of", λ file s x → inside_of (load_hypha (beside file x)) s], ["filter", filter], ["any", any], ["fresh", fresh], ["fruit", fruit], ["term", term], ["expression", expression], ["group", group]
-  , ["block", λ s t → scoped s t.tail], ["enter", entered], ["variable", variable], ["declare", declare], ["agree", agree], ["complain", complain], ["same", same]
+  , ["block", λ s t → scoped s t.tail], ["enter", entered], ["variable", variable], ["declare", declare], ["agree", agree], ["allows", allows], ["complain", complain], ["same", same]
   , ["assign", λ s x v → put (eval (symbol "%values") s) x v], ["evaluate", evaluate], ["known", λ s x → bound x (eval (symbol "%values") s)]
   , ["top", get "exports"], ["used", λ s x → (load_hypha (beside (get "name" s) x)).head], ["expressions", get "code"]
   , ["symbolic", symbolic], ["stem", λ t → part t 0 (past (λ c → c ≠ "%") t 0)]]

@@ -70,6 +70,13 @@ def ask s next last:
     def before = first (λ r → same next (1⌷r) ∧ (if last | same last r.head | ¬ r.head)) seen
     (if before | last_of before | (let v = rule facts last next: let _ = put memo key (cons [last, next, v] seen): v))
 def last_of r = 2⌷r
+def allows s what last next
+  | what == "stands" = last ≠ "%call" ∨ verdict s ⊥ next == "operand"
+  | ¬ next = ⊤
+  | last == "%call" = what == "stops"
+  | next == "%call" = what == "takes"
+  | ⊤ = verdict s last next == (if what == "takes" | "take" | "stop")
+def verdict s last next = ask s (id (symbol next) s) (last ∧ id (symbol last) s)
 def add_facts s new:
   def old = get "facts" s
   set "facts" (append (filter (λ f → ¬ (f ∈ old)) new) old) s

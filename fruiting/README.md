@@ -37,6 +37,9 @@ with the rest.
 can still mean different things, so what they mean is compared too. `add_facts` adds each fact once, however many files it
 comes through. Keywords are operators only if a fact says so.
 
+`allows s what last next` is for printing, and takes names: whether an operand of `last` `"takes"` the operator `next`, or `"stops"` before it, and
+if the word `next` `"stands"` for itself after `last`. `⊥` is no operator, and `"%call"` is what's between a function and its argument.
+
 **Blocks and files.**
 
 | | |
