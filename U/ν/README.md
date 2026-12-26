@@ -54,6 +54,16 @@ A type can have indices, and an observation can ask for a value at only some of 
 So `peek 0 (stack ℕ 0 nil)` is not a program, and `stack` needs no line for it. What comes before the value, here `n`, is given each time.
 In a pattern `_` will do for it, if the arguments of `stack` already say it.
 
+The type of a line can be about what an earlier line sees of the same value:
+
+    codata Asks (Q : U 0) (R : Q → U 0) : U 0
+      | ask : Asks Q R → Q
+      | told : Π (p : Asks Q R) → R (ask p) → Asks Q R
+
+This is a program that asks, and takes an answer that fits (Hancock and Setzer 2000). `Monoid` in [`litmus.hypha`](litmus.hypha) has
+operations and then their laws. Only a line that gives something else can be used like this, not one that gives the type itself, such as
+`told`: a row says nothing about a child but its index.
+
 Two values are equal if they are made alike, so not if they only say the same. That can be said as codata, `Alike` in
 [`litmus.hypha`](litmus.hypha): a proof about two streams, by its own observations (as in Park 1981). `out` is all one can do with a value:
 `unfold` is not a pattern.
@@ -75,6 +85,10 @@ bigger than the row (Aczel and Mendler 1989). Without the rule, `ν` would be in
 **Indices.** A row says at which index each child is, but every value has all observations of its row. So the row starts with the
 index `i`, and what is asked at `suc n` becomes a function that also takes why: a `Same ℕ (suc n) i`. This is Henry Ford's choice of
 index: any, as long as it is `suc n` (named by McBride 1999). The function for an observation gives `this`, so one never sees it.
+
+**Earlier lines.** In a row, what follows a `field A D` depends on its `a : A`. So the type of a line is first read with `ask` as a variable,
+its `stands_as`, and then with a meaning for it: in the row, that `a`; for the observation, what `ask` finds in the same step; and
+for `codef`, what its line for `ask` says.
 
 **The notation.** `codata` makes a row, reading each line as `observed`, and a function for each, by its `observer`. `codef` makes a
 function of the state for each observation, by the cases of `U/Π/`, as a `helper`, and gives them to `unfold`. The state is what the
