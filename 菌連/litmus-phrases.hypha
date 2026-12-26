@@ -1,0 +1,50 @@
+keywords "../litmus/litmus.hypha"
+keywords "phrases.hypha"
+keywords "../spore/host.hypha"
+use "../hypha/lists.hypha"
+use "../litmus/laws.hypha"
+use "../hypha/language.hypha"
+use "phrases.hypha"
+host runtime
+
+// a file with these operators, some with nothing between them, and one that is a word
+def here = new_scope hypha runtime "菌連/litmus-phrases.hypha"
+def _ = stage here (parse "use \"../hypha/prelude.hypha\"\ninfixl minus ~like +\ninfixl ⊕\ndef a = 1\ndef f = 1\ndef minus = 1\ndef ⊕ = 1" plain_table)
+def by_fruiting ts = expression here (map token ts)
+def token t = if kind t == "list" | [symbol "parens", append [symbol "#%group", 0] (map token (1⌷t))] | symbol t
+
+// trees with at most n inside each other. ∧ and the like are macros, which fruiting rewrites to something else
+def tree n = tree_like (if n == 0 | choose 3 | choose 8) (n - 1)
+def tree_like which n
+  | which == 0 = ["word", "a"]
+  | which == 1 = ["word", "f"]
+  | which == 2 = ["word", operator_ 0]
+  | which == 3 = (let f = tree n: ["call", f, tree n])
+  | which == 4 = ["call", ["word", "f"], tree n]
+  | ⊤ = (let o = operator_ 0: let a = tree n: ["infix", o, a, tree n])
+def operator_ _ = one_from ["*", "+", "-", "++", "==", "<", "$", "∘", "minus", "⊕"]
+def code_of [what, a, …more]
+  | what == "word" = symbol a
+  | what == "call" = [code_of a, code_of more.head]
+  | ⊤ = [[symbol a, code_of more.head], code_of (1⌷more)]
+def terms_of t = (solve 1 λ q → phrase (allows here) ⊥ ⊥ t q).head
+def trees_of ts = solve 9 λ q → phrase (allows here) ⊥ ⊥ q ts
+def text_of last next t = printed text_of (allows here) last next t
+def spelled ts = if empty ts | "" | (if kind ts.head == "list" | "(" ++ spelled (1⌷ts.head) ++ ")" | ts.head) ++ (if empty ts.tail | "" | " " ++ spelled ts.tail)
+// each way to leave out one pair of parentheses
+def with_less ts
+  | empty ts = []
+  | kind ts.head == "list" = append (cons (append (1⌷ts.head) ts.tail) (map (λ xs → cons ["parens", xs] ts.tail) (with_less (1⌷ts.head)))) (map (cons ts.head) (with_less ts.tail))
+  | ⊤ = map (cons ts.head) (with_less ts.tail)
+def reads_as ts c = attempt (λ _ → by_fruiting ts == c) (λ _ → ⊥)
+
+litmus:
+  "a + a * f (f a) * (a - a)" = text_of ⊥ ⊥ ["infix", "+", ["word", "a"], ["infix", "*", ["infix", "*", ["word", "a"], ["call", ["word", "f"], ["call", ["word", "f"], ["word", "a"]]]], ["infix", "-", ["word", "a"], ["word", "a"]]]]
+  "(λ x → x) (λ y → y + a)" = text_of ⊥ ⊥ ["call", ["λ", "x", ["word", "x"]], ["λ", "y", ["infix", "+", ["word", "y"], ["word", "a"]]]]
+  // what 菌連 says is what fruiting reads as that tree, and no pair of parentheses could be left out
+  [] = law (random 300 1) (λ _ → tree 3) λ t → reads_as (terms_of t) (code_of t)
+  [] = law (random 300 2) (λ _ → tree 3) λ t → ¬ (any (λ ts → reads_as ts (code_of t)) (with_less (terms_of t)))
+  // the same relation reads it, as that tree alone
+  [] = law (random 100 3) (λ _ → tree 2) λ t → trees_of (terms_of t) == [t]
+  // the program that is made from the relation gives the same text
+  [] = law (random 300 4) (λ _ → tree 3) λ t → text_of ⊥ ⊥ t == spelled (terms_of t)
