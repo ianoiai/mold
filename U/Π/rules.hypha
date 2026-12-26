@@ -195,7 +195,7 @@ def by_cases s x a t given alts:
 def one_case s a given alt:
   def parts = cut (1⌷alt).tail.tail
   empty parts.equals ∧ complain s "a case needs an ="
-  def p = patterns s a (append given parts.before) [] [] [] []
+  def p = patterns s a (append given parts.before) [] (λ _ → ⊤) [] [] []
   def here = p.scope
   def side t = code (expect here t (expression here (tail parts.equals)))
   if empty p.respect
@@ -203,41 +203,41 @@ def one_case s a given alt:
   | case (λ f → side (p.respect (give f (map (λ q → evaluate here q.whole) (take (length p.trees - 1) p.trees))))) p.shapes [] p.trees
 def pattern_code p = if p == "x" | p | (if p.maker == "other" | 1⌷p | data [[symbol "%constant", p.maker], p.parameters, data (map pattern_code p.inner), p.view])
 
-def patterns s a ps forced trees shapes xs
+def patterns s a ps forced accepts trees shapes xs
   | empty ps = read_patterns s shapes xs trees [] a
   | tag (evaluate s a) ≠ "Π" = complain s ("too many patterns for " ++ type_text (evaluate s a))
-  | ⊤ = after s a ps forced trees shapes xs (pattern s (evaluate s a).domain (head ps))
-def after s a ps forced trees shapes xs p:
+  | ⊤ = after s a ps forced accepts trees shapes xs (pattern s (evaluate s a).domain (head ps) (λ v → accepts (append (map (λ q → evaluate s q.whole) trees) [v])))
+def after s a ps forced accepts trees shapes xs p:
   def here = p.scope
   map (λ v → solve_one here (evaluate here a).domain v (evaluate here p.tree.whole)) (concat (take 1 forced))
   def next = (evaluate here a).family
-  def rest = λ b → patterns here b (tail ps) (drop 1 forced) (append trees [p.tree]) (append shapes [p.shape]) (append xs p.variables)
+  def rest = λ b → patterns here b (tail ps) (drop 1 forced) accepts (append trees [p.tree]) (append shapes [p.shape]) (append xs p.variables)
   if empty p.respect
   | rest (quote type (next (evaluate here p.tree.whole)) 0)
   | if empty (tail ps)
     | read_patterns here (append shapes [p.shape]) xs (append trees [p.tree]) (p.respect next) a
     | complain s "a case for a constructor to respect must have it as the last pattern"
 
-def pattern s t p
-  | kind (head (words p)) == "symbol" ∧ known s (facts_of (head (words p))) = constructed s t (evaluate s (facts_of (head (words p)))) (tail (words p))
+def pattern s t p allowed
+  | kind (head (words p)) == "symbol" ∧ known s (facts_of (head (words p))) = constructed s t (evaluate s (facts_of (head (words p)))) (tail (words p)) allowed
   | kind p == "symbol" = let v = assume s p t: read_pattern v.scope "x" [[v.own]] (argument_tree v.own []) []
   | ⊤ = how (tag t) "pattern" no_pattern s t p
 def no_pattern s t _ = complain s ("not a pattern for " ++ type_text t)
-def constructed s t c ps:
+def constructed s t c ps allowed:
   tag t == "made" ∧ t.atom == c.owner ∨ complain s ("not a pattern for " ++ type_text t)
   def params = take c.parameters t.operands
   def its_type = instance c.signature (map worth params)
   def made_of = unroll its_type []
   def found = apart s t.operands (what_makes s made_of.end).operands
   def forced = map (λ y → take 1 (map one (filter (λ d → d.other == y.worth) found))) made_of.inputs
-  def p = patterns s (quote type its_type 0) ps forced [] [] []
+  def p = patterns s (quote type its_type 0) ps forced (λ vs → can_make s t (instance its_type vs) (give (evaluate s (call c.maker params 0)) vs) allowed) [] [] []
   def here = p.scope
   empty p.respect ∨ complain s "a case for a constructor to respect can't be inside another pattern"
   def made = evaluate here p.left
   tag made == "Π" ∧ complain s "this constructor needs more patterns"
   solve here t.operands (what_makes s made).operands
   def code_of_it = applied (call c.maker params 0) (map whole p.trees)
-  def shape_of_it = constructor_shape c.maker c.parameters p.shapes (view_of c.owner) (filter (possible s t) (evaluate s (siblings_of c.owner)))
+  def shape_of_it = constructor_shape c.maker c.parameters p.shapes (view_of c.owner) (filter (possible s t allowed) (evaluate s (siblings_of c.owner)))
   read_pattern here shape_of_it p.variables (argument_tree code_of_it p.trees) (how (tag made) "respects" (λ _ → []) made)
 def instance t vs = if empty vs | t | instance (t.family (head vs)) (tail vs)
 def applied f xs = if empty xs | f | applied [f, head xs] (tail xs)
@@ -262,7 +262,16 @@ def solved s x c:
   map (λ e → decide s (head e) (evaluate s (1⌷e))) all
   ⊤
 
-def possible s t c = ¬ (any (is_clash s) (apart s t.operands (ending s c (map worth (take c.of.parameters t.operands))).operands))
+def possible s t allowed c:
+  let params = take c.of.parameters t.operands: can_make s t (instance c.of.signature (map worth params)) (evaluate s (call c.maker params 0)) allowed
+def can_make s t of_type v allowed
+  | tag of_type == "Π" = let y = typical s of_type.domain: can_make s t (of_type.family y) (v y) allowed
+  | ⊤ = ¬ (any (is_clash s) (apart s t.operands (what_makes s of_type).operands)) ∧ allowed v
+def typical s t = if tag t == "made" ∧ is_free s t | only_one s t (evaluate s (siblings_of t.atom)) | someone t
+def only_one s t cs
+  | length cs ≠ 1 ∨ any (λ x → tag x.sort == "made" ∧ x.sort.atom == t.atom) (unroll (head cs).of.signature []).inputs = someone t
+  | ⊤ = let params = take (head cs).of.parameters t.operands: typically s (instance (head cs).of.signature (map worth params)) (evaluate s (call (head cs).maker params 0))
+def typically s t v = if tag t == "Π" | (let y = typical s t.domain: typically s (t.family y) (v y)) | v
 def is_clash s d = tag d.one == "made" ∧ tag d.other == "made" ∧ d.one.atom ≠ d.other.atom ∧ is_free s d.sort_of
 def ending s c vs = what_makes s (unroll (instance c.of.signature vs) []).end
 def is_free s t = tag t == "made" ∧ ¬ (any (λ c → tag (unroll c.of.signature []).end ≠ "made") (evaluate s (siblings_of t.atom)))

@@ -160,6 +160,10 @@ quotient, it would prove `0 ≡ 1`. `apart` gives the `difference`s that are lef
 is a clash of two constructors, the case isn't `possible`, and `covers` never asks for it. That is settled when the pattern is
 read, so it only knows of patterns to its left, which `covers` has split by then.
 
+A case can also be impossible for what is around it: `can_make` asks if a constructor with this value, and anything for the
+arguments after it, can still have the type expected, and `allowed` asks the same of the pattern around that. Anything is
+`typical`: a variable, or if a type has only one constructor, that, as what a pair is can depend on what is in it.
+
 What a type says about a constructor's argument is `forced`, and decided right after that argument is read, since the types of
 those after it can depend on it. `solved` has what was decided so far, as later decisions change it, and `variable_now` the type of a
 variable after them.
