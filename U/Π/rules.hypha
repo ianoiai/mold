@@ -289,9 +289,8 @@ def heading s ts:
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
   headed b.scope b.binders (products b.binders (code r.result)) (code r.result) (if empty alts | [] | alts.head.tail)
-def data_that_holds what_in s ts:
-  def x = head ts
-  def h = heading s ts
+def data_that_holds what_in s ts = data_headed what_in s (head ts) (heading s ts)
+def data_headed what_in s x h:
   def a = h.sort_code
   def t = evaluate s a
   def n = (must_be s "U" (unroll t []).end).index

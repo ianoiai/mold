@@ -1,0 +1,33 @@
+use "../Π/rules.hypha"
+
+def is_λ c = kind c == "list" ∧ length c == 3 ∧ name (head c) == "%λ"
+def is_data c = kind c == "list" ∧ ¬ (empty c) ∧ name (head c) == "%list"
+def substituted x a c
+  | c == x = a
+  | kind c ≠ "list" ∨ is_typed c = c
+  | is_λ c = let [_, [y], b] = c: (if y == x | c | lambda y (substituted x a b))
+  | ⊤ = map (substituted x a) c
+def filled_with f a = if is_λ f | (let [_, [x], b] = f: substituted x a b) | [f, a]
+def given_to f xs = if empty xs | f | given_to (filled_with f (head xs)) (tail xs)
+
+// code that something else has written, as an expression of type `t`, or of the type it has
+def checked s t c
+  | is_λ c ∧ tag t == "Π":
+      def [_, [x], b] = c
+      def v = assume s (symbol (stem (name x))) t.domain
+      abstraction s v.scope [binder v.own (quote type t.domain 0) 0] (checked v.scope (t.family (variable_of t.domain v.own)) (substituted x v.own b))
+  | ⊤ = expect s t (inferred s c)
+def inferred s c
+  | is_typed c = c
+  | kind c == "symbol" ∧ bound c typings = typed c (again s type (eval c typings))
+  | is_data c ∧ 1⌷c == "U" = typed c ["U", 2⌷c + 1]
+  | is_data c ∧ 1⌷c == "Π" ∧ is_λ (3⌷c):
+      def [_, _, a0, [_, [x], b]] = c
+      def a = inferred s a0
+      def v = assume s (symbol (stem (name x))) (value s a)
+      product s v.scope [binder v.own (code a) (level s a)] (inferred v.scope (substituted x v.own b))
+  | kind c ≠ "list" ∨ length c ≠ 2 = complain s ("can't tell the type of " ++ text s c)
+  | is_λ (head c) = inferred s (filled_with (head c) (1⌷c))
+  | ⊤:
+      def f = inferred s (head c)
+      application s f (checked s (must_be s "Π" (type_of s f)).domain (1⌷c))

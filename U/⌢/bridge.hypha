@@ -1,0 +1,188 @@
+use "core.hypha"
+
+// how two things are related: a variable `x` is `left`, `right`, and a bridge between them, which is an expression
+record crossing: crossed one_end other_end bridge_between
+def side n xs c
+  | kind c == "symbol" = (let found = filter (λ v → v.crossed == c) xs: if empty found | c | n⌷(head found))
+  | kind c ≠ "list" ∨ is_typed c = c
+  | ⊤ = map (side n xs) c
+def related s xs c
+  | is_typed c = c
+  | kind c == "symbol" = (let found = filter (λ v → v.crossed == c) xs: if empty found | bridge_of s c | (head found).bridge_between)
+  | is_λ c:
+      def [_, [x], b] = c
+      def v = crossing x (unique (plain x)) (unique (plain x)) (unique (plain x))
+      lambda v.one_end (lambda v.other_end (lambda v.bridge_between (related s (cons v xs) b)))
+  | is_data c = relation (related_type s xs (tail c))
+  | kind c == "list" ∧ length c == 2 ∧ name (head c) == "%constant" = related s xs (1⌷c)
+  | kind c == "list" ∧ length c == 2 = given_to (related s xs (head c)) (thrice s xs (1⌷c))
+  | ⊤ = complain s ("no bridge for " ++ text s c)
+def thrice s xs c = [side 1 xs c, side 2 xs c, related s xs c]
+def plain x = symbol (stem (name x))
+def relation r = let a = unique (symbol "a"): let b = unique (symbol "b"): lambda a (lambda b (r a b))
+def related_type s xs [f, …args]
+  | f == "U" = λ a b → arrows [a, b] (data ["U", head args])
+  | ⊤ = (how f "bridge" (λ _ → complain s ("no bridge for " ++ text s (data (cons f args)))) (map (thrice s xs) args))
+def arrows as b = if empty as | b | data ["Π", head as, lambda (symbol "_") (arrows (tail as) b)]
+former "Π":
+  bridge args = λ f g → pointwise args f g
+def pointwise [[a0, a1, a2], [b0, b1, b2]] f g:
+  def [x, y, p] = map unique [symbol "x", symbol "y", symbol "p"]
+  data ["Π", a0, lambda x (data ["Π", a1, lambda y (data ["Π", given_to a2 [x, y], lambda p (given_to b2 [x, y, p, [f, x], [g, y]])])])]
+
+// what has a bridge: for each definition, the ones that were made of it
+def bridges = extend ⊥
+def made_of u = if bound u bridges | eval u bridges | []
+def remember u v = if v ∈ made_of u | v | (let _ = put bridges u (cons v (made_of u)): v)
+def has_bridge s u = any (known s) (made_of u)
+def bridge_of s u = if has_bridge s u | head (filter (known s) (made_of u)) | complain s ("no bridge for " ++ stem (name u) ++ " yet: bridge " ++ stem (name u))
+def prime x = symbol (stem (name x) ++ "'")
+def related_to_itself s t u = inferred s (given_to (related s [] (quote type t 0)) [u, u])
+
+// bridge x: `x'`, and what that needs
+def bridge s ts:
+  def u = code (term s [head ts]).result
+  kind u == "symbol" ∧ bound u program ∨ complain s "bridge is for what is defined at the top"
+  parsed (cons (symbol "%begin") (concat (map (bridged s) (needs s [] [owner_of u])))) (tail ts)
+def is_rigid u = (unwind (eval u program) []).called == builtin "rigid"
+def end_of_type u = (unroll (eval u typings) []).end
+def owner_of u = if is_rigid u ∧ tag (end_of_type u) == "made" | (end_of_type u).atom | u
+def constructors_of s u = if known s (siblings_of u) | evaluate s (siblings_of u) | []
+def is_only_a_name s u = is_type u ∧ ¬ (known s (siblings_of u))
+def is_type u = is_rigid u ∧ tag (end_of_type u) == "U"
+// each after what it needs. `done` ends in what is being looked at
+def needs s seen us
+  | empty us = []
+  | head us ∈ seen ∨ has_bridge s (head us) = needs s seen (tail us)
+  | ⊤:
+      def u = head us
+      def first = needs s (cons u seen) (used_by s u)
+      append first (cons u (needs s (cons u (append first seen)) (tail us)))
+def used_by s u:
+  def cs = cons (quote type (eval u typings) 0) (if is_type u | map (λ c → quote type (eval c.maker typings) 0) (constructors_of s u) | [eval u program])
+  map owner_of (filter (λ x → bound x program ∧ bound x typings) (concat (map symbols_in cs)))
+def symbols_in c = if kind c == "symbol" | [c] | (if kind c == "list" | concat (map symbols_in c) | [])
+def bridged s u
+  | is_only_a_name s u = [name_only s u]
+  | is_type u = bridged_data s u
+  | is_by_cases (eval u program) = bridged_cases s u
+  | is_rigid u = complain s ("no bridge for " ++ stem (name u))
+  | ⊤:
+      def t = value s (related_to_itself s (eval u typings) u)
+      def c = code (checked s t (related s [] (eval u program)))
+      def v = unique (prime u)
+      remember u v
+      [(finish s (prime u) v t c).result]
+
+// a type that is nothing but a name, as those in rows are: another name
+def name_only s u:
+  def e = related_to_itself s (eval u typings) u
+  def v = unique (prime u)
+  def t = value s e
+  def info = [level_of (unroll t []).end - 1, t]
+  introduce s (prime u) v t (rigid t v info)
+  remember u v
+  rigid_code v (code e) [head info, code e]
+
+// a data type: the same constructors, with each argument three times
+def bridged_data s u:
+  def x = prime u
+  def cs = constructors_of s u
+  any (λ c → c.maker == u ∨ tag (end_of_type c.maker) ≠ "made") cs ∧ complain s ("no bridge for " ++ stem (name u))
+  def n = if empty cs | 0 | 3 * (head cs).of.parameters
+  def o = parameters_from (enter s) n (value s (related_to_itself s (eval u typings) u)) []
+  def sort_now = quote type o.remaining 0
+  def lines = map (λ c → constructor_line o.scope u x (map local o.binders) c.maker) cs
+  def made = (data_headed (λ n → n) s x (headed o.scope o.binders (products o.binders sort_now) sort_now lines)).result
+  remember u (code (term s [x]).result)
+  map (λ c → remember c.maker (code (term s [prime c.maker]).result)) cs
+  [made]
+def parameters_from s n t bs
+  | n == 0 = opened s bs t
+  | ⊤ = let v = assume s (symbol "x") t.domain: parameters_from v.scope (n - 1) (t.family (evaluate v.scope v.own)) (append bs [binder v.own (quote type t.domain 0) 0])
+def constructor_line inside u x params c:
+  def z = unique (symbol "type")
+  declare inside z λ s ts:
+    remember u (code (term s [x]).result)
+    def t = value s (related_to_itself s (eval c typings) c)
+    parsed (inferred s (quote type (instance t (map (evaluate s) params)) 0)) ts
+  [symbol "block", [symbol "group", 0, prime c, [symbol "block", [symbol "group", 0, z]]]]
+
+// a function by cases: the same clauses, with each pattern three times. Where a variable is for what earlier clauses left over, it is
+// taken apart, as what is known of a bridge depends on it
+record pattern_read: stands_for made_by inner_patterns              // a variable, or none; a constructor, or none; its patterns
+def is_by_cases c = (unwind c []).called == builtin "clauses"
+def clauses_in c = map clause_read (tail (2⌷(unwind c []).given))
+def clause_read [_, [_, …ss], c] = let [ps, _, right] = patterns_read ss c: [ps, right]
+def patterns_read ps c
+  | empty ps = [[], [], c]
+  | ⊤:
+      def [p, _, rest] = one_read (head ps) c
+      def [qs, _, right] = patterns_read (tail ps) rest
+      [cons p qs, [], right]
+def one_read p c
+  | p == "x" = (let [_, [x], b] = c: [pattern_read [x] [] [], [], b])
+  | kind (1⌷p) ≠ "list" ∨ name (1⌷p).head ≠ "%constant" = error "no bridge for a pattern of code"
+  | ⊤ = (let [qs, _, b] = patterns_read (tail (3⌷p)) c: [pattern_read [] [1⌷(1⌷p)] qs, [], b])
+
+def is_variable p = empty p.made_by
+def are_apart ps qs = any (λ i → is_apart (i⌷ps) (i⌷qs)) (range (length ps))
+def is_apart p q = ¬ (is_variable p) ∧ ¬ (is_variable q) ∧ (p.made_by ≠ q.made_by ∨ are_apart p.inner_patterns q.inner_patterns)
+def is_instance p q = is_variable q ∨ p.made_by == q.made_by ∧ are_instances p.inner_patterns q.inner_patterns
+def are_instances ps qs = ¬ (any (λ i → ¬ (is_instance (i⌷ps) (i⌷qs))) (range (length ps)))
+def split_by s ps qs
+  | empty ps = []
+  | is_variable (head ps) ∧ ¬ (is_variable (head qs)) = map (λ c → cons (pattern_read (head ps).stands_for [c.maker] (map (λ _ → pattern_read [unique (symbol "x")] [] []) (range c.arity))) (tail ps)) (constructors_of s (owner_of (head qs).made_by.head))
+  | ⊤:
+      def inner_ones = (if is_variable (head ps) | [] | split_by s (head ps).inner_patterns (head qs).inner_patterns)
+      if empty inner_ones
+      | map (cons (head ps)) (split_by s (tail ps) (tail qs))
+      | map (λ ws → cons (pattern_read (head ps).stands_for (head ps).made_by ws) (tail ps)) inner_ones
+def left_over s ps earlier = if any (are_instances ps) earlier | [] | each_split s ps earlier (filter (λ qs → ¬ (are_apart ps qs) ∧ ¬ (empty (split_by s ps qs))) earlier)
+def each_split s ps earlier others = if empty others | [ps] | concat (map (λ rs → left_over s rs earlier) (split_by s ps (head others)))
+// one that can't be is dropped. If it can, `by_cases` will miss it
+def can_be_written s a qs = attempt (λ _ → let _ = patterns (enter s) a (tokens_of (map written_out qs)) [] (λ _ → ⊤) [] [] []: ⊤) (λ _ → ⊥)
+def all_clauses s a cs earlier:
+  if empty cs
+  | []
+  | def [ps, right] = head cs
+    def found = left_over s ps earlier
+    append (map (λ qs → [qs, right]) (if found == [ps] | found | filter (can_be_written s a) found)) (all_clauses s a (tail cs) (append earlier [ps]))
+
+def bridged_cases s u:
+  def x = prime u
+  def a = code (related_to_itself s (eval u typings) u)
+  [(by_cases s x a (evaluate s a) [] (map (clause_line s u x) (all_clauses s a (clauses_in (eval u program)) []))).result]
+def clause_line s u x [ps, right]:
+  def z = unique (symbol "right")
+  def ws = map written_out ps
+  declare s z λ _ ts → parsed (typed z ["hole", λ here t → right_side here t u x (concat (map (⌷ 1) ws)) right]) ts
+  [symbol "block", append [symbol "group", 0] (append (tokens_of ws) [symbol "=", z])]
+def right_side here t u x vs right:
+  remember u (code (term here [x]).result)
+  checked here t (related here (map (λ v → crossing v.crossed (code (word here v.one_end)) (code (word here v.other_end)) (word here v.bridge_between)) vs) right)
+def word s w = if kind w == "symbol" | (term s [w]).result | given_each s (word s (head w)) (map (word s) (tail w))
+def tokens_of ws = concat (map head ws)
+// of a pattern: the three to write, and what its variables become. A bridge that is made is a list
+def written_out p:
+  def [a, b, c] = map unique [symbol "x", symbol "y", symbol "p"]
+  if is_variable p
+  | [[a, b, c], [crossing p.stands_for.head a b c], [a, b, c]]
+  | def ws = map written_out p.inner_patterns
+    def maker_now = prime p.made_by.head
+    def itself = cons maker_now (concat (map (⌷ 2) ws))
+    [[a, b, [symbol "parens", append [symbol "group", 0, maker_now] (tokens_of ws)]]
+      , append (map (λ v → crossing v a b itself) p.stands_for) (concat (map (⌷ 1) ws)), [a, b, itself]]
+
+// rel a: how `a` is related to itself. Br A a b: the bridges from `a` to `b`
+def closed s c = any (λ l → mentions l.local c) (locals s) ∧ complain s "this is only for what is defined at the top"
+def reflexive s a:
+  closed s (code a)
+  checked s (value s (related_to_itself s (type_of s a) (code a))) (related s [] (code a))
+def bridge_type s t a b:
+  closed s (code t)
+  level s t
+  def its = value s t
+  inferred s (given_to (related s [] (code t)) [code (expect s its a), code (expect s its b)])
+
+def keywords = [["bridge", bridge], ["rel", reading 1 reflexive], ["Br", reading 3 bridge_type]]

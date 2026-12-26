@@ -1,0 +1,112 @@
+use "⌢.hypha"
+keywords "../../litmus/litmus.hypha"
+
+data Vec (A : U 0) : ℕ → U 0
+  | nil : Vec A 0
+  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
+def id (A : U 0) (x : A) : A = x
+def second (A : U 0) (x y : A) : A = y
+bridge second
+bridge id
+bridge *
+
+litmus:
+  "ℕ' 1 2 : U 0" = Br ℕ 1 2
+  "suc' 1 1 (suc' 0 0 zero') : ℕ' 2 2" = rel (1 * 2)
+  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x5 : (x0 : U 0) → (x1 : U 0) → (x2 : x0 → x1 → U 0) → (x3 : x0) → (x4 : x1) → x2 x3 x4 → x2 x3 x4" = id'
+  "suc' 1 1 (suc' 0 0 zero') : ℕ' 2 2":                      // a clause for what is left over
+    def f : ℕ → ℕ → ℕ
+      | 0 (suc 0) = 0
+      | (suc (suc m)) n = n
+      | m n = m + n
+    bridge f
+    rel (f 1 1)
+  "zero' : ℕ' 0 0":                                          // where not everything can be left over
+    def f (A : U 0) : Π (n : ℕ) → Vec A (suc n) → ℕ
+      | _ (cons _ x nil) = 0
+      | n xs = 1
+    bridge f
+    rel (f ℕ 0 (cons 0 1 nil))
+  "suc' 6 6 (suc' 5 5 (suc' 4 4 (suc' 3 3 (suc' 2 2 (suc' 1 1 (suc' 0 0 zero')))))) : ℕ' 7 7":
+    def ack : ℕ → ℕ → ℕ
+      | 0 n = suc n
+      | (suc m) 0 = ack m 1
+      | (suc m) (suc n) = ack m (ack (suc m) n)
+    bridge ack
+    rel (ack 2 2)
+  "λ x0 → λ x1 → Empty' x0 x1 : Empty → Empty → U 0":
+    data Empty : U 0
+    bridge Empty
+    Empty'
+  fails "no bridge for ℕ yet: bridge ℕ":
+    data ℕ : U 0
+      | zero : ℕ
+    rel zero
+  fails "this is only for what is defined at the top":
+    def f (n : ℕ) : ℕ' n n = rel n
+    f
+  fails "this is only for what is defined at the top":
+    def f (A : U 0) (x y : A) : U 0 = Br A x y
+    f
+  fails "this pattern is for suc m, not 0":                  // unlike numbers aren't related
+    def f : Br ℕ 0 1 → ℕ
+      | (suc' m n p) = 0
+    f
+
+// what holds for every function of a type, as it can't look at `A` (Reynolds 1983, Wadler 1989)
+data Same (A : U 0) (a : A) : A → U 0
+  | this : Same A a a
+data List (A : U 0) : U 0
+  | none : List A
+  | more : A → List A → List A
+def ++ (A : U 0) : List A → List A → List A
+  | none ys = ys
+  | (more x xs) ys = more x ((++) A xs ys)
+def rev (A : U 0) : List A → List A
+  | none = none
+  | (more x xs) = (++) A (rev A xs) (more x none)
+def map (A B : U 0) (f : A → B) : List A → List B
+  | none = none
+  | (more x xs) = more (f x) (map A B f xs)
+bridge rev
+
+def graph (A B : U 0) (f : A → B) (x : A) (y : B) : U 0 = Same B (f x) y
+def under (A B : U 0) (f : A → B) (a : A) : Π (b : A) → Same A a b → Same B (f a) (f b)
+  | _ this = this
+def to_map (A B : U 0) (f : A → B) : Π (xs : List A) → List' A B (graph A B f) xs (map A B f xs)
+  | none = none'
+  | (more x xs) = more' x (f x) this xs (map A B f xs) (to_map A B f xs)
+def two (A B : U 0) (f : A → B) (x : A) (xs : List A) : Π (y : B) (ys : List B) → Same B (f x) y → Same (List B) (map A B f xs) ys → Same (List B) (more (f x) (map A B f xs)) (more y ys)
+  | _ _ this this = this
+def from_map (A B : U 0) (f : A → B) : Π (xs : List A) (ys : List B) → List' A B (graph A B f) xs ys → Same (List B) (map A B f xs) ys
+  | _ _ none' = this
+  | _ _ (more' x y p xs ys q) = two A B f x xs y ys p (from_map A B f xs ys q)
+def rev_is_natural (A B : U 0) (f : A → B) (xs : List A) : Same (List B) (map A B f (rev A xs)) (rev B (map A B f xs)) = from_map A B f (rev A xs) (rev B (map A B f xs)) (rev' A B (graph A B f) xs (map A B f xs) (to_map A B f xs))
+
+litmus:
+  "this (List ℕ) (more ℕ 3 (more ℕ 2 (none ℕ))) : Same (List ℕ) (more ℕ 3 (more ℕ 2 (none ℕ))) (more ℕ 3 (more ℕ 2 (none ℕ)))" = rev_is_natural ℕ ℕ suc (more 1 (more 2 none))
+  "this ℕ 5 : Same ℕ 5 5" = id' ℕ ℕ (λ (x y : ℕ) → Same ℕ x 5) 5 5 this
+
+// a program that uses a counter can't tell how it counts (Mitchell 1986)
+def client (Q : U 0) (start : Q) (step : Q → Q) (seen : Q → ℕ) : ℕ = seen (step (step start)) + seen start
+def length : List ℕ → ℕ
+  | none = 0
+  | (more _ xs) = suc (length xs)
+def push (xs : List ℕ) : List ℕ = more 0 xs
+bridge client
+data Counts : ℕ → List ℕ → U 0
+  | counts : Π (xs : List ℕ) → Counts (length xs) xs
+def refl' : Π (n : ℕ) → ℕ' n n
+  | 0 = zero'
+  | (suc n) = suc' n n (refl' n)
+def step' : Π (n : ℕ) (xs : List ℕ) → Counts n xs → Counts (suc n) (more 0 xs)
+  | _ _ (counts xs) = counts (more 0 xs)
+def seen' : Π (n : ℕ) (xs : List ℕ) → Counts n xs → ℕ' n (length xs)
+  | _ _ (counts xs) = refl' (length xs)
+def alike : ℕ' (client ℕ 0 suc (λ (n : ℕ) → n)) (client (List ℕ) none push length) = client' ℕ (List ℕ) Counts 0 none (counts none) suc push step' (λ (n : ℕ) → n) length seen'
+
+bridge ℕ'
+bridge second'                                              // and what was made is as good as any
+litmus:
+  "suc' 1 1 (suc' 0 0 zero') : ℕ' 2 2" = alike
+  "zero'' : ℕ'' 0 0 zero' 0 0 zero' zero' zero'" = rel (rel 0)
