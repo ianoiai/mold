@@ -84,7 +84,7 @@ def codata s ts:
   def o = opening inside (map (λ b → assumption b.local (evaluate inside b.domain)) bs) ⊥
   def left = instance t params
   def f = indexed (value inside (index_type inside left)) ⊥ (tag left == "Π")
-  def place_of here u = if is_child d u ∧ take (length bs) u.values == params | [value here (index here f.over (drop (length bs) (operands_of u)))] | ⊥
+  def place_of here u = if is_child d u ∧ codes (take (length bs) (operands_of u)) 0 == codes (map (λ b → argument (evaluate inside b.domain) (evaluate inside b.local)) bs) 0 | [value here (index here f.over (drop (length bs) (operands_of u)))] | ⊥
   def ls = map (read_observation inside) h.its_lines
   map (λ l → is_only_that inside d (head l) (observed inside place_of (1⌷l) [])) ls
   def own = a_name s x bs

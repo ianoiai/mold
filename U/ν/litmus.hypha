@@ -154,3 +154,13 @@ litmus:
       | (firsts _ _ (f n)) = same
       | (rests _ _ (f n)) = f (suc n)
     f
+
+codata Walk (A : U 0) (f : A → A) : U 0                     // a parameter can be a function
+  | here : Walk A f → A
+  | on : Walk A f → Walk A f
+codef walk (A : U 0) (f : A → A) : A → Walk A f
+  | (here (walk a)) = a
+  | (on (walk a)) = walk A f (f a)
+
+litmus:
+  "2 : ℕ" = here (on (on (walk ℕ suc 0)))
