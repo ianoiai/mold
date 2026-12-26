@@ -22,7 +22,7 @@ A line that is just an expression shows its normal form and its type.
 | [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
 | [`print.hypha`](print.hypha) | normal code as text |
 
-`U/≡/`, `U/□/`, `U/Γ/`, `U/⇓/` and `U/÷/` are on top of this.
+`U/≡/`, `U/□/`, `U/Γ/`, `U/⇓/`, `U/÷/` and `U/μ/` are on top of this.
 
 ## Definitions
 

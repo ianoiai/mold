@@ -11,6 +11,7 @@ In the text, the theory in `Π/` is called UΠ, and so on.
 | [`Γ/`](Γ) | a library in `□/`: code with variables, in a context. And ϝ with types |
 | [`⇓/`](⇓) | `Π/` with `run`, and `repr`, which says what a name is when a program runs |
 | [`÷/`](÷) | `Π/` with proofs that only matter by being there |
+| [`μ/`](μ) | a library in `Π/`: data types from descriptions, with one induction for all |
 
     node spore/spore.mjs gen/hypha.vau U/≡/nbe.hypha   check a proof
     node spore/spore.mjs gen/hypha.vau U/□/demo.hypha  write, read and run code
