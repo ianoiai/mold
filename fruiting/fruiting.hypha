@@ -1,6 +1,7 @@
 use "../hypha/lists.hypha"
 use "../mycelium/mycelium.hypha"
 keywords "../spore/host.hypha"
+keywords "../菌連/phrases.hypha"
 host file_text identical
 
 def file_of s = eval (symbol "%file") s
@@ -46,18 +47,11 @@ def calls s f ts = if empty ts | f | calls s (call s f (tail ts.head)) ts.tail
 def group s g:
   set "line" (1⌷g) s
   expression s g.tail.tail
-def fruit s ts = fruit_after ⊥ s ts
-def fruit_after last s ts = let [f, rest] = term s ts: grow s f rest last
-def grow s f ts last:
-  if ends ts
-  | [f, ts]
-  | def x = ts.head
-    def verdict = (if kind x == "symbol" | ask s (id x s) last | "operand")
-    match verdict
-    | verdict == "operand" = (let [a, rest] = term s ts: grow s (call s f a) rest last)
-    | verdict == "take" = (let [b, rest] = fruit_after (id x s) s ts.tail: grow s (infix s x f b) rest last)
-    | verdict == "stop" = [f, ts]
-    | ⊤ = oops s (verdict ++ " " ++ name last ++ " and " ++ name x)
+def fruit s ts = fruit_after s ⊥ ts
+def fruit_after s last ts = let [f, rest] = term s ts: grow s last f rest
+def grow s last f ts = if ends ts | [f, ts] | grown (grow s last) (fruit_after s) (allows s) (combined s) last f ts (stopped s last f ts)
+def combined s [what, f, x, …more] = if what == "call" | call s f x | infix s f x more.head
+def stopped s last f ts = if allows s "stops" last ts.head | [f, ts] | oops s (verdict s last ts.head ++ " " ++ name last ++ " and " ++ name ts.head)
 
 def ask s next last:
   def rule = get "rule" s
@@ -71,12 +65,12 @@ def ask s next last:
     (if before | last_of before | (let v = rule facts last next: let _ = put memo key (cons [last, next, v] seen): v))
 def last_of r = 2⌷r
 def allows s what last next
-  | what == "stands" = last ≠ "%call" ∨ verdict s ⊥ next == "operand"
+  | what == "stands" = last ≠ [] ∨ verdict s ⊥ next == "operand"
   | ¬ next = ⊤
-  | last == "%call" = what == "stops"
-  | next == "%call" = what == "takes"
+  | last == [] = what == "stops"
+  | next == [] = what == "takes"
   | ⊤ = verdict s last next == (if what == "takes" | "take" | "stop")
-def verdict s last next = ask s (id (symbol next) s) (last ∧ id (symbol last) s)
+def verdict s last next = if kind next == "symbol" | ask s (id next s) (last ∧ id last s) | "operand"
 def add_facts s new:
   def old = get "facts" s
   set "facts" (append (filter (λ f → ¬ (f ∈ old)) new) old) s

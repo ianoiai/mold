@@ -33,12 +33,15 @@ What a name means is an object, and `same` and `agree` ask whether it is that on
 waiting for this operand, or `⊥`; that is `fruit_after`. A keyword may use both sides as an infix operator, with terms already rewritten; `infix` calls it
 with the rest.
 
+**Grammar.** Calls and operators are read by code that [`菌連/phrases.hypha`](../菌連/phrases.hypha) makes from its grammar, with the keyword `grown`. `combined`
+says what a tree means, and `stopped` what happens at a term that doesn't go on.
+
 **Operators.** `ask` is the grammar's verdict on two operators, remembered by both names until its facts change. The same names
 can still mean different things, so what they mean is compared too. `add_facts` adds each fact once, however many files it
 comes through. Keywords are operators only if a fact says so.
 
-`allows s what last next` is for printing, and takes names: whether an operand of `last` `"takes"` the operator `next`, or `"stops"` before it, and
-if the word `next` `"stands"` for itself after `last`. `⊥` is no operator, and `"%call"` is what's between a function and its argument.
+`allows s what last next` says whether an operand of `last` `"takes"` the operator `next`, or `"stops"` before it, and
+if the word `next` `"stands"` for itself after `last`. `⊥` is no operator, and `[]` is what is between a function and its argument.
 
 **Blocks and files.**
 

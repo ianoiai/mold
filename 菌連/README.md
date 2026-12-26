@@ -11,7 +11,7 @@ binders, calls, typing rules that check, infer and find, and proof search for th
 | [`rules.hypha`](rules.hypha) | typing rules as relations |
 | [`regular.hypha`](regular.hypha) | texts that a regex of [`serpula/`](../serpula) matches, as a relation |
 | [`tabled.hypha`](tabled.hypha) | relations over a text as automata, for [`serpula/`](../serpula) |
-| [`phrases.hypha`](phrases.hypha) | what fruiting reads as which tree, as a relation, and a printer made from it |
+| [`phrases.hypha`](phrases.hypha) | what fruiting reads as which tree, as a relation, with a printer and fruiting's own parser made from it |
 | [`find.hypha`](find.hypha) | `find`, a keyword for `U/Π/` and the theories on it |
 | [`search.hypha`](search.hypha), [`waiting.hypha`](waiting.hypha), [`names.hypha`](names.hypha), [`calls.hypha`](calls.hypha) | how it works, each on top of those before |
 | [`notation.hypha`](notation.hypha), [`naming.hypha`](naming.hypha) | the keywords `fresh`, `either` and `new` |
@@ -126,12 +126,18 @@ Rendel and Ostermann's invertible syntax (2010): from a tree it finds terms, tho
 
 and a term is a word or `["parens", terms]`. An operator needs no parentheses if `last` lets it in and it lets nothing go to `next`. Its operands are then
 between `last` and it, and it and `next`, so an operator at the edge of an operand is asked about too. That is right for any operators, also where two have no
-precedence between them, which a number for each could not say (precedence as a graph is Danielsson and Norell's, 2011). A call is an operator too, `"%call"`.
-`holds` is what knows the operators, as `allows s` in [`fruiting/`](../fruiting) does. Fruiting takes a `λ` in more places than this does, and still parses by itself.
+precedence between them, which a number for each could not say (precedence as a graph is Danielsson and Norell's, 2011). A call is an operator too, `[]`, as there is nothing between its two terms.
+`holds` is what knows the operators, as `allows s` in [`fruiting/`](../fruiting) does. Fruiting takes a `λ` in more places than this does.
 
 `printed self holds last next t` is code: what `phrase` does for a tree `t` that is known. `read` is run once while rewriting, with nothing known, so each
 answer is a case. What waits in it is what the case does: `asked` is a test, `phrase` a call of `self`, and `joined` puts texts together. So no solver is left
 in the program, which goes over the tree once. `found_in` gives where the unknowns of a case are in `t`, and what has to be equal.
+
+`grown grow self holds made last f terms stopped` is the other way, and is how [`fruiting/`](../fruiting) parses. The tree `f` is there, and terms are left. A
+case starts with a phrase after the same `last`, so `f` can be that one: taking it as read is how left recursion is removed (Rosenkrantz and Lewis 1970). What
+comes between is dropped from the terms, `self` reads the phrase after it, and `grow` goes on with the tree that is `made`. If no case fits, the result is
+`stopped`. The case is chosen by the next term alone. What `next` allows isn't asked, as `self` only comes back where it stops. What a tree starts with isn't
+from the grammar: in fruiting that is `term`, where keywords come in.
 
 [`litmus-phrases.hypha`](litmus-phrases.hypha) has fruiting read what is printed for random trees, and also with each pair of parentheses left out.
 
