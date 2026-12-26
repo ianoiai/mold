@@ -2,7 +2,7 @@
 mold=$(cd "$(dirname "$0")" && pwd) away=$(mktemp -d) cores=$(getconf _NPROCESSORS_ONLN)
 trap 'rm -rf "$away"' EXIT
 ulimit -t 180
-cp -R "$mold"/* "$away" && cd "$away" && mkdir said && mkfifo events
+cp -R "$mold"/* "$mold/.github" "$away" && cd "$away" && mkdir said && mkfifo events
 timed=$(command -v timeout > /dev/null && echo timeout 180)
 commands="timed='$timed'"'
 spore() { $timed node spore/spore.mjs "$@"; }
@@ -35,13 +35,17 @@ FAIL echo 1; false
 
 1 ok'
 
+cat > all <<end
+$ GIT_DIR='$(git -C "$mold" rev-parse --absolute-git-dir)' sh -c 'agar/page/make _page && node agar/page/check.mjs _page'
+9 ok
+end
 awk '
   function told() { if (n) print "\"" n " ok\""; n = 0 }
   FNR == 1 { told(); inside = 0; print "$ hypha " FILENAME }
   /^[^ ]/ { told(); inside = /^litmus:/ }
   inside && /^  [^ ]/ && !/^  \/\// { n++ }
   END { told() }
-' */*litmus*.hypha */*/*litmus*.hypha > all
+' */*litmus*.hypha */*/*litmus*.hypha >> all
 cat litmus/commands.txt >> all
 for f in $files; do echo "$ hypha --translate $f.hypha | cmp - gen/$f.vau"; done >> all
 told=$(run all)
