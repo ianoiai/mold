@@ -61,12 +61,28 @@ litmus:
   fails "f doesn't cover every case":
     def f : Π (m : ℕ) → Le m 3 → ℕ
       | _ (up _ n p) = n
-  "2 : ℕ":           // a type is what its row says, so this is Nat too
+  fails "expected Other, got Nat":        // the same row, but another name
     data Other : U 0
       | this : Other
       | that : Other → Other
     def one : Other = s z
-    count ⊤ (row Nat) (at ⋆) one
+    one
+  "2 : ℕ":           // a row without a name is a type too
+    count ⊤ (or (ends ⋆) (child ⋆ (ends ⋆))) (at ⋆) (node (right ⋆) (more ⋆ stop (node (left ⋆) none) none))
+  // types and values are shown as those of U/Π
+  "cons ℕ z 1 (nil ℕ) : Vec ℕ (s z)":
+    def v : Vec ℕ (s z) = cons z 1 nil
+    v
+  "λ x0 → λ x1 → link Nat x0 x1 : Nat → List Nat → List Nat" = λ (n : Nat) (ns : List Nat) → link Nat n ns
+  "λ x0 → Le z x0 : Nat → U 0":
+    data Le : Nat → Nat → U 0
+      | low : Π (n : Nat) → Le z n
+      | up : Π (m n : Nat) → Le m n → Le (s m) (s n)
+    Le z
+  "λ x0 → row (List x0) : U 0 → Row ⊤" = row List
+  fails "expected Vec ℕ (s z), got Vec ℕ z":
+    def v : Vec ℕ (s z) = nil ℕ
+    v
   fails "a row can't have a function to its own type":
     data Tree : U 0
       | grow : (ℕ → Tree) → Tree

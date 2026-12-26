@@ -10,9 +10,9 @@ and Setzer (1999, and 2006 for families, whose indices are computed as here), an
       | empty_list : List A
       | link : A → List A → List A
 
-`data` is written as in `U/Π/`, and constructors and patterns are used as there. Here it writes the row, and is short for
+`data` is written as in `U/Π/`, and constructors and patterns are used as there. Here it writes the row, and is short for this, where `T` is a new name
 
-    or (ends ⋆) (field A (λ (x : A) → child ⊤ ⋆ (ends ⊤ ⋆)))
+    called T (or (ends ⋆) (field A (λ (x : A) → child ⊤ ⋆ (ends ⊤ ⋆))))
 
 | | |
 |---|---|
@@ -22,6 +22,7 @@ and Setzer (1999, and 2006 for families, whose indices are computed as here), an
 | `field A D` | an `A`, and then `D a`, which can depend on it |
 | `child i D` | a value of the type itself, with index `i`, and then `D` |
 | `or D E` | the constructors of `D` and those of `E` |
+| `called T D` | `D`, with a name: a type `T` that is only for this |
 | `μ I D i` | the type |
 | `ind I D P step` | induction, for all of them |
 | `count` | how many constructors a value has: a function on all of them |
@@ -33,7 +34,8 @@ and Setzer (1999, and 2006 for families, whose indices are computed as here), an
 | [`data.hypha`](data.hypha) | the notation |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
 
-Two types with the same row are the same type, and types are shown as their rows. A row has at least one constructor, is in
+Every `data` makes a type of its own, and types and values are shown as those of `U/Π/`. Two rows without a name that are the same make
+the same type. With `run`, values are still shown as what they are made of. What `data` writes has at least one constructor, is in
 `U 0`, and a `child` can't be a function, as in `(ℕ → Tree) → Tree`. For what a row can't say, `use` a file with the `data` of `U/Π/`.
 
 ## How it works
@@ -62,5 +64,10 @@ expression: `as_expression` and `variables_of`.
 | `row_of` | the row of a constructor. `is_child` says which arguments are children |
 | `shape f k n xs` | the shape for constructor `k` of `n`, by `f`, which makes an expression or a pattern |
 | `pattern_of`, `value_of` | what a constructor is in a pattern, and as a value where its type is known |
+
+**Names.** `described` makes a type without constructors, such as `List A`, and puts it into the row with `called`. This is a label of
+McBride and McKinna (2004): what a type is called is part of the type. So two types with the same constructors differ, and normal
+code says how to show it. `made_by` has the constructors for a name. `type_seen`, `value_seen` and `row_seen` turn normal code into
+what `U/Π/` would have for it, or leave it, if there is no name or something in it waits for a variable.
 
 A constructor also is a definition, with its parameters, for where no type is known.
