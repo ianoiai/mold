@@ -43,6 +43,40 @@ codef down : ℕ → Stream ℕ
   | (rest (down 0)) = down 9
   | (rest (down (suc n))) = down n
 
+codata Stack (A : U 0) : ℕ → U 0                            // one that knows its height, so an empty one has no top
+  | peek : Π (n : ℕ) → Stack A (suc n) → A
+  | pop : Π (n : ℕ) → Stack A (suc n) → Stack A n
+  | push : Π (n : ℕ) → Stack A n → A → Stack A (suc n)
+data Vec (A : U 0) : ℕ → U 0
+  | nil : Vec A 0
+  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
+codef stack (A : U 0) : Π (n : ℕ) → Vec A n → Stack A n
+  | (peek _ (stack _ (cons _ x xs))) = x
+  | (pop _ (stack _ (cons n x xs))) = stack A n xs
+  | (push _ (stack n xs) x) = stack A (suc n) (cons n x xs)
+
+codata Alike (A : U 0) : Stream A → Stream A → U 0          // two streams that say the same, however they are made
+  | firsts : Π (s t : Stream A) → Alike A s t → Id A (first s) (first t)
+  | rests : Π (s t : Stream A) → Alike A s t → Alike A (rest s) (rest t)
+codef itself (A : U 0) : Π (s : Stream A) → Alike A s s
+  | (firsts _ _ (itself s)) = same
+  | (rests _ _ (itself s)) = itself A (rest s)
+codef count_ones : ℕ → Stream ℕ
+  | (first (count_ones n)) = 1
+  | (rest (count_ones n)) = count_ones (suc n)
+codef all_ones : Π (n : ℕ) → Alike ℕ ones (count_ones n)
+  | (firsts _ _ (all_ones n)) = same
+  | (rests _ _ (all_ones n)) = all_ones (suc n)
+
+codata Door : ℕ → U 0                                       // what can be done depends on where one is
+  | opened : Door 0 → Door 1
+  | closed : Door 1 → Door 0
+  | times : Π (n : ℕ) → Door n → ℕ
+codef door (k : ℕ) : ℕ → Π (n : ℕ) → Door n
+  | (opened (door m _)) = door k (m + k) 1
+  | (closed (door m _)) = door k m 0
+  | (times _ (door m _)) = m
+
 litmus:
   "8 : ℕ" = nth ℕ 5 (nats 3)
   "56 : ℕ" = nth ℕ 10 (map ℕ ℕ (λ (n : ℕ) → n + 1) (fib 0 1))
@@ -80,7 +114,7 @@ litmus:
     final data Big : U 0
       | big : U 0 → Big
     Big
-  fails "bad must take a value of the type itself":
+  fails "an observation must take a value of the type itself":
     codata Bad : U 0
       | bad : ℕ → Bad
     Bad
@@ -88,9 +122,9 @@ litmus:
     codata Bad : U 0
       | bad : Bad → (Bad → ℕ)
     Bad
-  fails "codata has no indices, and is in U 0":
-    codata Bad : ℕ → U 0
-      | bad : Bad 0 → ℕ
+  fails "codata is in U 0":
+    codata Bad : U 1
+      | bad : Bad → ℕ
     Bad
   // two states that can't be told apart by what they are: nothing is assumed about it
   fails "f doesn't cover every case":
@@ -99,4 +133,24 @@ litmus:
       | there : At (nats 0)
     def f : At ones → ℕ
       | here = 0
+    f
+
+litmus:
+  "8 : ℕ" = peek 0 (pop 1 (stack ℕ 2 (cons 1 7 (cons 0 8 nil))))
+  "5 : ℕ" = peek 0 (push 0 (stack ℕ 0 nil) 5)
+  "λ x0 → λ x1 → Stack x0 x1 : U 0 → ℕ → U 0" = Stack
+  "same ℕ 1 : Id ℕ 1 1" = firsts (rest ones) (rest (count_ones 0)) (rests ones (count_ones 0) (all_ones 0))
+  "6 : ℕ" = times 1 (opened (closed (opened (door 3 0 0))))
+  fails "expected Stack ℕ 1, got Stack ℕ 0" = peek 0 (stack ℕ 0 nil)
+  fails "expected Door 0, got Door 1" = opened (opened (door 1 0 0))
+  fails "expected Same ℕ n (suc n), got Same ℕ n n":
+    codef f : Π (n : ℕ) → ℕ → Stack ℕ n
+      | (peek _ (f _ x)) = x
+      | (pop n (f _ x)) = f n x
+      | (push n (f _ x) y) = f n x
+    f
+  fails "expected Id ℕ 1 n, got Id ℕ 1 1":
+    codef f : Π (n : ℕ) → Alike ℕ ones (nats n)
+      | (firsts _ _ (f n)) = same
+      | (rests _ _ (f n)) = f (suc n)
     f

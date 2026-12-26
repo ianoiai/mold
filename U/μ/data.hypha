@@ -2,7 +2,7 @@ use "../Π/rules.hypha"
 
 def library = extend ⊥                                      // the names of rows.hypha, once `these are the rows`
 def remember s ts:
-  known_to_library s ["⊤", "⋆", "Σ", "pair", "left", "right", "ends", "field", "child", "or", "called", "at", "Tree", "node", "none", "more"]
+  known_to_library s ["⊤", "⋆", "Σ", "pair", "left", "right", "ends", "field", "child", "or", "called", "at", "Row", "Tree", "node", "none", "more"]
   map (named_inside s) ["node", "none", "more", "pair", "left", "right", "⋆"]
   shown_by "Tree" type_seen
   shown_by "node" value_seen

@@ -29,6 +29,9 @@ def out (I : U 0) (D : Row I) : Π (i : I) → ν I D i → Step I D (ν I D) i
   | _ (unfold S f i s) = after I D S (ν I D) (unfold I D S f) i (f i s)
 sealed ν
 
-def at_unit (P : ⊤ → U 0) (p : P ⋆) : Π (i : ⊤) → P i
-  | ⋆ = p
-def from (D : Row ⊤) (S : U 0) (f : S → Step ⊤ D (λ (i : ⊤) → S) ⋆) (s : S) : ν ⊤ D ⋆ = unfold (λ (i : ⊤) → S) (at_unit (λ (i : ⊤) → S → Step ⊤ D (λ (i : ⊤) → S) i) f) ⋆ s
+data Same (A : U 0) (a : A) : A → U 0
+  | this : Same A a a
+def fst (A : U 0) (B : A → U 0) : Σ A B → A
+  | (pair a b) = a
+def snd (A : U 0) (B : A → U 0) : Π (p : Σ A B) → B (fst A B p)
+  | (pair a b) = b

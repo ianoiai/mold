@@ -11,7 +11,6 @@ the rest. `μ` makes a type of a row by what its values are made of, and `ν` by
 | `ν I D i` | the type of a row `D`, at index `i` |
 | `out I D i x` | all there is to see of `x`: a `Step`, with a `ν` for each child |
 | `unfold S f i s` | what `f` says about the state `s`, and about each state after it |
-| `from D S f s` | the same without an index |
 
 | File | |
 |---|---|
@@ -40,8 +39,24 @@ The lines of `codef` are copatterns (Abel, Pientka, Thibodeau and Setzer 2013), 
 call of the function, with its parameters: `(rest (map s)) = map A B f (rest s)`. So its arguments are a state, and there is
 always a next one: nothing here needs a check that it goes on. What the function takes can be by cases.
 
-Codata has no indices here, though `ν` does. Two values are equal if they are made alike, so not if they only say the same. `out`
-is all one can do with one: `unfold` is not a pattern.
+A type can have indices, and an observation can ask for a value at only some of them:
+
+    codata Stack (A : U 0) : ℕ → U 0
+      | peek : Π (n : ℕ) → Stack A (suc n) → A
+      | pop : Π (n : ℕ) → Stack A (suc n) → Stack A n
+      | push : Π (n : ℕ) → Stack A n → A → Stack A (suc n)
+
+    codef stack (A : U 0) : Π (n : ℕ) → Vec A n → Stack A n
+      | (peek _ (stack _ (cons _ x xs))) = x
+      | (pop _ (stack _ (cons n x xs))) = stack A n xs
+      | (push _ (stack n xs) x) = stack A (suc n) (cons n x xs)
+
+So `peek 0 (stack ℕ 0 nil)` is not a program, and `stack` needs no line for it. What comes before the value, here `n`, is given each time.
+In a pattern `_` will do for it, if the arguments of `stack` already say it.
+
+Two values are equal if they are made alike, so not if they only say the same. That can be said as codata, `Alike` in
+[`litmus.hypha`](litmus.hypha): a proof about two streams, by its own observations (as in Park 1981). `out` is all one can do with a value:
+`unfold` is not a pattern.
 
 ## How it works
 
@@ -57,6 +72,11 @@ sure that two `unfold`s are never taken to have equal states because they are eq
 This is trusted, as sets have such a type: a value is the same as all that `out` says of it, again and again, which is no
 bigger than the row (Aczel and Mendler 1989). Without the rule, `ν` would be in `U 1`, and there would be no stream of streams.
 
-**The notation.** `codata` makes a row, with `observation_of` each line, and a function for each. `codef` makes a function of the state
-for each observation, by the cases of `U/Π/`, as a `helper`, and gives them to `from`. The state is `⋆`, the argument, or pairs.
+**Indices.** A row says at which index each child is, but every value has all observations of its row. So the row starts with the
+index `i`, and what is asked at `suc n` becomes a function that also takes why: a `Same ℕ (suc n) i`. This is Henry Ford's choice of
+index: any, as long as it is `suc n` (named by McBride 1999). The function for an observation gives `this`, so one never sees it.
+
+**The notation.** `codata` makes a row, reading each line as `observed`, and a function for each, by its `observer`. `codef` makes a
+function of the state for each observation, by the cases of `U/Π/`, as a `helper`, and gives them to `unfold`. The state is what the
+function takes, as pairs, and with indices also why that is at this one: `this` in the cases rules out what can't be.
 An observation without its parameters has the type `"observer"`, a former that only knows how to `apply` it.
