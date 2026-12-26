@@ -54,15 +54,15 @@ def same_each as bs k
 
 def rigid t x info = element t [] λ _ args → ["made", x, args, info]
 
-def clauses f size cs args t:
-  if size == 0
-  | choose (call f args) cs (map worth args) t
-  | λ a → clauses f (size - 1) cs (append args [argument t.domain a]) (t.family a)
-def choose u cs vs t:
+def clauses f size cs vs t = if size == 0 | choose f cs vs t | λ v → clauses f (size - 1) cs (append vs [v]) t
+def choose f cs vs t:
   let m = matched_all (head cs).expected vs:
     if m == "no"
-    | choose u (tail cs) vs t
-    | (if m == "stuck" | unquote t u | give (head cs).outcome m)
+    | choose f (tail cs) vs t
+    | (if m == "stuck" | waiting_call f t vs [] | give (head cs).outcome m)
+def waiting_call f t vs args
+  | empty vs = unquote t (call f args)
+  | ⊤ = waiting_call f (t.family (head vs)) (tail vs) (append args [argument t.domain (head vs)])
 def matched_all ps vs = if empty ps | [] | both (matched (head ps) (head vs)) (matched_all (tail ps) (tail vs))
 def both m n = if kind m == "string" | m | (if kind n == "string" | n | append m n)
 def matched p v
