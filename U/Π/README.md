@@ -167,9 +167,10 @@ the end of a type and variables for its arguments. `split_line` reads `A = a` as
 constructors of the type, an alternative each.
 
 **Termination** is by the size-change principle (Lee, Jones and Ben-Amram 2001). A call is a table: how does its argument `j`
-compare with parameter `i`? 2 is smaller, 1 the same, 0 unknown. If a function ran forever, some combination of calls would
-repeat forever; so each combination that repeats must make some argument smaller every time. `calls f c` has the arguments of
-every call of `f` in the code `c`, and `call_sizes f trees c` their tables, where `trees` are each pattern's.
+compare with parameter `i`? 2 is smaller, 1 the same, 0 unknown. What a function gives is smaller than what the function is in,
+so with `| (grow f) = ...`, `f 0` is smaller than `grow f` (Coquand 1992). If a function ran forever, some combination of calls
+would repeat forever; so each combination that repeats must make some argument smaller every time. `calls f c` has the arguments
+of every call of `f` in the code `c`, and `call_sizes f trees c` their tables, where `trees` are each pattern's.
 
 ## How it works: print.hypha
 

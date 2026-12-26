@@ -1,4 +1,4 @@
-"508789631-756250111"
+"954068142-7709270"
 ((#%group 1 use "values.hypha") (#%group 3 record alternative (block (#%group 3 maker arity))) (#%group 4 record argument_tree (block (#%group 4 whole subtrees))) (#%group 5 record spine (block (#%group 5 called given))) (#%group 7 def covers rows) (#%group 11 def covers_by rows ps) (#%group 14 def those_of c (brackets (#%group 14 p) (#%group 14 … ps))) (#%group 18 def range n) (#%group 20 def table n f) (#%group 21 def call_sizes f trees c) (#%group 22 def calls f c) (#%group 25 def unwind c args) (#%group 26 def sizes trees args) (#%group 27 def compare a p) (#%group 28 def part_of a p) (#%group 30 def terminates n tables) (#%group 31 def after n a b) (#%group 32 def through x y) (#%group 33 def combinations n ts) (#%group 36 def add ts new))
 (%use "values.hypha")
 (%define alternative (%λ (maker) (%λ (arity) (%list maker arity))))
@@ -20,7 +20,7 @@
 (%define unwind (%λ (c) (%λ (args) (%if (%macro-∧ (%λ () ((== (kind c)) "list")) (%λ () ((== (length c)) 2))) ((unwind (head c)) ((cons ((⌷ 1) c)) args)) ((spine c) args)))))
 (%define sizes (%λ (trees) (%λ (args) ((table (length trees)) (%λ (i) (%λ (j) (%if ((< j) (length args)) ((compare ((⌷ j) args)) ((⌷ i) trees)) 0)))))))
 (%define compare (%λ (a) (%λ (p) (%if ((== a) (whole p)) 1 (%if ((part_of a) p) 2 0)))))
-(%define part_of (%λ (a) (%λ (p) ((any (%λ (q) (%macro-∨ (%λ () ((== a) (whole q))) (%λ () ((part_of a) q))))) (subtrees p)))))
+(%define part_of (%λ (a) (%λ (p) (%macro-∨ (%λ () ((any (%λ (q) (%macro-∨ (%λ () ((== a) (whole q))) (%λ () ((part_of a) q))))) (subtrees p))) (%λ () (%macro-∧ (%λ () ((== (kind a)) "list")) (%λ () (%macro-∧ (%λ () ((== (length a)) 2)) (%λ () ((part_of (head a)) p))))))))))
 (%define terminates (%λ (n) (%λ (tables) (¬ ((any (%λ (t) (%macro-∧ (%λ () ((== (((after n) t) t)) t)) (%λ () (¬ ((any (%λ (i) ((== ((⌷ i) ((⌷ i) t))) 2))) (range n))))))) ((combinations n) tables))))))
 (%define after (%λ (n) (%λ (a) (%λ (b) ((table n) (%λ (i) (%λ (k) (largest ((map (%λ (j) ((through ((⌷ j) ((⌷ i) a))) ((⌷ k) ((⌷ j) b))))) (range n))))))))))
 (%define through (%λ (x) (%λ (y) (%if (%macro-∨ (%λ () ((== x) 0)) (%λ () ((== y) 0))) 0 ((larger x) y)))))

@@ -25,7 +25,7 @@ def calls f c
 def unwind c args = if kind c == "list" ∧ length c == 2 | unwind (head c) (cons (1⌷c) args) | spine c args
 def sizes trees args = table (length trees) (λ i j → if j < length args | compare (j⌷args) (i⌷trees) | 0)
 def compare a p = if a == p.whole | 1 | (if part_of a p | 2 | 0)
-def part_of a p = any (λ q → a == q.whole ∨ part_of a q) p.subtrees
+def part_of a p = any (λ q → a == q.whole ∨ part_of a q) p.subtrees ∨ kind a == "list" ∧ length a == 2 ∧ part_of (head a) p
 
 def terminates n tables = ¬ (any (λ t → after n t t == t ∧ ¬ (any (λ i → i⌷i⌷t == 2) (range n))) (combinations n tables))
 def after n a b = table n (λ i k → largest (map (λ j → through (j⌷i⌷a) (k⌷j⌷b)) (range n)))

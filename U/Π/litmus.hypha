@@ -17,3 +17,21 @@ litmus:
       | 0 = yes 0
       | (suc n) = cong (n + 0) n (zero_right n)
     zero_right
+
+data Tree : U 0
+  | leaf : Tree
+  | grow : (ℕ → Tree) → Tree
+
+litmus:          // what a function gives is smaller than what the function is in
+  "3 : ℕ":
+    def depth : Tree → ℕ
+      | leaf = 0
+      | (grow f) = suc (depth (f 0))
+    depth (grow (λ (n : ℕ) → grow (λ (m : ℕ) → grow (λ (k : ℕ) → leaf))))
+  fails "f might not terminate":
+    def f : Tree → ℕ
+      | leaf = 0
+      | (grow g) = f (grow (λ (n : ℕ) → g n))
+  fails "f might not terminate":
+    def f : (ℕ → ℕ) → ℕ → ℕ
+      | g n = f g (g n)
