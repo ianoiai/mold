@@ -238,3 +238,20 @@ litmus:
   fails "repr is for what is defined at the top" = λ (c : □ ℕ) → repr c 0
   fails "unbound nope":
     repr + (λ (x) (x + nope))
+
+litmus:          // code of a small type is code of a larger one
+  "0 : ℕ":
+    def f : □ (U 1) → ℕ
+      | (box ℕ) = 0
+      | (box (U 0)) = 1
+      | c = 2
+    def small (c : □ (U 0)) : □ (U 1) = c
+    f (small (box ℕ))
+  "1 : ℕ":
+    def f : □ (U 1) → ℕ
+      | (box ℕ) = 0
+      | (box (U 0)) = 1
+      | c = 2
+    f (box (U 0))
+  fails "expected □ (U 0), got □ (U 1)":
+    def large (c : □ (U 1)) : □ (U 0) = c

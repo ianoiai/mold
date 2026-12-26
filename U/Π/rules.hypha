@@ -27,7 +27,7 @@ def value s e0:
 def expect s t e
   | is_making e ∧ tag t == "made" ∧ t.atom == (1⌷e).makes_a ∧ length (1⌷e).so_far == (1⌷e).wants = expect s t ((1⌷e).filling s t (1⌷e).so_far)
   | tag (type_of s e) == "hole" = (1⌷type_of s e) s t
-  | equal type t (type_of s e) = e
+  | fits t (type_of s e) = e
   | ⊤ = complain s ("expected " ++ type_text s t ++ ", got " ++ type_text s (type_of s e))
 def must_be s what t = if tag t == what | t | complain s ("not " ++ how what "wrong" "a type" ++ ": this has type " ++ type_text s t)
 def level s e = (must_be s "U" (type_of s e)).index
@@ -131,12 +131,15 @@ def formed s f done left
   | empty left = let c = data (cons f (map code done)): typed c ["U", level_of (evaluate s c)]
   | ⊤ = formed s f (append done [fitting s ((length done)⌷arguments_of s f done left).sort (head left)]) (tail left)
 def arguments_of s f done left = arguments (evaluate s (data (cons f (append (map code done) (map (λ _ → as_constant []) left)))))
-def fitting s t e = if is_any t | (let _ = level s e: e) | (if fits t (type_of s e) | e | expect s t e)
+def fitting s t e = if is_any t | (let _ = level s e: e) | expect s t e
 def is_any t = tag t == "U" ∧ t.index == "any"
+// can what is in `u` be used where a `t` is expected?
 def fits t u
-  | is_any t = tag u == "U"
-  | tag t == "Π" ∧ tag u == "Π" = equal type t.domain u.domain ∧ (let y = someone t.domain: fits (t.family y) (u.family y))
-  | ⊤ = equal type t u
+  | tag t ≠ tag u = ⊥
+  | tag t == "U" = is_any t ∨ u.index == t.index ∨ ¬ (is_any u) ∧ u.index < t.index
+  | ⊤ = how (tag t) "fits" (equal type) t u
+former "Π":
+  fits t u = equal type t.domain u.domain ∧ (let y = someone t.domain: fits (t.family y) (u.family y))
 def forming f n = reading n (λ s → collected n [] (formed s f []))
 def collected n xs k = if n == 0 | k xs | λ x → collected (n - 1) (append xs [x]) k
 def application s f a = if is_making f | making_more s (1⌷f) a | how (tag (type_of s f)) "apply" call_function s f a

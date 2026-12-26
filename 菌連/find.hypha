@@ -66,7 +66,7 @@ def given_name s x t:
 
 def checked s t c
   | is_tie c ∧ tag t == "Π" = checked_function s t c (assume s (bound_by c) t.domain)
-  | ⊤ = let e = inferred s c: (if e ∧ equal type t (type_of s e) | e | ⊥)
+  | ⊤ = let e = inferred s c: (if e ∧ fits t (type_of s e) | e | ⊥)
 def checked_function s t c v:
   def b = checked v.scope (t.family (evaluate v.scope v.own)) (renamed (bound_by c) v.own c.under_it)
   if b | abstraction s v.scope [binder v.own (quote type t.domain 0) 0] b | ⊥

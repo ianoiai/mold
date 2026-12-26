@@ -6,10 +6,11 @@ use "../≡/≡.hypha"
 keywords "../../litmus/litmus.hypha"
 
 litmus:
-  // a type is formed as its former says: ℕ is not in U 1, though a type can be in any universe
-  fails "expected U 1, got U 0" = Path (⟨ i ⟩ U 1) (U 0) ℕ
-  fails "expected U 1, got U 0" = Path (⟨ i ⟩ U 1) ℕ (U 0)
-  fails "expected U 1, got U 0" = Path (⟨ i ⟩ U 1) (U 0) (ℕ → ℕ)
+  // a type is also in every universe above its own
+  "U 0 ≡ ℕ : U 2" = Path (⟨ i ⟩ U 1) (U 0) ℕ
+  "ℕ ≡ U 0 : U 2" = Path (⟨ i ⟩ U 1) ℕ (U 0)
+  "U 0 ≡ (ℕ → ℕ) : U 2" = Path (⟨ i ⟩ U 1) (U 0) (ℕ → ℕ)
+  fails "expected U 1, got U 2" = Path (⟨ i ⟩ U 1) ℕ (U 1)
   "U 0 ≡ (ℕ → U 0) : U 2" = Path (⟨ i ⟩ U 1) (U 0) (ℕ → U 0)
   "ℕ → U 0 : U 1" = ℕ → U 0
   "÷ (U 1) : U 2" = ÷ (U 1)

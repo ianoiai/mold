@@ -138,7 +138,10 @@ litmus:
   fails "expected b ≡ d, got c ≡ d" = λ (a b c d : ℕ) (p : a ≡ b) (q : c ≡ d) → p ∙ q
   fails "not a path: this has type ℕ" = 3 ∙ refl 3
   fails "not a function: this has type ℕ" = under 3 (refl 3)
-  fails "expected ℕ ≡ ℕ, got ℕ ≡ ℕ" = under (λ (A : U 1) → A) (refl ℕ)
+  // a path between small types is one between larger ones, but not back
+  "refl : ℕ ≡ ℕ" = under (λ (A : U 1) → A) (refl ℕ)
+  fails "expected A ≡ B, got A ≡ B":
+    def lower (A B : U 0) (p : Path (⟨ i ⟩ U 1) A B) : A ≡ B = p
   fails "expected 0, 1 or a variable from ⟨ i ⟩" = refl 0 @ ~ 3
   fails "f might not terminate":
     def f : Π (n : ℕ) → n ≡ suc n

@@ -147,7 +147,12 @@ expressions: `reading n f` reads them for `f`. Those with binders get what is un
 
 `formed s f done left` is the type with former `f` and these arguments, by the only rule there is for it: the former says what
 types the arguments have, and so which universe it is in. A later one's can depend on those before, so it is asked again for each,
-with nothing yet in place of the rest. `fits t u` asks whether `u` is `t`, where that can say any universe.
+with nothing yet in place of the rest. `fitting` is `expect`, where a former can say
+any universe.
+
+**Universes.** What is in `U 0` is also in `U 1`, as in Luo's ECC (1990), Coq and Agda's `--cumulativity`. `fits t u` asks whether
+what is in `u` can be used where a `t` is expected. Usually they have to be equal, and a former can answer it too: for `Π`, results
+fit and what goes in is equal, as in ECC. Where that is too strict, `λ (A : U 0) → F A` will do. Parameters of a data type are equal, as in Agda.
 
 **Cases.** While the cases are checked, `x` itself is opaque; only once they cover everything and are known to terminate does it
 get a value. Cases for constructors that make no values of the data type itself come after that: the function must respect

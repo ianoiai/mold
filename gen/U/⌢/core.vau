@@ -1,4 +1,4 @@
-"309218752-532195488"
+"257699233-378322993"
 ((#%group 1 use "../Π/rules.hypha") (#%group 3 def is_λ c) (#%group 4 def is_data c) (#%group 5 def substituted x a c) (#%group 10 def filled_with f a) (#%group 11 def given_to f xs) (#%group 14 def checked s t c) (#%group 20 def inferred s c))
 (%use "../Π/rules.hypha")
 (%define is_λ (%λ (c) (%macro-∧ (%λ () ((== (kind c)) "list")) (%λ () (%macro-∧ (%λ () ((== (length c)) 3)) (%λ () ((== (name (head c))) "%λ")))))))

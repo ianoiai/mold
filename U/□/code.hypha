@@ -7,6 +7,7 @@ former "□":
   arguments t = [argument type t.coded_type]
   read t v k = if tag v == "code" | [reference "box", renamed (λ v j → v.unstuck j) v.contents k []] | read_data t v k
   same t a b k = quote t a k == quote t b k
+  fits t u = fits t.coded_type u.coded_type
   notation d = [symbol "□", d.coded_type]
   wrong = "code"
 def content s t = (must_be s "□" t).coded_type
@@ -71,7 +72,7 @@ def code_pattern s t ps:
   def e = expression reading (tail ps)
   def c = code (if tag (type_of s e) == "hole" | expect reading (content s t) e | e)
   mentions unknown_hole c ∧ complain s "can't tell the type of a variable in this pattern"
-  tag (type_of s e) == "hole" ∨ agree here (content s t) (type_of s e)
+  tag (type_of s e) == "hole" ∨ fits (content s t) (type_of s e) ∨ agree here (content s t) (type_of s e)
   closed s c [] []
   def xs = evaluate here (symbol "%holes")
   any (λ h → ¬ (any (λ x → x.local == 1⌷h.head) xs)) (holes c) ∧ complain s "only a name can stand for code in a pattern, not $"

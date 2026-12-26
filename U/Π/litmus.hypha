@@ -85,3 +85,27 @@ litmus:          // what is inside can be about what comes before it
     def f : Π (i : ℕ) → Some ℕ (λ (n : ℕ) → Same ℕ n i) → ℕ
       | _ (some n this) = n
     f 3 (some 3 this)
+
+litmus:          // a type is also in every universe above its own
+  "ℕ : U 1":
+    def f (A : U 1) : U 1 = A
+    f ℕ
+  "U 0 : U 1":
+    def f (A : U 1) : U 1 = A
+    f (U 0)
+  fails "expected U 0, got U 1":
+    def f (A : U 0) : U 0 = A
+    f (U 0)
+  fails "expected U 1, got U 2":
+    def f : U 1 = U 1
+  "ℕ : U 1":     // so are the results of functions
+    def f (F : ℕ → U 0) : ℕ → U 1 = F
+    f (λ (n : ℕ) → ℕ) 0
+  fails "expected U 0 → ℕ, got U 1 → ℕ":
+    def f (F : U 1 → ℕ) : U 0 → ℕ = F
+  "3 : ℕ":       // but what they take is as it is written
+    def f (F : U 1 → ℕ) : U 0 → ℕ = λ (A : U 0) → F A
+    f (λ (A : U 1) → 3) ℕ
+  fails "bad is too big for U 0":
+    data Bad : U 0
+      | bad : U 0 → Bad
