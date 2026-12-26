@@ -1,6 +1,6 @@
 use "values.hypha"
 
-record alternative: maker arity                             // a constructor and how many arguments it has
+record alternative: maker arity of                          // a constructor, how many arguments it has, and its facts
 record argument_tree: whole subtrees                        // a pattern as code, and its arguments'
 record spine: called given                                  // of a call: f, and its arguments
 

@@ -35,3 +35,24 @@ litmus:          // what a function gives is smaller than what the function is i
   fails "f might not terminate":
     def f : (ℕ → ℕ) → ℕ → ℕ
       | g n = f g (g n)
+
+data Vec (A : U 0) : ℕ → U 0
+  | nil : Vec A 0
+  | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
+
+litmus:          // cases that can't be are left out
+  "λ x0 → λ x1 → first x0 x1 : (x0 : ℕ) → Vec ℕ (suc x0) → ℕ":
+    def first : Π (n : ℕ) → Vec ℕ (suc n) → ℕ
+      | _ (cons _ x xs) = x
+    first
+  fails "f doesn't cover every case":
+    def f : Π (n : ℕ) → Vec ℕ n → ℕ
+      | _ (cons _ x xs) = x
+  "4 : ℕ":
+    def f : Π (n : ℕ) → Vec ℕ (suc (suc n)) → Vec ℕ (suc n) → ℕ
+      | _ (cons _ x (cons _ y xs)) (cons _ z zs) = x + y + z
+    f 0 (cons 1 1 (cons 0 1 nil)) (cons 0 2 nil)
+  fails "f doesn't cover every case":
+    def f : Π (n : ℕ) → Vec ℕ n → Vec ℕ n → ℕ
+      | _ nil nil = 0
+      | _ (cons _ x (cons _ y xs)) (cons _ z zs) = 0

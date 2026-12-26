@@ -34,7 +34,8 @@ What a definition always takes can stand before the colon: `def f (x : A) : B = 
 cases such an `x` is there by name, and only what comes after the colon has patterns, as in Agda (Norell 2007).
 
 A pattern is a variable, a number or `(c p ...)` for a constructor `c`, whose parameters are left out. A later pattern can
-decide what an earlier variable is: in `| _ (app A B f x) = ...` the first is `B`.
+decide what an earlier variable is: in `| _ (app A B f x) = ...` the first is `B`. A constructor that can't make a value of
+the type there needs no case: `| _ (cons _ x xs) = x` is all of a function on `Vec ℕ (suc n)`, as in Coquand (1992).
 
 ## Data types
 
@@ -83,7 +84,7 @@ means is what its former says; see [`⊢/`](../../⊢). What it doesn't say is a
 | `respects t` | for a function `f` on that, into the types `u x`: `λ u f →` the type `f` has to take `t` to |
 
 A pattern of another kind is a `read_pattern`, whose shape is `["other", code for a function like match, [], ⊥, [["anything
-else", 0]]]`.
+else", 0, []]]]`.
 
 ## How it works: values.hypha
 
@@ -152,10 +153,21 @@ with nothing yet in place of the rest. `fits t u` asks whether `u` is `t`, where
 get a value. Cases for constructors that make no values of the data type itself come after that: the function must respect
 them, and what that means is up to the former of what they make.
 
+**Equal indices.** A pattern for a constructor makes two types equal: the one expected, and what the constructor makes. `solve` does
+that by unification, as McBride (1998) and Goguen, McBride and McKinna (2006) do: a variable on either side is decided, and equal
+constructors have equal arguments. The last is only so if the data type `is_free`, without paths between constructors: in a
+quotient, it would prove `0 ≡ 1`. `apart` gives the `difference`s that are left when equal constructors are gone. If one of them
+is a clash of two constructors, the case isn't `possible`, and `covers` never asks for it. That is settled when the pattern is
+read, so it only knows of patterns to its left, which `covers` has split by then.
+
+What a type says about a constructor's argument is `forced`, and decided right after that argument is read, since the types of
+those after it can depend on it. `solved` has what was decided so far, as later decisions change it, and `variable_now` the type of a
+variable after them.
+
 `patterns` reads patterns for the arguments of something of type `a`, which is code, as later patterns can decide what its
 variables are. `left` is the type of what is left. The last pattern can be for a constructor to respect, and then `respect f` is
 what type that has, for a function `f` of the last argument. `pattern` reads one, as a `read_pattern`, and `constructed` reads that of
-a constructor, whose facts are `c`. `solve` makes `as` equal to `bs` by deciding what variables are.
+a constructor, whose facts are `c`.
 
 **Data types.** `view_of d` names a function that makes `["made", ...]` of a value of `d`, which here it is already. `unroll t` gives
 the end of a type and variables for its arguments. `split_line` reads `A = a` as two lines, and

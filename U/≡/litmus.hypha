@@ -241,7 +241,7 @@ litmus:
     def f : Π (m n : ℕ) → Same m n → m ≡ n
       | _ _ (same k) = refl k
     f
-  fails "this pattern is for n, not suc _":
+  fails "this pattern is for n, not suc n":
     def f : Π (n : ℕ) → Same n (suc n) → ℕ
       | _ (same n) = n
   fails "this pattern is for suc n, not n":
@@ -256,3 +256,28 @@ litmus:
   fails "too many patterns for ℕ":
     def f : ℕ → ℕ
       | (suc m n) = 0
+
+data Q : U 0
+  | a : Q
+  | b : Q
+  | glue : a ≡ b
+data Is : Q → U 0
+  | isa : Is a
+  | isb : Is b
+data Two : U 0
+  | two : Q → Q → Two
+data At : Two → U 0
+  | here : Π (q : Q) → At (two a q)
+
+litmus:          // a quotient's constructors can be equal, so what is about them can't be left out
+  // a and b are equal in Q, so neither case is impossible
+  fails "f doesn't cover every case":
+    def f : Is a → ℕ
+      | isa = 0
+  fails "this pattern is for b, not a":
+    def f : Is a → ℕ
+      | isa = 0
+      | isb = 1
+  fails "this pattern is for a, not b":
+    def f : Π (q : Q) → At (two b q) → ℕ
+      | _ (here q) = 0
