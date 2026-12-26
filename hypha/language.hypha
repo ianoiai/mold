@@ -178,11 +178,16 @@ def evaluated s xs e:
 def stamped file s:
   set "stamp" (digest (get "uses" s ++ file_text file)) s
   get "stamp" s
+def translated = extend ⊥                                    // a file may say what can only be said once, like `sealed` in U/ν
 def translate file:
-  def s = new_scope hypha runtime file
-  def xs = stage s (parse_file file)
-  stamped file s
-  [s, xs]
+  def key = symbol file
+  if bound key translated
+  | []
+  | def s = new_scope hypha runtime file
+    def xs = stage s (parse_file file)
+    stamped file s
+    put translated key [s, xs]
+  eval key translated
 def kept file:
   def t = generated file
   if ¬ t

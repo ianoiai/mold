@@ -510,3 +510,5 @@ pipe 0
 aaa
 x 0
 directory not empty
+$ spore gen/agar.vau --parts U/ν/ν.hypha U/ν/observe.hypha | grep -c '<h2 '
+2

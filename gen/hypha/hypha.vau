@@ -1,4 +1,4 @@
-"76129265-755587945"
+"862709031-735507095"
 ((#%group 1 use "language.hypha") (#%group 2 keywords "../spore/host.hypha") (#%group 5 def print_all xs) (#%group 6 def run file) (#%group 10 def functions xs) (#%group 11 def is_function x) (#%group 12 def to_compile file) (#%group 15 def program for file files) (#%group 19 def main args))
 (%use "language.hypha")
 (%define print_all (%λ (xs) ((map (%λ (x) ((%runtime print) (show x)))) xs)))
