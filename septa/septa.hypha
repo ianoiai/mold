@@ -14,19 +14,19 @@ record block: actors ready others out        // ready: who can go on, and then o
 def the me b = at_path me b.actors
 def put_actor me a b = block (with me a b.actors) b.ready b.others b.out
 def queued me b = block b.actors b.ready (cons me b.others) b.out
-def later me go b = let a = the me b: queued me (put_actor me (actor go ⊥ a.mail a.unread a.room a.links a.traps a.children) b)
+def later go me b = let a = the me b: queued me (put_actor me (actor go ⊥ a.mail a.unread a.room a.links a.traps a.children) b)
 
 def ask f = shift λ k → [f, k]
-def telling f = ask λ k me b → slice me (λ _ → k 0) (f me b)
-def self _ = ask λ k me b → slice me (λ _ → k me) b
+def telling f = ask λ k me b → k 0 me (f me b)
+def self _ = ask λ k me → k me me
 def yield _ = ask yielding
-def yielding k me b = later me (λ _ → k 0) b
+def yielding k = later (k 0)
 def send to m = telling λ _ b → deliver to m b
 def trap _ = telling λ me b → let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread a.room a.links ⊤ a.children) b
 def link to = telling λ me b → if empty (the to b) | hears me to "nobody" b | linked me to (linked to me b)
-def kill to why = ask λ k me b → dead to why (later me (λ _ → k 0) b)
+def kill to why = ask λ k me b → dead to why (later (k 0) me b)
 def spawn f = ask λ k me b → with_child me f k (next (the me b).children) b
-def respawn you f = ask λ k me b → slice me (λ _ → k you) (if empty (the you b) | child_of me you f b | b)
+def respawn you f = ask λ k me b → k you me (if empty (the you b) | child_of me you f b | b)
 def receive p = ask λ k me b → waiting me p k (the me b).mail [] b
 def try go bad = tried (λ _ → [⊥, go 0]) bad
 def tried go bad:
@@ -36,15 +36,15 @@ def tried go bad:
 def ends why = [λ _ me b → dead me why b, 0]
 def with_child me f k n b:
   def you = append me (spelled n)
-  if empty (the you b) | slice me (λ _ → k you) (child_of me you f (counted_to n me b)) | with_child me f k (next n) b
+  if empty (the you b) | k you me (child_of me you f (counted_to n me b)) | with_child me f k (next n) b
 def spelled n = if empty n | [⊥] | cons ⊤ (cons n.head (spelled n.tail))
 def counted_to n me b = let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread a.room a.links a.traps n) b
 def child_of me you f b = linked me you (born you f [me] b)
-def born me f around b = queued me (put_actor me (actor (λ _ → let _ = f 0: ends "done") ⊥ [] [] 1000 around ⊥ []) b)
+def born me f around b = queued me (put_actor me (actor (slice λ _ → let _ = f 0: ends "done") ⊥ [] [] 1000 around ⊥ []) b)
 def linked me to b = let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread a.room (cons to a.links) a.traps a.children) b
 def unlinked me who b = let a = the me b: put_actor me (actor a.go a.wants a.mail a.unread a.room (filter (λ x → x ≠ who) a.links) a.traps a.children) b
 def waiting me p k xs before b
-  | ¬ (empty xs) = (let a = the me b: if fits p xs.head | slice me (λ _ → k xs.head) (put_actor me (actor ⊥ ⊥ (reverse before xs.tail) a.unread (a.room + 1) a.links a.traps a.children) b) | waiting me p k xs.tail (cons xs.head before) b)
+  | ¬ (empty xs) = (let a = the me b: if fits p xs.head | k xs.head me (put_actor me (actor ⊥ ⊥ (reverse before xs.tail) a.unread (a.room + 1) a.links a.traps a.children) b) | waiting me p k xs.tail (cons xs.head before) b)
   | empty (the me b).unread = (let a = the me b: put_actor me (actor k p (reverse before []) [] a.room a.links a.traps a.children) b)
   | ⊤ = let a = the me b: waiting me p k (reverse a.unread []) before (put_actor me (actor ⊥ ⊥ [] [] a.room a.links a.traps a.children) b)
 def fits p m:
@@ -56,7 +56,7 @@ def deliver to m b
   | empty (the to b) = b
   | ⊤ = arrived to m (the to b) b
 def arrived to m a b
-  | a.wants ∧ fits a.wants m = queued to (put_actor to (actor (λ _ → a.go m) ⊥ a.mail a.unread a.room a.links a.traps a.children) b)
+  | a.wants ∧ fits a.wants m = queued to (put_actor to (actor (a.go m) ⊥ a.mail a.unread a.room a.links a.traps a.children) b)
   | a.room == 0 = dead to "too much mail" b
   | ⊤ = put_actor to (actor a.go a.wants a.mail (cons m a.unread) (a.room - 1) a.links a.traps a.children) b
 
@@ -68,12 +68,12 @@ def hears me who why b
   | why == "done" = unlinked me who b
   | ⊤ = dead me why b
 
-def slice me go b = if empty (the me b) | b | let r = attempt go (λ why → ends why): r.head (1⌷r) me b
+def slice go me b = if empty (the me b) | b | let [f, k] = attempt go ends: f (λ x → slice λ _ → k x) me b
 def run b n
   | ¬ (empty b.ready) ∧ 0 < n = go_on b.ready.head (block b.actors b.ready.tail b.others b.out) n
   | ¬ (empty b.others) ∧ 0 < n = run (block b.actors (reverse b.others []) [] b.out) n
   | ⊤ = b
-def go_on me b n = let a = the me b: if empty a | run b n | run (slice me a.go b) (n - 1)
+def go_on me b n = let a = the me b: if empty a | run b n | run (a.go me b) (n - 1)
 def begin f = born first_one f [] (block [] [] [] [])
 def first_one = [⊤]
 

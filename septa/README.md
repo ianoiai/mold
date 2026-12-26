@@ -96,8 +96,12 @@ those that are still taken.
 **Mail.** `room` is how many more messages an actor can get without receiving any. It is a number, as measuring the mail each time
 takes too long. An actor can also die in the middle of its turn, by what it sends itself, so `slice` looks if it is still there.
 
-**What an actor can do.** `ask f` is for all of it: `f k me b` is the block after that, where the rest of the actor is `k`. `try` is
-`attempt`, for a `go` that does any of these. In `waiting me p k xs before b`, `xs` is what is still to look at, and `before` what `p`
+**What an actor can do.** `ask f` is for all of it: `f k me b` is the block after that, where the rest of the actor is `k`, and
+`k x me b` the block after the rest, if `x` is the answer. So what is still to do, for an actor or an answer, always is a function from
+`me b` to a block, and each `f` makes one from others: an algebra (Plotkin and Power 2003) on what Claessen's monad for concurrency
+(1999) calls actions. What an actor's code gives is `[f, k]`, as syntax, and `slice` folds it: only there is `k` made such a function,
+which catches faults and does nothing if the actor is dead. `try` is `attempt`, for a `go` that does any of these. It isn't in the algebra,
+as it changes what comes after an answer: it takes `[f, k]` apart, as a handler does (Plotkin and Pretnar 2009). In `waiting me p k xs before b`, `xs` is what is still to look at, and `before` what `p`
 didn't want, the last one first. A `p` that fails, or takes too long, doesn't fit, like a guard in Erlang that fails.
 
 **Running.** `run b n` is for `n` turns, as some actors never stop. `turn b events n` is all that whoever runs this needs: the block
