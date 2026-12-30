@@ -26,10 +26,20 @@ def each_kid (I : U 1) (X Y : I → U 1) (g : Π (i : I) → X i → Y i) : Π (
 def after (I : U 1) (D : I → Row I) (X Y : I → U 1) (g : Π (i : I) → X i → Y i) (i : I) : Step I D X i → Step I D Y i
   | (step s k) = step s (each_kid I X Y g (D i) s k)
 
+// what comes next: a state again, or something that says how to go on without one
+data Next (S V : U 1) : U 1
+  | again : S → Next S V
+  | there : V → Next S V
+
 final data ν (I : U 1) (D : I → Row I) : I → U 0
-  | unfold : Π (S : I → U 1) → (Π (i : I) → S i → Step I D S i) → Π (i : I) → S i → ν I D i
+  | unfold : Π (S V : I → U 1) → (Π (i : I) → V i → ν I D i) → (Π (i : I) → S i → Step I D (λ (j : I) → Next (S j) (V j)) i) → Π (i : I) → S i → ν I D i
+def seen_next (I : U 1) (D : I → Row I) (S V : I → U 1) (v : Π (i : I) → V i → ν I D i) (f : Π (i : I) → S i → Step I D (λ (j : I) → Next (S j) (V j)) i) (i : I) : Next (S i) (V i) → ν I D i
+  | (again s) = unfold I D S V v f i s
+  | (there x) = v i x
 def out (I : U 1) (D : I → Row I) : Π (i : I) → ν I D i → Step I D (ν I D) i
-  | _ (unfold S f i s) = after I D S (ν I D) (unfold I D S f) i (f i s)
+  | _ (unfold S V v f i s) = after I D (λ (j : I) → Next (S j) (V j)) (ν I D) (seen_next I D S V v f) i (f i s)
+// a state, or a value that is there already
+def going_on (I : U 1) (D : I → Row I) (S : I → U 1) (f : Π (i : I) → S i → Step I D (λ (j : I) → Next (S j) (ν I D j)) i) (i : I) (s : S i) : ν I D i = unfold I D S (ν I D) (λ (j : I) (x : ν I D j) → x) f i s
 sealed ν
 
 data Same (A : U 1) (a : A) : A → U 0

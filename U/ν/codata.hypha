@@ -1,8 +1,8 @@
 use "../μ/data.hypha"
 
 def remember_states s ts:
-  known_to_library s ["every", "ν", "out", "step", "unfold", "Step", "Same", "this", "fst", "snd", "Both", "both"]
-  map (named_inside s) ["step", "this", "both"]
+  known_to_library s ["every", "ν", "out", "step", "unfold", "Step", "Same", "this", "fst", "snd", "Both", "both", "Next", "again", "there", "going_on"]
+  map (named_inside s) ["step", "this", "both", "again", "there"]
   shown_by "ν" ν_seen
   parsed [symbol "%begin"] []
 def ν_seen c = let cs = given_in c: let t = length cs == 3 ∧ is_λ (1⌷cs) ∧ name_in (2⌷(1⌷cs)): if t | applied t (indices [head cs, 2⌷cs]) | c
@@ -224,12 +224,13 @@ def codef s ts:
   def ls = (eval label.atom lines_of) p.within label.values
   def lines = map (read_line s x (length p.taken)) h.its_lines
   any (λ l → ¬ (any (λ y → y.looks == l.looks) ls)) lines ∧ complain s "a line here must start with an observation of the type"
-  def states = states_of p.within f p.taken at
-  def [helpers, os] = helpers_for s x o p f at states (in_head ps) lines label.atom [] ls
   def row = typed (quote (type_of_row o.within f) row_value 0) (type_of_row o.within f)
+  def states = states_of p.within f p.taken at
+  def nexts = next_of p.within f states (given_each p.within (in_full "ν") [a_type index_sort, row])
+  def [helpers, os] = helpers_for s x o p f at nexts (in_head ps) lines label.atom [] ls
   def step_name = symbol (name x ++ "%step")
   def v = assume o.within (symbol "i") index_sort
-  def step_at = given_each v.scope (in_full "Step") [a_type index_sort, row, states, typed v.own index_sort]
+  def step_at = given_each v.scope (in_full "Step") [a_type index_sort, row, nexts, typed v.own index_sort]
   def a = products (append bs [binder v.own (quote type index_sort 0) 0]) (data ["Π", code (application v.scope states (typed v.own index_sort)), lambda (symbol "_") (code step_at)])
   def given = numbered "given" bs
   def args = numbered "taken" p.taken
@@ -238,7 +239,7 @@ def codef s ts:
   def [fs, cs] = shape_and_children (λ y → (1⌷y).is_child_of) say os
   def line = [symbol "block", [symbol "group", 0, (if f.is_indexed | symbol "i" | inner "⋆"), tuple_by "both" (append args why), symbol "=", written "step" [fs, cs]]]
   def steps = (by_cases s step_name a (evaluate s a) given [line]).result
-  def machine = given_each p.within (in_full "unfold") [a_type index_sort, row, states, given_each p.within (term s [step_name]).result (variables_of o.taken), as_expression index_sort at]
+  def machine = given_each p.within (in_full "going_on") [a_type index_sort, row, states, given_each p.within (term s [step_name]).result (variables_of o.taken), as_expression index_sort at]
   def state_now = value p.within (application p.within states (as_expression index_sort at))
   def now = append (map (λ v → argument v.its_sort (evaluate p.within v.local)) p.taken) (if f.is_indexed | [reason p.within f at] | [])
   def itself = define s x (opening p.within (append o.taken p.taken) ⊥) (application p.within machine (pairs_of "both" p.within state_now now))
@@ -248,6 +249,11 @@ def reason s f at:
 def states_of s f xs at:
   let v = assume s (symbol "i") f.over:
     abstraction s v.scope [binder v.own (quote type f.over 0) 0] (paired "Both" v.scope (evaluate v.scope (products (append (binders_of xs) (equation v.scope f at (evaluate v.scope v.own))) (data ["U", 0]))))
+// what a line can go on with: a state, or a value
+def next_of s f states values:
+  def v = assume s (symbol "i") f.over
+  def i = typed v.own f.over
+  abstraction s v.scope [binder v.own (quote type f.over 0) 0] (given_each v.scope (in_full "Next") [application v.scope states i, application v.scope values i])
 def wrapper_name x y = symbol (name x ++ "%" ++ name y ++ "%for")
 def with_words x xs = if empty xs | x | [symbol "parens", append [symbol "group", 0, x] xs]
 
@@ -265,31 +271,31 @@ def tuple_by f xs = if empty xs | inner "⋆" | (if empty (tail xs) | head xs | 
 
 // two functions for an observation: by the cases that are written, where the index comes first, and one with its arguments in the
 // order that a step has them
-def helpers_for s x o p f at states given lines u earlier ls:
+def helpers_for s x o p f at nexts given lines u earlier ls:
   if empty ls
   | [[], []]
   | def l = head ls
     def it = seen_at p.within (in_family u) (asked f [at] earlier) l.said_type
     def n = first_taken f at p
-    def made = helper s x o p f n states given lines l.looks it
+    def made = helper s x o p f n nexts given lines l.looks it
     def called_so why cs = applied (code (term s [helper_name x l.looks]).result) (concat [map local o.taken, map local (take n p.taken), but_last cs, why, map local (drop n p.taken)])
-    def [more, others] = helpers_for s x o p f at states given lines u (append earlier (seen_as l it called_so)) (tail ls)
+    def [more, others] = helpers_for s x o p f at nexts given lines u (append earlier (seen_as l it called_so)) (tail ls)
     [append made more, cons [l.looks, it] others]
 def first_taken f at p = if f.is_indexed | needed (quote f.over at 0) p.taken | 0
 def helper_name x y = symbol (name x ++ "%" ++ name y)
-def helper s x o p f about_index states given lines y it:
+def helper s x o p f about_index nexts given lines y it:
   def mine = filter (λ l → l.looks == y) lines
   empty mine ∧ complain s (name x ++ " doesn't say what " ++ name y ++ " is")
   def here = it.within
   def [first_ones, others] = [take about_index p.taken, drop about_index p.taken]
   def why = it.why_here
-  def what = if it.is_child_of | quote type (value here (application here states (as_expression f.over it.goes_to))) 0 | quote type it.gives 0
+  def what = if it.is_child_of | quote type (value here (application here nexts (as_expression f.over it.goes_to))) 0 | quote type it.gives 0
   def outer = binders_of o.taken
   def a = products (append outer (append (binders_of first_ones) (append (binders_of it.comes_first) (append why (append (binders_of others) (binders_of it.then_takes)))))) what
   def reason_said = if f.is_indexed | [inner "this"] | []
   def without_index ps = if it.skipped ∧ (it.skipped)⌷ps ≠ symbol "_" | complain s ("write _ for the index in " ++ name y) | ps
   def patterns_in l = append (take about_index l.called_with) (append (left_in it.skipped (without_index l.before_it)) (append (if empty why | [] | reason_said) (append (drop about_index l.called_with) l.after_it)))
-  def right l = if it.is_child_of | [tuple_by "both" (append (next_state s x (length outer) l.right_side) reason_said)] | l.right_side
+  def right l = if it.is_child_of | [goes_on s x (length outer) reason_said l.right_side] | l.right_side
   def alts = map (λ l → [symbol "block", append [symbol "group", 0] (append (patterns_in l) (cons (symbol "=") (right l)))]) mine
   def by_name = helper_name x y
   def by_lines = (by_cases s by_name a (evaluate s a) given alts).result
@@ -308,8 +314,9 @@ def helper s x o p f about_index states given lines y it:
   def w = wrapper_name x y
   [by_lines, (finish s w (unique w) (evaluate s (products all_outer its_sort_here)) (lambdas all_outer body)).result]
 def needed c xs = largest (cons 0 (map (λ n → if mentions (n⌷xs).local c | n + 1 | 0) (range (length xs))))
-def next_state s x n ts:
-  head ts == x ∧ n < length ts ∨ complain s ("what comes next must be a call of " ++ name x)
-  drop (n + 1) ts
+def goes_on s x n reason_said ts
+  | head ts == x ∧ n < length ts = written "again" [tuple_by "both" (append (drop (n + 1) ts) reason_said)]
+  | mentions x ts = complain s ("what comes next must be a call of " ++ name x ++ ", or not have it")
+  | ⊤ = written "there" [[symbol "parens", cons (symbol "group") (cons 0 ts)]]
 
 def keywords = [["codata", codata], ["codef", codef], ["these", remember_states]]

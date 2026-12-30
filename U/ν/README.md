@@ -10,7 +10,7 @@ the rest. `μ` makes a type of a row by what its values are made of, and `ν` by
 | `row D` | the row at each index |
 | `ν I D i` | the type at index `i`, where `D i` is its row |
 | `out I D i x` | all there is to see of `x`: a `Step`, with a `ν` for each child |
-| `unfold S f i s` | what `f` says about the state `s`, and about each state after it |
+| `going_on I D S f i s` | what `f` says about the state `s`, and about each state after it. What comes next is `again s`, or `there x` for a value |
 
 | File | |
 |---|---|
@@ -35,9 +35,15 @@ the rest. `μ` makes a type of a row by what its values are made of, and `ν` by
 An observation gives a type that isn't about `Machine`, the type itself, or a function to it. The parameters are left out where the
 value is known: `first s` is `first A s`.
 
-The lines of `codef` are copatterns (Abel, Pientka, Thibodeau and Setzer 2013), but simpler. A line that gives the type itself must be a
+The lines of `codef` are copatterns (Abel, Pientka, Thibodeau and Setzer 2013), but simpler. A line that gives the type itself is a
 call of the function, with its parameters: `(rest (map s)) = map A B f (rest s)`. So its arguments are a state, and there is
-always a next one: nothing here needs a check that it goes on. What the function takes can be by cases.
+always a next one: nothing here needs a check that it goes on. It can also be a value that is there already, without the function in it:
+
+    codef before (A : U 0) : A → Stream A → Stream A
+      | (first (before a s)) = a
+      | (rest (before a s)) = s
+
+This is called an apomorphism (Vene and Uustalu 1998). `rest (before A a s)` is `s` itself, not only a stream that says the same. What the function takes can be by cases.
 
 A type can have indices, and an observation can ask for a value at only some of them:
 
@@ -84,8 +90,9 @@ Two values are equal if they are made alike, so not if they only say the same. T
 ## How it works
 
 **A step.** `Kids I X D s` has an `X i` for each child in the row, and a function for `every A f D`, which is a child for each `a : A`.
-`Step I D X i` is a shape with those. `after` changes the children. So `out (unfold S f i s)` is `f i s`, with `unfold S f` on the
-states in it. Rows can say `every` for `ν`, but a `μ` of such a row has no values there.
+`Step I D X i` is a shape with those. `after` changes the children. So `out (unfold S V v f i s)` is `f i s`, with `unfold S V v f` on the
+states in it, and `v` on what is `there`. In all that is written that is `V = ν I D`, and `v` gives it back. `unfold` can't take a `ν` right away, as nothing
+says that `Step` only gives them out. Rows can say `every` for `ν`, but a `μ` of such a row has no values there.
 
 **The rule.** `ν` is a `data` type with the constructor `unfold`, and `out` a function by cases. Only one thing isn't as usual:
 `unfold` holds the type `S` of the states, which is too big for a type in `U 0`. A state can even hold types, as that of `keeps` does, so `S i` is in `U 1`,

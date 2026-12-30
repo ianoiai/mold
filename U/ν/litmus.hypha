@@ -92,7 +92,7 @@ litmus:
     codef ones : Stream ℕ
       | (first ones) = 1
     ones
-  fails "what comes next must be a call of f":
+  fails "what comes next must be a call of f, or not have it":
     codef f : ℕ → Stream ℕ
       | (first (f n)) = n
       | (rest (f n)) = rest (f n)
@@ -283,4 +283,23 @@ litmus:
   fails "unfold is not a pattern: use out":
     def f : Π (A : U 0) → Keeps A → ℕ
       | _ (unfold S g i s) = 0
+    f
+
+codef before (A : U 0) : A → Stream A → Stream A            // what comes next can be there already
+  | (first (before a s)) = a
+  | (rest (before a s)) = s
+codef take_over : ℕ → Stream ℕ → Stream ℕ
+  | (first (take_over n s)) = n
+  | (rest (take_over 0 s)) = rest s
+  | (rest (take_over (suc n) s)) = take_over n s
+
+litmus:
+  "6 : ℕ" = first (rest (rest (take_over 1 (nats 5))))
+  "λ x0 → λ x1 → λ x2 → this (Stream x0) x2 : (x0 : U 0) → x0 → (x2 : Stream x0) → Same (Stream x0) x2 x2":
+    def after_before (A : U 0) (a : A) (s : Stream A) : Same (Stream A) (rest (before A a s)) s = this (Stream A) s
+    after_before
+  fails "what comes next must be a call of f, or not have it":
+    codef f : ℕ → Stream ℕ
+      | (first (f n)) = n
+      | (rest (f n)) = before ℕ n (f n)
     f
