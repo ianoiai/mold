@@ -71,7 +71,8 @@ An index can be a type:
       | (up _ (keeps A)) = keeps (ℕ → A)
 
 An observation of a `Keeps` can't take another type than the index: that would be a function from all of `U 0`, which is too big for what is in
-`U 0`. So here the index has to be a name of its own, and `_` in the patterns. There can be only one index that is a type.
+`U 0`. So here the index has to be a name of its own, and `_` in the patterns. There can be more, as two types and a relation between them:
+`Rel` in [`litmus.hypha`](litmus.hypha).
 
 The type of a line can be about what an earlier line sees of the same value:
 
@@ -105,8 +106,8 @@ bigger than the row (Aczel and Mendler 1989). Without the rule, `ν` would be in
 
 **Indices.** `ν` takes a row for each index `i`. Every row has all the observations, and what is asked at `suc n` becomes a function that also takes why: a
 `Same ℕ (suc n) i`. This is Henry Ford's choice of index: any, as long as it is `suc n` (named by McBride 1999). The function for an
-observation gives `this`, so one never sees it. If what is asked is at any type `A`, then that is `i`: `the_index` finds it, and it is `skipped`, as a row can't
-hold a function that takes types. `Same` is in `U 0` for things of any size, since `this` holds nothing. That goes with the rest of `U/Π/`, where proofs that
+observation gives `this`, so one never sees it. A row can't hold a function that takes types. So if what is asked is at any
+type `A`, then that is read from `i`: `in_index` finds which part of it, and `A` is `skipped`. If all of `i` is found like that, there is no `Same`. `Same` is in `U 0` for things of any size, since `this` holds nothing. That goes with the rest of `U/Π/`, where proofs that
 two things are the same are all equal (K), and not with univalence.
 
 **Earlier lines.** In a row, what follows a `field A D` depends on its `a : A`. So the type of a line is first read with `ask` as a variable,

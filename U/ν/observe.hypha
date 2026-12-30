@@ -48,3 +48,7 @@ def fst (A : U 0) (B : A → U 0) : Σ A B → A
   | (pair a b) = a
 def snd (A : U 0) (B : A → U 0) : Π (p : Σ A B) → B (fst A B p)
   | (pair a b) = b
+def one_of (A : U 1) (B : A → U 1) : Both A B → A
+  | (both a b) = a
+def others_of (A : U 1) (B : A → U 1) : Π (p : Both A B) → B (one_of A B p)
+  | (both a b) = b

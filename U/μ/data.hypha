@@ -148,10 +148,11 @@ def type_seen c:
   def cs = given_in c
   def t = length cs == 3 ∧ name_in (1⌷cs)
   if t ∧ is_a "at" (2⌷cs) | applied t (indices (given_in (2⌷cs))) | c
-def indices [i, x]:
+def indices xs = indices_in "Σ" "pair" xs
+def indices_in f g [i, x]:
   if x == code (of_library "⋆")
   | []
-  | (if is_a "Σ" i ∧ is_a "pair" x | (let [_, b, y, z] = given_in x: cons y (indices [2⌷b, z])) | [x])
+  | (if is_a f i ∧ is_a g x | (let [_, b, y, z] = given_in x: cons y (indices_in f g [2⌷b, z])) | [x])
 def value_seen c:
   def cs = given_in c
   def t = length cs == 4 ∧ name_in (1⌷cs)

@@ -303,3 +303,21 @@ litmus:
       | (first (f n)) = n
       | (rest (f n)) = before ℕ n (f n)
     f
+
+codata Rel : Π (A B : U 0) → (A → B → U 0) → U 0
+  | to : Π (A B : U 0) (R : A → B → U 0) → Rel A B R → A → B
+  | fits : Π (A B : U 0) (R : A → B → U 0) (e : Rel A B R) (a : A) → R a (to A B R e a)
+  | twice : Π (A B : U 0) (R : A → B → U 0) → Rel A B R → Rel (ℕ → A) (ℕ → B) (λ (f : ℕ → A) (g : ℕ → B) → Π (n : ℕ) → R (f n) (g n))
+codef follows : Π (A B : U 0) (R : A → B → U 0) (f : A → B) → (Π (a : A) → R a (f a)) → Rel A B R
+  | (to _ _ _ (follows A B R f r) a) = f a
+  | (fits _ _ _ (follows A B R f r) a) = r a
+  | (twice _ _ _ (follows A B R f r)) = follows (ℕ → A) (ℕ → B) (λ (g : ℕ → A) (h : ℕ → B) → Π (n : ℕ) → R (g n) (h n)) (λ (g : ℕ → A) (n : ℕ) → f (g n)) (λ (g : ℕ → A) (n : ℕ) → r (g n))
+
+litmus:                                                     // two types and a relation as indices
+  "4 : ℕ":
+    def e : Rel ℕ ℕ (λ (a b : ℕ) → Same ℕ (suc a) b) = follows ℕ ℕ (λ (a b : ℕ) → Same ℕ (suc a) b) suc (λ (a : ℕ) → this ℕ (suc a))
+    to ℕ ℕ (λ (a b : ℕ) → Same ℕ (suc a) b) e 3
+  fails "expected U 0, got U 1":                            // B isn't in the index
+    codata Bad : U 0 → U 0
+      | to_any : Π (A B : U 0) → Bad A → A → B
+    Bad
