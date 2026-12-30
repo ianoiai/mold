@@ -125,9 +125,18 @@ litmus:                                                     // a variable has a 
   "λ x0 → λ x1 → this (ℕ' (x0 1) (x0 1)) (reflected (ℕ → ℕ) x0 1 1 (suc' 0 0 zero')) : (x0 : ℕ → ℕ) → ℕ → Same (ℕ' (x0 1) (x0 1)) (reflected (ℕ → ℕ) x0 1 1 (suc' 0 0 zero')) (reflected (ℕ → ℕ) x0 1 1 (suc' 0 0 zero'))":
     def f (g : ℕ → ℕ) (n : ℕ) : Same (Br ℕ (g 1) (g 1)) (rel (g 1)) ((rel g) 1 1 (rel 1)) = this (Br ℕ (g 1) (g 1)) (rel (g 1))
     f
-  fails "there is no bridge between bridges of a variable yet":
+  "λ x0 → reflected (ℕ' x0 x0) (reflected ℕ x0) : (x0 : ℕ) → ℕ'' x0 x0 (reflected ℕ x0) x0 x0 (reflected ℕ x0) (reflected ℕ x0) (reflected ℕ x0)":
     def f (n : ℕ) : Br (Br ℕ n n) (rel n) (rel n) = rel (rel n)
     f
+  "suc'' 0 0 zero' 0 0 zero' zero' zero' zero'' : ℕ'' 1 1 (suc' 0 0 zero') 1 1 (suc' 0 0 zero') (suc' 0 0 zero') (suc' 0 0 zero')":    // and has a value
+    def f (n : ℕ) : Br (Br ℕ n n) (rel n) (rel n) = rel (rel n)
+    f 1
+  "3 : ℕ":                                                   // a bridge of `rel A` is the same whichever way it is come by
+    def T (C : U 0) (A : C → U 0) (c d : C) (e : Br C c d) (a : A c) (b : A d) : U 0 = (rel A) c d e a b
+    def Over (C : U 0) (A : C → U 0) (X : U 0) (c d : X → C) (e : Π (x : X) → Br C (c x) (d x)) (a : Π (x : X) → A (c x)) (b : Π (x : X) → A (d x)) : U 1 = Π (x y : X) → Br X x y → T C A (c x) (d x) (e x) (a x) (b x) → T C A (c y) (d y) (e y) (a y) (b y) → U 0
+    def bridged (X : U 0) (S : X → U 0) : Π (x y : X) → Br X x y → S x → S y → U 0 = rel S
+    def f (C : U 0) (A : C → U 0) (X : U 0) (c d : X → C) (e : Π (x : X) → Br C (c x) (d x)) (a : Π (x : X) → A (c x)) (b : Π (x : X) → A (d x)) (P : Over C A X c d e a b → U 0) (p : P (rel (λ (x : X) → (rel A) (c x) (d x) (e x) (a x) (b x)))) : P (bridged X (λ (x : X) → (rel A) (c x) (d x) (e x) (a x) (b x))) = p
+    3
   fails "no bridge for f yet: bridge f":                    // what a variable becomes must have one
     def f : ℕ → ℕ
       | 0 = 0

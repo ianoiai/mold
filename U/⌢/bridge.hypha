@@ -2,13 +2,15 @@ use "core.hypha"
 
 // how two things are related: a variable `x` is `left`, `right`, and a bridge between them, which is an expression
 record crossing: crossed one_end other_end bridge_between
+def found_in xs c = if kind c == "symbol" ∨ is_reflected c | filter (λ v → v.crossed == c) xs | []
 def side n xs c
-  | kind c == "symbol" = (let found = filter (λ v → v.crossed == c) xs: if empty found | c | n⌷(head found))
+  | ¬ (empty (found_in xs c)) = n⌷(head (found_in xs c))
   | kind c ≠ "list" ∨ is_typed c = c
   | ⊤ = map (side n xs) c
 def related s xs c
   | is_typed c = c
-  | kind c == "symbol" = (let found = filter (λ v → v.crossed == c) xs: if empty found | bridge_of s c | (head found).bridge_between)
+  | ¬ (empty (found_in xs c)) = (head (found_in xs c)).bridge_between
+  | kind c == "symbol" = bridge_of s c
   | is_λ c:
       def [_, [x], b] = c
       def v = crossing x (unique (plain x)) (unique (plain x)) (unique (plain x))
@@ -196,11 +198,21 @@ put typings note_all ⊤
 def reflected = ϝ t e → λ v → reflection (scope_at e) (eval t e) v
 def reflection s t v:
   def c = quote t v (fresh 0 * 1000)
-  evaluate s (related s (with_values s c) c)
-def bridges_between s t a b:
-  def c = quote type t (fresh 0 * 1000)
-  def [x, y] = map (as_name s) [a, b]
-  evaluate s (given_to (related s (with_values s c) c) [x, y])
+  def x = variable_in c []
+  if x ∧ is_variable_free x [] | (let [t, _, said] = known_now s ⊥ x: bridge_to_itself s t said) | evaluate s (related s (with_values s c) c)
+// what `λ x y ... → a x y ...` is, if that is a variable, or a bridge of one
+def variable_in c n
+  | is_λ c = variable_in (2⌷c) (cons (head (1⌷c)) n)
+  | empty n = (if kind c == "symbol" ∨ is_reflected c | c | ⊥)
+  | ⊤ = (if kind c == "list" ∧ length c == 2 ∧ is_plainly (1⌷c) (head n) | variable_in (head c) (tail n) | ⊥)
+def is_plainly c x = c == x ∨ variable_in c [] == x
+// the type of bridges from `a` to `b`, in a type `t`
+def bridges_between s t a b
+  | tag t == "U" = ["Π", a, λ _ → ["Π", b, λ _ → t]]
+  | tag t == "Π":
+      def B = lazily λ _ → reflection s ["Π", t.domain, λ _ → ["U", level_of (t.family (someone t.domain))]] t.family
+      ["Π", t.domain, λ x → ["Π", t.domain, λ y → ["Π", (reflection s ["U", level_of t.domain] t.domain) x y, λ p → B 0 x y p (a x) (b y)]]]
+  | ⊤ = (reflection s ["U", level_of t] t) a b
 def as_name s v = let x = unique (symbol "value"): let _ = assign s x v: x
 def scope_at e:
   def s = extend ⊥
@@ -211,14 +223,23 @@ def scope_at e:
   put s (symbol "%values") (extend e)
   assign s (symbol "%any home") ⊤
   s
-def said_of_itself t x = [[reference "reflected", quote type t 0], x]
-def bridge_to_itself s x t = unquote (bridges_between s t (variable_of t x) (variable_of t x)) (λ k → [[reference "reflected", quote type t k], x])
-def in_place s c = map (λ x → let t = again s type (eval x typings): crossing x x x (typed (said_of_itself t x) (bridges_between s t (evaluate s x) (evaluate s x)))) (free_in c)
-def with_values s c = map (λ x → let t = eval x typings: let y = as_name s (variable_of t x): crossing x y y (as_name s (bridge_to_itself s x t))) (free_in c)
+def bridge_to_itself s t said = unquote (bridges_between s t (unquote t said) (unquote t said)) (λ k → reflected_code t (said k) k)
+def reflected_code t c k = [[reference "reflected", quote type t k], c]
+def in_place s c = map (λ x → let [t, v, said] = known_now s ⊤ x: crossing x x x (typed (reflected_code t (said 0) 0) (bridges_between s t v v))) (free_in c)
+def with_values s c = map (λ x → let [t, v, said] = known_now s ⊥ x: let y = as_name s v: crossing x y y (as_name s (bridge_to_itself s t said))) (free_in c)
+// the type and value of a variable, or of its bridge to itself, or of that one's, and so on, and its code, where bound names start at `k`.
+// `here`: as `s` has it, which may have decided it
+def known_now s here c
+  | is_reflected c = (let [t, v, said] = known_now s here (1⌷c): [bridges_between s t v v, bridge_to_itself s t said, λ k → reflected_code t (said k) k])
+  | here = [again s type (eval c typings), evaluate s c, λ _ → c]
+  | ⊤ = [eval c typings, unquote (eval c typings) (λ _ → c), λ _ → c]
 def free_in c = distinct (variables_in c [])
+def is_variable_free c inner
+  | is_reflected c = is_variable_free (1⌷c) inner
+  | ⊤ = kind c == "symbol" ∧ bound c typings ∧ ¬ (bound c program) ∧ ¬ (c ∈ inner)
 def distinct xs = if empty xs | [] | (let ys = distinct (tail xs): if head xs ∈ ys | ys | cons (head xs) ys)
 def variables_in c inner
-  | kind c == "symbol" = (if bound c typings ∧ ¬ (bound c program) ∧ ¬ (c ∈ inner) | [c] | [])
+  | is_variable_free c inner = [c]
   | kind c ≠ "list" ∨ is_typed c = []
   | is_λ c = variables_in (2⌷c) (append (1⌷c) inner)
   | ⊤ = concat (map (λ d → variables_in d inner) c)

@@ -45,8 +45,9 @@ function that one is given:
     def f (g : Π (A : U 0) → A → A) (A : U 0) (a : A) : Same A (g A a) a
       = (rel g) A A (λ (x y : A) → Same A x a) a a (this A a)
 
-This is parametricity from within, as in Bernardy, Coquand and Moulin (2015), but for one dimension: `rel (rel x)` is refused. Its bridge would need squares to be
-flipped, as in Altenkirch, Chamoun, Kaposi and Shulman (2024).
+This is parametricity from within, as in Bernardy, Coquand and Moulin (2015). `rel (rel x)` is a bridge from `rel x` to itself, and so on. Squares can't be flipped, as
+they can in Altenkirch, Chamoun, Kaposi and Shulman (2024): a bridge between two types is a function here, so nothing says how a square in an unknown type is flipped.
+For `rel (rel n)` with a number `n`, `bridge ℕ'` too.
 
 What `x` becomes must have a bridge, so `bridge` it if it is a definition. That is found out when it computes, not before. `bridge` something in one place
 only, if files that use each other need it: two bridges of ℕ are two data types.
@@ -89,6 +90,6 @@ clause can be for all that earlier ones left over, but its bridge must say which
 
 ## What is left out
 
-- Bridges between bridges of a variable, and `bridge` for a definition that has `rel` of a variable in it.
+- Flipping squares, and `bridge` for a definition that has `rel` of a variable in it.
 - There are none for `≡`, `□`, `÷`, `⇝`, `ν` and quotients, nor for `coe`, which looks at how types are made. All are refused.
 - Relations aren't types: a bridge between two types is a function, and nothing makes a type of it.
