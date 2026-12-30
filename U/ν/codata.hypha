@@ -1,11 +1,13 @@
 use "../μ/data.hypha"
 
 def remember_states s ts:
-  known_to_library s ["every", "ν", "out", "step", "unfold", "Step", "Same", "this", "fst", "snd"]
-  map (named_inside s) ["step", "this"]
+  known_to_library s ["every", "ν", "out", "step", "unfold", "Step", "Same", "this", "fst", "snd", "Both", "both"]
+  map (named_inside s) ["step", "this", "both"]
   shown_by "ν" ν_seen
   parsed [symbol "%begin"] []
-def ν_seen c = let cs = given_in c: let t = length cs == 3 ∧ name_in (1⌷cs): if t | applied t (indices [head cs, 2⌷cs]) | c
+def ν_seen c = let cs = given_in c: let t = length cs == 3 ∧ is_λ (1⌷cs) ∧ name_in (2⌷(1⌷cs)): if t | applied t (indices [head cs, 2⌷cs]) | c
+
+def is_λ c = kind c == "list" ∧ length c == 3 ∧ head c == symbol "%λ"
 
 // the codata of a name: the type of its index, its row, and for each line what it is called and its type
 record indexed: over its_row is_indexed
@@ -13,20 +15,24 @@ def lines_of = extend ⊥                                     // of a name: from
 record line_said: looks stands_as said_type                 // an observation, what it is in the types of later lines, and its type
 
 // what a line says: `comes_first` before a value at index `place`, `why_here` that is the one asked for, and after it a type `gives`, or for each
-// of `then_takes` a child at `goes_to`. `the_value` can only be in there if something earlier is seen of it
-record observation: within comes_first place is_child_of then_takes gives goes_to why_here the_value
+// of `then_takes` a child at `goes_to`. `the_value` can only be in there if something earlier is seen of it. `skipped` is the argument that isn't
+// taken, as it is the index asked for
+record observation: within comes_first place is_child_of then_takes gives goes_to why_here the_value skipped
 record asked: family_of at_index earlier                    // at_index: none, or one. earlier: [what an observation stands as, λ why → its code]
-def observed s place_of q t xs:
+def observed s place_of q t xs = observed_with s place_of q t xs ⊥
+def observed_with s place_of q t xs given_one:
   tag t == "Π" ∨ complain s "an observation must take a value of the type itself"
   def at = place_of s t.domain
   if at
-  | after_value s place_of q t xs (head at)
-  | def v = assume s (symbol "x") t.domain
-    observed v.scope place_of q (t.family (evaluate v.scope v.own)) (append xs [assumption v.own t.domain])
-def after_value s place_of q t xs at:
+  | after_value s place_of q t xs (head at) (given_one ∧ head given_one)
+  | if given_one ∧ head given_one == length xs ∧ ¬ (2⌷given_one)
+    | observed_with s place_of q (t.family (1⌷given_one)) xs [head given_one, ⊥, ⊤]
+    | def v = assume s (symbol "x") t.domain
+      observed_with v.scope place_of q (t.family (evaluate v.scope v.own)) (append xs [assumption v.own t.domain]) given_one
+def after_value s place_of q t xs at skipped:
   def y = unique (symbol "it")
   def said_code = quote type (t.family (variable_of t.domain y)) 0
-  def e = if empty q.at_index | [] | equation s q.family_of at (head q.at_index)
+  def e = if empty q.at_index ∨ skipped | [] | equation s q.family_of at (head q.at_index)
   def inside = enter s
   assign inside y (variable_of t.domain y)
   map (λ b → introduce inside b.local b.local (evaluate s b.domain) (variable_of (evaluate s b.domain) b.local)) e
@@ -35,13 +41,23 @@ def after_value s place_of q t xs at:
   def o = open inside all b []
   def to = place_of o.within o.made_of
   if to
-  | observation o.within xs at ⊤ o.taken ⊥ (head to) e y
-  | observation inside xs at ⊥ [] b ⊥ e y
+  | observation o.within xs at ⊤ o.taken ⊥ (head to) e y skipped
+  | observation inside xs at ⊥ [] b ⊥ e y skipped
 def not_about_it s f o:
   def said = append (codes_of_sorts o.then_takes) [if o.is_child_of | quote f.over o.goes_to 0 | quote type o.gives 0]
   any (mentions o.the_value) said ∧ complain s "what one line says can't be about the value itself"
 def on_a_value n make = let cs = map (λ _ → unique (symbol "x")) (range (n + 1)): abstracted cs (make cs)
-def seen_as l o make = if o.is_child_of | [] | [[l.stands_as, λ why → on_a_value (length o.comes_first) (make why)]]
+def seen_as l o make = if o.is_child_of | [] | [[l.stands_as, λ why → on_a_value (length (all_first o)) (λ cs → make (if empty o.why_here | [] | why) (left_in o.skipped cs))]]
+def all_first o = if o.skipped | cons 0 o.comes_first | o.comes_first
+def left_in k xs = if k | append (take k xs) (drop (k + 1) xs) | xs
+// a type is too big for a row to have a function of it, so it has to be the index itself
+def seen_at s place_of q t:
+  def o = observed s place_of q t []
+  def k = if empty q.at_index | ⊥ | the_index q.family_of o 0
+  if k | observed_with s place_of q t [] [k, head q.at_index, ⊥] | o
+def the_index f o k
+  | k == length o.comes_first = ⊥
+  | ⊤ = (let v = k⌷o.comes_first: if 0 < level_of v.its_sort ∧ equal type v.its_sort f.over ∧ equal f.over o.place (variable_of f.over v.local) | k | the_index f o (k + 1))
 def in_family u _ t = let l = label_of t: if l ∧ l.atom == u | [2⌷t.values] | ⊥
 
 def type_by s c = a_type (evaluate s c)
@@ -64,7 +80,7 @@ def takes_of o = append (binders_of o.comes_first) (append o.why_here (binders_o
 def row_from s f place_of i ls earlier:
   if empty ls
   | given_each s (in_full "ends") [a_type f.over, as_expression f.over i]
-  | def o = observed s place_of (asked f [i] earlier) (evaluate s (head ls).said_type) []
+  | def o = seen_at s place_of (asked f [i] earlier) (evaluate s (head ls).said_type)
     not_about_it s f o
     row_with s f o (λ here more → row_from here f place_of i (tail ls) (append earlier more)) (head ls)
 def row_with s f o rest l:
@@ -77,15 +93,12 @@ def row_with s f o rest l:
   | if empty bs
     | given_each s (in_full "child") [a_type f.over, as_expression f.over o.goes_to, rest s []]
     | given_each s (in_full "every") [a_type f.over, tuple_type s bs, for_tuple s bs (λ here p → typed (with_parts here bs (quote f.over o.goes_to 0) p) f.over), rest s []]
-def the_row s f place_of ls:
-  if f.is_indexed
-  | def v = assume s (symbol "i") f.over
-    given_each s (in_full "field") [a_type f.over, a_type f.over, abstraction s v.scope [binder v.own (quote type f.over 0) 0] (row_from v.scope f place_of (evaluate v.scope v.own) ls [])]
-  | row_from s f place_of (value s (of_library "⋆")) ls []
+def the_row s f place_of named ls:
+  def v = assume s (symbol "i") f.over
+  abstraction s v.scope [binder v.own (quote type f.over 0) 0] (given_each v.scope (in_full "called") [a_type f.over, named, row_from v.scope f place_of (evaluate v.scope v.own) ls []])
 
-def shape_and_children f first is_child_one g os:
-  def fs = filter (λ o → ¬ (is_child_one o)) os
-  [nested f (append first (map g fs)), nested f (map g (filter is_child_one os))]
+def shape_and_children is_child_one g os = [nested written (map g (filter (λ o → ¬ (is_child_one o)) os)), children_said (map g (filter is_child_one os))]
+def children_said xs = if empty xs | written "⋆" [] | written "both" [head xs, children_said (tail xs)]
 
 def codata s ts:
   def x = head ts
@@ -104,7 +117,7 @@ def codata s ts:
   def ls = lines_read inside place_of h.its_lines
   map (λ l → is_only_that inside d l.looks (observed inside place_of nothing_known (evaluate inside l.said_type) [])) ls
   def own = a_name s x bs
-  def row = define s (row_name x) o (given_each inside (in_full "called") [a_type f.over, given_each inside own.as_type (variables_of o.taken), the_row inside f place_of ls])
+  def row = define s (row_name x) o (the_row inside f place_of (given_each inside own.as_type (variables_of o.taken)) ls)
   def row_here = given_each inside (term s [row_name x]).result (variables_of o.taken)
   def p = open inside all left []
   def at_end = index p.within f.over (map (λ v → argument v.its_sort (evaluate p.within v.local)) p.taken)
@@ -157,12 +170,13 @@ def observer s o f u names x it:
   def a = products bs (data ["Π", code step_type, lambda it.the_value (products (binders_of it.then_takes) what)])
   def before = numbered "before" it.comes_first
   def after = numbered "after" it.then_takes
-  def why = if f.is_indexed | [inner "this"] | []
+  def at_first = the_index f it 0
+  def why = if f.is_indexed ∧ ¬ at_first | [inner "this"] | []
   // the one with this name is `it`
   def is_one_child y = head (filter (λ n → head n == y) (kinds_of s u here f o))
-  def [fs, cs] = shape_and_children written (if f.is_indexed | [symbol "_"] | []) (λ y → 1⌷is_one_child y) (λ y → if y == x | symbol "it" | symbol "_") names
-  def found = if it.is_child_of | [symbol "it", tuple (append before (append why after))] | cons (symbol "it") (append before why)
-  def right = if it.is_child_of ∧ empty (append before (append why after)) | [symbol "it"] | found
+  def [fs, cs] = shape_and_children (λ y → 1⌷is_one_child y) (λ y → if y == x | symbol "it" | symbol "_") names
+  def found = if it.is_child_of | [symbol "it", tuple (append (left_in at_first before) (append why after))] | cons (symbol "it") (append (left_in at_first before) why)
+  def right = if it.is_child_of ∧ empty (append (left_in at_first before) (append why after)) | [symbol "it"] | found
   def line = [symbol "block", append (append [symbol "group", 0] (append before (cons (written "step" [fs, cs]) after))) (cons (symbol "=") right)]
   def picks = (by_cases s part a (evaluate s a) (map (λ _ → symbol "_") o.taken) [line]).result
   def whole = value here (application here states the_place)
@@ -174,7 +188,7 @@ def observer s o f u names x it:
   empty o.taken ∨ declare s x (constant (typed (code full) ["observer", full, u, length it.comes_first + 1, []]))
   [picks, its]
 def kinds_of s u here f o = map (λ l → [l.looks, (observed here (in_family u) nothing_known l.said_type []).is_child_of]) ((eval u lines_of) here (map (λ v → evaluate here v.local) o.taken))
-def type_of_row s f = value s (given_each s (of_library "Row") [a_type f.over])
+def type_of_row s f = evaluate s (products [binder (symbol "_") (quote type f.over 0) 0] (code (given_each s (of_library "Row") [a_type f.over])))
 def numbered x ys = map (λ n → symbol (x ++ show n)) (range (length ys))
 
 // `head s` for `head A s`: the parameters are in the name of the type of `s`
@@ -189,7 +203,7 @@ def observed_by s [_, full, u, wants, so_far] a:
   if length xs < wants
   | typed (symbol "an observation, without its value") ["observer", full, u, wants, xs]
   | given_each s full (append (parameters_of (type_of s a) u) xs)
-def label_of t = if tag t == "made" ∧ t.atom == code (in_full "ν") | label_in (1⌷t.values) | ⊥
+def label_of t = if tag t == "made" ∧ t.atom == code (in_full "ν") | label_in ((1⌷t.values) (2⌷t.values)) | ⊥
 def parameters_of t u:
   let l = label_of t:
     if l ∧ l.atom == u | map (λ p → as_expression p.sort p.worth) (operands_of l) | []
@@ -221,19 +235,19 @@ def codef s ts:
   def args = numbered "taken" p.taken
   def why = if f.is_indexed | [inner "this"] | []
   def say y = with_words (wrapper_name x (head y)) (append given args)
-  def [fs, cs] = shape_and_children written (if f.is_indexed | [symbol "i"] | []) (λ y → (1⌷y).is_child_of) say os
-  def line = [symbol "block", [symbol "group", 0, (if f.is_indexed | symbol "i" | inner "⋆"), tuple (append args why), symbol "=", written "step" [fs, cs]]]
+  def [fs, cs] = shape_and_children (λ y → (1⌷y).is_child_of) say os
+  def line = [symbol "block", [symbol "group", 0, (if f.is_indexed | symbol "i" | inner "⋆"), tuple_by "both" (append args why), symbol "=", written "step" [fs, cs]]]
   def steps = (by_cases s step_name a (evaluate s a) given [line]).result
   def machine = given_each p.within (in_full "unfold") [a_type index_sort, row, states, given_each p.within (term s [step_name]).result (variables_of o.taken), as_expression index_sort at]
   def state_now = value p.within (application p.within states (as_expression index_sort at))
   def now = append (map (λ v → argument v.its_sort (evaluate p.within v.local)) p.taken) (if f.is_indexed | [reason p.within f at] | [])
-  def itself = define s x (opening p.within (append o.taken p.taken) ⊥) (application p.within machine (index p.within state_now now))
+  def itself = define s x (opening p.within (append o.taken p.taken) ⊥) (application p.within machine (pairs_of "both" p.within state_now now))
   parsed (append [symbol "%begin"] (append helpers [steps, itself])) []
 def reason s f at:
   let e = given_each s (in_full "this") [a_type f.over, as_expression f.over at]: argument (type_of s e) (value s e)
 def states_of s f xs at:
   let v = assume s (symbol "i") f.over:
-    abstraction s v.scope [binder v.own (quote type f.over 0) 0] (tuple_type v.scope (append (binders_of xs) (equation v.scope f at (evaluate v.scope v.own))))
+    abstraction s v.scope [binder v.own (quote type f.over 0) 0] (paired "Both" v.scope (evaluate v.scope (products (append (binders_of xs) (equation v.scope f at (evaluate v.scope v.own))) (data ["U", 0]))))
 def wrapper_name x y = symbol (name x ++ "%" ++ name y ++ "%for")
 def with_words x xs = if empty xs | x | [symbol "parens", append [symbol "group", 0, x] xs]
 
@@ -246,7 +260,8 @@ def read_line s x arity line:
   (¬ (empty now) ∧ length (words_in (head now)) == arity + 1) ∨ complain s ("expected " ++ name x ++ " with its arguments, but for those before the colon")
   line_read (head ws) said_first (tail (words_in (head now))) (tail now) (tail parts.equals)
 def words_in p = if kind p == "list" | (1⌷p).tail.tail | [p]
-def tuple xs = if empty xs | inner "⋆" | (if empty (tail xs) | head xs | written "pair" [head xs, tuple (tail xs)])
+def tuple xs = tuple_by "pair" xs
+def tuple_by f xs = if empty xs | inner "⋆" | (if empty (tail xs) | head xs | written f [head xs, tuple_by f (tail xs)])
 
 // two functions for an observation: by the cases that are written, where the index comes first, and one with its arguments in the
 // order that a step has them
@@ -254,7 +269,7 @@ def helpers_for s x o p f at states given lines u earlier ls:
   if empty ls
   | [[], []]
   | def l = head ls
-    def it = observed p.within (in_family u) (asked f [at] earlier) l.said_type []
+    def it = seen_at p.within (in_family u) (asked f [at] earlier) l.said_type
     def n = first_taken f at p
     def made = helper s x o p f n states given lines l.looks it
     def called_so why cs = applied (code (term s [helper_name x l.looks]).result) (concat [map local o.taken, map local (take n p.taken), but_last cs, why, map local (drop n p.taken)])
@@ -272,8 +287,9 @@ def helper s x o p f about_index states given lines y it:
   def outer = binders_of o.taken
   def a = products (append outer (append (binders_of first_ones) (append (binders_of it.comes_first) (append why (append (binders_of others) (binders_of it.then_takes)))))) what
   def reason_said = if f.is_indexed | [inner "this"] | []
-  def patterns_in l = append (take about_index l.called_with) (append l.before_it (append reason_said (append (drop about_index l.called_with) l.after_it)))
-  def right l = if it.is_child_of | [tuple (append (next_state s x (length outer) l.right_side) reason_said)] | l.right_side
+  def without_index ps = if it.skipped ∧ (it.skipped)⌷ps ≠ symbol "_" | complain s ("write _ for the index in " ++ name y) | ps
+  def patterns_in l = append (take about_index l.called_with) (append (left_in it.skipped (without_index l.before_it)) (append (if empty why | [] | reason_said) (append (drop about_index l.called_with) l.after_it)))
+  def right l = if it.is_child_of | [tuple_by "both" (append (next_state s x (length outer) l.right_side) reason_said)] | l.right_side
   def alts = map (λ l → [symbol "block", append [symbol "group", 0] (append (patterns_in l) (cons (symbol "=") (right l)))]) mine
   def by_name = helper_name x y
   def by_lines = (by_cases s by_name a (evaluate s a) given alts).result
