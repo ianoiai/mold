@@ -15,7 +15,9 @@ translated into the proof is from Bernardy, Jansson and Paterson (2010), and as 
 | [`⌢.hypha`](⌢.hypha) | use this one |
 | [`bridge.hypha`](bridge.hypha) | the translation, and the notation |
 | [`core.hypha`](core.hypha) | a checker for code that something else has written |
+| [`fibrant.hypha`](fibrant.hypha) | bridges between types that can be crossed |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`litmus-fibrant.hypha`](litmus-fibrant.hypha) | those for `fibrant.hypha` |
 
 ## What a bridge is
 
@@ -34,6 +36,16 @@ says that `rev` and `map f` can change places. And `client'`, for a program that
 can't tell a number from a list of that length (Mitchell 1986).
 
 What is made is a definition like any other, so it has a bridge too: `rev''` is about squares.
+
+## Fibrant types
+
+In Shulman's Narya, `isFib` is codata that is only seen along a bridge (2025): then one can go from one type to the other and back, and is related to where one gets.
+[`fibrant.hypha`](fibrant.hypha) has that much of it, as `isFib' A B R` for a relation `R`: `trr` and `trl` go right and left, `liftr` and `liftl` say how that is related. It is
+codata as in [`U/ν/`](../ν), so there is no new rule. ℕ has it, pairs do if their sides do, and `from_inverses` gives it for functions there and back, which is
+one way of univalence.
+
+This is not all of `isFib`. That also says that `R a b` is fibrant, for squares and so on. Functions need that, and the bridge of a function that is only a
+variable, where `bridge` is for what is defined at the top.
 
 ## How it works
 

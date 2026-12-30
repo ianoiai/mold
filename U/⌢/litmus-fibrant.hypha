@@ -1,0 +1,31 @@
+use "fibrant.hypha"
+keywords "../../litmus/litmus.hypha"
+
+data Bit : U 0
+  | no : Bit
+  | yes : Bit
+def not : Bit → Bit
+  | no = yes
+  | yes = no
+def not_not : Π (b : Bit) → Same Bit (not (not b)) b
+  | no = this Bit no
+  | yes = this Bit yes
+def Swapped (a b : Bit) : U 0 = Same Bit (not a) b
+def swapped : isFib' Bit Bit Swapped = from_inverses Bit Bit not not not_not
+
+def Rows (a b : ℕ) (_ : ℕ' a b) (x y : Bit) : U 0 = Swapped x y
+def beside : isFib' (Σ ℕ (λ (_ : ℕ) → Bit)) (Σ ℕ (λ (_ : ℕ) → Bit)) (Pairs' ℕ ℕ ℕ' (λ (_ : ℕ) → Bit) (λ (_ : ℕ) → Bit) Rows) = pairs ℕ ℕ ℕ' (λ (_ : ℕ) → Bit) (λ (_ : ℕ) → Bit) Rows numbers (λ (a b : ℕ) (_ : ℕ' a b) → swapped)
+
+litmus:
+  "yes : Bit" = trr Bit Bit Swapped swapped no
+  "this Bit yes : Same Bit yes yes" = liftr Bit Bit Swapped swapped no
+  "3 : ℕ" = trl ℕ ℕ ℕ' numbers 3
+  "suc' 1 1 (suc' 0 0 zero') : ℕ' 2 2" = liftr ℕ ℕ ℕ' numbers 2
+  "yes : Bit" = snd ℕ (λ (_ : ℕ) → Bit) (trr (Σ ℕ (λ (_ : ℕ) → Bit)) (Σ ℕ (λ (_ : ℕ) → Bit)) (Pairs' ℕ ℕ ℕ' (λ (_ : ℕ) → Bit) (λ (_ : ℕ) → Bit) Rows) beside (pair 3 no))
+  fails "expected Same Bit (not a) no, got Same Bit (not a) (not a)":       // going anywhere at all won't do
+    codef wrong : isFib' Bit Bit Swapped
+      | (trr _ _ _ wrong a) = no
+      | (trl _ _ _ wrong b) = not b
+      | (liftr _ _ _ wrong a) = this Bit (not a)
+      | (liftl _ _ _ wrong b) = not_not b
+    wrong

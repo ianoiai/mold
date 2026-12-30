@@ -1,0 +1,35 @@
+use "⌢.hypha"
+use "../ν/ν.hypha"
+
+// what `isFib`, that a type is fibrant, says along a bridge `R` from `A` to `B`: one can go both ways, and is related to where one gets
+codata isFib' : Π (A B : U 0) → (A → B → U 0) → U 0
+  | trr : Π (A B : U 0) (R : A → B → U 0) → isFib' A B R → A → B
+  | trl : Π (A B : U 0) (R : A → B → U 0) → isFib' A B R → B → A
+  | liftr : Π (A B : U 0) (R : A → B → U 0) (e : isFib' A B R) (a : A) → R a (trr A B R e a)
+  | liftl : Π (A B : U 0) (R : A → B → U 0) (e : isFib' A B R) (b : B) → R (trl A B R e b) b
+bridge +
+
+// ℕ, by its own bridges
+def self : Π (n : ℕ) → ℕ' n n
+  | 0 = zero'
+  | (suc n) = suc' n n (self n)
+codef numbers : isFib' ℕ ℕ ℕ'
+  | (trr _ _ _ numbers a) = a
+  | (trl _ _ _ numbers a) = a
+  | (liftr _ _ _ numbers a) = self a
+  | (liftl _ _ _ numbers a) = self a
+
+// univalence, one way: what has an inverse makes a bridge that can be crossed
+codef from_inverses : Π (A B : U 0) (f : A → B) (g : B → A) → (Π (b : B) → Same B (f (g b)) b) → isFib' A B (λ (a : A) (b : B) → Same B (f a) b)
+  | (trr _ _ _ (from_inverses A B f g p) a) = f a
+  | (trl _ _ _ (from_inverses A B f g p) b) = g b
+  | (liftr _ _ _ (from_inverses A B f g p) a) = this B (f a)
+  | (liftl _ _ _ (from_inverses A B f g p) b) = p b
+
+// pairs, if both sides can be crossed
+def Pairs' (A B : U 0) (R : A → B → U 0) (C : A → U 0) (D : B → U 0) (S : Π (a : A) (b : B) → R a b → C a → D b → U 0) (p : Σ A C) (q : Σ B D) : U 0 = Σ (R (fst A C p) (fst B D q)) (λ (r : R (fst A C p) (fst B D q)) → S (fst A C p) (fst B D q) r (snd A C p) (snd B D q))
+codef pairs : Π (A B : U 0) (R : A → B → U 0) (C : A → U 0) (D : B → U 0) (S : Π (a : A) (b : B) → R a b → C a → D b → U 0) → isFib' A B R → (Π (a : A) (b : B) (r : R a b) → isFib' (C a) (D b) (S a b r)) → isFib' (Σ A C) (Σ B D) (Pairs' A B R C D S)
+  | (trr _ _ _ (pairs A B R C D S e h) (pair a c)) = pair (trr A B R e a) (trr (C a) (D (trr A B R e a)) (S a (trr A B R e a) (liftr A B R e a)) (h a (trr A B R e a) (liftr A B R e a)) c)
+  | (trl _ _ _ (pairs A B R C D S e h) (pair b d)) = pair (trl A B R e b) (trl (C (trl A B R e b)) (D b) (S (trl A B R e b) b (liftl A B R e b)) (h (trl A B R e b) b (liftl A B R e b)) d)
+  | (liftr _ _ _ (pairs A B R C D S e h) (pair a c)) = pair (liftr A B R e a) (liftr (C a) (D (trr A B R e a)) (S a (trr A B R e a) (liftr A B R e a)) (h a (trr A B R e a) (liftr A B R e a)) c)
+  | (liftl _ _ _ (pairs A B R C D S e h) (pair b d)) = pair (liftl A B R e b) (liftl (C (trl A B R e b)) (D b) (S (trl A B R e b) b (liftl A B R e b)) (h (trl A B R e b) b (liftl A B R e b)) d)
