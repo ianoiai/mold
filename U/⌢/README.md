@@ -1,14 +1,14 @@
 # U⌢
 
-[`U/Π/`](../Π) with bridges, for what is defined at the top: from a definition, how it relates its results if its arguments are related.
+[`U/Π/`](../Π) with bridges: from a definition, how it relates its results if its arguments are related.
 That programs do is Reynolds's (1983), and theorems from their types are Wadler's (1989). That a dependently typed program can be
 translated into the proof is from Bernardy, Jansson and Paterson (2010), and as a command, from Keller and Lasson (2012).
 
 | | |
 |---|---|
 | `bridge x` | defines `x'`, the bridge from `x` to itself, and those of all that `x` uses |
-| `rel a` | the same for an expression |
-| `Br A a b` | the type of bridges from `a` to `b`, for `a b : A` |
+| `rel a` | the same for an expression, which can have variables |
+| `Br A` | the relation of bridges in `A`: `Br A a b` is the type of those from `a` to `b` |
 
 | File | |
 |---|---|
@@ -37,15 +37,37 @@ can't tell a number from a list of that length (Mitchell 1986).
 
 What is made is a definition like any other, so it has a bridge too: `rev''` is about squares.
 
+## Variables
+
+`rel x` for a variable `x : A` is something in `Br A x x` that nothing more is known of. Once `x` has a value it computes, so theorems from types also hold for a
+function that one is given:
+
+    def f (g : Π (A : U 0) → A → A) (A : U 0) (a : A) : Same A (g A a) a
+      = (rel g) A A (λ (x y : A) → Same A x a) a a (this A a)
+
+This is parametricity from within, as in Bernardy, Coquand and Moulin (2015), but for one dimension: `rel (rel x)` is refused. Its bridge would need squares to be
+flipped, as in Altenkirch, Chamoun, Kaposi and Shulman (2024).
+
+What `x` becomes must have a bridge, so `bridge` it if it is a definition. That is found out when it computes, not before. `bridge` something in one place
+only, if files that use each other need it: two bridges of ℕ are two data types.
+
 ## Fibrant types
 
 In Shulman's Narya, `isFib` is codata that is only seen along a bridge (2025): then one can go from one type to the other and back, and is related to where one gets.
-[`fibrant.hypha`](fibrant.hypha) has that much of it, as `isFib' A B R` for a relation `R`: `trr` and `trl` go right and left, `liftr` and `liftl` say how that is related. It is
-codata as in [`U/ν/`](../ν), so there is no new rule. ℕ has it, pairs do if their sides do, and `from_inverses` gives it for functions there and back, which is
-one way of univalence.
+[`fibrant.hypha`](fibrant.hypha) has that for one dimension, as `isFib' A B R` for a relation `R`:
 
-This is not all of `isFib`. That also says that `R a b` is fibrant, for squares and so on. Functions need that, and the bridge of a function that is only a
-variable, where `bridge` is for what is defined at the top.
+| | |
+|---|---|
+| `trr`, `trl` | go right and left |
+| `liftr`, `liftl` | one is related to where one gets |
+| `samel`, `samer` | which is the only one, up to a bridge |
+| `joinl`, `joinr` | a bridge in `A` or `B` can be joined to one in `R` |
+
+It is codata as in [`U/ν/`](../ν), so it is no new rule. `maps` gives it for functions, `pairs` for pairs, `numbers` for ℕ. `from_inverses` is univalence: functions there
+and back between two types give a relation that can be crossed, and by `maps` so do functions on those types.
+
+In all of `isFib`, the last four follow from a line that says that `R a b` is fibrant too, for squares and so on. Here they are lines of their own, and nothing is said
+about bridges between bridges. So this is what is true for sets.
 
 ## How it works
 
@@ -53,14 +75,20 @@ variable, where `bridge` is for what is defined at the top.
 a call gives them: `f a` is `f' a a a'`. A type becomes a relation. What it is for a type is up to the former, as one more answer:
 `bridge`, which gets each argument of the type three times. So far only `Π` has one.
 
-**Nothing is trusted.** What the translation gives is code without types. `checked` finds them again, with the rules of `U/Π/`, and
+**What is checked.** What the translation gives is code without types. `checked` finds them again, with the rules of `U/Π/`, and
 data types and cases go through the same checks as those one writes. So a mistake in `related` can be refused, but not believed.
+
+**What is trusted.** For variables, two things are: that `x` has a bridge to itself, and that the translation is right when `x` gets a value, as `reflection` then
+evaluates it without a check. What one writes is still checked, with `rel x` as another variable.
+
+**Values.** `reflected A x` is the code of `rel x`. With a value for `x`, `reflection` reads that as code and translates it. For what is still unknown in it, `with_values` has a
+bridge again, by its type in `typings`. A bridge that was made in another file is found by `homes`.
 
 **Cases.** Each clause is translated by itself: a pattern becomes two `_` and a pattern for the bridge between them. A variable in a later
 clause can be for all that earlier ones left over, but its bridge must say which constructor that is. So `split_by` takes it apart.
 
 ## What is left out
 
-- `rel` and the `A` of `Br` can't use variables, as Narya's external parametricity can't. This needs no new rule, and no symmetry of squares.
+- Bridges between bridges of a variable, and `bridge` for a definition that has `rel` of a variable in it.
 - There are none for `≡`, `□`, `÷`, `⇝`, `ν` and quotients, nor for `coe`, which looks at how types are made. All are refused.
 - Relations aren't types: a bridge between two types is a function, and nothing makes a type of it.

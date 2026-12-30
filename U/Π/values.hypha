@@ -39,7 +39,9 @@ def under t k f = let x = symbol ("x" ++ show k): lambda x (f (variable_of t x) 
 def lambda x b = [symbol "%λ", [x], b]
 def abstracted xs c = if empty xs | c | lambda (head xs) (abstracted (tail xs) c)
 def as_constant v = [symbol "%constant", v]
-def variable_of t x = unquote t (λ _ → x)
+def variable_of t x = let _ = bound note_all typings ∧ put typings x t: unquote t (λ _ → x)
+def typings = extend ⊥                                      // of a name: its type. Of every variable too, if there is a `note_all`
+def note_all = symbol "%all"
 
 def equal t a b = same t a b (fresh 0 * 1000)
 def same t a b k = a == b ∨ how (tag t) "same" same_data t a b k

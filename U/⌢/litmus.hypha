@@ -42,12 +42,6 @@ litmus:
     data ℕ : U 0
       | zero : ℕ
     rel zero
-  fails "this is only for what is defined at the top":
-    def f (n : ℕ) : ℕ' n n = rel n
-    f
-  fails "this is only for what is defined at the top":
-    def f (A : U 0) (x y : A) : U 0 = Br A x y
-    f
   fails "this pattern is for suc m, not 0":                  // unlike numbers aren't related
     def f : Br ℕ 0 1 → ℕ
       | (suc' m n p) = 0
@@ -110,3 +104,34 @@ bridge second'                                              // and what was made
 litmus:
   "suc' 1 1 (suc' 0 0 zero') : ℕ' 2 2" = alike
   "zero'' : ℕ'' 0 0 zero' 0 0 zero' zero' zero'" = rel (rel 0)
+
+data Same (A : U 1) (a : A) : A → U 0
+  | this : Same A a a
+bridge +
+
+litmus:                                                     // a variable has a bridge, which computes once it has a value
+  "suc' 1 1 (suc' 0 0 zero') : ℕ' 2 2":
+    def f (n : ℕ) : ℕ' n n = rel n
+    f 2
+  "suc' 0 0 zero' : ℕ' 1 1":
+    def f (A : U 0) (a : A) : Br A a a = rel a
+    f ℕ 1
+  "suc' 1 1 (suc' 0 0 zero') : ℕ' 2 2":
+    def f (A B : U 0) (g : A → B) (x y : A) (p : Br A x y) : Br B (g x) (g y) = (rel g) x y p
+    f ℕ ℕ (λ (n : ℕ) → n + n) 1 1 (rel 1)
+  "this ℕ 3 : Same ℕ 3 3":                                  // any function of this type gives back what it takes
+    def f (g : Π (A : U 0) → A → A) (A : U 0) (a : A) : Same A (g A a) a = (rel g) A A (λ (x y : A) → Same A x a) a a (this A a)
+    f (λ (A : U 0) (a : A) → a) ℕ 3
+  "λ x0 → λ x1 → this (ℕ' (x0 1) (x0 1)) (reflected (ℕ → ℕ) x0 1 1 (suc' 0 0 zero')) : (x0 : ℕ → ℕ) → ℕ → Same (ℕ' (x0 1) (x0 1)) (reflected (ℕ → ℕ) x0 1 1 (suc' 0 0 zero')) (reflected (ℕ → ℕ) x0 1 1 (suc' 0 0 zero'))":
+    def f (g : ℕ → ℕ) (n : ℕ) : Same (Br ℕ (g 1) (g 1)) (rel (g 1)) ((rel g) 1 1 (rel 1)) = this (Br ℕ (g 1) (g 1)) (rel (g 1))
+    f
+  fails "there is no bridge between bridges of a variable yet":
+    def f (n : ℕ) : Br (Br ℕ n n) (rel n) (rel n) = rel (rel n)
+    f
+  fails "no bridge for f yet: bridge f":                    // what a variable becomes must have one
+    def f : ℕ → ℕ
+      | 0 = 0
+      | (suc n) = f n
+    def g (h : ℕ → ℕ) : Br ℕ (h 1) (h 1) = rel (h 1)
+    def h : ℕ' (f 1) (f 1) = g f
+    h
