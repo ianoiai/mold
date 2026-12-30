@@ -29,14 +29,16 @@ def as_expression t v = if tag t == "U" | a_type v | typed (quote t v 0) t
 def function_of s o e = abstraction s o.within (binders_of o.taken) e
 def under_one s t f = let o = open s 1 t []: function_of s o (f o.within o.made_of)
 
-def index_type s t:
+def index_type s t = paired "Σ" s t
+def paired f s t:
   if tag t ≠ "Π"
   | of_library "⊤"
-  | (if tag (t.family (someone t.domain)) ≠ "Π" | a_type t.domain | given_each s (of_library "Σ") [a_type t.domain, under_one s t index_type])
-def index s t args
+  | (if tag (t.family (someone t.domain)) ≠ "Π" | a_type t.domain | given_each s (of_library f) [a_type t.domain, under_one s t (paired f)])
+def index s t args = pairs_of "pair" s t args
+def pairs_of f s t args
   | empty args = of_library "⋆"
   | empty (tail args) = as_expression (head args).sort (head args).worth
-  | ⊤ = let [a, b] = (operands_of t): given_each s (in_full "pair") [a_type a.worth, as_expression b.sort b.worth, as_expression a.worth (head args).worth, index s (b.worth (head args).worth) (tail args)]
+  | ⊤ = let [a, b] = (operands_of t): given_each s (in_full f) [a_type a.worth, as_expression b.sort b.worth, as_expression a.worth (head args).worth, pairs_of f s (b.worth (head args).worth) (tail args)]
 
 def row_of s d n i t
   | tag t ≠ "Π" = given_each s (in_full "ends") [i, index s (value s i) (drop n (operands_of t))]

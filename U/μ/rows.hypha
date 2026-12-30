@@ -8,7 +8,7 @@ data Or (A B : U 0) : U 0
   | left : A → Or A B
   | right : B → Or A B
 
-data Row (I : U 0) : U 1
+data Row (I : U 1) : U 1
   | ends : I → Row I
   | field : Π (A : U 0) → (A → Row I) → Row I
   | child : I → Row I → Row I
@@ -16,7 +16,7 @@ data Row (I : U 0) : U 1
   | or : Row I → Row I → Row I
   | called : U 0 → Row I → Row I
 
-def Shape (I : U 0) : Row I → U 0
+def Shape (I : U 1) : Row I → U 0
   | (ends i) = ⊤
   | (field A D) = Σ A (λ (a : A) → Shape I (D a))
   | (child i D) = Shape I D

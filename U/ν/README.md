@@ -7,8 +7,8 @@ the rest. `μ` makes a type of a row by what its values are made of, and `ν` by
 |---|---|
 | `codata D ...:` | a type, by its observations: see below |
 | `codef f : S → D ...` | a function to codata, by what each observation says of its result |
-| `row D` | the row, as for `data` |
-| `ν I D i` | the type of a row `D`, at index `i` |
+| `row D` | the row at each index |
+| `ν I D i` | the type at index `i`, where `D i` is its row |
 | `out I D i x` | all there is to see of `x`: a `Step`, with a `ν` for each child |
 | `unfold S f i s` | what `f` says about the state `s`, and about each state after it |
 
@@ -54,6 +54,19 @@ A type can have indices, and an observation can ask for a value at only some of 
 So `peek 0 (stack ℕ 0 nil)` is not a program, and `stack` needs no line for it. What comes before the value, here `n`, is given each time.
 In a pattern `_` will do for it, if the arguments of `stack` already say it.
 
+An index can be a type:
+
+    codata Keeps : U 0 → U 0
+      | go : Π (A : U 0) → Keeps A → A → A
+      | up : Π (A : U 0) → Keeps A → Keeps (ℕ → A)
+
+    codef keeps : Π (A : U 0) → Keeps A
+      | (go _ (keeps A) a) = a
+      | (up _ (keeps A)) = keeps (ℕ → A)
+
+An observation of a `Keeps` can't take another type than the index: that would be a function from all of `U 0`, which is too big for what is in
+`U 0`. So here the index has to be a name of its own, and `_` in the patterns. There can be only one index that is a type.
+
 The type of a line can be about what an earlier line sees of the same value:
 
     codata Asks (Q : U 0) (R : Q → U 0) : U 0
@@ -75,16 +88,19 @@ Two values are equal if they are made alike, so not if they only say the same. T
 states in it. Rows can say `every` for `ν`, but a `μ` of such a row has no values there.
 
 **The rule.** `ν` is a `data` type with the constructor `unfold`, and `out` a function by cases. Only one thing isn't as usual:
-`unfold` holds the type `S` of the states, which is too big for a type in `U 0`. `final data` allows that, and after `sealed`
+`unfold` holds the type `S` of the states, which is too big for a type in `U 0`. A state can even hold types, as that of `keeps` does, so `S i` is in `U 1`,
+and children are held in a `Both`, a pair that is as big. `final data` allows that, and after `sealed`
 nothing can take `unfold` apart but `out`, which never says what `S` is. If anything could, `U 0` would contain itself. `sealed` also makes
 sure that two `unfold`s are never taken to have equal states because they are equal. Both only work once, for `ν`.
 
 This is trusted, as sets have such a type: a value is the same as all that `out` says of it, again and again, which is no
 bigger than the row (Aczel and Mendler 1989). Without the rule, `ν` would be in `U 1`, and there would be no stream of streams.
 
-**Indices.** A row says at which index each child is, but every value has all observations of its row. So the row starts with the
-index `i`, and what is asked at `suc n` becomes a function that also takes why: a `Same ℕ (suc n) i`. This is Henry Ford's choice of
-index: any, as long as it is `suc n` (named by McBride 1999). The function for an observation gives `this`, so one never sees it.
+**Indices.** `ν` takes a row for each index `i`. Every row has all the observations, and what is asked at `suc n` becomes a function that also takes why: a
+`Same ℕ (suc n) i`. This is Henry Ford's choice of index: any, as long as it is `suc n` (named by McBride 1999). The function for an
+observation gives `this`, so one never sees it. If what is asked is at any type `A`, then that is `i`: `the_index` finds it, and it is `skipped`, as a row can't
+hold a function that takes types. `Same` is in `U 0` for things of any size, since `this` holds nothing. That goes with the rest of `U/Π/`, where proofs that
+two things are the same are all equal (K), and not with univalence.
 
 **Earlier lines.** In a row, what follows a `field A D` depends on its `a : A`. So the type of a line is first read with `ask` as a variable,
 its `stands_as`, and then with a meaning for it: in the row, that `a`; for the observation, what `ask` finds in the same step; and

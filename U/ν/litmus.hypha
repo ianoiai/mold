@@ -86,8 +86,8 @@ litmus:
   "8 : ℕ" = nth ℕ 3 (down 1)
   "14 : ℕ" = nth ℕ 2 (double (nats 5))
   "λ x0 → Stream x0 : U 0 → U 0" = Stream
-  "λ x0 → λ x1 → first x0 (out ⊤ (row (Stream x0)) ⋆ x1) : (x0 : U 0) → Stream x0 → x0" = first
-  "λ x0 → first ℕ (out ⊤ (row (Stream ℕ)) ⋆ x0) : Stream ℕ → ℕ" = λ (s : Stream ℕ) → first s
+  "λ x0 → λ x1 → first x0 (out ⊤ (λ x2 → row (Stream x0)) ⋆ x1) : (x0 : U 0) → Stream x0 → x0" = first
+  "λ x0 → first ℕ (out ⊤ (λ x1 → row (Stream ℕ)) ⋆ x0) : Stream ℕ → ℕ" = λ (s : Stream ℕ) → first s
   fails "ones doesn't say what rest is":
     codef ones : Stream ℕ
       | (first ones) = 1
@@ -239,3 +239,48 @@ litmus:
       | later : Bad → Bad
       | alike : Π (b : Bad) → Id ℕ (now b) (now (later b))
     Bad
+
+codata Keeps : U 0 → U 0                                    // an index can be a type
+  | go : Π (A : U 0) → Keeps A → A → A
+  | later : Π (A : U 0) → Keeps A → ℕ → Keeps A
+  | up : Π (A : U 0) → Keeps A → Keeps (ℕ → A)
+  | same_as : Π (A : U 0) (x : Keeps A) (a : A) → Same A (go A x a) a
+  | on_ℕ : Keeps ℕ → ℕ
+codef keeps : Π (A : U 0) → A → Keeps A
+  | (go _ (keeps A z) a) = a
+  | (later _ (keeps A z) n) = keeps A z
+  | (up _ (keeps A z)) = keeps (ℕ → A) (λ (n : ℕ) → z)
+  | (same_as _ (keeps A z) a) = this A a
+  | (on_ℕ (keeps _ z)) = z
+codata Can (B : U 0) : U 0 → U 0
+  | use_it : Π (A : U 0) → Can B A → B → A
+  | more_ : Π (A : U 0) → Can B A → B → Can B A
+codef can (B : U 0) : Π (A C : U 0) → (B → C) → Can B A → Can B (A → C)    // and what is used can be codata at another
+  | (use_it _ (can A C f x) b) = λ (a : A) → f b
+  | (more_ _ (can A C f x) b) = can B A C (λ (_ : B) → f b) (more_ A x b)
+
+litmus:
+  "5 : ℕ" = on_ℕ (later ℕ (keeps ℕ 5) 2)
+  "4 : ℕ" = go (ℕ → ℕ) (up ℕ (keeps ℕ 5)) suc 3
+  "this ℕ 3 : Same ℕ 3 3" = same_as ℕ (keeps ℕ 5) 3
+  "λ x0 → Keeps x0 : U 0 → U 0" = Keeps
+  fails "expected U 0, got U 1":     // but what is seen can't hold a type
+    codata Bad : ℕ → U 0
+      | held : Π (n : ℕ) → Bad n → U 0
+    Bad
+  fails "expected U 0, got U 1":     // or take one that isn't the index
+    codata Bad : U 0 → U 0
+      | for_all : Π (A : U 0) → Bad A → Π (B : U 0) → B → A
+    Bad
+  fails "expected U 0, got U 1":
+    codata Bad : ℕ → U 0
+      | for_all : Π (A : U 0) (n : ℕ) → Bad n → A
+    Bad
+  fails "write _ for the index in go":
+    codef f : Π (A : U 0) → Keeps A
+      | (go B (f A) a) = a
+    f
+  fails "unfold is not a pattern: use out":
+    def f : Π (A : U 0) → Keeps A → ℕ
+      | _ (unfold S g i s) = 0
+    f
