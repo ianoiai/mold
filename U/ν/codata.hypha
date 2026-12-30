@@ -1,7 +1,7 @@
 use "../μ/data.hypha"
 
 def remember_states s ts:
-  known_to_library s ["every", "ν", "out", "step", "unfold", "Step", "Same", "this", "fst", "snd", "Both", "both", "Next", "again", "there", "going_on", "one_of", "others_of"]
+  known_to_library s ["every", "ν", "out", "step", "unfold", "Step", "Same", "this", "fst", "snd", "Both", "both", "Next", "again", "there", "going_on", "one_of", "others_of", "split"]
   map (named_inside s) ["step", "this", "both", "again", "there"]
   shown_by "ν" ν_seen
   parsed [symbol "%begin"] []
@@ -107,7 +107,17 @@ def row_with s f o rest l:
     | given_each s (in_full "every") [a_type f.over, tuple_type s bs, for_tuple s bs (λ here p → typed (with_parts here bs (quote f.over o.goes_to 0) p) f.over), rest s []]
 def the_row s f place_of named ls:
   def v = assume s (symbol "i") f.over
-  abstraction s v.scope [binder v.own (quote type f.over 0) 0] (given_each v.scope (in_full "called") [a_type f.over, named, row_from v.scope f place_of (evaluate v.scope v.own) ls []])
+  def rows = by_parts s f.over (a_type (value s (given_each s (of_library "Row") [a_type f.over]))) [] λ here xs → row_from here f place_of (value here (pairs_of "both" here f.over xs)) ls []
+  abstraction s v.scope [binder v.own (quote type f.over 0) 0] (given_each v.scope (in_full "called") [a_type f.over, named, application v.scope rows (typed v.own f.over)])
+// a function from `t` to `c`, which waits until all parts of what it is given are known
+def by_parts s t c xs make:
+  def [a, b] = if is_both t | operands_of t | [argument type t, ⊥]
+  def v = assume s (symbol "x") a.worth
+  def ys = append xs [assumption v.own a.worth]
+  def under_it e = abstraction s v.scope [binder v.own (quote type a.worth 0) 0] e
+  if is_both t
+  | given_each s (in_full "split") [a_type a.worth, as_expression b.sort b.worth, c, under_it (by_parts v.scope (b.worth (evaluate v.scope v.own)) c ys make)]
+  | under_it (make v.scope (map (λ y → argument y.its_sort (evaluate v.scope y.local)) ys))
 
 def shape_and_children is_child_one g os = [nested written (map g (filter (λ o → ¬ (is_child_one o)) os)), children_said (map g (filter is_child_one os))]
 def children_said xs = if empty xs | written "⋆" [] | written "both" [head xs, children_said (tail xs)]

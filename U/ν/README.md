@@ -107,7 +107,8 @@ bigger than the row (Aczel and Mendler 1989). Without the rule, `ν` would be in
 **Indices.** `ν` takes a row for each index `i`. Every row has all the observations, and what is asked at `suc n` becomes a function that also takes why: a
 `Same ℕ (suc n) i`. This is Henry Ford's choice of index: any, as long as it is `suc n` (named by McBride 1999). The function for an
 observation gives `this`, so one never sees it. A row can't hold a function that takes types. So if what is asked is at any
-type `A`, then that is read from `i`: `in_index` finds which part of it, and `A` is `skipped`. If all of `i` is found like that, there is no `Same`. `Same` is in `U 0` for things of any size, since `this` holds nothing. That goes with the rest of `U/Π/`, where proofs that
+type `A`, then that is read from `i`: `in_index` finds which part of it, and `A` is `skipped`. If all of `i` is found like that, there is no `Same`. With
+more than one index, `split` waits until the parts of `i` are known, so a row is written with a variable for each, and not taken apart before. `Same` is in `U 0` for things of any size, since `this` holds nothing. That goes with the rest of `U/Π/`, where proofs that
 two things are the same are all equal (K), and not with univalence.
 
 **Earlier lines.** In a row, what follows a `field A D` depends on its `a : A`. So the type of a line is first read with `ask` as a variable,
