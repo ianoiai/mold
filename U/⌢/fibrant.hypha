@@ -1,35 +1,77 @@
 use "⌢.hypha"
 use "../ν/ν.hypha"
 
-// what `isFib`, that a type is fibrant, says along a bridge `R` from `A` to `B`: one can go both ways, and is related to where one gets
+
+
+// what `isFib`, that a type is fibrant, says along a bridge `R` from `A` to `B`, if bridges between bridges don't matter
 codata isFib' : Π (A B : U 0) → (A → B → U 0) → U 0
-  | trr : Π (A B : U 0) (R : A → B → U 0) → isFib' A B R → A → B
+  | trr : Π (A B : U 0) (R : A → B → U 0) → isFib' A B R → A → B                      // one can go right and left
   | trl : Π (A B : U 0) (R : A → B → U 0) → isFib' A B R → B → A
-  | liftr : Π (A B : U 0) (R : A → B → U 0) (e : isFib' A B R) (a : A) → R a (trr A B R e a)
+  | liftr : Π (A B : U 0) (R : A → B → U 0) (e : isFib' A B R) (a : A) → R a (trr A B R e a)      // and is related to where one gets
   | liftl : Π (A B : U 0) (R : A → B → U 0) (e : isFib' A B R) (b : B) → R (trl A B R e b) b
-bridge +
+  | samel : Π (A B : U 0) (R : A → B → U 0) → isFib' A B R → Π (a c : A) (b : B) → R a b → R c b → Br A a c    // which is the only one
+  | samer : Π (A B : U 0) (R : A → B → U 0) → isFib' A B R → Π (a : A) (b d : B) → R a b → R a d → Br B b d
+  | joinl : Π (A B : U 0) (R : A → B → U 0) → isFib' A B R → Π (a c : A) (b : B) → Br A a c → R c b → R a b    // up to bridges of `A` and `B`
+  | joinr : Π (A B : U 0) (R : A → B → U 0) → isFib' A B R → Π (a : A) (b d : B) → R a b → Br B b d → R a d
+
+// functions
+def Maps (A B : U 0) (R : A → B → U 0) (C D : U 0) (S : C → D → U 0) (f : A → C) (g : B → D) : U 0 = Π (a : A) (b : B) → R a b → S (f a) (g b)
+codef maps : Π (A B : U 0) (R : A → B → U 0) (C D : U 0) (S : C → D → U 0) → isFib' A B R → isFib' C D S → isFib' (A → C) (B → D) (Maps A B R C D S)
+  | (trr _ _ _ (maps A B R C D S e h) f) = λ (b : B) → trr C D S h (f (trl A B R e b))
+  | (trl _ _ _ (maps A B R C D S e h) g) = λ (a : A) → trl C D S h (g (trr A B R e a))
+  | (liftr _ _ _ (maps A B R C D S e h) f) = λ (a : A) (b : B) (r : R a b) → joinl C D S h (f a) (f (trl A B R e b)) (trr C D S h (f (trl A B R e b))) ((rel f) a (trl A B R e b) (samel A B R e a (trl A B R e b) b r (liftl A B R e b))) (liftr C D S h (f (trl A B R e b)))
+  | (liftl _ _ _ (maps A B R C D S e h) g) = λ (a : A) (b : B) (r : R a b) → joinr C D S h (trl C D S h (g (trr A B R e a))) (g (trr A B R e a)) (g b) (liftl C D S h (g (trr A B R e a))) ((rel g) (trr A B R e a) b (samer A B R e a (trr A B R e a) b (liftr A B R e a) r))
+  | (samel _ _ _ (maps A B R C D S e h) f k g p q) = λ (x y : A) (s : Br A x y) → samel C D S h (f x) (k y) (g (trr A B R e y)) (p x (trr A B R e y) (joinl A B R e x y (trr A B R e y) s (liftr A B R e y))) (q y (trr A B R e y) (liftr A B R e y))
+  | (samer _ _ _ (maps A B R C D S e h) f g k p q) = λ (x y : B) (s : Br B x y) → samer C D S h (f (trl A B R e x)) (g x) (k y) (p (trl A B R e x) x (liftl A B R e x)) (q (trl A B R e x) y (joinr A B R e (trl A B R e x) x y (liftl A B R e x) s))
+  | (joinl _ _ _ (maps A B R C D S e h) f k g s q) = λ (a : A) (b : B) (r : R a b) → joinl C D S h (f a) (k a) (g b) (s a a (rel a)) (q a b r)
+  | (joinr _ _ _ (maps A B R C D S e h) f g k p s) = λ (a : A) (b : B) (r : R a b) → joinr C D S h (f a) (g b) (k b) (p a b r) (s b b (rel b))
+
+// univalence: functions there and back give a bridge that can be crossed, if one can cross those that `A` and `B` have
+def Graph (A B : U 0) (f : A → B) (a : A) (b : B) : U 0 = Br B (f a) b
+codef from_inverses : Π (A B : U 0) (f : A → B) (g : B → A) → isFib' A A (Br A) → isFib' B B (Br B) → (Π (a : A) → Br A (g (f a)) a) → (Π (b : B) → Br B (f (g b)) b) → isFib' A B (Graph A B f)
+  | (trr _ _ _ (from_inverses A B f g i j p q) a) = f a
+  | (trl _ _ _ (from_inverses A B f g i j p q) b) = g b
+  | (liftr _ _ _ (from_inverses A B f g i j p q) a) = rel (f a)
+  | (liftl _ _ _ (from_inverses A B f g i j p q) b) = q b
+  | (samel _ _ _ (from_inverses A B f g i j p q) a c b r s) = samer A A (Br A) i (g (f a)) a c (p a) (joinr A A (Br A) i (g (f a)) (g (f c)) c ((rel g) (f a) (f c) (samel B B (Br B) j (f a) (f c) b r s)) (p c))
+  | (samer _ _ _ (from_inverses A B f g i j p q) a b d r s) = samer B B (Br B) j (f a) b d r s
+  | (joinl _ _ _ (from_inverses A B f g i j p q) a c b s r) = joinl B B (Br B) j (f a) (f c) b ((rel f) a c s) r
+  | (joinr _ _ _ (from_inverses A B f g i j p q) a b d r s) = joinr B B (Br B) j (f a) b d r s
 
 // ℕ, by its own bridges
-def self : Π (n : ℕ) → ℕ' n n
-  | 0 = zero'
-  | (suc n) = suc' n n (self n)
+bridge +
+def flipped : Π (n m : ℕ) → ℕ' n m → ℕ' m n
+  | _ _ zero' = zero'
+  | _ _ (suc' n m p) = suc' m n (flipped n m p)
+def followed : Π (n m k : ℕ) → ℕ' n m → ℕ' m k → ℕ' n k
+  | _ _ _ zero' zero' = zero'
+  | _ _ _ (suc' n m p) (suc' _ k q) = suc' n k (followed n m k p q)
 codef numbers : isFib' ℕ ℕ ℕ'
-  | (trr _ _ _ numbers a) = a
-  | (trl _ _ _ numbers a) = a
-  | (liftr _ _ _ numbers a) = self a
-  | (liftl _ _ _ numbers a) = self a
+  | (trr _ _ _ numbers n) = n
+  | (trl _ _ _ numbers n) = n
+  | (liftr _ _ _ numbers n) = rel n
+  | (liftl _ _ _ numbers n) = rel n
+  | (samel _ _ _ numbers n m k p q) = followed n k m p (flipped m k q)
+  | (samer _ _ _ numbers k n m p q) = followed n k m (flipped k n p) q
+  | (joinl _ _ _ numbers n m k p q) = followed n m k p q
+  | (joinr _ _ _ numbers n m k p q) = followed n m k p q
 
-// univalence, one way: what has an inverse makes a bridge that can be crossed
-codef from_inverses : Π (A B : U 0) (f : A → B) (g : B → A) → (Π (b : B) → Same B (f (g b)) b) → isFib' A B (λ (a : A) (b : B) → Same B (f a) b)
-  | (trr _ _ _ (from_inverses A B f g p) a) = f a
-  | (trl _ _ _ (from_inverses A B f g p) b) = g b
-  | (liftr _ _ _ (from_inverses A B f g p) a) = this B (f a)
-  | (liftl _ _ _ (from_inverses A B f g p) b) = p b
-
-// pairs, if both sides can be crossed
-def Pairs' (A B : U 0) (R : A → B → U 0) (C : A → U 0) (D : B → U 0) (S : Π (a : A) (b : B) → R a b → C a → D b → U 0) (p : Σ A C) (q : Σ B D) : U 0 = Σ (R (fst A C p) (fst B D q)) (λ (r : R (fst A C p) (fst B D q)) → S (fst A C p) (fst B D q) r (snd A C p) (snd B D q))
-codef pairs : Π (A B : U 0) (R : A → B → U 0) (C : A → U 0) (D : B → U 0) (S : Π (a : A) (b : B) → R a b → C a → D b → U 0) → isFib' A B R → (Π (a : A) (b : B) (r : R a b) → isFib' (C a) (D b) (S a b r)) → isFib' (Σ A C) (Σ B D) (Pairs' A B R C D S)
-  | (trr _ _ _ (pairs A B R C D S e h) (pair a c)) = pair (trr A B R e a) (trr (C a) (D (trr A B R e a)) (S a (trr A B R e a) (liftr A B R e a)) (h a (trr A B R e a) (liftr A B R e a)) c)
-  | (trl _ _ _ (pairs A B R C D S e h) (pair b d)) = pair (trl A B R e b) (trl (C (trl A B R e b)) (D b) (S (trl A B R e b) b (liftl A B R e b)) (h (trl A B R e b) b (liftl A B R e b)) d)
-  | (liftr _ _ _ (pairs A B R C D S e h) (pair a c)) = pair (liftr A B R e a) (liftr (C a) (D (trr A B R e a)) (S a (trr A B R e a) (liftr A B R e a)) (h a (trr A B R e a) (liftr A B R e a)) c)
-  | (liftl _ _ _ (pairs A B R C D S e h) (pair b d)) = pair (liftl A B R e b) (liftl (C (trl A B R e b)) (D b) (S (trl A B R e b) b (liftl A B R e b)) (h (trl A B R e b) b (liftl A B R e b)) d)
+// pairs, where the type of the second isn't about the first
+data And (A B : U 0) : U 0
+  | and : A → B → And A B
+def part1 (A B : U 0) : And A B → A
+  | (and a b) = a
+def part2 (A B : U 0) : And A B → B
+  | (and a b) = b
+bridge part1
+bridge part2
+def Ands (A B : U 0) (R : A → B → U 0) (C D : U 0) (S : C → D → U 0) (p : And A C) (q : And B D) : U 0 = And (R (part1 A C p) (part1 B D q)) (S (part2 A C p) (part2 B D q))
+codef pairs : Π (A B : U 0) (R : A → B → U 0) (C D : U 0) (S : C → D → U 0) → isFib' A B R → isFib' C D S → isFib' (And A C) (And B D) (Ands A B R C D S)
+  | (trr _ _ _ (pairs A B R C D S e h) p) = and (trr A B R e (part1 A C p)) (trr C D S h (part2 A C p))
+  | (trl _ _ _ (pairs A B R C D S e h) q) = and (trl A B R e (part1 B D q)) (trl C D S h (part2 B D q))
+  | (liftr _ _ _ (pairs A B R C D S e h) p) = and (liftr A B R e (part1 A C p)) (liftr C D S h (part2 A C p))
+  | (liftl _ _ _ (pairs A B R C D S e h) q) = and (liftl A B R e (part1 B D q)) (liftl C D S h (part2 B D q))
+  | (samel _ _ _ (pairs A B R C D S e h) (and a c) (and a1 c1) q (and r s) (and r1 s1)) = and' a a1 (samel A B R e a a1 (part1 B D q) r r1) c c1 (samel C D S h c c1 (part2 B D q) s s1)
+  | (samer _ _ _ (pairs A B R C D S e h) p (and b d) (and b1 d1) (and r s) (and r1 s1)) = and' b b1 (samer A B R e (part1 A C p) b b1 r r1) d d1 (samer C D S h (part2 A C p) d d1 s s1)
+  | (joinl _ _ _ (pairs A B R C D S e h) p p1 q x r) = and (joinl A B R e (part1 A C p) (part1 A C p1) (part1 B D q) ((rel (part1 A C)) p p1 x) (part1 (R (part1 A C p1) (part1 B D q)) (S (part2 A C p1) (part2 B D q)) r)) (joinl C D S h (part2 A C p) (part2 A C p1) (part2 B D q) ((rel (part2 A C)) p p1 x) (part2 (R (part1 A C p1) (part1 B D q)) (S (part2 A C p1) (part2 B D q)) r))
+  | (joinr _ _ _ (pairs A B R C D S e h) p q q1 r x) = and (joinr A B R e (part1 A C p) (part1 B D q) (part1 B D q1) (part1 (R (part1 A C p) (part1 B D q)) (S (part2 A C p) (part2 B D q)) r) ((rel (part1 B D)) q q1 x)) (joinr C D S h (part2 A C p) (part2 B D q) (part2 B D q1) (part2 (R (part1 A C p) (part1 B D q)) (S (part2 A C p) (part2 B D q)) r) ((rel (part2 B D)) q q1 x))
