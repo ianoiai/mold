@@ -1,0 +1,92 @@
+use "../../hypha/lists.hypha"
+keywords "../../spore/host.hypha"
+host digest size part keeping version read
+
+def start text:
+  map (λ x → its_now x (extend ⊥)) ["keys", "names", "started", "before", "after"]
+  map (λ x → its_now x []) ["bridges", "said", "all kept"]
+  its_now "all before" (if text ∧ size text ≠ 0 | (read text).head | [])
+  map (λ [k, v] → put (its "before") (symbol k) v) (its "all before")
+def all_kept has_ended = reverse (its "all kept") (if has_ended | [] | filter (λ [k, _] → ¬ (bound (symbol k) (its "after"))) (its "all before"))
+def keep_answer key a:
+  put (its "after") (symbol key) a
+  its_now "all kept" (cons [key, a] (its "all kept"))
+
+def its x = at (symbol x) keeping
+def its_now x v = put keeping (symbol x) v
+def at x table = bound x table ∧ eval x table
+def is_on _ = its "after"
+
+// what is defined, by the key of its line
+def give_key x k:
+  (if k | (let _ = put (its "keys") x k: put (its "names") (symbol k) x) | ⊥)
+  x
+def key_of x = is_on 0 ∧ at x (its "keys")
+def named_in_line x = if key_of x | x | give_key x (its "line" ∧ its "line" ++ "/" ++ stem (name x) ++ (if is_view x | "/view" | ""))
+def is_view x = let t = name x: 5 < size t ∧ part t (size t - 5) (size t) == "%view"
+def bridge_key u = key_of u ∧ "bridge " ++ key_of u
+def bridge_used u v:
+  (if is_on 0 | its_now "bridges" (cons u (its "bridges")) | ⊥)
+  v
+
+// `make 0`, where what is defined belongs to the line with this key
+def on_line key make:
+  if ¬ (is_on 0)
+  | make 0
+  | its_now "line" (key ∧ ¬ (bound (symbol key) (its "started")) ∧ key)
+    its_now "bridges" []
+    (if key | put (its "started") (symbol key) ⊤ | ⊥)
+    def made = attempt (λ _ → [make 0]) (λ why → let _ = its_now "line" ⊥: error why)
+    its_now "line" ⊥
+    made.head
+def words_of_language names = its_now "words" (append names (its "words" ∨ []))
+def key_of_line s what ts:
+  if ¬ (is_on 0)
+  | ⊥
+  | def ks = keys_in s (once (words_in ts []))
+    def of_file x = eval (symbol x) (eval (symbol "%file") s)
+    ks ∧ digest (show [version, its "spoken", of_file "name", what, plain_text ts, ks, its "said", of_file "facts"])
+def words_in t rest = if kind t == "symbol" | cons t rest | (if is_pair t | words_in (head t) (words_in (tail t) rest) | rest)
+def keys_in s ws
+  | empty ws = [[]]
+  | ⊤:
+      def x = symbol (name (head ws) ++ "%is")
+      def more = keys_in s (tail ws)
+      if ¬ (known s x)
+      | (¬ (is_another_keyword s (head ws))) ∧ more
+      | def k = key_of (evaluate s x)
+        k ∧ more ∧ cons [name (head ws), k] more
+def is_another_keyword s x = kind (at x s) == "function" ∧ ¬ (name x ∈ (its "words"))
+def plain_text t
+  | ¬ (is_pair t) = t
+  | head t == symbol "#%group" = map plain_text t.tail.tail
+  | ⊤ = map plain_text t
+
+// code without the names of this run, and with those of another
+def packed u c inner
+  | kind c == "symbol" = (if c ∈ inner ∨ is_plain_name c | c | [symbol "%kept", (if c == u | "" | packed_name c)])
+  | ¬ (is_pair c) = (if kind c ∈ ["function", "environment", "operative"] | error "can't be kept" | c)
+  | head c == symbol "%λ" = [head c, 1⌷c, packed u (2⌷c) (append (1⌷c) inner)]
+  | ⊤ = map (λ x → packed u x inner) c
+def is_plain_name c = let t = stem (name c): t == name c ∨ t == ""
+def packed_name c = key_of c ∨ error ("can't be kept: " ++ name c)
+def unpacked u c renamed
+  | kind c == "symbol" = (if is_plain_name c | c | at c renamed ∨ (let y = symbol (stem (name c) ++ "%" ++ show (fresh 0)): let _ = put renamed c y: y))
+  | ¬ (is_pair c) = c
+  | head c == symbol "%kept" = (if 1⌷c == "" | u | at (symbol (1⌷c)) (its "names") ∨ error "not here")
+  | ⊤ = map (λ x → unpacked u x renamed) c
+
+record answer: bridges_used packed_code
+def keep u make_code:
+  def key = its "line"
+  if key ∧ ¬ (bound (symbol key) (its "after"))
+  | attempt (λ _ → keep_answer key (readable (answer (filter (λ k → "bridge " ++ k ≠ key) (once (map packed_name (its "bridges")))) (packed u (make_code 0) [])))) (λ _ → ⊥)
+  | ⊥
+def readable a = if read (show a) == [a] | a | error "can't be kept"
+// what was kept of this line, for `u`, or ⊥
+def put_back u:
+  def key = its "line"
+  def before = key ∧ at (symbol key) (its "before")
+  if before ∧ every (λ k → bound (symbol ("bridge " ++ k)) (its "names")) before.bridges_used
+  | attempt (λ _ → let code = unpacked u before.packed_code (extend ⊥): let _ = keep_answer key before: code) (λ _ → ⊥)
+  | ⊥

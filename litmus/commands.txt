@@ -100,6 +100,31 @@ line 2: unexpected 2
 [1]
 $ echo 'def [a, _, b] = [1, 2, 3]' > _pattern.hypha; hypha --rewrite _pattern.hypha | head -1
 (%define %a%b (%list 1 2 3))
+$ cat > _proof.hypha <<'end'
+> use "U/Π/lists.hypha"
+> use "U/⌢/⌢.hypha"
+> def twice (a' : ℕ) : ℕ = a' + a'
+> def four : ℕ = twice 2
+> def other (n : ℕ) : ℕ = n + 1
+> bridge twice
+> four
+> end
+> lines() { grep -oE '\("[^"]*" \(' _kept/_proof.hypha | sort > now; }
+> again() { ./again _proof.hypha; lines; comm -13 before now | wc -l; mv now before; }
+> : > before; again; again
+> sed -i "s/a' + a'/a' * a' + 1/" _proof.hypha; again
+> sed -i 's/twice 2/twice ℕ/' _proof.hypha; again
+> sed -i 's/twice ℕ/twice 3/' _proof.hypha; again
+"4 : ℕ"
+11
+"4 : ℕ"
+0
+"5 : ℕ"
+4
+_proof.hypha:4: expected ℕ, got U 0
+0
+"10 : ℕ"
+1
 $ mkdir _said; cp -R spore gen hypha mycelium fruiting _said; cd _said
 > files="hypha/inuse.hypha hypha/lists.hypha hypha/ops.hypha"
 > hypha --stale $files > before

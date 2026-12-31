@@ -22,6 +22,7 @@ A line that is just an expression shows its normal form and its type.
 | [`values.hypha`](values.hypha) | values, normal code, and what types mean |
 | [`record.hypha`](record.hypha), [`litmus-record.hypha`](litmus-record.hypha) | [records](#records), and examples |
 | [`gaps.hypha`](gaps.hypha) | what was left out, and what follows for it |
+| [`kept.hypha`](kept.hypha) | what was checked before, for [`./again`](#how-it-works-kepthypha) |
 | [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
 | [`print.hypha`](print.hypha) | normal code as text |
 
@@ -241,6 +242,29 @@ a constructor, whose facts are `c`.
 is in `U (f n)`: `U/ν/` needs that once. `view_of d` names a function that makes `["made", ...]` of a value of `d`, which here it is already. `unroll t` gives
 the end of a type and variables for its arguments. `split_line` reads `A = a` as two lines, and
 `in_head` gives the names before the colon.
+
+## How it works: kept.hypha
+
+`./again file` runs a file as hypha does, and keeps what came of each `def` and `bridge` in `_kept/file`: its type and code, elaborated.
+The next time, a line with the same key is taken from there, and only the others are checked. Nothing is kept or looked up otherwise,
+and `./check` always checks everything. So `_kept` is trusted as much as the checker, and can be deleted at any time.
+
+The key of a line is a digest of its text without the numbers of lines, the operators of its file, what the file was given, the
+checker, and the key of the line that defines each name in it. So a change redoes the lines below that use it, however indirectly, and
+comments and moved lines nothing. The checker is `version` and the stamps of the files that `keywords` read, in `spoken`. A line with a
+name that has no key, as one from hypha, isn't kept, nor is the second of two equal lines. `data`, `given` and `use` are always done again, as
+what they do is more than a value; they take little time.
+
+`on_line` says which line is being done, so that what it defines gets a key: the line's, and its own name. A bridge has one made of
+the key of what it is of, as `bridge f` can come of another line, and an answer also names the bridges that `bridge_of` found,
+which must be there again. In what is kept, names are written as `(%kept key)`, and `unpacked` makes new numbers for the others, as `fresh`
+counts from the start in each run. `readable` keeps only what reads back as it was.
+
+If a run ends in an error, what was kept of the lines after it stays. Else what the run didn't use is dropped.
+
+Recording what a computation used, to do it again only if that changed, is in Acar's self-adjusting computation (2005) and, for build
+systems, in Shake (Mitchell 2012); Rust's compiler does it for its queries (Matsakis, from 2016), and Lean keeps whole files. Unison (Chiusano and
+Bjarnason, from 2013) names definitions by such keys, and never checks one twice.
 
 ## How it works: gaps.hypha
 

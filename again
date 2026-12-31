@@ -1,0 +1,13 @@
+#!/bin/sh
+cd "$(dirname "$0")"
+kept=_kept/$1
+mkdir -p "${kept%/*}"
+[ -f "$kept" ] || : > "$kept"
+{ node spore/spore.mjs gen/hypha.vau --again "$kept" "$1"; echo "%ended $?"; } | awk -v new="$kept.new" '
+  /^%kept$/ { inside = 1; next }
+  /^%ended / { exit $2 }
+  inside { print > new; next }
+  { print; fflush() }'
+ended=$?
+[ ! -s "$kept.new" ] || mv "$kept.new" "$kept"
+exit $ended

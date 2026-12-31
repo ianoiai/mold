@@ -144,13 +144,17 @@ declaration "grammar" λ s ts:
   map (λ k → announces s k (recorder k)) ts.tail
   nothing
 declaration "keywords" λ s ts:
-  map (λ [x, f] → put s (symbol x) f) (eval (symbol "keywords") (1⌷load_for s ts.head))
+  def [theirs, values] = load_for s ts.head
+  put keeping (symbol "spoken") (once (cons (get "stamp" theirs) (eval (symbol "spoken") keeping)))
+  map (λ [x, f] → put s (symbol x) f) (eval (symbol "keywords") values)
   nothing
 def recorder k s ts:
   add_facts s [cons (name k) (map (λ x → if kind x == "symbol" | id x s | x) ts)]
   nothing
 
 def loaded = extend ⊥
+def keeping = extend ⊥                                       // see U/Π/kept.hypha
+put keeping (symbol "spoken") []
 def own file = eval (symbol "own") runtime file
 def inside_of [theirs, values] s:
   def inside = extend theirs
@@ -229,7 +233,7 @@ put counted (symbol "n") 0
 def fresh _:
   put counted (symbol "n") (eval (symbol "n") counted + 1)
   eval (symbol "n") counted
-map (λ [x, f] → put runtime (symbol x) f) [["values_of", values_of], ["module_of", λ file s x → inside_of (load_hypha (beside file x)) s], ["filter", filter], ["any", any], ["fresh", fresh], ["fruit", fruit], ["term", term], ["expression", expression], ["group", group]
+map (λ [x, f] → put runtime (symbol x) f) [["values_of", values_of], ["module_of", λ file s x → inside_of (load_hypha (beside file x)) s], ["filter", filter], ["any", any], ["fresh", fresh], ["keeping", keeping], ["fruit", fruit], ["term", term], ["expression", expression], ["group", group]
   , ["block", λ s t → scoped s t.tail], ["enter", entered], ["variable", variable], ["declare", declare], ["agree", agree], ["allows", λ s what last next → allows s what (as_token last) (as_token next)], ["complain", complain], ["same", same]
   , ["assign", λ s x v → put (eval (symbol "%values") s) x v], ["evaluate", evaluate], ["known", λ s x → bound x (eval (symbol "%values") s)]
   , ["top", get "exports"], ["used", λ s x → (load_hypha (beside (get "name" s) x)).head], ["expressions", get "code"]

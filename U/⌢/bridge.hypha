@@ -38,12 +38,12 @@ def pointwise [[a0, a1, a2], [b0, b1, b2]] f g:
 def bridges = extend ⊥
 def made_of u = if bound u bridges | eval u bridges | []
 def homes = extend ⊥                                          // of a bridge: the scope that has it
-def remember s u v = let _ = put homes v s: if v ∈ made_of u | v | (let _ = put bridges u (cons v (made_of u)): v)
+def remember s u v = let _ = [put homes v s, give_key v (bridge_key u), give_key (view_of v) (bridge_key u ∧ bridge_key u ++ "/view")]: if v ∈ made_of u | v | (let _ = put bridges u (cons v (made_of u)): v)
 def made_elsewhere u = filter (λ v → known (eval v homes) v) (made_of u)
 def has_bridge s u = any (known s) (made_of u)
 def bridge_of s u
-  | has_bridge s u = head (filter (known s) (made_of u))
-  | known s (symbol "%any home") ∧ ¬ (empty (made_elsewhere u)) = (let v = head (made_elsewhere u): as_name s (evaluate (eval v homes) v))
+  | has_bridge s u = bridge_used u (head (filter (known s) (made_of u)))
+  | known s (symbol "%any home") ∧ ¬ (empty (made_elsewhere u)) = (let v = bridge_used u (head (made_elsewhere u)): as_name s (evaluate (eval v homes) v))
   | ⊤ = (let why = "no bridge for " ++ stem (name u) ++ " yet: bridge " ++ stem (name u): if known s (symbol "%any home") | error why | complain s why)
 def prime x = symbol (stem (name x) ++ "'")
 def related_to_itself s t u = inferred s (given_to (related s [] (quote type t 0)) [u, u])
@@ -54,7 +54,7 @@ def bridge_named s x:
   def e = (term s [x]).result
   def u = (if is_unfinished e ∧ known s (symbol_of x) | evaluate s (symbol_of x) | code e)
   kind u == "symbol" ∧ bound u program ∨ complain s "bridge is for what is defined at the top"
-  concat (map (bridged s) (needs s [] [owner_of u]))
+  concat (map (kept_or_bridged s) (needs s [] [owner_of u]))
 def is_rigid u = (unwind (eval u program) []).called == builtin "rigid"
 def end_of_type u = (unroll (eval u typings) []).end
 def owner_of u = if is_rigid u ∧ tag (end_of_type u) == "made" | (end_of_type u).atom | u
@@ -73,6 +73,15 @@ def used_by s u:
   def cs = cons (quote type (eval u typings) 0) (if is_type u | map (λ c → quote type (eval c.maker typings) 0) (constructors_of s u) | [eval u program])
   map owner_of (filter (λ x → bound x program ∧ bound x typings) (concat (map symbols_in cs)))
 def symbols_in c = if kind c == "symbol" | [c] | (if kind c == "list" | concat (map symbols_in c) | [])
+def kept_or_bridged s u:
+  on_line (bridge_key u) λ _:
+    def v = unique (prime u)
+    def before = put_back v
+    if ¬ before
+    | bridged s u
+    | def made = (restored s (prime u) v before).result
+      remember s u v
+      [made]
 def bridged s u
   | is_only_a_name s u = [name_only s u]
   | is_type u = bridged_data s u
@@ -254,3 +263,4 @@ def variables_in c inner
   | ⊤ = concat (map (λ d → variables_in d inner) c)
 
 def keywords = [["bridge", bridge], ["rel", reading 1 reflexive], ["Br", reading 1 bridge_type]]
+words_of_language (map head keywords)

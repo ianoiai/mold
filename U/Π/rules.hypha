@@ -2,6 +2,7 @@ use "values.hypha"
 use "print.hypha"
 use "gaps.hypha"
 use "cases.hypha"
+use "kept.hypha"
 
 record parsed: result unused                                // an expression, and the terms after it
 record assumed: scope own                                   // a scope with a new variable, and its symbol
@@ -109,13 +110,15 @@ def hide s x marks u t = empty (filter (λ m → m) marks) ∨ declare s x λ he
 def gifts_of s:
   def g = known s (symbol "%gifts") ∧ evaluate s (symbol "%gifts")
   if g ∧ g.given_file == top s | g | gifts (top s) (unique (symbol "given")) []
-def giving s ts:
+def giving s ts = on_line (key_of_line s "given" ts) λ _ → gives s ts
+def gives s ts:
   forget_gaps 0
   def b = telescope s ts []
   (empty b.binders ∨ ¬ (empty b.remaining)) ∧ complain s "expected given (x : A) ..."
   def g = gifts_of s
   def new = gifts g.given_file g.given_as (append g.all_given (zipped gift b.binders (marks_of ts)))
   assign s (symbol "%gifts") new
+  map (λ p → named_in_line p.local) b.binders
   map (λ p → give_name s new p (evaluate s p.domain)) b.binders
   parsed [symbol "%begin"] []
 def zipped f xs ys = if empty xs | [] | cons (f (head xs) (head ys)) (zipped f (tail xs) (tail ys))
@@ -144,6 +147,7 @@ def bare s x = let u = evaluate s (symbol_of x): typed u (eval u typings)
 def takes_gifts s gs xs = map (λ x → let e = bare s x: known_as s x gs [] (code e) (type_of s e)) xs
 // `use "file" {A} x`: what is given in the file, for all it defines
 def using s theirs ts:
+  (if is_on 0 | its_now "said" [its "said", key_of_line s "use" ts ∨ show (fresh 0)] | ⊥)
   def g = gifts_of theirs
   def bs = binders_in g.all_given
   empty bs ∧ complain s "nothing is given in this file"
@@ -305,6 +309,13 @@ def number s n
 def given_by_name s g c = if length c.before == 1 ∧ ¬ (empty c.equals) | [symbol "%given", expression s (tail c.equals), name (head c.before)] | [symbol "%given", group s g, ⊥]
 def definition s ts:
   forget_gaps 0
+  on_line (key_of_line s "def" ts) λ _ → kept_or s (head ts) λ _ → checked_definition s ts
+def kept_or s x make:
+  def u = unique x
+  def before = put_back u
+  if before | restored s x u before | make 0
+def restored s x u [a, c, gs, marks] = finished s x u (evaluate s a) c (filter (λ g → g.its_binder.local ∈ gs) (gifts_of s).all_given) marks
+def checked_definition s ts:
   def [x, …ps] = ts
   def b = telescope s ps []
   empty b.remaining ∧ complain s "expected def x : A = a"
@@ -335,10 +346,11 @@ def finish_given s x u a t c marks:
   | finished s x u t c gs marks
   | finished s x u (evaluate s (products (binders_in gs) a)) (lambdas (binders_in gs) c) gs marks
 def finished s x u t c gs marks:
+  keep u λ _ → [quote type t 0, c, map (λ g → g.its_binder.local) gs, marks]
   introduce s x u t (evaluate s c)
   known_as s x gs marks u t
   parsed (defined u c) []
-def defined x c = let _ = put program x c: [symbol "%define", x, c]
+def defined x c = let _ = [put program x c, named_in_line x]: [symbol "%define", x, c]
 
 def by_cases s x a t given alts = cases_hiding s x a t given alts []
 def cases_hiding s x a t given alts marks:
@@ -467,7 +479,7 @@ def heading s ts:
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
   headed b.scope b.binders (products b.binders (code r.result)) (code r.result) (if empty alts | [] | alts.head.tail) (marks_of (tail ts)) []
-def data_that_holds what_in s ts = with_gifts s λ here gs → data_headed what_in here (head ts) (taking gs (heading here ts))
+def data_that_holds what_in s ts = on_line (key_of_line s "data" ts) λ _ → with_gifts s λ here gs → data_headed what_in here (head ts) (taking gs (heading here ts))
 def data_headed what_in s x h:
   def a = h.sort_code
   def t = evaluate s a
@@ -523,3 +535,4 @@ def positive d t
 def keywords:
   [["U", universe], ["Π", under_binders product], ["λ", function_there], ["→", reading 2 function]
     , ["def", definition], ["given", giving], ["%using", using], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank]]
+words_of_language (map head keywords)

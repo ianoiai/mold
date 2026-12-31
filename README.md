@@ -28,6 +28,7 @@ hosted on ϝ: operatives, first-class environments and shift/reset.
     node spore/spore.mjs gen/hypha.vau U/□/demo.hypha             write, read and run code
     node spore/spore.mjs gen/hypha.vau septa/demo.hypha           actors that die and are started again
     node spore/spore.mjs gen/agar.vau agar/*.hypha > page.html    draw source
+    ./again U/⌢/fibrant/numbers.hypha                             run, and check only what changed since the last time
     ./check                                                       tests
     agar/page/make dir; node agar/page/check.mjs dir              the page, and its tests
 
@@ -43,9 +44,9 @@ them start at once, and `gen/spore.wasm`. A module from `gen/` is only used if n
 anything it uses has changed; otherwise it is translated on the spot.
 
 Only files that changed, or use one whose translation did, are translated again, and compiled only if that gives something new. So a
-comment costs the translation of its own file. `gen/made` says what that build was made of: the language, and all files. It is only written if the language is still the
-same at the end, so after a change to the language the next build makes everything again. Without it, any build does. `./build file ...`
-always makes these.
+comment costs the translation of its own file. `gen/made` says what that build was made of: the language, and all files. It is only written if the language is
+still the same at the end, so after a change to the language the next build makes everything again. Without it, any build does.
+`./build file ...` always makes these.
 
 `./build` runs on `gen/spore.wasm`, which comes last and makes itself. So hypha, its parser and ϝ
 are all made by the ones before them, and only [`hypha/start.vau`](hypha/start.vau) is written in ϝ.
