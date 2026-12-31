@@ -240,6 +240,10 @@ by cases; then it is a `debt`, which is looked at again when more is known (`pay
 equal, so what `meets` does on the way isn't trusted. It is trusted that these have been compared, and that what fills a gap fits in its universe
 (`is_small`), which is asked again when a part of it is filled later (`refresh`).
 
+Filling one can show that something else is a function. So the type of a gap that has it in it is made again (`renewed`), a call looks at its type
+again if its argument filled something, and gives on what `as_functions` makes of a value whose own type was a gap. That isn't enough if the
+type wanted has a gap there too: then the checker stops with "not a combiner", and what is missing has to be given, as `{A = ...}`.
+
 A gap under a `λ` that isn't filled there becomes one outside, applied to what the `λ` takes (`raise`, Miller 1992), and `brings_out` moves one
 further out if what fills another one needs it there. Elsewhere, `gapless s start e` wants every gap since `start` filled, and puts
 what was found into the code. `Π.hypha` programs without gaps never get here: `noted "count"` stays the same.
