@@ -6,7 +6,7 @@ translated into the proof is from Bernardy, Jansson and Paterson (2010), and as 
 
 | | |
 |---|---|
-| `bridge x` | defines `x'`, the bridge from `x` to itself, and those of all that `x` uses |
+| `bridge x y` | defines `x'`, the bridge from `x` to itself, and those of all that `x` uses; then the same for `y` |
 | `rel a` | the same for an expression, which can have variables |
 | `Br A` | the relation of bridges in `A`: `Br A a b` is the type of those from `a` to `b` |
 

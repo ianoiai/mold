@@ -1,0 +1,26 @@
+use "Π.hypha"
+keywords "record.hypha"
+keywords "../../litmus/litmus.hypha"
+
+data Same {A : U 0} (a : A) : A → U 0
+  | this : Same a a
+record Pair {A : U 0} (B : A → U 0) : U 0
+  | pair : (one : A) (two : B one)
+
+def three : Pair (λ (n : ℕ) → Same n 3) = pair 3 this
+
+litmus:
+  "pair ℕ (λ x0 → Same ℕ x0 3) 3 (this ℕ 3) : Pair ℕ (λ x0 → Same ℕ x0 3)" = three
+  "3 : ℕ" = one three
+  "this ℕ 3 : Same ℕ 3 3" = two three                        // its type has the first field in it
+  "4 : ℕ":                                                   // the same fields, after something that is given
+    given {T : U 0}
+    record Around : U 0
+      | around : (left right : T) (middle : Same left right)
+    def four : Around {T = ℕ} = around 4 4 this
+    left {T = ℕ} four
+  fails "expected Same ℕ 4 3, got Same ℕ 4 4":
+    def four : Pair (λ (n : ℕ) → Same n 3) = pair 4 this
+  fails "expected record R : U 0, and then | make : (x : A) ...":
+    record Nothing : U 0
+      | nothing : ℕ
