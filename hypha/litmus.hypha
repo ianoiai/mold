@@ -1,6 +1,8 @@
 use "lists.hypha"
 use "prelude.hypha"
 keywords "../litmus/litmus.hypha"
+keywords "../spore/host.hypha"
+host read
 
 litmus:
   5 = 1 * 2 + 3
@@ -171,6 +173,7 @@ litmus:          // infix keywords, let, and keywords written in hypha
   ["not a pair: 3"] = attempt (λ _ → head 3) (λ why → [why])
   [1, 2] = attempt (λ _ → error [1, 2]) (λ why → why)
   7 = attempt (λ _ → 7) (λ why → why)
+  (read "(a'b 'c)").head = [symbol "a'b", [symbol "quote", symbol "c"]]
 
 def size c = match c
   | kind c == "string" = "text"

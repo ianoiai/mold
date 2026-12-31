@@ -143,7 +143,7 @@ def primitives _ = [["+", add], ["-", subtract], ["*", multiply], ["<", less], [
 def is_a_pair x = is_pair x
 
 def is_blank b = b < 33
-def ends_word b = is_blank b ∨ b == 40 ∨ b == 41 ∨ b == 39 ∨ b == 59 ∨ b == 34
+def ends_word b = is_blank b ∨ b == 40 ∨ b == 41 ∨ b == 59 ∨ b == 34
 def past p t i = if i < size t ∧ p (byte_at t i) | past p t (i + 1) | i
 def skipped t i:
   def j = past (λ b → is_blank b) t i
