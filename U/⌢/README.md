@@ -19,6 +19,7 @@ translated into the proof is from Bernardy, Jansson and Paterson (2010), and as 
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
 | [`litmus-fibrant.hypha`](litmus-fibrant.hypha) | those for `fibrant.hypha` |
 | [`closed.hypha`](closed.hypha), [`litmus-closures.hypha`](litmus-closures.hypha) | `closed x` is the normal form of `x` by [closures](../Π/README.md), compared with the usual one |
+| [`small.hypha`](small.hypha) | the proof in `fibrant/`, by [the small checker](../Π/README.md) |
 | [`related.hypha`](related.hypha), [`litmus-related.hypha`](litmus-related.hypha) | a definition with bridges of a variable, used from another file |
 
 ## What a bridge is

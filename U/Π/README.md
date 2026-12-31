@@ -26,6 +26,7 @@ A line that is just an expression shows its normal form and its type.
 | [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
 | [`print.hypha`](print.hypha) | normal code as text |
 | [`closures.hypha`](closures.hypha), [`litmus-closures.hypha`](litmus-closures.hypha) | [another evaluator](#how-it-works-closureshypha), not used to check types yet |
+| [`elaborate.hypha`](elaborate.hypha), [`litmus-elaborate.hypha`](litmus-elaborate.hypha) | [a small checker](#how-it-works-elaboratehypha) on that evaluator, an experiment |
 
 `U/≡/`, `U/□/`, `U/Γ/`, `U/⇓/`, `U/÷/`, `U/μ/` and `U/ν/` are on top of this.
 
@@ -302,14 +303,32 @@ Coquand (1996), it is the other way round. Compared on the proof in `U/⌢/fibra
 mention what is given at the start, whose levels stay the same.
 
 `rel t` is `t` run once more, with two values and a bridge between them for each variable (`run_rel`). `values.hypha` has to write a value as code for
-that and translate it, as Bernardy, Jansson and Paterson (2010) do for terms. A bridge between bridges is only a `["square", ...]`, which can be
-compared but not looked into. Types other than `Π`, `U` and plain data are missing. It has no types, so functions are compared as `λ`s and nothing
+that and translate it, as Bernardy, Jansson and Paterson (2010) do for terms. A bridge between bridges
+is the same once more, on a term that says what goes across (`across_once`). Only `rel x` for an `x` with two ends is a `["square", ...]`, which can
+be compared but not looked into. Types other than `Π`, `U` and plain data are missing. It has no types, so functions are compared as `λ`s and nothing
 else has an η rule.
 
 What was left out is a name that gets a value later, in `found`. `now` looks that up when somebody wants to know what a value is, as Kovács does in
 elaboration-zoo, so nothing has to be written out and read again when something is found. `unify` makes two values the same, by Miller's patterns (1991)
 as in `gaps.hypha`. What it can't say yet is owed until `settle`. On the problems from eight definitions in `U/⌢/fibrant/` it finds the same as
-`gaps.hypha`. It doesn't check yet that what it finds fits in its universe.
+`gaps.hypha`. Whether that fits in its universe is for `core` in `elaborate.hypha` to say.
+
+`same` compares two values without finding anything.
+
+## How it works: elaborate.hypha
+
+A checker for `Π`, `U`, data, records, `given`, `{}` and `rel`, on `closures.hypha` alone, to see how long the proof in `U/⌢/fibrant/` takes there.
+It has two parts, as Coq does. `infer` and `check` find what was left out. `core` is about 60 lines, finds nothing, and checks terms and what was found for
+each gap again, so mistakes in the first part are caught. Matching finds what the variables of patterns are by unifying (Goguen, McBride and McKinna
+2006), and `covered` splits variables until there is a case for each (Coquand 1992).
+
+[`U/⌢/small.hypha`](../⌢/small.hypha) runs it on the proof. Compiled, with `U/Π/closures U/Π/elaborate` after `U/⌢/bridge` in `build`, that takes 9 seconds
+where `rules.hypha` takes 42. Nothing here is in `build`, so it runs interpreted, in 100. All 168 types of the proof have the same normal form as in
+`rules.hypha`.
+
+What it trusts beyond `core`: that `rel a` goes from `a` to `a`, by the rule of Bernardy, Coquand and Moulin (2015), where `rules.hypha` checks a
+translated term; the clauses it makes for the bridge of a function by cases; and taking out givens that a definition doesn't use. Constructors have no
+parameters in terms and values. What is missing: codata, `≡` and the other theories, `{}` for bridges, notation other than `+`.
 
 ## How it works: cases.hypha
 

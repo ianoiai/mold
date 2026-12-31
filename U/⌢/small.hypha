@@ -1,0 +1,6 @@
+use "../Π/elaborate.hypha"
+
+// the proof in `fibrant/`, by the small checker
+def files = ["shapes", "fibrant", "along", "same", "retract", "retracts", "functions", "moves", "cube", "between", "turned", "across-functions", "along-functions", "theorem", "numbers"]
+map check_file (cons "U/Π/Π.hypha" (map (λ f → "U/⌢/fibrant/" ++ f ++ ".hypha") files))
+table "results"
