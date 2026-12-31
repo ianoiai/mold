@@ -42,6 +42,11 @@ and what a test is for.
 them start at once, and `gen/spore.wasm`. A module from `gen/` is only used if neither its source nor
 anything it uses has changed; otherwise it is translated on the spot.
 
+Only files that changed, or use one that did, are translated again, and if there are none and the last build left nothing to do, that
+is all. `gen/made` says what that build was made of: the language, and all files. It is only written if the language is still the
+same at the end, so after a change to the language the next build makes everything again. Without it, any build does. `./build file ...`
+always makes these.
+
 `./build` runs on `gen/spore.wasm`, which comes last and makes itself. So hypha, its parser and ϝ
 are all made by the ones before them, and only [`hypha/start.vau`](hypha/start.vau) is written in ϝ.
-After a change to the compiler, build twice. If a change breaks one of them, `git checkout gen` gets a working one back.
+After a change to the compiler or the language, build twice. If a change breaks one of them, `git checkout gen` gets a working one back.

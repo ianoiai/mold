@@ -25,6 +25,7 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
     node spore/spore.mjs gen/hypha.vau --js file.hypha f ...     the same, as JavaScript
     node spore/spore.mjs gen/hypha.vau --left file.hypha f ...   print what of f ... can't be compiled for it, and why
     node spore/spore.mjs gen/hypha.vau --keys file.hypha ...     print the key of each definition, its file and its name
+    node spore/spore.mjs gen/hypha.vau --stale program file ... print what `gen/made` keeps, and the files whose translation is old
 
 The `main` of a program gets the functions of the files `f ...`, which are loaded for that or have a translation.
 
