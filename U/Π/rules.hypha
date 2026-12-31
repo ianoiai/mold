@@ -228,8 +228,8 @@ def substituted x a c
   | ⊤ = map (substituted x a) c
 def products ps c = if empty ps | c | data ["Π", (head ps).domain, lambda (head ps).local (products (tail ps) c)]
 
-def call_of s f a B:
-  def v = value s a
+def call_of s f a A B:
+  def v = (if are_gaps 0 | as_functions A (value s a) | value s a)
   def c = [code f, code a]
   append (typed c (B v)) [kept s c λ _ → value s f v]
 def kept s c make:
@@ -291,10 +291,11 @@ def fitting s t e = if is_any t | (let _ = level s e: e) | expect s t e
 def forming f n = reading n (λ s → collected n [] (formed s f []))
 def collected n xs k = if n == 0 | k xs | λ x → collected (n - 1) (append xs [x]) k
 def application s f a = if is_unfinished f | (1⌷f).applied_to s a | (if is_given a | nothing_left_out s | how (tag (type_of s f)) "apply" call_function s f a)
-def call_function = rule f a:
-  f ⇒ Π A B
-  a ⇐ A
-  call_of s f a B
+def call_function s f a:
+  def before = noted "filled"
+  def t = must_be s "Π" (type_of s f)
+  def x = expect s t.domain a
+  call_of s f x t.domain (if noted "filled" == before | t.family | (must_be s "Π" (up_to_date s t)).family)
 def number s n
   | is_hidden n = given_by_name s (1⌷n) (cut (1⌷n).tail.tail)
   | kind n ≠ "number" = complain s "only numbers can be written here"

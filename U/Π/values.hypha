@@ -19,10 +19,13 @@ def builtin x = reference x
 former "Π":
   arguments t = [argument type t.domain, argument ["Π", t.domain, λ _ → type] t.family]
   element t args end = λ a → element (t.family a) (append args [argument t.domain a]) end
-  read t v k = under t.domain k (λ x → quote (t.family x) (v x))
+  read t v k = let f = as_function t v: under t.domain k (λ x → quote (t.family x) (f x))
   same t a b k = let x = variable_of t.domain (symbol ("x" ++ show k)): same (t.family x) (a x) (b x) (k + 1)
   wrong = "a function"
 
+// what was made when its type was a gap doesn't know yet that it is a function
+def as_function t v = if tag v == "stuck" | unquote t v.unstuck | v
+def as_functions t v = if tag t == "Π" | (let f = as_function t v: λ x → as_functions (t.family x) (f x)) | v
 def element t args end = how (tag t) "element" (λ t args end → end t args) t args end
 def unquote t u = element t [] λ t args → ["stuck", λ k → call (u k) args k, t]
 def quote t v k = how (tag t) "read" read_data t v k

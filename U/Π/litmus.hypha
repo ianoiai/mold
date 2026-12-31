@@ -150,3 +150,25 @@ litmus:          // what is found has to fit in its universe, also when a part o
   fails "can't find n":                                      // nothing follows from f x and f y being the same, if f is by cases
     def f {n : ℕ} (x : Same ℕ (n + 0) 0) : ℕ = n
     λ (p : Same ℕ (0 + 0) 0) → f p
+
+litmus:          // a family that is left out can turn out to be one of functions
+  "12 : ℕ":
+    data E (A : ℕ → U 0) : U 0
+      | e : Π (n : ℕ) → A n → E A
+    def number {A : ℕ → U 0} : E A → ℕ
+      | (e n _) = n
+    def inside {A : ℕ → U 0} : Π (x : E A) → A (number x)
+      | (e _ a) = a
+    def f {T : U 0} {A : T → U 0} {C : Π (t : T) → A t → U 0} (g : Π (x : T) (a : A x) → C x a) (t : T) (a : A t) (P : C t a → U 0) (q : P (g t a)) : ℕ = 12
+    def g (A : ℕ → U 0) (C : Π (n : ℕ) → A n → U 0) (h : E (λ (n : ℕ) → Π (a : A n) → C n a)) (a : A (number h)) (P : C (number h) a → U 0) (q : P (inside h a)) : ℕ = f inside h a P q
+    g (λ (n : ℕ) → ℕ) (λ (n m : ℕ) → ℕ) (e 3 suc) 4 (λ (n : ℕ) → ℕ) 5
+  fails "expected P (inside (λ x0 → (x1 : A x0) → C x0 x1) h a), got P c":
+    data E (A : ℕ → U 0) : U 0
+      | e : Π (n : ℕ) → A n → E A
+    def number {A : ℕ → U 0} : E A → ℕ
+      | (e n _) = n
+    def inside {A : ℕ → U 0} : Π (x : E A) → A (number x)
+      | (e _ a) = a
+    def f {T : U 0} {A : T → U 0} {C : Π (t : T) → A t → U 0} (g : Π (x : T) (a : A x) → C x a) (t : T) (a : A t) (P : C t a → U 0) (q : P (g t a)) : ℕ = 12
+    def g (A : ℕ → U 0) (C : Π (n : ℕ) → A n → U 0) (h : E (λ (n : ℕ) → Π (a : A n) → C n a)) (a : A (number h)) (P : C (number h) a → U 0) (c : C (number h) a) (q : P c) : ℕ = f inside h a P q
+    g
