@@ -196,10 +196,12 @@ A file's record can have `first`: what every function written after that does fi
 **Patterns.** `parts_of` lists the names of a pattern with the code that reads each, and `checks_of` the tests that it fits. Both are
 code with `head` and `tail`, so compilers and `phagy` need to know nothing of patterns.
 
-**Modules.** A module is `[scope, environment]`, and `load_hypha` loads each file once. Its translation may be kept in `gen/`, as a
-stamp, its declarations and its code. The stamp covers its text and everything it uses, so an old one is never taken; `stamped`
-makes it once everything the file uses has been loaded. `declarations` is what `announce` needs of a file, without the bodies. A
-file can define `keywords` and use it.
+**Modules.** A module is `[scope, environment]`, and `load_hypha` loads each file once. Its translation may be kept in `gen/`, as
+two stamps, its declarations and its code. The second, by `source_of`, covers its text and the first stamps of what it uses, so an old
+one is never taken. The first, by `stamped`, covers what came of that: the code, the declarations without the numbers of their lines, and
+again the first stamps of what it uses. It is the one that other files and compiled functions go by, so a comment, or lines that
+moved, stops at its own file. Mokhov, Mitchell and Peyton Jones (2018) call that early cutoff; Shake (Mitchell 2012) has it.
+`declarations` is what `announce` needs of a file, without the bodies. A file can define `keywords` and use it.
 
 `own`, in `start.vau`, has what only this file sees: its name, `reference`, to name something in it from elsewhere, and `module`, a scope inside
 another file, for reading text of someone else's in it. `language.hypha` looks `own` up when it runs, so that it isn't compiled: the

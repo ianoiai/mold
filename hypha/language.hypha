@@ -170,15 +170,19 @@ def load_hypha file:
   | eval key loaded
   | def before = kept file
     def [s, xs] = before ∨ translate file
+    def _ = stamped file s xs
     def e = (if before ∧ bound key started | eval key started | evaluated s xs (own file))
     put loaded key [s, e]
     [s, e]
 def evaluated s xs e:
   map (λ x → eval x e) (compiled (get "stamp" s) xs e)
   e
-def stamped file s:
-  set "stamp" (digest (get "uses" s ++ file_text file)) s
+def source_of file s = digest (get "uses" s ++ file_text file)
+def stamped file s xs:
+  (if get "stamp" s | [] | set "stamp" (digest (get "uses" s ++ show [without_lines (declarations file s), xs])) s)
   get "stamp" s
+def without_lines gs = map (λ x → if is_group x | without_lines x.tail.tail | (if is_pair x | without_lines x | x)) gs
+def is_group x = is "#%group" x
 def translated = extend ⊥                                    // a file may say what can only be said once, like `sealed` in U/ν
 def translate file:
   def key = symbol file
@@ -186,18 +190,20 @@ def translate file:
   | []
   | def s = new_scope hypha runtime file
     def xs = stage s (parse_file file)
-    stamped file s
+    set "source" (source_of file s) s
     put translated key [s, xs]
   eval key translated
 def kept file:
   def t = generated file
   if ¬ t
   | ⊥
-  | def [stamp, declared, …code] = read t
+  | def [stamp, source, declared, …code] = read t
     def s = new_scope hypha runtime file
     map (announce s) declared
     map (record_code s) code
-    stamp == stamped file s ∧ [s, code]
+    set "stamp" stamp s
+    set "source" source s
+    source == source_of file s ∧ [s, code]
 def declarations file s:
   def head_of g = if 2⌷g ∈ [symbol "def", symbol "macro"] | append (take 2 g) (split_at "=" g.tail.tail).head | g
   map head_of (filter (λ g → is_declaration (2⌷g) s ∨ is_declaration (2⌷g) hypha) (parse_file file))

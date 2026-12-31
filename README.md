@@ -42,8 +42,8 @@ and what a test is for.
 them start at once, and `gen/spore.wasm`. A module from `gen/` is only used if neither its source nor
 anything it uses has changed; otherwise it is translated on the spot.
 
-Only files that changed, or use one that did, are translated again, and if there are none and the last build left nothing to do, that
-is all. `gen/made` says what that build was made of: the language, and all files. It is only written if the language is still the
+Only files that changed, or use one whose translation did, are translated again, and compiled only if that gives something new. So a
+comment costs the translation of its own file. `gen/made` says what that build was made of: the language, and all files. It is only written if the language is still the
 same at the end, so after a change to the language the next build makes everything again. Without it, any build does. `./build file ...`
 always makes these.
 

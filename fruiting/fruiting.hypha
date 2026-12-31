@@ -95,7 +95,7 @@ def new_scope language values file:
   def records = extend ⊥
   def outer = extend (extend language)
   def scope = extend outer
-  zip (λ x v → put records (symbol x) v) ["name", "line", "facts", "rule", "code", "memo", "uses", "exports"] [file, 0, [], ⊥, [], extend ⊥, "", scope]
+  zip (λ x v → put records (symbol x) v) ["name", "line", "facts", "rule", "code", "memo", "uses", "exports", "stamp", "source"] [file, 0, [], ⊥, [], extend ⊥, "", scope, ⊥, ⊥]
   put outer (symbol "%file") records
   put outer (symbol "%values") (extend values)
   scope

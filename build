@@ -12,11 +12,13 @@ now="$1 $2"
 shift 2
 [ "${before% *}" = "${now% *}" ] || set -- $(names $files)
 [ -z "$asked" ] || set -- $(names $asked)
-[ $# != 0 ] || [ "$before" != "$now" ] || exit 0
+compile=$asked
+[ "$before" = "$now" ] || compile=yes
 for f; do
 	made=gen/${f%.hypha}.vau
 	mkdir -p "${made%/*}" && spore gen/hypha.vau --translate $f > new && mv new $made
 done
+[ -n "$compile" ] || exit 0
 spore gen/hypha.vau --wasm spore/spore.hypha $(names $files) > new && mv new gen/spore.wasm
 rm -f gen/made
 [ "$(stale)" != "$now" ] || echo "$now" > gen/made

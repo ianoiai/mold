@@ -100,6 +100,14 @@ line 2: unexpected 2
 [1]
 $ echo 'def [a, _, b] = [1, 2, 3]' > _pattern.hypha; hypha --rewrite _pattern.hypha | head -1
 (%define %a%b (%list 1 2 3))
+$ mkdir _said; cp -R spore gen hypha mycelium fruiting _said; cd _said
+> files="hypha/inuse.hypha hypha/lists.hypha hypha/ops.hypha"
+> hypha --stale $files > before
+> echo '// said' >> hypha/lists.hypha; hypha --stale $files | diff before -
+> echo 'infixl ⊕ ~over +' >> hypha/lists.hypha; hypha --stale $files | diff before - | grep -c '^>'
+2a3
+> hypha/lists.hypha
+2
 $ for f in lists ops prelude language; do
 >   mkdir _$f; cp -R spore gen hypha mycelium fruiting _$f
 >   sed '1s/"/"new /' gen/hypha/$f.vau > _$f/gen/hypha/$f.vau
