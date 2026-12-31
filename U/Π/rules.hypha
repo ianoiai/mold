@@ -370,25 +370,28 @@ def cases_given s x u a cs size gs marks instead:
 def one_case s a given marks alt:
   def parts = cut (1⌷alt).tail.tail
   empty parts.equals ∧ complain s "a case needs an ="
-  def p = patterns s a (append given (with_hidden marks parts.before)) [] (λ _ → ⊤) [] [] []
+  def p = patterns s (type_since (evaluate s a)) (append given (with_hidden marks parts.before)) [] (λ _ → ⊤) [] [] []
   def here = p.scope
   def side t = let start = noted "count": code (gapless here start (expect here t (expression here (tail parts.equals))))
   if empty p.respect
-  | let c = side (evaluate here p.left): case c p.shapes (data [data (map pattern_code p.shapes), lambdas p.variables c]) p.trees
+  | let c = side (p.left here): case c p.shapes (data [data (map pattern_code p.shapes), lambdas p.variables c]) p.trees
   | case (λ f → side (p.respect (give f (map (λ q → evaluate here q.whole) (take (length p.trees - 1) p.trees))))) p.shapes [] p.trees
 def pattern_code p = if p == "x" | p | (if p.maker == "other" | 1⌷p | data [[symbol "%constant", p.maker], p.parameters, data (map pattern_code p.inner), p.view])
 
+// a type that is only read again if a variable was decided since
+def type_since t = let before = decided 0: λ s → if decided 0 == before | t | again s type t
+// `a s` is the type of what takes these
 def patterns s a ps forced accepts trees shapes xs
   | empty ps = read_patterns s shapes xs trees [] a
-  | tag (evaluate s a) ≠ "Π" = complain s ("too many patterns for " ++ type_text s (evaluate s a))
-  | ⊤ = after s a ps forced accepts trees shapes xs (pattern s (evaluate s a).domain (head ps) (λ v → accepts (append (map (λ q → evaluate s q.whole) trees) [v])))
+  | tag (a s) ≠ "Π" = complain s ("too many patterns for " ++ type_text s (a s))
+  | ⊤ = after s a ps forced accepts trees shapes xs (pattern s (a s).domain (head ps) (λ v → accepts (append (map (λ q → evaluate s q.whole) trees) [v])))
 def after s a ps forced accepts trees shapes xs p:
   def here = p.scope
-  map (λ v → solve_one here (evaluate here a).domain v (evaluate here p.tree.whole)) (concat (take 1 forced))
-  def next = (evaluate here a).family
+  map (λ v → solve_one here (a here).domain v (evaluate here p.tree.whole)) (concat (take 1 forced))
+  def next = (a here).family
   def rest = λ b → patterns here b (tail ps) (drop 1 forced) accepts (append trees [p.tree]) (append shapes [p.shape]) (append xs p.variables)
   if empty p.respect
-  | rest (quote type (next (evaluate here p.tree.whole)) 0)
+  | rest (type_since (next (evaluate here p.tree.whole)))
   | if empty (tail ps)
     | read_patterns here (append shapes [p.shape]) xs (append trees [p.tree]) (p.respect next) a
     | complain s "a case for a constructor to respect must have it as the last pattern"
@@ -406,10 +409,10 @@ def constructed s t c ps allowed:
   def made_of = unroll its_type []
   def found = apart s (operands_of t) (operands_of (what_makes s made_of.end))
   def forced = map (λ y → take 1 (map one (filter (λ d → d.other == y.worth) found))) made_of.inputs
-  def p = patterns s (quote type its_type 0) ps forced (λ vs → can_make s t (instance its_type vs) (give (evaluate s (call c.maker params 0)) vs) allowed) [] [] []
+  def p = patterns s (type_since its_type) ps forced (λ vs → can_make s t (instance its_type vs) (give (evaluate s (call c.maker params 0)) vs) allowed) [] [] []
   def here = p.scope
   empty p.respect ∨ complain s "a case for a constructor to respect can't be inside another pattern"
-  def made = evaluate here p.left
+  def made = p.left here
   tag made == "Π" ∧ complain s "this constructor needs more patterns"
   solve here (operands_of t) (operands_of (what_makes s made))
   def code_of_it = applied (call c.maker params 0) (map whole p.trees)

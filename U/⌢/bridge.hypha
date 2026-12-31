@@ -152,7 +152,7 @@ def split_by s ps qs
 def left_over s ps earlier = if any (are_instances ps) earlier | [] | each_split s ps earlier (filter (λ qs → ¬ (are_apart ps qs) ∧ ¬ (empty (split_by s ps qs))) earlier)
 def each_split s ps earlier others = if empty others | [ps] | concat (map (λ rs → left_over s rs earlier) (split_by s ps (head others)))
 // one that can't be is dropped. If it can, `by_cases` will miss it
-def can_be_written s a qs = attempt (λ _ → let _ = patterns (enter s) a (tokens_of (map written_out qs)) [] (λ _ → ⊤) [] [] []: ⊤) (λ _ → ⊥)
+def can_be_written s a qs = attempt (λ _ → let _ = patterns (enter s) (type_since (evaluate s a)) (tokens_of (map written_out qs)) [] (λ _ → ⊤) [] [] []: ⊤) (λ _ → ⊥)
 def all_clauses s a cs earlier:
   if empty cs
   | []
