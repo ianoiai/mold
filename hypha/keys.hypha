@@ -1,0 +1,114 @@
+use "lists.hypha"
+keywords "../spore/host.hypha"
+host digest beside
+
+def is what x = is_pair x ∧ x.head == symbol what
+def at x table = bound (symbol x) table ∧ eval (symbol x) table
+def set table x v = put table (symbol x) v
+
+record line: called code within
+
+def new_store read = [read, extend ⊥, extend ⊥]
+def names_of store file:
+  def [read, files, all] = store
+  def scope = extend ⊥
+  def add i xs:
+    if empty xs
+    | []
+    | def x = xs.head
+      if is "%use" x
+      | import (names_of store (beside file (1⌷x))).head scope
+        add i xs.tail
+      | def id = file ++ "#" ++ show i
+        def called = (if is "%define" x | name (1⌷x) | "")
+        set all id (line called (if called == "" | x | 2⌷x) scope)
+        (if called == "" | [] | set scope called (cons id (filter (λ y → (at y all).within == scope) (at called scope ∨ []))))
+        cons id (add (i + 1) xs.tail)
+  if at file files
+  | at file files
+  | def known = [scope, add 0 (read file)]
+    set files file known
+    known
+
+def parameters ps = filter (λ p → kind p == "symbol") (leaves ps [])
+def defined xs = concat (map (λ x → if is "%define" x | [1⌷x] | (if is "%begin" x | defined x.tail | [])) xs)
+def place x xs = if x == xs.head | length xs | place x xs.tail
+
+def pieces store e xs c rest
+  | kind c == "symbol" = cons (meant e xs c) rest
+  | ¬ (is_pair c) = cons (show c) rest
+  | is "%λ" c = under store e (append (reverse (parameters (1⌷c)) []) xs) c.tail.tail rest
+  | is "%ϝ" c = under store e (append [2⌷c] (append (reverse (parameters (1⌷c)) []) xs)) (drop 3 c) rest
+  | is "%constant" c ∨ is "quote" c = cons "'" (data e xs c.tail rest)
+  | is "%runtime" c = cons ("%runtime " ++ name (1⌷c)) rest
+  | is "%from" c = cons (meant (names_of store (1⌷c)).head [] (2⌷c)) rest
+  | is "reference" c ∧ kind (1⌷c) == "string" = cons "reference" (cons (meant e [] (symbol (1⌷c))) rest)
+  | ⊤ = cons "(" (all_pieces store e xs c (cons ")" rest))
+def all_pieces store e xs cs rest = if empty cs | rest | pieces store e xs cs.head (all_pieces store e xs cs.tail rest)
+def under store e xs body rest:
+  def inside = append (reverse (defined body) []) xs
+  cons ("(λ" ++ show (length inside)) (all_pieces store e inside body (cons ")" rest))
+def meant e xs x
+  | x ∈ xs = "%" ++ show (place x xs)
+  | ⊤ = at (name x) e ∨ name x
+def data e xs c rest
+  | is_pair c = cons "(" (data_in e xs c (cons ")" rest))
+  | kind c == "symbol" ∧ stem (name c) ≠ name c = cons (meant e xs c) rest
+  | ⊤ = cons (show c) rest
+def data_in e xs cs rest = if empty cs | rest | data e xs cs.head (data_in e xs cs.tail rest)
+
+def keyed store:
+  def [_, _, all] = store
+  def [keys, numbers, lows, codes, now] = map (λ _ → extend ⊥) [1, 2, 3, 4, 5]
+  set now "count" 0
+  set now "open" []
+  def code_of id = at id codes
+  def texts inside ps = joined (map (λ p → if kind p == "list" | texts inside (map (λ id → inside id) p) | p ++ " ") ps)
+  def visit id:
+    def n = at "count" now
+    def l = at id all
+    set now "count" (n + 1)
+    set now "open" (cons id (at "open" now))
+    set numbers id n
+    set lows id n
+    set codes id (pieces store l.within [] l.code [])
+    map (λ p → if kind p == "list" | map (seen id) p | []) (code_of id)
+    if at id lows == n | close id | []
+  def seen id other:
+    if at other keys
+    | []
+    | def n = at other numbers
+      (if n | [] | visit other)
+      (if at other keys | [] | set lows id (smaller (at id lows) (n ∨ at other lows)))
+  def close id:
+    def [before, rest] = split (== id) (at "open" now)
+    def ids = cons id before
+    set now "open" rest.tail
+    if is_one ids ∧ ¬ (any (λ p → kind p == "list" ∧ id ∈ p) (code_of id))
+    | set keys id (digest (texts (λ x → at x keys) (code_of id)))
+    | def shape x = [digest (texts (λ y → at y keys ∨ "%together") (code_of x)), x]
+      def order = sorted (map shape ids)
+      def index y = "%" ++ show (place y (map (⌷ 1) order))
+      def whole = digest (joined (map (λ [_, x] → texts (λ y → at y keys ∨ index y) (code_of x)) order))
+      map (λ x → set keys x (whole ++ index x)) ids
+  λ id:
+    if at id keys | [] | visit id
+    at id keys
+def smaller a b = if a < b | a | b
+def is_one xs = ¬ (empty xs) ∧ empty xs.tail
+def joined ts = if empty ts | "" | joined_at (length ts) ts
+def joined_at n ts = if n == 1 | ts.head | let half = halved n 0: joined_at half ts ++ joined_at (n - half) (drop half ts)
+def halved n i = if n ≤ i + i | i | halved n (i + 1)
+def halves xs = if empty xs ∨ empty xs.tail | [xs, []] | let [a, b] = halves xs.tail.tail: [cons xs.head a, cons (1⌷xs) b]
+def sorted xs = if empty xs ∨ empty xs.tail | xs | let [a, b] = halves xs: merged (sorted a) (sorted b)
+def merged xs ys
+  | empty xs = ys
+  | empty ys = xs
+  | ys.head.head < xs.head.head = cons ys.head (merged xs ys.tail)
+  | ⊤ = cons xs.head (merged xs.tail ys)
+
+def keys_for read files:
+  def store = new_store read
+  def key = keyed store
+  def told file id = [file, stem ((at id (2⌷store)).called), key id]
+  concat (map (λ file → map (told file) (1⌷(names_of store file))) files)

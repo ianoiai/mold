@@ -14,6 +14,8 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 | [`hypha-demo.hypha`](hypha-demo.hypha) | the language without operators |
 | [`ops-demo.hypha`](ops-demo.hypha) | the language with them |
 | [`inuse.hypha`](inuse.hypha) | the notation, extended for a file or a block |
+| [`keys.hypha`](keys.hypha) | a key for each definition, made of its code |
+| [`litmus-keys.hypha`](litmus-keys.hypha) | what changes a key, and what doesn't |
 | [`litmus-elsewhere.hypha`](litmus-elsewhere.hypha) | those about records of another file |
 
     node spore/spore.mjs gen/hypha.vau file.hypha                run it
@@ -22,6 +24,7 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
     node spore/spore.mjs gen/hypha.vau --wasm file.hypha f ...   print a program as WebAssembly
     node spore/spore.mjs gen/hypha.vau --js file.hypha f ...     the same, as JavaScript
     node spore/spore.mjs gen/hypha.vau --left file.hypha f ...   print what of f ... can't be compiled for it, and why
+    node spore/spore.mjs gen/hypha.vau --keys file.hypha ...     print the key of each definition, its file and its name
 
 The `main` of a program gets the functions of the files `f ...`, which are loaded for that or have a translation.
 
@@ -235,3 +238,18 @@ a build some of these translations are new and others old, and then nothing comp
 
 `functions` has the names of the functions among definitions. `to_compile` has, for each file, what says that it is this one, its
 environment, and its names. In `program`, `for` is what makes it: `wasm_for` or `js_for`, in its file.
+
+## How it works: keys.hypha
+
+The key of a definition is a digest of its code, with the keys of other definitions in place of their names, and places in place of
+the names of parameters. So comments, lines moved, and other names change no key, and a change in what a definition uses does, however
+far away. Naming code by a hash of it, with hashes for what it uses, is Unison's (Chiusano and Bjarnason, from 2013), and places for
+names are de Bruijn's (1972). As there, definitions that need each other get one key together, found by Tarjan's algorithm (1972),
+and each adds its place in it. That place comes from the order of their digests, not from the order in the file.
+
+`pieces` is the code as texts, and lists of definitions where a name means some. A name with more than one definition in its file
+means all of them. Names from `runtime` stay names. A line that is just an expression has a key too, with `""` for a name.
+
+A key says what the code is, not what it finds when it runs. `(eval (symbol "x") e)` looks up a name that no code has, and what `put`
+adds to a table changes no key of the functions that read the table. A name can also matter in itself: `phagy` looks for
+the name `ahead`, which has the key of `stay`, as both give back what they get.

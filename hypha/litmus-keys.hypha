@@ -1,0 +1,32 @@
+use "keys.hypha"
+keywords "../spore/host.hypha"
+keywords "../litmus/litmus.hypha"
+host read
+
+def keys files = map (λ [_, x, key] → [x, key]) (keys_for (λ file → read (1⌷(first (λ f → f.head == file) files))) (map head files))
+def key x text = 1⌷(first (λ k → k.head == x) (keys [["a", text]]))
+def alike x a y b = key x a == key y b
+
+litmus:          // names don't count
+  ⊤ = alike "f" "(%define f (%λ (x) (g x)))" "f" "(%define f (%λ (y) (g y)))"
+  ⊤ = alike "f" "(%define f (%λ (x) (f x)))" "g" "(%define g (%λ (x) (g x)))"
+  ⊤ = alike "f" "(%define g 1) (%define f g)" "f" "(%define h 1) (%define f h)"
+  ⊤ = alike "f" "((%λ () (%define a 1) a)) (%define f 2)" "f" "(%define f 2)"
+  ⊤ = alike "f" "(%define f ((%λ () (%define a 1) a)))" "f" "(%define f ((%λ () (%define b 1) b)))"
+  ⊤ = alike "f" "(%define f%7 (rigid (%constant f%7)))" "g" "(%define g%8 (rigid (%constant g%8)))"
+
+litmus:          // what they mean does
+  ⊥ = alike "f" "(%define f (%λ (x y) x))" "f" "(%define f (%λ (x y) y))"
+  ⊥ = alike "f" "(%define g 1) (%define f g)" "f" "(%define g 2) (%define f g)"
+  ⊥ = alike "f" "(%define g 1) (%define f (%λ (g) g))" "f" "(%define g 1) (%define f (%λ (x) g))"
+  ⊥ = alike "f" "(%define g 1) (%define f g)" "f" "(%define g 1) (%define f (quote g))"
+  ⊥ = alike "f" "(%define f \"g\")" "f" "(%define f g)"
+  ⊥ = alike "f" "(%define g 1) (%define f (reference \"g\"))" "f" "(%define g 2) (%define f (reference \"g\"))"
+
+litmus:          // definitions that need each other
+  ⊤ = alike "f" "(%define f (%λ (x) (g x))) (%define g (%λ (x) (f 1)))" "a" "(%define b (%λ (x) (a 1))) (%define a (%λ (x) (b x)))"
+  ⊥ = alike "f" "(%define f (%λ (x) (g x))) (%define g (%λ (x) (f 1)))" "g" "(%define f (%λ (x) (g x))) (%define g (%λ (x) (f 1)))"
+  ⊥ = alike "f" "(%define f (%λ (x) (g x))) (%define g (%λ (x) (f 1)))" "f" "(%define f (%λ (x) (g x))) (%define g (%λ (x) (f 2)))"
+
+litmus:          // other files
+  ⊤ = let k = keys [["a", "(%use \"b\") (%define f g)"], ["b", "(%define g 1)"]]: 1⌷0⌷k == 1⌷0⌷(keys [["a", "(%define f (%from \"b\" g))"], ["b", "(%define g 1)"]])
