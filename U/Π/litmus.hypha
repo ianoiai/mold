@@ -109,3 +109,44 @@ litmus:          // a type is also in every universe above its own
   fails "bad is too big for U 0":
     data Bad : U 0
       | bad : U 0 → Bad
+
+def itself {A : U 0} (x : A) : A = x
+def map {A B : U 0} (f : A → B) : Π {n : ℕ} → Vec A n → Vec B n
+  | nil = nil
+  | (cons _ x xs) = cons _ (f x) (map f xs)
+def after {A : U 0} {B : A → U 0} {C : Π (a : A) → B a → U 0} (g : Π (a : A) (b : B a) → C a b) (f : Π (a : A) → B a) (a : A) : C a (f a) = g a (f a)
+
+litmus:          // what is in {} can be left out, and _ is for anything else that can be found
+  "3 : ℕ" = itself 3
+  "3 : ℕ" = itself {ℕ} 3
+  "3 : ℕ" = itself itself 3
+  "cons ℕ 1 4 (cons ℕ 0 5 (nil ℕ)) : Vec ℕ 2" = map suc (cons _ 3 (cons _ 4 nil))
+  "cons (Vec ℕ 1) 0 (cons ℕ 0 3 (nil ℕ)) (nil (Vec ℕ 1)) : Vec (Vec ℕ 1) 1" = map (λ (x : _) → cons _ x nil) (cons _ 3 nil)
+  "7 : ℕ" = after (λ (x y : ℕ) → x + y) suc 3
+  "this ℕ 4 : Same ℕ 4 4":
+    def f {A B : U 0} (g : A → B) : Π {a b : A} → Same A a b → Same B (g a) (g b)
+      | this = this
+    f suc (this ℕ 3)
+  "4 : ℕ":                                                   // in a pattern, {} gives a name to what is left out
+    def f : Π {n : ℕ} → Vec ℕ n → ℕ
+      | {n} _ = n + 3
+    f (cons _ 0 nil)
+  fails "can't find A":
+    def f {A : U 0} (n : ℕ) : ℕ = n
+    f 3
+  fails "can't find what _ is" = _
+  fails "nothing is left out here, so {} can't give it" = suc {ℕ} 3
+  fails "expected ℕ, got ℕ → ℕ":
+    def f {A : U 0} (x y : A) : ℕ = 0
+    f 3 suc
+  fails "expected Vec ℕ 2, got Vec ℕ 1":
+    def f : Vec ℕ 2 = cons _ 3 nil
+
+litmus:          // what is found has to fit in its universe, also when a part of it is found later
+  fails "can't find A" = itself (U 0)
+  fails "what was left out is too big for its universe":
+    def f {A B : U 0} (g : A → B) (h : B → A) : ℕ = 0
+    f (λ (x : _) → x) (λ (x : U 0) → x)
+  fails "can't find n":                                      // nothing follows from f x and f y being the same, if f is by cases
+    def f {n : ℕ} (x : Same ℕ (n + 0) 0) : ℕ = n
+    λ (p : Same ℕ (0 + 0) 0) → f p

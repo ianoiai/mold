@@ -1,5 +1,6 @@
 use "values.hypha"
 use "print.hypha"
+use "gaps.hypha"
 use "cases.hypha"
 
 record parsed: result unused                                // an expression, and the terms after it
@@ -10,43 +11,65 @@ record opened: scope binders remaining                      // under these binde
 record halves: before equals                                // a line's terms, up to its = and from there
 record unrolled: end inputs                                 // for A → B → C: C, and arguments for A and B
 record difference: sort_of one other                         // two values of a type, that patterns make equal
-record headed: inner_scope parameters_bound sort_code own_code its_lines   // what comes first in `data`, and the lines after it
+record headed: inner_scope parameters_bound sort_code own_code its_lines hides   // what comes first in `data`, and the lines after it
 record case: body shapes clause trees                       // body is code, or a function giving it
 record read_pattern: scope shape variables tree respect     // see "cases"
 record read_patterns: scope shapes variables trees respect left
 record facts: maker parameters signature owner              // a constructor, how many parameters it has, its type, its data type
 record declared: sibling its_code                           // its alternative, and its definition
 
-def typed code t = [symbol "%typed", t, code]
 def is_typed e = kind e == "list" ∧ ¬ (empty e) ∧ name (head e) == "%typed"
 def type_of s e = if is_typed e | 1⌷forced e | complain s "untyped expression"
 def code e = 2⌷forced e
 def value s e0:
   def e = forced e0
   if length e == 4 | (3⌷e) s | evaluate s (code e)
-def expect s t e
-  | is_making e ∧ tag t == "made" ∧ t.atom == (1⌷e).makes_a ∧ length (1⌷e).so_far == (1⌷e).wants = expect s t ((1⌷e).filling s t (1⌷e).so_far)
+def expect s t e = expected_now s (up_to_date s t) e
+def expected_now s t e
+  | is_unfinished e ∧ (1⌷e).suits t = (1⌷e).at_type s t
   | tag (type_of s e) == "hole" = (1⌷type_of s e) s t
-  | fits t (type_of s e) = e
-  | ⊤ = complain s ("expected " ++ type_text s t ++ ", got " ++ type_text s (type_of s e))
-def must_be s what t = if tag t == what | t | complain s ("not " ++ how what "wrong" "a type" ++ ": this has type " ++ type_text s t)
+  | fits t (type_of s e) ∨ are_gaps 0 ∧ meets s type t (type_of s e) = e
+  | ⊤ = complain s (mismatch s t (up_to_date s (type_of s e)))
+def up_to_date s t = if are_gaps 0 ∧ tag t ≠ "hole" | again s type t | t
+def must_be s what t0:
+  def t = (if tag t0 == what | t0 | up_to_date s t0)
+  tag t == "hole" ∧ complain s "can't find what _ is"
+  if tag t == what | t | complain s ("not " ++ how what "wrong" "a type" ++ ": this has type " ++ type_text s t)
+// `e`, with nothing left out in it since `start`
+def gapless s start e:
+  if noted "count" == start
+  | e
+  | must_have_no_gaps s start
+    def done = typed (with_fillings (code e)) (again s type (type_of s e))
+    (if empty (noted "open") ∧ empty (noted "debts") | note "filled" [] | ⊥)
+    done
+// `e`, if what it is about has to be known at once
+def filled_now s e:
+  def c = (if are_gaps 0 ∧ pay 0 | with_fillings (code e) | ⊥)
+  has_gaps c ∧ complain s "what is left out here has to be given"
+  if c | typed c (again s type (type_of s e)) | e
 def level s e = (must_be s "U" (type_of s e)).index
-def level_of t
-  | tag t == "U" = t.index + 1
-  | tag t == "made" = head t.info
-  | tag t == "stuck" = t.its_type.index
-  | ⊤ = largest (map (λ a → level_in a.sort a.worth) (arguments t))
-def level_in t v
-  | tag t == "U" = level_of v
-  | tag t == "Π" = let y = someone t.domain: level_in (t.family y) (v y)
-  | ⊤ = 0
+def shown_whole s e = if is_typed e | shown s (nothing_left s (if tag (1⌷e) == "hole" | must_be s "U" (1⌷e) | forced e)) | e
+// a line on its own. An error before it can have left gaps elsewhere, so only those that `s` can see count
+def nothing_left s e
+  | are_gaps 0:
+      pay 0
+      def left = filter (λ g → known s g.gap_name) (noted "open")
+      empty left ∨ complain s ("can't find " ++ (last left).said_as)
+      def done = typed (with_fillings (code e)) (again s type (type_of s e))
+      forget_gaps 0
+      done
+  | ⊤ = e
 def shown s e = if is_typed e | text s (quote (type_of s e) (value s e) 0) ++ " : " ++ type_text s (type_of s e) | e
 
-record making: making_tag makes_a wants filling so_far spelled_out  // a constructor without its parameters yet: of which type, and what it is there
-def typed_making m = [symbol "%typed", m]
-def is_making e = is_typed e ∧ tag (1⌷e) == "making"
-def forced e = if is_making e | (1⌷e).spelled_out 0 | e
-def making_more s m a = typed_making (making "making" m.makes_a m.wants m.filling (append m.so_far [a]) (lazily λ _ → application s (m.spelled_out 0) a))
+// what isn't an expression yet: `suits t` says if it can be one of type `t`, which `at_type s t` makes. `otherwise 0` is what it is
+// without one, `applied_to s a` applies it, and `waits` if nothing more is needed but its type
+record unfinished: unfinished_tag waits suits at_type otherwise applied_to
+def typed_unfinished m = [symbol "%typed", m]
+def is_unfinished e = is_typed e ∧ tag (1⌷e) == "unfinished"
+def forced e = if is_unfinished e | forced ((1⌷e).otherwise 0) | e
+// a constructor without its parameters yet, that takes `wants` more: `filled` gives it from a type and these arguments
+def making d wants n filled bare so_far spelled_out = typed_unfinished (unfinished "unfinished" (wants == 0) (λ t → wants == 0 ∧ (tag t == "made" ∧ t.atom == d ∨ 0 < n ∧ is_gap t)) (λ s t → expect s t (if tag t == "made" | filled s t so_far |  (given_each s bare (append (map (λ _ → left_out "a parameter") (range n)) so_far)))) spelled_out (λ s a → making d (wants - 1) n filled bare (append so_far [a]) (lazily λ _ → application s (spelled_out 0) a)))
 def made_for c = λ s t xs → let params = take c.parameters (operands_of t): given_each s (typed (call c.maker params 0) (instance c.signature (map worth params))) xs
 def given_each s e xs = if empty xs | e | given_each s (application s e (head xs)) (tail xs)
 def lazily make:
@@ -54,12 +77,39 @@ def lazily make:
   def v = symbol "v"
   λ _ → let _ = (if bound v cell | ⊥ | put cell v (make 0)): eval v cell
 
+// `_`, or what is left out
+def left_out x = typed (as_constant "hole") ["hole", λ s t → new_gap s t x]
+def blank s ts = if head ts == symbol "_" | parsed (left_out "what _ is") (tail ts) | complain s ("fruit: unbound " ++ name (head ts))
+def is_given a = kind a == "list" ∧ ¬ (empty a) ∧ name (head a) == "%given"
+// `e`, where each parameter in `marks` that has a name needn't be given
+def asking s marks e
+  | empty (filter (λ m → m) marks) = e
+  | ⊤ = typed_unfinished (unfinished "unfinished" ⊥ (λ _ → ⊥) ⊥ (lazily λ _ → all_left_out s marks e) (λ s a → given_next s marks e a))
+def all_left_out s marks e = if empty marks ∨ ¬ (head marks) | e | all_left_out s (tail marks) (application s e (left_out (head marks)))
+def given_next s marks e a
+  | is_given a = (if empty marks ∨ ¬ (head marks) | nothing_left_out s | asking s (tail marks) (application s e (1⌷a)))
+  | empty marks ∨ ¬ (head marks) = asking s (drop 1 marks) (application s e a)
+  | ⊤ = given_next s (tail marks) (application s e (left_out (head marks))) a
+def nothing_left_out s = complain s "nothing is left out here, so {} can't give it"
+def hide s x marks u t = empty (filter (λ m → m) marks) ∨ declare s x λ here ts → parsed (asking here marks (typed u t)) ts
+def is_hidden p = kind p == "list" ∧ head p == symbol "braces"
+def is_binder p = is_hidden p ∨ kind p == "list" ∧ head p == symbol "parens"
+def marks_of ts
+  | empty ts ∨ ¬ (is_binder (head ts)) ∨ tag (last (words (head ts))) ≠ symbol "block" = []
+  | ⊤ = append (map (λ x → is_hidden (head ts) ∧ name x) (but_last (words (head ts)))) (marks_of (tail ts))
+def marks_after ts = if empty ts ∨ head ts ≠ symbol "Π" | [] | marks_of (tail ts)
+// a hidden parameter has a pattern only if it is written in {}
+def with_hidden marks ps
+  | empty marks ∨ empty ps ∧ ¬ (head marks) = ps
+  | ¬ (head marks) = cons (head ps) (with_hidden (tail marks) (tail ps))
+  | ¬ (empty ps) ∧ is_hidden (head ps) = cons (in_parens (head ps)) (with_hidden (tail marks) (tail ps))
+  | ⊤ = cons (symbol "_") (with_hidden (tail marks) ps)
+def in_parens p = let ws = (1⌷p).tail.tail: if length ws == 1 | head ws | cons (symbol "parens") (tail p)
+
 def as_code e = if is_typed e | code e | e
 def as_value s e = if is_typed e | value s e | e
 def infer s x what f = if what == "" | f (type_of s x) | give f (tail (must_be s what (type_of s x)))
 
-def unique x = symbol (name x ++ "%" ++ show (fresh 0))
-def someone t = variable_of t (unique (symbol "y"))
 def constant e = λ _ ts → parsed e ts
 def introduce s x u t v:
   declare s x (constant (typed u t))
@@ -88,11 +138,15 @@ def words p
 def prefixed ws
   | length ws < 3 ∨ ¬ (kind (1⌷ws) == "symbol" ∧ symbolic (name (1⌷ws))) = ws
   | ⊤ = let [a, op, …bs] = ws: [op, a, if length bs == 1 | head bs | [symbol "parens", append [symbol "group", 0] bs]]
-def telescope s ts done:
+def whole_group s g = let start = noted "count": gapless s start (group s g)
+// what a λ takes can wait for its type, or for parts of that
+def open_group s g = let e = group s g: if is_typed e ∧ tag (1⌷e) == "hole" | new_gap s type "the type of what λ takes" | e
+def telescope s ts done = telescope_of whole_group s ts done
+def telescope_of read s ts done:
   if empty ts ∨ tag (last (words (head ts))) ≠ symbol "block"
   | opened s done ts
-  | let a = group s (1⌷last (words (head ts))):
-      let b = named s (words (head ts)) a (level s a) done: telescope b.scope (tail ts) b.binders
+  | let a = read s (1⌷last (words (head ts))):
+      let b = named s (words (head ts)) a (level s a) done: telescope_of read b.scope (tail ts) b.binders
 def named s xs a n done
   | empty (tail xs) = [s, done]
   | ⊤ = let v = assume s (head xs) (value s a): named v.scope (tail xs) a n (append done [binder v.own (code a) n])
@@ -107,17 +161,45 @@ def kept s c make:
   def before = decided 0
   def first_time = lazily make
   λ t → if t == s ∧ decided 0 == before | first_time 0 | evaluate t c
-def decisions = extend ⊥
-put decisions (symbol "n") 0
-def decided _ = eval (symbol "n") decisions
-def decide s x v = let _ = put decisions (symbol "n") (decided 0 + 1): assign s x v
-
 def reading n f s ts = if n == 0 | parsed (f s) ts | (let r = term s ts: reading (n - 1) (λ _ → f s r.result) s r.unused)
 def under_binders f s ts:
-  let b = telescope s ts []:
-    if empty b.binders ∨ empty b.remaining ∨ name (head b.remaining) ≠ "→"
-    | complain s "expected (x : A) →"
-    | let r = fruit b.scope (tail b.remaining): parsed (f s b.scope b.binders r.result) r.unused
+  def b = bound_here whole_group s ts
+  def start = noted "count"
+  def r = fruit b.scope (tail b.remaining)
+  parsed (f s b.scope b.binders (gapless b.scope start r.result)) r.unused
+def bound_here read s ts:
+  let b = telescope_of read s ts []: if empty b.binders ∨ empty b.remaining ∨ name (head b.remaining) ≠ "→" | complain s "expected (x : A) →" | b
+// a function whose type may have to say what is left out in it
+def function_there s ts:
+  def start = noted "count"
+  def b = bound_here open_group s ts
+  def r = fruit b.scope (tail b.remaining)
+  def e = r.result
+  if (is_unfinished e ∧ (1⌷e).waits ∨ is_typed e ∧ tag (1⌷e) == "hole" ∨ ¬ (is_unfinished e) ∧ ¬ (has_no_gaps start))
+  | parsed (waiting_function s b start e) r.unused
+  | parsed (whole_function s b start e) r.unused
+def waiting_function s b start e:
+  def plain = lazily λ _ → whole_function s b start e
+  typed_unfinished (unfinished "unfinished" ⊤ (λ t → tag t == "Π") (λ _ t → whole_function s b start (body_at b.scope t b.binders e)) plain (λ s a → application s (plain 0) a))
+def whole_function s b start e
+  | noted "count" == start = abstraction s b.scope b.binders e
+  | ⊤:
+      pay 0
+      map (raise s b.binders) (reversed (filter (λ g → start < g.left_at) (noted "open")))
+      def body = typed (with_fillings (code e)) (again b.scope type (type_of b.scope e))
+      abstraction s b.scope (map (λ p → binder p.local (with_fillings p.domain) p.rank) b.binders) body
+// a gap under a λ becomes one outside, for a function of what the λ takes, as in Miller (1992)
+def raise s ps g:
+  def seen = filter (λ p → known g.home p.local) ps
+  empty seen ∨ fill_gap g (applied (code (new_gap s (evaluate s (with_fillings (products seen (quote type (again g.home type g.gap_sort) 0)))) g.said_as)) (map local seen))
+def reversed xs = if empty xs | [] | append (reversed (tail xs)) [head xs]
+def body_at s t ps e
+  | empty ps = expect s t e
+  | ⊤:
+      def p = must_be s "Π" t
+      def a = evaluate s (head ps).domain
+      equal type p.domain a ∨ are_gaps 0 ∧ meets s type p.domain a ∨ complain s (mismatch s p.domain a)
+      body_at s (p.family (evaluate s (head ps).local)) (tail ps) e
 
 def universe s ts = parsed (typed (data ["U", head ts]) ["U", head ts + 1]) (tail ts)
 def product _ inside ps b = typed (products ps (code b)) ["U", largest (cons (level inside b) (map rank ps))]
@@ -131,56 +213,57 @@ def formed s f done left
   | ⊤ = formed s f (append done [fitting s ((length done)⌷arguments_of s f done left).sort (head left)]) (tail left)
 def arguments_of s f done left = arguments (evaluate s (data (cons f (append (map code done) (map (λ _ → as_constant []) left)))))
 def fitting s t e = if is_any t | (let _ = level s e: e) | expect s t e
-def is_any t = tag t == "U" ∧ t.index == "any"
-// can what is in `u` be used where a `t` is expected?
-def fits t u
-  | tag t ≠ tag u = ⊥
-  | tag t == "U" = is_any t ∨ u.index == t.index ∨ ¬ (is_any u) ∧ u.index < t.index
-  | ⊤ = how (tag t) "fits" (equal type) t u
-former "Π":
-  fits t u = equal type t.domain u.domain ∧ (let y = someone t.domain: fits (t.family y) (u.family y))
 def forming f n = reading n (λ s → collected n [] (formed s f []))
 def collected n xs k = if n == 0 | k xs | λ x → collected (n - 1) (append xs [x]) k
-def application s f a = if is_making f | making_more s (1⌷f) a | how (tag (type_of s f)) "apply" call_function s f a
+def application s f a = if is_unfinished f | (1⌷f).applied_to s a | (if is_given a | nothing_left_out s | how (tag (type_of s f)) "apply" call_function s f a)
 def call_function = rule f a:
   f ⇒ Π A B
   a ⇐ A
   call_of s f a B
 def number s n
+  | is_hidden n = [symbol "%given", group s (1⌷n)]
   | kind n ≠ "number" = complain s "only numbers can be written here"
   | n == 0 = (term s [symbol "zero"]).result
   | ⊤ = application s (term s [symbol "suc"]).result (number s (n - 1))
 
 def definition s ts:
+  forget_gaps 0
   def [x, …ps] = ts
   def b = telescope s ps []
   empty b.remaining ∧ complain s "expected def x : A = a"
   def [g, …cases] = b.remaining
   def gs = split_line (tail g)
-  def r = fruit b.scope gs.head.tail.tail
+  def from = noted "count"
+  def first = fruit b.scope gs.head.tail.tail
+  def r = parsed (gapless b.scope from first.result) first.unused
+  def marks = append (marks_of ps) (marks_after gs.head.tail.tail)
   def a = products b.binders (code r.result)
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
   def t = evaluate s a
   if ¬ (empty alts)
-  | by_cases s x a t (in_head ps) alts.head.tail
-  | (if length gs == 2 | finish s x (unique x) t (lambdas b.binders (code (expect b.scope (value b.scope r.result) (group b.scope (1⌷gs))))) | complain s "expected def x : A = a")
-def in_head ts = if ts.head.head == symbol "parens" | append (but_last (words (head ts))) (in_head (tail ts)) | []
+  | cases_hiding s x a t (in_head ps) alts.head.tail marks
+  | (if length gs == 2 | finish_hiding s x (unique x) t (lambdas b.binders (code (body_of b.scope (value b.scope r.result) (1⌷gs)))) marks | complain s "expected def x : A = a")
+def body_of s t g = let start = noted "count": gapless s start (expect s t (group s g))
+def in_head ts = if is_binder (head ts) | append (but_last (words (head ts))) (in_head (tail ts)) | []
 def split_line gs = match gs
   | [g] ∧ ¬ (empty (cut g).equals) = [(cut g).before, append (take 2 g) (tail (cut g).equals)]
   | ⊤ = gs
 def cut ts = split (λ t → name t == "=") ts
-def finish s x u t c:
+def finish s x u t c = finish_hiding s x u t c []
+def finish_hiding s x u t c marks:
   introduce s x u t (evaluate s c)
+  hide s x marks u t
   parsed (defined u c) []
-def program = extend ⊥
 def defined x c = let _ = put program x c: [symbol "%define", x, c]
 
-def by_cases s x a t given alts:
+def by_cases s x a t given alts = cases_hiding s x a t given alts []
+def cases_hiding s x a t given alts marks:
   def u = unique x
   def inside = enter s
   introduce inside x u t (variable_of t u)
-  def cases = map (one_case inside a given) alts
+  hide inside x marks u t
+  def cases = map (one_case inside a given (drop (length given) marks)) alts
   def is_point c = kind c.body ≠ "function"
   def size = length (head cases).trees
   def stops cs = terminates size (concat (map (λ c → call_sizes u c.trees c.body) cs)) ∨ complain s (name x ++ " might not terminate")
@@ -192,13 +275,13 @@ def by_cases s x a t given alts:
   decide inside u (evaluate s c)
   assign s u (evaluate s c)
   stops (append points (map (λ c → case (c.body (evaluate s u)) c.shapes [] c.trees) (filter (λ c → ¬ (is_point c)) cases)))
-  finish s x u t c
-def one_case s a given alt:
+  finish_hiding s x u t c marks
+def one_case s a given marks alt:
   def parts = cut (1⌷alt).tail.tail
   empty parts.equals ∧ complain s "a case needs an ="
-  def p = patterns s a (append given parts.before) [] (λ _ → ⊤) [] [] []
+  def p = patterns s a (append given (with_hidden marks parts.before)) [] (λ _ → ⊤) [] [] []
   def here = p.scope
-  def side t = code (expect here t (expression here (tail parts.equals)))
+  def side t = let start = noted "count": code (gapless here start (expect here t (expression here (tail parts.equals))))
   if empty p.respect
   | let c = side (evaluate here p.left): case c p.shapes (data [data (map pattern_code p.shapes), lambdas p.variables c]) p.trees
   | case (λ f → side (p.respect (give f (map (λ q → evaluate here q.whole) (take (length p.trees - 1) p.trees))))) p.shapes [] p.trees
@@ -247,7 +330,6 @@ def solve s as bs:
   map (λ d → solve_one s d.sort_of d.one d.other) (apart s as bs)
   ⊤
 def solve_one s t a b = equal t a b ∨ solve_now s (again s type t) (again s t a) (again s t b)
-def again s t v = evaluate s (quote t v 0)
 def solve_now s t a b
   | equal t a b = ⊤
   | can_be t a b = solved s (a.unstuck 0) (quote t b 0)
@@ -284,13 +366,16 @@ def facts_of c = symbol (name c ++ "%con")
 def view_of d = symbol (name d ++ "%view")
 def data_type s ts = data_that_holds (λ n → n) s ts
 def heading s ts:
+  forget_gaps 0
   def b = telescope s (tail ts) []
   empty b.remaining ∧ complain s "expected data D:"
   def [g, …cases] = b.remaining
-  def r = fruit b.scope (1⌷g).tail.tail
+  def from = noted "count"
+  def first = fruit b.scope (1⌷g).tail.tail
+  def r = parsed (gapless b.scope from first.result) first.unused
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
-  headed b.scope b.binders (products b.binders (code r.result)) (code r.result) (if empty alts | [] | alts.head.tail)
+  headed b.scope b.binders (products b.binders (code r.result)) (code r.result) (if empty alts | [] | alts.head.tail) (marks_of (tail ts))
 def data_that_holds what_in s ts = data_headed what_in s (head ts) (heading s ts)
 def data_headed what_in s x h:
   def a = h.sort_code
@@ -298,6 +383,7 @@ def data_headed what_in s x h:
   def n = (must_be s "U" (unroll t []).end).index
   def d = unique x
   introduce s x d t (rigid t d [n, t])
+  hide s x h.hides d t
   def cs = map (constructor s h.inner_scope h.parameters_bound d (what_in n)) h.its_lines
   assign s (siblings_of d) (map sibling cs)
   assign s (view_of d) (λ v → v)
@@ -310,7 +396,7 @@ def unroll t args
 def constructor s inside ps d n alt:
   def ts = (1⌷alt).tail.tail
   length ts == 2 ∧ tag (last ts) == symbol "block" ∨ complain s "expected c : type"
-  def e = group inside (1⌷last ts)
+  def e = whole_group inside (1⌷last ts)
   def a = products ps (code e)
   def t = evaluate s a
   def u = unroll t []
@@ -324,12 +410,12 @@ def constructor s inside ps d n alt:
   def about = facts c (length ps) t d
   introduce s (head ts) c t (rigid t c [length ps, t])
   assign s (facts_of (head ts)) about
-  empty ps ∨ declare s (head ts) (constant (typed_making (making "making" d (length args) (made_for about) [] (λ _ → typed c t))))
+  empty ps ∨ declare s (head ts) (constant (making d (length args) (length ps) (made_for about) (typed c t) [] (λ _ → typed c t)))
   declared (alternative c (length args) about) (rigid_code c a [length ps, a])
 def positive d t
   | tag t == "Π" = ¬ (mentions d (quote type t.domain 0)) ∧ positive d (t.family (someone t.domain))
   | ⊤ = ¬ (any (mentions d) (if tag t == "made" ∧ t.atom == d | codes (operands_of t) 0 | [quote type t 0]))
 
 def keywords:
-  [["U", universe], ["Π", under_binders product], ["λ", under_binders abstraction], ["→", reading 2 function]
-    , ["def", definition], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown]]
+  [["U", universe], ["Π", under_binders product], ["λ", function_there], ["→", reading 2 function]
+    , ["def", definition], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank]]

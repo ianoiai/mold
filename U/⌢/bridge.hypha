@@ -48,7 +48,8 @@ def related_to_itself s t u = inferred s (given_to (related s [] (quote type t 0
 
 // bridge x: `x'`, and what that needs
 def bridge s ts:
-  def u = code (term s [head ts]).result
+  def e = (term s [head ts]).result
+  def u = (if is_unfinished e ∧ known s (symbol_of (head ts)) | evaluate s (symbol_of (head ts)) | code e)
   kind u == "symbol" ∧ bound u program ∨ complain s "bridge is for what is defined at the top"
   parsed (cons (symbol "%begin") (concat (map (bridged s) (needs s [] [owner_of u])))) (tail ts)
 def is_rigid u = (unwind (eval u program) []).called == builtin "rigid"
@@ -100,7 +101,7 @@ def bridged_data s u:
   def o = parameters_from (enter s) n (value s (related_to_itself s (eval u typings) u)) []
   def sort_now = quote type o.remaining 0
   def lines = map (λ c → constructor_line o.scope u x (map local o.binders) c.maker) cs
-  def made = (data_headed (λ n → n) s x (headed o.scope o.binders (products o.binders sort_now) sort_now lines)).result
+  def made = (data_headed (λ n → n) s x (headed o.scope o.binders (products o.binders sort_now) sort_now lines [])).result
   remember s u (code (term s [x]).result)
   map (λ c → remember s c.maker (code (term s [prime c.maker]).result)) cs
   [made]
@@ -184,10 +185,12 @@ def written_out p:
       , append (map (λ v → crossing v a b itself) p.stands_for) (concat (map (⌷ 1) ws)), [a, b, itself]]
 
 // rel a: how `a` is related to itself. Br A: the bridges between two things in `A`
-def reflexive s a:
+def reflexive s a0:
+  def a = filled_now s a0
   def t = type_of s a
   checked s (bridges_between s t (value s a) (value s a)) (related s (in_place s (code a)) (code a))
-def bridge_type s t:
+def bridge_type s t0:
+  def t = filled_now s t0
   def c = code t
   checked s (evaluate s (arrows [c, c] (data ["U", level s t]))) (related s (in_place s c) c)
 

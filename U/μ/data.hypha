@@ -133,7 +133,7 @@ def constructor_of s of_type u d n k total c:
   def it = define s x o (typed [lambda r (code (expect o.within o.made_of itself)), code row] o.made_of)
   def full = (term s [x]).result
   assign s (facts_of x) (pattern_of k total are)
-  n == 0 ∨ declare s x (constant (typed_making (making "making" o.made_of.atom (length are) (named_like x u full) [] (λ _ → full))))
+  n == 0 ∨ declare s x (constant (making o.made_of.atom (length are) n (named_like x u full) full [] (λ _ → full)))
   it
 def reading_row s ts = parsed (term s [row_name (head ts)]).result (tail ts)
 

@@ -7,7 +7,7 @@ The notation: text to trees, after Rhombus's shrubbery (Flatt and others 2023).
 | [`mycelium.hypha`](mycelium.hypha) | the parser, which is written in the notation |
 | [`operator-lines.hypha`](operator-lines.hypha) | an extension: an indented operator continues the group |
 
-A tree is an atom or `(parens group ...)`, `(brackets group ...)`, `(block group ...)`, `(alts block ...)`; a group is
+A tree is an atom or `(parens group ...)`, `(brackets group ...)`, `(braces group ...)`, `(block group ...)`, `(alts block ...)`; a group is
 `(#%group line term ...)`.
 
 A line `syntax "operator-lines.hypha"` extends the grammar for the rest of its block.

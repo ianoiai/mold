@@ -19,6 +19,7 @@ A line that is just an expression shows its normal form and its type.
 | [`Π.hypha`](Π.hypha) | use this one to write typed programs. It has `ℕ`, which numbers are short for, and `+` and `*` on it |
 | [`rules.hypha`](rules.hypha) | the keywords |
 | [`values.hypha`](values.hypha) | values, normal code, and what types mean |
+| [`gaps.hypha`](gaps.hypha) | what was left out, and what follows for it |
 | [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
 | [`print.hypha`](print.hypha) | normal code as text |
 
@@ -36,6 +37,19 @@ cases such an `x` is there by name, and only what comes after the colon has patt
 A pattern is a variable, a number or `(c p ...)` for a constructor `c`, whose parameters are left out. A later pattern can
 decide what an earlier variable is: in `| _ (app A B f x) = ...` the first is `B`. A constructor that can't make a value of
 the type there needs no case: `| _ (cons _ x xs) = x` is all of a function on `Vec ℕ (suc n)`, as in Coquand (1992).
+
+## What can be left out
+
+    def map {A B : U 0} (f : A → B) : Π {n : ℕ} → Vec A n → Vec B n
+      | nil = nil
+      | (cons _ x xs) = cons _ (f x) (map f xs)
+
+What is in `{}` is left out where `map` is called, and found from the types around it; `map {ℕ} suc` gives it anyway. A pattern for it is
+left out too, or in `{}`. `_` is for any other argument that can be found, and `λ (x : _) → ...` for the type of `x`. If one can't be found,
+that is an error. `{}` and `_` are as in Agda (Norell 2007); leaving out arguments goes back to Pollack (1990).
+
+It is `map` that has `{}`, not its type: a variable takes all its arguments, and so does what a function is given as. `{}` counts in what
+`def` and `data` take, and in a `Π` that is the type after the colon.
 
 ## Data types
 
@@ -119,9 +133,10 @@ After Turnstile (Chang, Knauth and Greenman 2017), a rule rewrites its terms to 
 are compared by running code while rewriting, with variables standing for themselves. The records say what functions here
 give each other.
 
-**Expressions with types.** `expect s t e` is `e`, if its type is `t`; a hole decides what it is. A constructor of a data type with
-parameters is a `making`, which gathers its arguments: `expect` has it `filling` in the parameters from `t`, and `type_of`, `code` and `value` take it as
-`spelled_out`, with parameters. `level s e` is for an `e` that must
+**Expressions with types.** `expect s t e` is `e`, if its type is `t`; a hole decides what it is. What isn't an expression yet is
+`unfinished`: a constructor without its parameters (`making`), something that has `{}` (`asking`), or a `λ` that has to know its type. `suits` says if
+it can be one of a type, `at_type` makes it one, and `type_of`, `code` and `value` take it as `otherwise`: a constructor with its parameters spelled out,
+or gaps for what is in `{}`. `level s e` is for an `e` that must
 be a type: which universe is it in? `level_of t` is the same for a type we only have as a value, and `level_in t v` for an argument
 `v : t`: 0 if it isn't a type or a family of them. `as_code`, `as_value`, `infer` and `expect` are what the premises and
 conclusions of a `rule` are written as.
@@ -184,6 +199,19 @@ a constructor, whose facts are `c`.
 is in `U (f n)`: `U/ν/` needs that once. `view_of d` names a function that makes `["made", ...]` of a value of `d`, which here it is already. `unroll t` gives
 the end of a type and variables for its arguments. `split_line` reads `A = a` as two lines, and
 `in_head` gives the names before the colon.
+
+## How it works: gaps.hypha
+
+What is left out is a `gap`: a new variable at `home`, the scope it stands in. `meets s t a b` makes two values of a type the same by
+filling gaps. It walks through their normal code: `?u x y` for different variables `x` and `y` can only be `λ x y → ...`, as in Miller
+(1991), and equal constructors, types and variables have equal arguments. Nothing follows if a gap is given something else, or from a function
+by cases; then it is a `debt`, which is looked at again when more is known (`pay`). All of it has to be paid in the end, by types that are really
+equal, so what `meets` does on the way isn't trusted. It is trusted that these have been compared, and that what fills a gap fits in its universe
+(`is_small`), which is asked again when a part of it is filled later (`refresh`).
+
+A gap under a `λ` that isn't filled there becomes one outside, applied to what the `λ` takes (`raise`, Miller 1992), and `brings_out` moves one
+further out if what fills another one needs it there. Elsewhere, `gapless s start e` wants every gap since `start` filled, and puts
+what was found into the code. `Π.hypha` programs without gaps never get here: `noted "count"` stays the same.
 
 ## How it works: cases.hypha
 

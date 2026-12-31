@@ -98,7 +98,7 @@ def extended table rules:
   map (λ [x, r] → put new (symbol x) r) rules
   new
 def plain_table = extended ⊥ [["%atom", rule atom alone], [":", rule block alone], ["(", rule (nest "parens" ")") alone], ["[", rule (nest "brackets" "]") alone]
-  , [")", "end"], ["]", "end"], ["", "end"], [",", "separator"], [";", "separator"], ["`", rule (λ t _ → stray t) alone], ["\"", rule (λ t _ → stray t) alone]
+  , ["{", rule (nest "braces" "}") alone], [")", "end"], ["]", "end"], ["}", "end"], ["", "end"], [",", "separator"], [";", "separator"], ["`", rule (λ t _ → stray t) alone], ["\"", rule (λ t _ → stray t) alone]
   , ["|", rule all_alts (λ t c → c.left ≤ t.column)]]
 def reading = extend ⊥
 def learnt g table = match g.tail.tail

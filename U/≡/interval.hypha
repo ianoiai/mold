@@ -28,7 +28,9 @@ def path_lambda s ts:
     put codes (symbol "codes") []
     assign inside (symbol "%codes") codes
     declare inside (head ts) (constant (typed n ["I"]))
-    def r = fruit inside ts.tail.tail
+    def start = noted "count"
+    def first = fruit inside ts.tail.tail
+    def r = parsed (gapless inside start first.result) first.unused
     one_side r (eval (symbol "codes") codes)
   length ts < 2 ∨ name (1⌷ts) ≠ "⟩" ∧ complain s "expected ⟨ i ⟩"
   def a = side 0

@@ -82,3 +82,31 @@ def matched p v
   | kind p == "function" = p v
   | tag v == "stuck" = "stuck"
   | ⊤ = let w = p.view v: (if p.maker == w.atom | matched_all p.inner (drop p.parameters w.values) | "no")
+
+// universes, and which types are part of others
+def level_of t
+  | tag t == "U" = t.index + 1
+  | tag t == "made" = head t.info
+  | tag t == "stuck" = (if is_any t.its_type | 0 | t.its_type.index)
+  | ⊤ = largest (map (λ a → level_in a.sort a.worth) (arguments t))
+def level_in t v
+  | tag t == "U" = level_of v
+  | tag t == "Π" = let y = someone t.domain: level_in (t.family y) (v y)
+  | ⊤ = 0
+def unique x = symbol (name x ++ "%" ++ show (fresh 0))
+def someone t = variable_of t (unique (symbol "y"))
+def decisions = extend ⊥
+put decisions (symbol "n") 0
+def decided _ = eval (symbol "n") decisions
+def decide s x v = let _ = put decisions (symbol "n") (decided 0 + 1): assign s x v
+def is_any t = tag t == "U" ∧ t.index == "any"
+// can what is in `u` be used where a `t` is expected?
+def fits t u
+  | tag t ≠ tag u = ⊥
+  | tag t == "U" = is_any t ∨ u.index == t.index ∨ ¬ (is_any u) ∧ u.index < t.index
+  | ⊤ = how (tag t) "fits" (equal type) t u
+former "Π":
+  fits t u = equal type t.domain u.domain ∧ (let y = someone t.domain: fits (t.family y) (u.family y))
+def again s t v = evaluate s (quote t v 0)
+def typed code t = [symbol "%typed", t, code]
+def program = extend ⊥

@@ -1,0 +1,119 @@
+use "values.hypha"
+use "print.hypha"
+keywords "../../spore/host.hypha"
+host char
+
+// what was left out: its symbol, where it stands, its type, what it was said_as, and when it was left out
+record gap: gap_name home gap_sort said_as left_at
+record debt: debt_scope debt_sort first_side second_side due_since     // two values that must be the same once more gaps are filled
+record filling: filled_name filling_home filling_sort
+
+def gaps = extend ⊥
+def fillings = extend ⊥                                             // of a name: its code
+def noted x = eval (symbol x) gaps
+def note x v = put gaps (symbol x) v
+note "count" 0
+def forget_gaps _ = map (λ x → note x []) ["open", "filled", "debts"]
+forget_gaps 0
+def count_on _ = let n = noted "count" + 1: let _ = note "count" n: n
+def are_gaps _ = ¬ (empty (noted "open") ∧ empty (noted "filled"))
+
+def new_gap s t x:
+  def u = unique (symbol "_")
+  assign s u (variable_of t u)
+  put typings u t
+  note "open" (cons (gap u s t x (count_on 0)) (noted "open"))
+  typed u t
+def open_gap u = let found = filter (λ g → g.gap_name == u) (noted "open"): ¬ (empty found) ∧ head found
+def is_gap t = tag t == "stuck" ∧ are_gaps 0 ∧ kind (first_of (t.unstuck 0)) == "symbol" ∧ open_gap (first_of (t.unstuck 0)) ≠ ⊥
+def has_gaps c = kind c == "symbol" ∧ open_gap c ∨ kind c == "list" ∧ any has_gaps c
+def with_fillings c
+  | kind c == "symbol" = (if bound c fillings | eval c fillings | c)
+  | kind c ≠ "list" ∨ empty c ∨ name (head c) == "%constant" ∨ name (head c) == "%typed" = c
+  | ⊤ = map with_fillings c
+
+def fill_gap g c:
+  note "open" (filter (λ h → h.gap_name ≠ g.gap_name) (noted "open"))
+  put fillings g.gap_name c
+  def older = filter (λ f → mentions g.gap_name (eval f.filled_name fillings)) (noted "filled")
+  map (λ f → put fillings f.filled_name (with_fillings (eval f.filled_name fillings))) older
+  note "filled" (cons (filling g.gap_name g.home g.gap_sort) (noted "filled"))
+  map refresh (cons (filling g.gap_name g.home g.gap_sort) older)
+  ⊤
+// a type in one that was found before may be bigger than it seemed
+def refresh f:
+  def v = evaluate f.filling_home (eval f.filled_name fillings)
+  decide f.filling_home f.filled_name v
+  is_small f.filling_sort v ∨ complain f.filling_home "what was left out is too big for its universe"
+
+// make two values of a type the same by filling gaps, as in Miller (1991). What can't be said yet is owed
+def meets s t a b = meets_since (debt s t a b (count_on 0))
+def meets_since d:
+  def t = again d.debt_scope type d.debt_sort
+  def p = normal_code d.debt_scope t d.first_side
+  def q = normal_code d.debt_scope t d.second_side
+  meet_codes d t p q
+def meet_codes d t p q
+  | p == q ∨ is_any t ∧ fits (evaluate d.debt_scope p) (evaluate d.debt_scope q) = ⊤
+  | advances p q = meets_since d
+  | has_gaps p ∨ has_gaps q = let _ = note "debts" (append (noted "debts") [d]): ⊤
+  | ⊤ = ⊥
+def normal_code s t v = quote t (again s t v) 0
+def advances p q
+  | p == q = ⊥
+  | fills p q ∨ fills q p = ⊤
+  | kind p ≠ "list" ∨ kind q ≠ "list" ∨ empty p ∨ empty q ∨ name (head p) == "%constant" = ⊥
+  | name (head p) == "%λ" = name (head q) == "%λ" ∧ head (1⌷p) == head (1⌷q) ∧ advances (2⌷p) (2⌷q)
+  | length p == 2 = first_of p == first_of q ∧ ¬ (says_little (first_of p)) ∧ advance_all p q
+  | ⊤ = length p == length q ∧ advance_all p q
+// of what is given to a gap, or to a function by cases, nothing follows from the results being the same
+def says_little f = kind f == "symbol" ∧ (open_gap f ∨ bound f program ∧ first_of (eval f program) == builtin "clauses")
+def advance_all ps qs = ¬ (empty ps) ∧ (advances (head ps) (head qs) ∨ advance_all (tail ps) (tail qs))
+def fills p q = kind (first_of p) == "symbol" ∧ (let g = open_gap (first_of p): g ∧ fills_gap g (given_to_it p []) q)
+def given_to_it p xs = if kind p == "list" | given_to_it (head p) (cons (1⌷p) xs) | xs
+def fills_gap g xs q
+  | ¬ (are_variables xs) ∨ mentions g.gap_name q = ⊥
+  | brings_out g.home (gaps_in q) = ⊤
+  | ¬ (is_seen g.home xs q) = ⊥
+  | ⊤ = let c = abstracted xs q: is_small g.gap_sort (evaluate g.home c) ∧ fill_gap g c
+def gaps_in c
+  | kind c == "symbol" = let g = open_gap c: (if g | [g] | [])
+  | kind c == "list" = concat (map gaps_in c)
+  | ⊤ = []
+// a gap that is further in can stand further out, if its type can
+def brings_out s gs
+  | empty gs = ⊥
+  | known s (head gs).gap_name = brings_out s (tail gs)
+  | ⊤ = brings_one_out s (head gs) (quote type (again (head gs).home type (head gs).gap_sort) 0) ∨ brings_out s (tail gs)
+def brings_one_out s g t = brings_out s (gaps_in t) ∨ is_seen s [] t ∧ fill_gap g (2⌷new_gap s (evaluate s t) g.said_as)
+def are_variables xs = empty xs ∨ is_a_variable (head xs) ∧ ¬ (head xs ∈ tail xs) ∧ are_variables (tail xs)
+def is_a_variable x = kind x == "symbol" ∧ ¬ (bound x program) ∧ ¬ (open_gap x)
+def is_seen s inner c
+  | kind c == "symbol" = c ∈ inner ∨ known s c ∨ bound c program ∨ char (name c) 0 == "%"
+  | kind c ≠ "list" ∨ empty c ∨ name (head c) ∈ ["%constant", "%from"] = ⊤
+  | name (head c) == "%λ" = is_seen s (append (1⌷c) inner) (2⌷c)
+  | ⊤ = ¬ (any (λ d → ¬ (is_seen s inner d)) c)
+def is_small t v
+  | tag t == "U" = is_any t ∨ level_of v ≤ t.index
+  | tag t == "Π" = let y = someone t.domain: is_small (t.family y) (v y)
+  | ⊤ = ⊤
+
+// what is owed left_at `start`: is all of it paid, and is there no gap left?
+def pay _:
+  def before = length (noted "filled")
+  def ds = noted "debts"
+  note "debts" []
+  map (λ d → meets_since d ∨ broken d) ds
+  if length (noted "filled") ≠ before ∧ ¬ (empty (noted "debts")) | pay 0 | ⊤
+def broken d = complain d.debt_scope (if tag d.debt_sort == "U" | mismatch d.debt_scope (again d.debt_scope type d.first_side) (again d.debt_scope type d.second_side) | "these are not the same")
+def mismatch s t u = "expected " ++ type_text s t ++ ", got " ++ type_text s u
+def has_no_gaps start:
+  if noted "count" == start
+  | ⊤
+  | pay 0
+    empty (filter (λ g → start < g.left_at) (noted "open")) ∧ empty (filter (λ d → start < d.due_since) (noted "debts"))
+def must_have_no_gaps s start:
+  if has_no_gaps start
+  | ⊤
+  | def left = filter (λ g → start < g.left_at) (noted "open")
+    (if empty left | broken (head (noted "debts")) | complain s ("can't find " ++ (last left).said_as))

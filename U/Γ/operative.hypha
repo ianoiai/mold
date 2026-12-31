@@ -30,12 +30,14 @@ def operative s ts:
   def p = if length ts < 5 | [] | words (1⌷ts)
   length p == 2 ∧ name (3⌷ts) ∈ ["→", "⇝"] ∨ complain s "expected ϝ Γ (c : A) r →"
   def [context, _, caller, arrow, …rest] = ts
-  def a = group s (1⌷last p)
+  def a = whole_group s (1⌷last p)
   def m = level s a
   def G = assume s context (evaluate s context_type)
   def c = assume G.scope (head p) (evaluate G.scope (code_type_in G.own (code a)))
   def r = assume c.scope caller (evaluate c.scope (environment_type G.own))
-  def b = fruit r.scope rest
+  def start = noted "count"
+  def first = fruit r.scope rest
+  def b = parsed (gapless r.scope start first.result) first.unused
   def of t = operative_type (code a) G.own c.own r.own t
   if name arrow == "⇝"
   | parsed (typed (of (code b.result)) ["U", larger 1 (larger m (level r.scope b.result))]) b.unused

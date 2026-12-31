@@ -96,7 +96,7 @@ def drawn names w
   | answers "word" w = made_by w w (how w "word" ⊥ w)
   | bound (symbol w) names = link (eval (symbol w) names) w
   | "0" ≤ w ∧ w < ":" = boxed "number" w
-  | w == "(" ∨ w == ")" ∨ w == "[" ∨ w == "]" = boxed "bracket" w
+  | w == "(" ∨ w == ")" ∨ w == "[" ∨ w == "]" ∨ w == "{" ∨ w == "}" = boxed "bracket" w
   | symbolic w = boxed "sign" w
   | is_letter w = boxed "name" w
   | ⊤ = w
@@ -116,7 +116,7 @@ def binders ts
   | empty ts = []
   | is_word "ϝ" ts.head ∨ is_word "λ" ts.head = append (until_arrow ts.tail) (binders ts.tail)
   | is_word "let" ts.head = append (heads ts.tail) (binders ts.tail)
-  | is "parens" ts.head = append (telescoped (tail ts.head)) (append (inner_binders (tail ts.head)) (binders ts.tail))
+  | is "parens" ts.head ∨ is "braces" ts.head = append (telescoped (tail ts.head)) (append (inner_binders (tail ts.head)) (binders ts.tail))
   | is "alts" ts.head = append (inner_binders (map (⌷ 1) ts.head.tail)) (binders ts.tail)
   | is "brackets" ts.head = append (inner_binders (tail ts.head)) (binders ts.tail)
   | is "block" ts.head = append (inner_binders (tail ts.head)) (binders ts.tail)
@@ -129,7 +129,7 @@ def telescoped gs
 def all_words gs = concat (map (λ g → concat (map words_of (terms g))) gs)
 def words_of t
   | is "%at" t = (if last t == "…" | [] | [last t])
-  | is "parens" t ∨ is "brackets" t = all_words (tail t)
+  | is "parens" t ∨ is "brackets" t ∨ is "braces" t = all_words (tail t)
   | ⊤ = []
-def until_arrow ts = if empty ts ∨ is_word "→" ts.head | [] | append (words_of ts.head) (if is "parens" ts.head | [] | until_arrow ts.tail)
+def until_arrow ts = if empty ts ∨ is_word "→" ts.head | [] | append (words_of ts.head) (if is "parens" ts.head ∨ is "braces" ts.head | [] | until_arrow ts.tail)
 
