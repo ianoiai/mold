@@ -132,7 +132,7 @@ def constant_value v
   | kind v == "number" = ["int", ["41", s v]]
   | kind v == "string" = ["any", ["23", u (string_index v)]]
   | ⊤ = ["any", if empty v | "d06d" | "2302"]
-def string_index v = 3 + length (now "globals") + numbered (now "strings") ("string " ++ v) v
+def string_index v = now "first string" + numbered (now "strings") ("string " ++ v) v
 def each_to types args f = zip (λ t x → to t (value x f)) types args
 def any_each args f = map (λ x → to "any" (value x f)) args
 def set_place x [t, code] f
@@ -197,7 +197,7 @@ def continued x c f:
 def wasm_for base scope uses file xs files:
   def start = prepared base scope uses file xs files
   def globals = reverse (now "globals") []
-  zip set ["functions", "bodies", "types", "system", "mentioned", "strings"] [0, [], new_table 0, new_table 0, new_table 0, new_table 0]
+  zip set ["functions", "bodies", "types", "system", "mentioned", "strings", "first string"] [0, [], new_table 0, new_table 0, new_table 0, new_table 0, 3 + length globals]
   map type_index fixed_types
   set "functions" (length (all_of "imports"))
   zip (λ g i → put_its "index" g i) globals (numbers 3 (3 + length globals))
@@ -208,12 +208,12 @@ def wasm_for base scope uses file xs files:
   def f = new_frame 2 "2001"
   function_is begin (function_type 0) f (ending start f)
   function_is halt 4 (new_frame 2 ⊥) "2000"
-  def strings_here = placed (all_of "strings") 0 (3 + length globals)
+  def strings_here = placed (all_of "strings") 0 (now "first string")
   def r = new_frame 0 ⊥
   def thrown = u (place "any" r)
   def until_thrown code = ["02", any_type, "1f4001000000d005", code, "d2", mentioned halt, "d003fb000310", u (if empty code | begin | function_index_of (now "caught")), "1a0b0f0b21", thrown]
   function_is run (system_type "600000") r [map at0 strings_here, until_thrown [], "0340", until_thrown ["20", thrown], "0c000b"]
-  sections run (3 + length globals + length strings_here)
+  sections run (now "first string" + length strings_here)
 def at0 r = head r
 def placed vs at_byte i
   | empty vs = []
