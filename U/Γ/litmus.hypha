@@ -21,7 +21,7 @@ litmus:
   "λ x0 → seen (box ℕ) (box (λ x1 → value (box ℕ) (box (λ x2 → x2 + x2)) x1)) : ℕ → Seen" = λ (x : ℕ) → look (value (x + x))
   // $ is as in box
   "λ x0 → seen (box None) (box (λ x1 → suc ($ x0))) : □ ℕ → Seen" = λ (c : □ ℕ) → look (suc ($ c))
-  "λ x0 → λ x1 → x0 (box ℕ) (box (λ x2 → suc x2)) x1 : (ℕ ⇝ ℕ) → ℕ → ℕ" = λ (f : ℕ ⇝ ℕ) (x : ℕ) → f (suc x)
+  "λ x0 → x0 (box ℕ) (box (λ x2 → suc x2)) : (ℕ ⇝ ℕ) → ℕ → ℕ" = λ (f : ℕ ⇝ ℕ) (x : ℕ) → f (suc x)
   "(ℕ ⇝ ℕ) ⇝ ℕ : U 1" = (ℕ ⇝ ℕ) ⇝ ℕ
   "ℕ ⇝ ℕ → ℕ : U 1" = ℕ ⇝ ℕ → ℕ
   "3 : ℕ" = (ϝ Γ (c : ℕ) r → λ (x : ℕ) → x + ($ c r)) 1 2
@@ -46,7 +46,7 @@ litmus:
   "0 : ℕ":
     def p : Π (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → value (value (f n v)) ≡ f n v = λ (n : ℕ) (v : Vec ℕ n) (f : Π (m : ℕ) → Vec ℕ m → ℕ) → refl (f n v)
     0
-  "λ x0 → λ x1 → x0 + x1 : ℕ → ℕ → ℕ":
+  "+ : ℕ → ℕ → ℕ":
     def And : ℕ = 0
     λ (x y : ℕ) → value (x + y)
 

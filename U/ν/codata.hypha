@@ -5,7 +5,10 @@ def remember_states s ts:
   map (named_inside s) ["step", "this", "both", "again", "there"]
   shown_by "ν" ν_seen
   parsed [symbol "%begin"] []
-def ν_seen c = let cs = given_in c: let t = length cs == 3 ∧ is_λ (1⌷cs) ∧ name_in (2⌷(1⌷cs)): if t | applied t (indices_in "Both" "both" [head cs, 2⌷cs]) | c
+def ν_seen c:
+  def cs = given_in c
+  def t = length cs ∈ [2, 3] ∧ is_λ (1⌷cs) ∧ name_in (2⌷(1⌷cs))
+  if t | (if length cs == 2 | t | applied t (indices_in "Both" "both" [head cs, 2⌷cs])) | c
 
 // the codata of a name: the type of its index, its row, and for each line what it is called and its type
 record indexed: over its_row is_indexed

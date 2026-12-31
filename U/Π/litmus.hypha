@@ -10,7 +10,7 @@ data Id (a : ℕ) : ℕ → U 0
   | yes : Id a a
 
 litmus:
-  "λ x0 → zero_right x0 : (x0 : ℕ) → Id (x0 + 0) x0":
+  "zero_right : (x0 : ℕ) → Id (x0 + 0) x0":
     def cong : Π (a b : ℕ) → Id a b → Id (suc a) (suc b)
       | a _ yes = yes (suc a)
     def zero_right : Π (n : ℕ) → Id (n + 0) n
@@ -41,7 +41,7 @@ data Vec (A : U 0) : ℕ → U 0
   | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
 
 litmus:          // cases that can't be are left out
-  "λ x0 → λ x1 → first x0 x1 : (x0 : ℕ) → Vec ℕ (suc x0) → ℕ":
+  "first : (x0 : ℕ) → Vec ℕ (suc x0) → ℕ":
     def first : Π (n : ℕ) → Vec ℕ (suc n) → ℕ
       | _ (cons _ x xs) = x
     first

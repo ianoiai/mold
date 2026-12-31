@@ -7,7 +7,7 @@ litmus:          // elsewhere, a definition takes what it needs of what is given
   "cons ℕ 2 (cons ℕ 2 (nil ℕ)) : List ℕ" = twice {ℕ} suc (cons 1 nil)
   "cons ℕ 2 (cons ℕ 2 (nil ℕ)) : List ℕ" = twice {B = ℕ} suc (cons 1 nil)
   "4 : ℕ" = last_or 3 (cons 4 nil)                           // B and f aren't needed for this
-  "λ x0 → List x0 : U 0 → U 0" = List
+  "List : U 0 → U 0" = List
   fails "A is only given in the file it comes from" = A
   fails "nothing is left out here, so {} can't give it" = map {C = ℕ} suc nil
 

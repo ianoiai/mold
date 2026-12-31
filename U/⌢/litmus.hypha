@@ -34,7 +34,7 @@ litmus:
       | (suc m) (suc n) = ack m (ack (suc m) n)
     bridge ack
     rel (ack 2 2)
-  "λ x0 → λ x1 → Empty' x0 x1 : Empty → Empty → U 0":
+  "Empty' : Empty → Empty → U 0":
     data Empty : U 0
     bridge Empty
     Empty'
