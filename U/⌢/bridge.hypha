@@ -202,7 +202,12 @@ def reflected = ϝ t e → λ v → reflection (scope_at e) (eval t e) v
 def reflection s t v:
   def c = quote t v (fresh 0 * 1000)
   def x = variable_in c []
-  if x ∧ is_variable_free x [] | (let [t, _, said] = known_now s ⊥ x: bridge_to_itself s t said) | evaluate s (related s (with_values s c) c)
+  if x ∧ is_variable_free x [] | (let [t, _, said] = known_now s ⊥ x: bridge_to_itself s t said) | evaluate_anywhere s (related s (with_values s c) c)
+// `s` can be the scope of a file that doesn't have what a variable of it has become
+def evaluate_anywhere s c:
+  def missing = filter (λ x → bound x program ∧ ¬ (known s x)) (distinct (symbols_in c))
+  map (λ x → let vs = made_elsewhere x: empty vs ∨ assign s x (evaluate (eval (head vs) homes) x)) missing
+  evaluate s c
 // what `λ x y ... → a x y ...` is, if that is a variable, or a bridge of one
 def variable_in c n
   | is_λ c = variable_in (2⌷c) (cons (head (1⌷c)) n)
