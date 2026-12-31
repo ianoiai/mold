@@ -11,7 +11,10 @@ record opened: scope binders remaining                      // under these binde
 record halves: before equals                                // a line's terms, up to its = and from there
 record unrolled: end inputs                                 // for A → B → C: C, and arguments for A and B
 record difference: sort_of one other                         // two values of a type, that patterns make equal
-record headed: inner_scope parameters_bound sort_code own_code its_lines hides   // what comes first in `data`, and the lines after it
+record headed: inner_scope parameters_bound sort_code own_code its_lines hides from_given   // what comes first in `data`, and the lines after it
+record usual: usually its_usual fits_surely                 // what is left out if it is this, what that is, and if its type is known to be right
+record gift: its_binder its_mark                            // a parameter that is `given` for a file, and its name if it is hidden
+record gifts: given_file given_as all_given                   // the file's scope, a name for what another file gives, and each `gift`
 record case: body shapes clause trees                       // body is code, or a function giving it
 record read_pattern: scope shape variables tree respect     // see "cases"
 record read_patterns: scope shapes variables trees respect left
@@ -85,13 +88,79 @@ def is_given a = kind a == "list" ∧ ¬ (empty a) ∧ name (head a) == "%given"
 def asking s marks e
   | empty (filter (λ m → m) marks) = e
   | ⊤ = typed_unfinished (unfinished "unfinished" ⊥ (λ _ → ⊥) ⊥ (lazily λ _ → all_left_out s marks e) (λ s a → given_next s marks e a))
-def all_left_out s marks e = if empty marks ∨ ¬ (head marks) | e | all_left_out s (tail marks) (application s e (left_out (head marks)))
+def all_left_out s marks e = if empty marks ∨ ¬ (head marks) | e | all_left_out s (tail marks) (without s (head marks) e)
 def given_next s marks e a
-  | is_given a = (if empty marks ∨ ¬ (head marks) | nothing_left_out s | asking s (tail marks) (application s e (1⌷a)))
+  | is_given a ∧ (empty marks ∨ ¬ (head marks)) = nothing_left_out s
   | empty marks ∨ ¬ (head marks) = asking s (drop 1 marks) (application s e a)
-  | ⊤ = given_next s (tail marks) (application s e (left_out (head marks))) a
+  | is_given a ∧ 2⌷a ∈ [⊥, said_of (head marks)] = asking s (map unsure (tail marks)) (application s e (1⌷a))
+  | ⊤ = given_next s (tail marks) (without s (head marks) e) a
+// a mark is ⊥, or what a parameter in {} is called, or its `usual` argument
+def said_of m = if kind m == "list" | m.usually | m
+def unsure m = if kind m == "list" | usual m.usually m.its_usual ⊥ | m
+def without s m e
+  | kind m ≠ "list" = application s e (left_out m)
+  | m.fits_surely = typed [code e, code m.its_usual] ((type_of s e).family (value s m.its_usual))
+  | ⊤ = application s e m.its_usual
 def nothing_left_out s = complain s "nothing is left out here, so {} can't give it"
 def hide s x marks u t = empty (filter (λ m → m) marks) ∨ declare s x λ here ts → parsed (asking here marks (typed u t)) ts
+
+// `given`: parameters for the rest of a file. Each definition takes those it needs. In the file it is used with the same ones, elsewhere
+// they are its first arguments, unless `use "file" ...` said what they are
+def gifts_of s:
+  def g = known s (symbol "%gifts") ∧ evaluate s (symbol "%gifts")
+  if g ∧ g.given_file == top s | g | gifts (top s) (unique (symbol "given")) []
+def giving s ts:
+  forget_gaps 0
+  def b = telescope s ts []
+  (empty b.binders ∨ ¬ (empty b.remaining)) ∧ complain s "expected given (x : A) ..."
+  def g = gifts_of s
+  def new = gifts g.given_file g.given_as (append g.all_given (zipped gift b.binders (marks_of ts)))
+  assign s (symbol "%gifts") new
+  map (λ p → give_name s new p (evaluate s p.domain)) b.binders
+  parsed [symbol "%begin"] []
+def zipped f xs ys = if empty xs | [] | cons (f (head xs) (head ys)) (zipped f (tail xs) (tail ys))
+def give_name s g p t:
+  def x = symbol (stem (name p.local))
+  introduce s x p.local t (variable_of t p.local)
+  declare s x λ here ts → parsed (said_for here g p ∨ complain here (name x ++ " is only given in the file it comes from")) ts
+def said_for here g p
+  | top here == g.given_file = typed p.local (again here type (eval p.local typings))
+  | known here g.given_as = 1⌷head (filter (λ y → head y == p.local) (evaluate here g.given_as))
+  | ⊤ = ⊥
+def binders_in gs = map its_binder gs
+def gifts_in s cs = gifts_among (reversed (gifts_of s).all_given) cs
+def gifts_among gs cs
+  | empty gs = []
+  | any (is_free_in (head gs).its_binder.local) cs = append (gifts_among (tail gs) (cons (head gs).its_binder.domain cs)) [head gs]
+  | ⊤ = gifts_among (tail gs) cs
+def is_free_in x c = c == x ∨ kind c == "list" ∧ ¬ (is_λ c ∧ x ∈ (1⌷c)) ∧ any (is_free_in x) c
+def known_as s x gs marks u t
+  | empty gs = hide s x marks u t
+  | ⊤:
+      def g = gifts_of s
+      def mark here p = let e = said_for here g p.its_binder: (if e | usual (stem (name p.its_binder.local)) e ⊤ | p.its_mark)
+      declare s x λ here ts → parsed (asking here (append (map (mark here) gs) marks) (typed u t)) ts
+def bare s x = let u = evaluate s (symbol_of x): typed u (eval u typings)
+def takes_gifts s gs xs = map (λ x → let e = bare s x: known_as s x gs [] (code e) (type_of s e)) xs
+// `use "file" {A} x`: what is given in the file, for all it defines
+def using s theirs ts:
+  def g = gifts_of theirs
+  def bs = binders_in g.all_given
+  empty bs ∧ complain s "nothing is given in this file"
+  def inside = enter s
+  def u = unique (symbol "file")
+  def t = evaluate inside (products bs (data ["U", 0]))
+  introduce inside u u t u
+  hide inside u (map its_mark g.all_given) u t
+  def start = noted "count"
+  def e = gapless inside start (forced (expression inside (cons u ts)))
+  def cs = (unwind (code e) []).given
+  length cs == length bs ∨ complain s "all that is given in a file has to be said at once"
+  assign s g.given_as (said_each s t bs cs)
+  []
+def said_each s t bs cs
+  | empty bs = []
+  | ⊤ = cons [(head bs).local, typed (head cs) t.domain] (said_each s (t.family (evaluate s (head cs))) (tail bs) (tail cs))
 def is_hidden p = kind p == "list" ∧ head p == symbol "braces"
 def is_binder p = is_hidden p ∨ kind p == "list" ∧ head p == symbol "parens"
 def marks_of ts
@@ -129,7 +198,7 @@ def coded s c:
   if known s (symbol "%codes")
   | let codes = evaluate s (symbol "%codes"): put codes (symbol "codes") (cons c (eval (symbol "codes") codes))
   | c
-def locals s = if known s (symbol "%locals") | evaluate s (symbol "%locals") | []
+def locals s = if known s (symbol "%locals") | evaluate s (symbol "%locals") | map (λ g → assumption g.its_binder.local (evaluate s g.its_binder.domain)) (gifts_of s).all_given
 
 def words p
   | kind p == "list" = prefixed (1⌷p).tail.tail
@@ -151,6 +220,12 @@ def named s xs a n done
   | empty (tail xs) = [s, done]
   | ⊤ = let v = assume s (head xs) (value s a): named v.scope (tail xs) a n (append done [binder v.own (code a) n])
 def lambdas ps c = if empty ps | c | lambda (head ps).local (lambdas (tail ps) c)
+def is_λ c = kind c == "list" ∧ length c == 3 ∧ name (head c) == "%λ"
+def substituted x a c
+  | c == x = a
+  | kind c ≠ "list" ∨ is_typed c = c
+  | is_λ c = let [_, [y], b] = c: (if y == x | c | lambda y (substituted x a b))
+  | ⊤ = map (substituted x a) c
 def products ps c = if empty ps | c | data ["Π", (head ps).domain, lambda (head ps).local (products (tail ps) c)]
 
 def call_of s f a B:
@@ -221,11 +296,12 @@ def call_function = rule f a:
   a ⇐ A
   call_of s f a B
 def number s n
-  | is_hidden n = [symbol "%given", group s (1⌷n)]
+  | is_hidden n = given_by_name s (1⌷n) (cut (1⌷n).tail.tail)
   | kind n ≠ "number" = complain s "only numbers can be written here"
   | n == 0 = (term s [symbol "zero"]).result
   | ⊤ = application s (term s [symbol "suc"]).result (number s (n - 1))
 
+def given_by_name s g c = if length c.before == 1 ∧ ¬ (empty c.equals) | [symbol "%given", expression s (tail c.equals), name (head c.before)] | [symbol "%given", group s g, ⊥]
 def definition s ts:
   forget_gaps 0
   def [x, …ps] = ts
@@ -243,7 +319,7 @@ def definition s ts:
   def t = evaluate s a
   if ¬ (empty alts)
   | cases_hiding s x a t (in_head ps) alts.head.tail marks
-  | (if length gs == 2 | finish_hiding s x (unique x) t (lambdas b.binders (code (body_of b.scope (value b.scope r.result) (1⌷gs)))) marks | complain s "expected def x : A = a")
+  | (if length gs == 2 | finish_given s x (unique x) a t (lambdas b.binders (code (body_of b.scope (value b.scope r.result) (1⌷gs)))) marks | complain s "expected def x : A = a")
 def body_of s t g = let start = noted "count": gapless s start (expect s t (group s g))
 def in_head ts = if is_binder (head ts) | append (but_last (words (head ts))) (in_head (tail ts)) | []
 def split_line gs = match gs
@@ -251,9 +327,15 @@ def split_line gs = match gs
   | ⊤ = gs
 def cut ts = split (λ t → name t == "=") ts
 def finish s x u t c = finish_hiding s x u t c []
-def finish_hiding s x u t c marks:
+def finish_hiding s x u t c marks = if empty (gifts_of s).all_given | finished s x u t c [] marks | finish_given s x u (quote type t 0) t c marks
+def finish_given s x u a t c marks:
+  def gs = gifts_in s [a, c]
+  if empty gs
+  | finished s x u t c gs marks
+  | finished s x u (evaluate s (products (binders_in gs) a)) (lambdas (binders_in gs) c) gs marks
+def finished s x u t c gs marks:
   introduce s x u t (evaluate s c)
-  hide s x marks u t
+  known_as s x gs marks u t
   parsed (defined u c) []
 def defined x c = let _ = put program x c: [symbol "%define", x, c]
 
@@ -271,11 +353,19 @@ def cases_hiding s x a t given alts marks:
   any (λ c → length c.trees ≠ size) cases ∧ complain s "every case needs the same number of patterns"
   covers (map shapes cases) ∨ complain s (name x ++ " doesn't cover every case")
   stops points
-  def c = [[[[[builtin "clauses", [symbol "%constant", u]], size], data (map clause points)], data []], a]
+  def c = clauses_code u size (map clause points) a
   decide inside u (evaluate s c)
   assign s u (evaluate s c)
   stops (append points (map (λ c → case (c.body (evaluate s u)) c.shapes [] c.trees) (filter (λ c → ¬ (is_point c)) cases)))
-  finish_hiding s x u t c marks
+  def gs = gifts_in s [a, c]
+  if empty gs | finished s x u t c gs marks | cases_given s x (unique x) a (map clause points) size gs marks (substituted u)
+def clauses_code u size cs a = [[[[[builtin "clauses", [symbol "%constant", u]], size], data cs], data []], a]
+// what is given comes first, as patterns that take anything
+def cases_given s x u a cs size gs marks instead:
+  def bs = binders_in gs
+  def lifted [_, [_, …shapes], c] = data [data (append (map (λ _ → "x") bs) shapes), lambdas bs c]
+  def b = products bs a
+  finished s x u (evaluate s b) (clauses_code u (length bs + size) (map (λ c → lifted (instead (applied u (map local bs)) c)) cs) b) gs marks
 def one_case s a given marks alt:
   def parts = cut (1⌷alt).tail.tail
   empty parts.equals ∧ complain s "a case needs an ="
@@ -375,19 +465,32 @@ def heading s ts:
   def r = parsed (gapless b.scope from first.result) first.unused
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
-  headed b.scope b.binders (products b.binders (code r.result)) (code r.result) (if empty alts | [] | alts.head.tail) (marks_of (tail ts))
-def data_that_holds what_in s ts = data_headed what_in s (head ts) (heading s ts)
+  headed b.scope b.binders (products b.binders (code r.result)) (code r.result) (if empty alts | [] | alts.head.tail) (marks_of (tail ts)) []
+def data_that_holds what_in s ts = with_gifts s λ here gs → data_headed what_in here (head ts) (taking gs (heading here ts))
 def data_headed what_in s x h:
   def a = h.sort_code
   def t = evaluate s a
   def n = (must_be s "U" (unroll t []).end).index
   def d = unique x
   introduce s x d t (rigid t d [n, t])
-  hide s x h.hides d t
+  known_as s x h.from_given h.hides d t
   def cs = map (constructor s h.inner_scope h.parameters_bound d (what_in n)) h.its_lines
   assign s (siblings_of d) (map sibling cs)
   assign s (view_of d) (λ v → v)
   parsed (append [symbol "%begin", rigid_code d a [n, a], defined (view_of d) (lambda (symbol "v") (symbol "v"))] (map its_code cs)) []
+// how much of what is given a data type needs is known once it is there, so it is made twice
+def with_gifts s make
+  | empty (gifts_of s).all_given = make s []
+  | ⊤:
+      def trial = enter s
+      def g = gifts_of s
+      assign trial (symbol "%gifts") (gifts g.given_file g.given_as [])
+      make s (gifts_in s [(make trial []).result])
+def taking gs h = headed h.inner_scope (append (binders_in gs) h.parameters_bound) (products (binders_in gs) h.sort_code) h.own_code h.its_lines h.hides (marks_for_type gs h.sort_code)
+// outside the file, a type takes in () what nothing after it says: `List ℕ`
+def marks_for_type gs a
+  | empty gs = []
+  | ⊤ = let b = products (binders_in (tail gs)) a: cons (if is_free_in (head gs).its_binder.local b | head gs | gift (head gs).its_binder ⊥) (marks_for_type (tail gs) a)
 def rigid_code x a info = defined x [[[builtin "rigid", a], [symbol "%constant", x]], data info]
 def unroll t args
   | tag t == "Π" = let y = someone t.domain: unroll (t.family y) (append args [argument t.domain y])
@@ -418,4 +521,4 @@ def positive d t
 
 def keywords:
   [["U", universe], ["Π", under_binders product], ["λ", function_there], ["→", reading 2 function]
-    , ["def", definition], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank]]
+    , ["def", definition], ["given", giving], ["%using", using], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank]]

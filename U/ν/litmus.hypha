@@ -321,3 +321,21 @@ litmus:                                                     // two types and a r
     codata Bad : U 0 → U 0
       | to_any : Π (A B : U 0) → Bad A → A → B
     Bad
+
+litmus:          // what is `given` for a file, see U/Π
+  "6 : ℕ":
+    given {A : U 0}
+    codata Flow : U 0
+      | now : Flow → A
+      | then : Flow → Flow
+    def after : ℕ → Flow → A
+      | 0 s = now s
+      | (suc n) s = after n (then s)
+    given {B : U 0} (f : A → B)
+    codef through : Flow → Flow {B}
+      | (now (through s)) = f (now s)
+      | (then (through s)) = through (then s)
+    codef up : ℕ → Flow {ℕ}
+      | (now (up n)) = n
+      | (then (up n)) = up (suc n)
+    after {ℕ} 3 (through {ℕ} {ℕ} {suc} (up 2))

@@ -88,11 +88,13 @@ def a_name s x bs:
   introduce s (tag_name x) u t (rigid t u [0, t])
   new_name u (typed u t) (rigid_code u a [0, a])
 
-def described s ts:
+def described s ts = with_gifts s (λ here gs → described_with here ts gs)
+def described_with s ts gs:
   def x = head ts
   def apart_from_s = enter s
-  data_type apart_from_s ts
-  def e = (term apart_from_s [x]).result
+  def h = taking gs (heading apart_from_s ts)
+  data_headed (λ n → n) apart_from_s x h
+  def e = bare apart_from_s x
   def d = code e
   def t = type_of s e
   def cs = evaluate apart_from_s (siblings_of d)
@@ -112,7 +114,9 @@ def described s ts:
   def place = given_each p.within (in_full "at") [j, index p.within (value p.within j) (map (λ v → argument v.its_sort (evaluate p.within v.local)) (drop n p.taken))]
   def itself = define s x p (given_each p.within (in_full "Tree") [j, row_here, place])
   assign s d (evaluate s (code (term s [x]).result))
-  parsed (append [symbol "%begin", own.defines_it, row, itself] (map (λ k → constructor_of s x u d n k (length cs) (k⌷cs)) (range (length cs)))) []
+  def made = append [symbol "%begin", own.defines_it, row, itself] (map (λ k → constructor_of s x u d n k (length cs) (k⌷cs)) (range (length cs)))
+  takes_gifts s h.from_given [x, row_name x]
+  parsed made []
 def children_among d n c = map (λ y → is_child d y.sort) (drop n (unroll c.of.signature []).inputs)
 def named_like x u full = λ s t xs → like x u full s t xs
 def like x u full s t xs:

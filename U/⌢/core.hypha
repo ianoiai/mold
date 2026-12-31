@@ -1,12 +1,6 @@
 use "../Π/rules.hypha"
 
-def is_λ c = kind c == "list" ∧ length c == 3 ∧ name (head c) == "%λ"
 def is_data c = kind c == "list" ∧ ¬ (empty c) ∧ name (head c) == "%list"
-def substituted x a c
-  | c == x = a
-  | kind c ≠ "list" ∨ is_typed c = c
-  | is_λ c = let [_, [y], b] = c: (if y == x | c | lambda y (substituted x a b))
-  | ⊤ = map (substituted x a) c
 def filled_with f a = if is_λ f | (let [_, [x], b] = f: substituted x a b) | [f, a]
 def given_to f xs = if empty xs | f | given_to (filled_with f (head xs)) (tail xs)
 

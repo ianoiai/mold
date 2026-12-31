@@ -101,7 +101,7 @@ def bridged_data s u:
   def o = parameters_from (enter s) n (value s (related_to_itself s (eval u typings) u)) []
   def sort_now = quote type o.remaining 0
   def lines = map (λ c → constructor_line o.scope u x (map local o.binders) c.maker) cs
-  def made = (data_headed (λ n → n) s x (headed o.scope o.binders (products o.binders sort_now) sort_now lines [])).result
+  def made = (data_headed (λ n → n) s x (headed o.scope o.binders (products o.binders sort_now) sort_now lines [] [])).result
   remember s u (code (term s [x]).result)
   map (λ c → remember s c.maker (code (term s [prime c.maker]).result)) cs
   [made]

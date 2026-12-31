@@ -135,3 +135,12 @@ litmus:                                                     // a variable has a 
     def g (h : ℕ → ℕ) : Br ℕ (h 1) (h 1) = rel (h 1)
     def h : ℕ' (f 1) (f 1) = g f
     h
+
+litmus:          // what is given for a file has bridges too, as an argument
+  "zero' : ℕ' 0 0":
+    given {A : U 0} (z : A)
+    def keep : ℕ → A
+      | 0 = z
+      | (suc n) = keep n
+    bridge keep
+    keep' ℕ ℕ ℕ' 0 0 zero' 2 2 (rel 2)

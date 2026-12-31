@@ -23,7 +23,6 @@ def is_splice c = is_pair c ∧ head c == reference "$"
 def from_splice c = is_splice c ∨ is_pair c ∧ from_splice (head c)
 def spine c = if is_splice c | [c] | append (spine (head c)) (tail c)
 def all_known c = is_atom c ∨ ¬ (is_splice c) ∧ ¬ (any (λ d → ¬ (all_known d)) c)
-def is_λ c = kind c == "list" ∧ length c == 3 ∧ name (head c) == "%λ"
 def is_atom c = kind c ≠ "list" ∨ empty c ∨ name (head c) == "%from" ∨ name (head c) == "%constant"
 
 def filled c e

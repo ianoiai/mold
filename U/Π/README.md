@@ -9,6 +9,7 @@ A type checker as hypha keywords: Martin-Löf type theory, with data types, and 
 | `def x : A = a` | a definition; see [below](#definitions) |
 | `data D: ...` | a data type; see [below](#data-types) |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`lists.hypha`](lists.hypha), [`litmus-given.hypha`](litmus-given.hypha), [`litmus-given-once.hypha`](litmus-given-once.hypha) | something [given](#what-is-given) for a whole file, and examples of using it |
 | [`added.hypha`](added.hypha) | a unit type and a keyword from outside, for examples |
 | [`litmus-added.hypha`](litmus-added.hypha) | examples of what other files add |
 
@@ -44,12 +45,36 @@ the type there needs no case: `| _ (cons _ x xs) = x` is all of a function on `V
       | nil = nil
       | (cons _ x xs) = cons _ (f x) (map f xs)
 
-What is in `{}` is left out where `map` is called, and found from the types around it; `map {ℕ} suc` gives it anyway. A pattern for it is
+What is in `{}` is left out where `map` is called, and found from the types around it; `map {ℕ} suc` gives it anyway, and `map {B = ℕ} suc` only that one. A pattern for it is
 left out too, or in `{}`. `_` is for any other argument that can be found, and `λ (x : _) → ...` for the type of `x`. If one can't be found,
 that is an error. `{}` and `_` are as in Agda (Norell 2007); leaving out arguments goes back to Pollack (1990).
 
 It is `map` that has `{}`, not its type: a variable takes all its arguments, and so does what a function is given as. `{}` counts in what
 `def` and `data` take, and in a `Π` that is the type after the colon.
+
+## What is given
+
+    given {A : U 0}
+    data List : U 0
+      | nil : List
+      | cons : A → List → List
+    given {B : U 0} (f : A → B)
+    def map : List → List {B}
+      | nil = nil
+      | (cons x xs) = cons (f x) (map xs)
+
+`given` is for the rest of the file, or of a block. In it, `A` and `f` are just there, and `List` is the one of this `A`. Every definition takes
+what it needs of them, and what their types need, before what it takes itself. In another file those are its first arguments, in `{}` or not as
+they were given: `map suc xs`, where `A` and `B` are found. A type takes in `()` what nothing after it says, so it is `List ℕ`. Or they are given
+once, for all that a file has: after `use "lists.hypha" {ℕ} {ℕ} suc` it is `map xs`, and `A` is `ℕ`.
+
+In the file itself, what is given counts as left out, and is the same one unless it is said: `List {B}`, or `map {A = B} {f = g}`. If the type of
+another one depends on that, it has to be said too. A function by cases can't call itself with something else given: then it has to take that itself.
+Names that a file has from elsewhere take what they need of what was given there as they do anywhere.
+
+Automath had contexts that definitions are abstracted over (de Bruijn 1970); Standard ML's functors take a structure for all of a module (MacQueen
+1984). Taking only what is used is as in Coq's sections, taking all for a file as in Agda's modules with parameters, and its `variable` (2.6, 2019) is for
+what every definition may take anew.
 
 ## Data types
 
@@ -140,6 +165,12 @@ or gaps for what is in `{}`. `level s e` is for an `e` that must
 be a type: which universe is it in? `level_of t` is the same for a type we only have as a value, and `level_in t v` for an argument
 `v : t`: 0 if it isn't a type or a family of them. `as_code`, `as_value`, `infer` and `expect` are what the premises and
 conclusions of a `rule` are written as.
+
+**What is given.** `gifts` are what is given in a file. They are variables of its scope, and `gifts_in s cs` are those that are free in code, or in
+the types of others that are. `finish_given` puts a λ for each around a definition; `cases_given` instead puts patterns before the others, so that what
+is given doesn't cost a function its clauses. A data type is made twice (`with_gifts`), because what it needs is only known when it is there. Its name is
+declared by `known_as`: where it is used, `said_for` tells what stands for each, which is itself in the same file, what `use` said, or nothing. So
+the marks for `{}` can also have a `usual` argument, for when it is left out; its type isn't checked again if all before it are the usual ones too.
 
 **Variables.** Every variable gets a symbol of its own, `x%7` for `x`, so code can move between scopes. `introduce s x u t v` adds
 `x : t`, called `u` in code and worth `v`, and `assume s x t` is a scope with a variable `x : t`. `coded s c` is `c`, which can tell equal

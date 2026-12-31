@@ -137,7 +137,8 @@ declaration "use" λ s ts:
   import (eval (symbol "%values") theirs) (eval (symbol "%values") s)
   add_facts s (get "facts" theirs)
   if get "rule" theirs | set "rule" (get "rule" theirs) s | ⊥
-  λ _ → [[symbol "%use", ts.head]]
+  empty ts.tail ∨ hook "%using" s ∨ oops s "only a file can be used here"
+  λ _ → cons [symbol "%use", ts.head] (if empty ts.tail | [] | (hook "%using" s) s theirs ts.tail)
 declaration "grammar" λ s ts:
   set "rule" (eval (symbol "rule") (1⌷load_for s ts.head)) s
   map (λ k → announces s k (recorder k)) ts.tail

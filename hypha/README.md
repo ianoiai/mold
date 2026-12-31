@@ -141,6 +141,7 @@ These functions are for such files:
 | `reference "x"` | an expression for this file's `x`, usable anywhere |
 | `module s "file"` | a scope inside another file, for text that belongs there |
 | `complain s why` | stop, with the file and line |
+| `%using s theirs ts` | what a file may define for `use "file" ts`, as `U/Π` does; `theirs` is the scope of that file |
 | `top s`, `used s "file"` | the scope of the whole file, and of one it uses |
 | `expressions s` | what the file was rewritten to, up to here, the last line first |
 | `agree s t x` | does `x` mean the same in both scopes? |

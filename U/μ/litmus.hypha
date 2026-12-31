@@ -101,3 +101,12 @@ litmus:
   fails "this constructor needs another number of patterns":
     def f : Π (n : ℕ) → Fin n → ℕ
       | _ here = 0
+
+litmus:          // what is `given` for a file, see U/Π
+  "last ℕ 1 3 (last ℕ 0 3 (first ℕ)) : Tail ℕ 2":
+    given {A : U 0} (z : A)
+    data Tail : ℕ → U 0
+      | first : Tail 0
+      | last : Π (n : ℕ) → A → Tail n → Tail (suc n)
+    def two : Tail 2 = last 1 z (last 0 z first)
+    two {ℕ} {3}

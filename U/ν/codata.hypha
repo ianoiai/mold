@@ -7,8 +7,6 @@ def remember_states s ts:
   parsed [symbol "%begin"] []
 def ν_seen c = let cs = given_in c: let t = length cs == 3 ∧ is_λ (1⌷cs) ∧ name_in (2⌷(1⌷cs)): if t | applied t (indices_in "Both" "both" [head cs, 2⌷cs]) | c
 
-def is_λ c = kind c == "list" ∧ length c == 3 ∧ head c == symbol "%λ"
-
 // the codata of a name: the type of its index, its row, and for each line what it is called and its type
 record indexed: over its_row is_indexed
 def lines_of = extend ⊥                                     // of a name: from its parameters, its lines
@@ -122,15 +120,17 @@ def by_parts s t c xs make:
 def shape_and_children is_child_one g os = [nested written (map g (filter (λ o → ¬ (is_child_one o)) os)), children_said (map g (filter is_child_one os))]
 def children_said xs = if empty xs | written "⋆" [] | written "both" [head xs, children_said (tail xs)]
 
-def codata s ts:
+def codata s ts = with_gifts s (λ here gs → codata_with here ts gs)
+def codata_with s ts gs:
   def x = head ts
-  def h = heading (enter s) ts
+  def h = taking gs (heading (enter s) ts)
   def inside = h.inner_scope
   def d = unique x
   def t = evaluate s h.sort_code
   def bs = h.parameters_bound
   (unroll t []).end == ["U", 0] ∨ complain s "codata is in U 0"
   introduce inside x d t (rigid t d [0, t])
+  known_as inside x h.from_given h.hides d t
   def params = map (λ b → evaluate inside b.local) bs
   def o = opening inside (map (λ b → assumption b.local (evaluate inside b.domain)) bs) ⊥
   def left = instance t params
@@ -148,7 +148,9 @@ def codata s ts:
   def types = map (λ l → let t = again inside type (evaluate inside l.said_type): let _ = assign inside l.stands_as (variable_of t l.stands_as): line_said l.looks l.stands_as (quote type t 0)) ls
   put lines_of own.called_as (λ here vs → lines_at (scope_with here (map local bs) vs) types)
   def real = indexed f.over (value inside row_here) f.is_indexed
-  parsed (append [symbol "%begin", own.defines_it, row, itself] (observers s o real own.called_as types [] types)) []
+  def made = append [symbol "%begin", own.defines_it, row, itself] (observers s o real own.called_as types [] types)
+  takes_gifts s h.from_given [x, row_name x]
+  parsed made []
 def is_only_that s d x o:
   def around = append (codes_of_sorts o.comes_first) (if o.is_child_of | codes_of_sorts o.then_takes | [quote type o.gives 0])
   any (mentions d) around ∧ complain s (name x ++ " can only give the type itself, or a function to it")
