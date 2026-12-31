@@ -84,7 +84,7 @@ bridge more, and what they give for as many. [`numbers.hypha`](fibrant/numbers.h
 | `same`, `retract`, `retracts` | what is there and back in a fibrant relation is fibrant, which puts arguments in another order |
 | `moves` | going right and left, and that one is related to where one gets |
 
-It takes two minutes to check, so `./check` doesn't, and agar draws these files without running them.
+It takes 40 seconds to check, which `./check` does. Agar draws these files without running them.
 
 ## How it works
 
@@ -96,9 +96,12 @@ a call gives them: `f a` is `f' a a a'`. A type becomes a relation. What it is f
 data types and cases go through the same checks as those one writes. So a mistake in `related` can be refused, but not believed.
 
 **What is trusted.** For variables, two things are: that `x` has a bridge to itself, and that the translation is right when `x` gets a value, as `reflection` then
-evaluates it without a check. What one writes is still checked, with `rel x` as another variable.
+makes the bridge of that value without a check. What one writes is still checked, with `rel x` as another variable.
 
-**Values.** `reflected A x` is the code of `rel x`. With a value for `x`, `reflection` reads that as code and translates it. For what is still unknown in it, `with_values` has a
+**Values.** `reflected A x` is the code of `rel x`. With a value for `x`, `reflection` makes its bridge from its parts where it can: a type or
+constructor gives its own bridge those of its arguments, and `bridges_between` has functions and universes. So little is written out. The rest,
+functions above all, is read as code and translated, but only when somebody calls the bridge (`when_called`). What has a name, as in
+`U/Π/gaps.hypha`, has a bridge with a name. A bridge that nobody made is an error only where it is needed (`missing`). For what is still unknown in it, `with_values` has a
 bridge again, by its type in `typings`. A bridge that was made in another file is found by `homes`, and so is what else `x` has become that `reflection`'s own file doesn't have (`evaluate_anywhere`).
 
 **Cases.** Each clause is translated by itself: a pattern becomes two `_` and a pattern for the bridge between them. A variable in a later

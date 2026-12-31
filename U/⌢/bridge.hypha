@@ -17,9 +17,11 @@ def related s xs c
       lambda v.one_end (lambda v.other_end (lambda v.bridge_between (related s (cons v xs) b)))
   | is_reflected c = complain s "there is no bridge between bridges of a variable yet"
   | is_data c = relation (related_type s xs (tail c))
+  | is_named_code c = as_constant (bridge_of_named s (1⌷c))
   | kind c == "list" ∧ length c == 2 ∧ name (head c) == "%constant" = related s xs (1⌷c)
   | kind c == "list" ∧ length c == 2 = given_to (related s xs (head c)) (thrice s xs (1⌷c))
   | ⊤ = complain s ("no bridge for " ++ text s c)
+def is_named_code c = kind c == "list" ∧ length c == 2 ∧ name (head c) == "%constant" ∧ has_name (1⌷c)
 def is_reflected c = kind c == "list" ∧ length c == 2 ∧ kind (head c) == "list" ∧ length (head c) == 2 ∧ head (head c) == reference "reflected"
 def thrice s xs c = [side 1 xs c, side 2 xs c, related s xs c]
 def plain x = symbol (stem (name x))
@@ -44,7 +46,9 @@ def has_bridge s u = any (known s) (made_of u)
 def bridge_of s u
   | has_bridge s u = head (filter (known s) (made_of u))
   | known s (symbol "%any home") ∧ ¬ (empty (made_elsewhere u)) = (let v = head (made_elsewhere u): as_name s (evaluate (eval v homes) v))
-  | ⊤ = (let why = "no bridge for " ++ stem (name u) ++ " yet: bridge " ++ stem (name u): if known s (symbol "%any home") | error why | complain s why)
+  | ⊤ = (let why = "no bridge for " ++ stem (name u) ++ " yet: bridge " ++ stem (name u): if known s (symbol "%any home") | as_name s (missing s (eval u typings) u why) | complain s why)
+// a bridge that nobody may ask for: only writing it is an error
+def missing s t u why = let v = unquote t (λ _ → u): unquote (bridges_between s t v v) (λ _ → error why)
 def prime x = symbol (stem (name x) ++ "'")
 def related_to_itself s t u = inferred s (given_to (related s [] (quote type t 0)) [u, u])
 
@@ -152,7 +156,7 @@ def split_by s ps qs
 def left_over s ps earlier = if any (are_instances ps) earlier | [] | each_split s ps earlier (filter (λ qs → ¬ (are_apart ps qs) ∧ ¬ (empty (split_by s ps qs))) earlier)
 def each_split s ps earlier others = if empty others | [ps] | concat (map (λ rs → left_over s rs earlier) (split_by s ps (head others)))
 // one that can't be is dropped. If it can, `by_cases` will miss it
-def can_be_written s a qs = attempt (λ _ → let _ = patterns (enter s) (type_since (evaluate s a)) (tokens_of (map written_out qs)) [] (λ _ → ⊤) [] [] []: ⊤) (λ _ → ⊥)
+def can_be_written s a qs = attempt (λ _ → let _ = patterns (enter s) (type_since (evaluate s a)) (tokens_of (map written_out qs)) [] (λ _ → ⊤) [] [] []: ⊤) (λ _ → let _ = fold "on" ⊥: ⊥)
 def all_clauses s a cs earlier:
   if empty cs
   | []
@@ -200,15 +204,52 @@ def bridge_type s t0:
 put typings note_all ⊤
 // a variable has a bridge to itself that nothing more is known of, until it has a value
 def reflected = ϝ t e → λ v → reflection (scope_at e) (eval t e) v
-def reflection s t v:
-  def c = quote t v (fresh 0 * 1000)
+def reflection s t v = with_folds ⊤ λ _ → (if has_name v | bridge_of_named s v | reflection_of s t v)
+// the bridge of a function is made when it is called, that of what has a name on top from those of its parts, and the others from their code
+def reflection_of s t v
+  | tag v == "made" = bridge_of_calls s (evaluate_anywhere s (bridge_of s v.atom)) (operands_of v)
+  | tag v ∈ ["U", "Π"] = λ a b → bridges_between s v a b
+  | tag t == "Π" = when_called λ _ → reflected_as s t (quote t v (fresh 0 * 1000))
+  | ⊤ = reflected_as s t (quote t v (fresh 0 * 1000))
+def when_called make = let made = lazily (λ _ → with_folds ⊤ make): λ x → made 0 x
+def bridge_of_calls s f args = if empty args | f | (let [t, v] = head args: bridge_of_calls s (f v v (reflection s t v)) (tail args))
+def reflected_as s t c:
   def x = variable_in c []
-  if x ∧ is_variable_free x [] | (let [t, _, said] = known_now s ⊥ x: bridge_to_itself s t said) | evaluate_anywhere s (related s (with_values s c) c)
+  if x ∧ is_variable_free x [] | bridge_of_variable s x | evaluate_anywhere s (related s (with_values s c) c)
+// made once for as long as the variable has that type
+def bridge_of_variable s x:
+  def [t, _, said] = known_now s ⊥ x
+  def made = folding "variables"
+  if kind x == "symbol" ∧ bound x made ∧ head (eval x made) == t
+  | 1⌷(eval x made)
+  | def b = bridge_to_itself s t said
+    kind x == "symbol" ∧ put made x [t, b]
+    b
+// the bridge of something with a name is made once, and has a name too
+def bridge_of_named s v:
+  def x = name_of_value v
+  def made = folding "made"
+  if bound x made | eval x made | let b = made_with_name s v: let _ = put made x b: b
+def made_with_name s v:
+  def x = name_of_value v
+  def t = eval x typings
+  def r = when_called λ _ → reflected_as s t (read_function t v (fresh 0 * 1000))
+  def y = unique (prime x)
+  def u = bridges_between s t v v
+  put fillings y (λ _ → with_folds ⊥ λ _ → quote u r 0)
+  put typings y u
+  folded y r
 // `s` can be the scope of a file that doesn't have what a variable of it has become
 def evaluate_anywhere s c:
-  def missing = filter (λ x → bound x program ∧ ¬ (known s x)) (distinct (symbols_in c))
-  map (λ x → let vs = made_elsewhere x: empty vs ∨ assign s x (evaluate (eval (head vs) homes) x)) missing
+  def seen = extend ⊥
+  map (find_anywhere s seen) (symbols_in c)
   evaluate s c
+def find_anywhere s seen x:
+  if bound x seen ∨ known s x ∨ ¬ (bound x program)
+  | ⊥
+  | put seen x ⊤
+    def vs = append (filter (λ v → bound v homes) [x]) (made_elsewhere x)
+    empty vs ∨ assign s x (evaluate (eval (head vs) homes) x)
 // what `λ x y ... → a x y ...` is, if that is a variable, or a bridge of one
 def variable_in c n
   | is_λ c = variable_in (2⌷c) (cons (head (1⌷c)) n)
@@ -246,7 +287,15 @@ def free_in c = distinct (variables_in c [])
 def is_variable_free c inner
   | is_reflected c = is_variable_free (1⌷c) inner
   | ⊤ = kind c == "symbol" ∧ bound c typings ∧ ¬ (bound c program) ∧ ¬ (c ∈ inner)
-def distinct xs = if empty xs | [] | (let ys = distinct (tail xs): if head xs ∈ ys | ys | cons (head xs) ys)
+def distinct xs = let seen = extend ⊥: filter (is_new seen) (distinct_calls xs)
+def is_new seen x
+  | kind x ≠ "symbol" = ⊤
+  | bound x seen = ⊥
+  | ⊤ = let _ = put seen x ⊤: ⊤
+def distinct_calls xs
+  | empty xs = []
+  | kind (head xs) == "symbol" = cons (head xs) (distinct_calls (tail xs))
+  | ⊤ = (let ys = distinct_calls (tail xs): if head xs ∈ ys | ys | cons (head xs) ys)
 def variables_in c inner
   | is_variable_free c inner = [c]
   | kind c ≠ "list" ∨ is_typed c = []
