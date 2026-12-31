@@ -48,12 +48,13 @@ def bridge_of s u
 def prime x = symbol (stem (name x) ++ "'")
 def related_to_itself s t u = inferred s (given_to (related s [] (quote type t 0)) [u, u])
 
-// bridge x: `x'`, and what that needs
-def bridge s ts:
-  def e = (term s [head ts]).result
-  def u = (if is_unfinished e ∧ known s (symbol_of (head ts)) | evaluate s (symbol_of (head ts)) | code e)
+// bridge x y: `x'` and `y'`, and what they need
+def bridge s ts = parsed (cons (symbol "%begin") (concat (map (bridge_named s) ts))) []
+def bridge_named s x:
+  def e = (term s [x]).result
+  def u = (if is_unfinished e ∧ known s (symbol_of x) | evaluate s (symbol_of x) | code e)
   kind u == "symbol" ∧ bound u program ∨ complain s "bridge is for what is defined at the top"
-  parsed (cons (symbol "%begin") (concat (map (bridged s) (needs s [] [owner_of u])))) (tail ts)
+  concat (map (bridged s) (needs s [] [owner_of u]))
 def is_rigid u = (unwind (eval u program) []).called == builtin "rigid"
 def end_of_type u = (unroll (eval u typings) []).end
 def owner_of u = if is_rigid u ∧ tag (end_of_type u) == "made" | (end_of_type u).atom | u

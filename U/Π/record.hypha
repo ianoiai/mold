@@ -1,0 +1,29 @@
+use "rules.hypha"
+
+def record_type s ts:
+  def [x, …more] = ts
+  def ps = filter is_binder more
+  def [_, [_, [_, line, c, [_, told]]]] = last more
+  def grouped xs = append [symbol "#%group", line] xs
+  def typed_as xs = [symbol "block", grouped xs]
+  def itself = one_term (grouped (cons x (concat (map (λ p → if is_hidden p | [] | names_in p) ps))))
+  def fields = told.tail.tail
+  def names = concat (map names_in fields)
+  empty names ∧ complain s "expected record R : U 0, and then | make : (x : A) ..."
+  def data_made = data_type s (append (but_last ts) [[symbol "alts", typed_as [c, typed_as (append (cons (symbol "Π") fields) [symbol "→", itself])]]])
+  def field f t:
+    def taken = one_term (grouped (cons c (map (λ y → if y == f | f | symbol "_") names)))
+    def said = append [symbol "Π", one_term (grouped [symbol "it", typed_as [itself]]), symbol "→"] (of_it line names t).tail.tail
+    definition s (concat [[f], map hidden ps, [typed_as said, [symbol "alts", typed_as [taken, symbol "=", f]]]])
+  def made = concat (map (λ p → map (λ f → (field f (1⌷last (words p))).result) (names_in p)) fields)
+  parsed (append (lines_of_code data_made.result) (concat (map lines_of_code made))) []
+def one_term g = [symbol "parens", g]
+def names_in p = but_last (words p)
+def hidden p = cons (symbol "braces") (tail p)
+def lines_of_code c = if name (head c) == "%begin" | c | [c]
+// in the type of a field, the ones before it are those of the same thing
+def of_it line names t
+  | t ∈ names = one_term [symbol "#%group", line, t, symbol "it"]
+  | kind t == "list" = map (of_it line names) t
+  | ⊤ = t
+def keywords = [["record", record_type]]

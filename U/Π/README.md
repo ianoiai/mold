@@ -20,6 +20,7 @@ A line that is just an expression shows its normal form and its type.
 | [`Π.hypha`](Π.hypha) | use this one to write typed programs. It has `ℕ`, which numbers are short for, and `+` and `*` on it |
 | [`rules.hypha`](rules.hypha) | the keywords |
 | [`values.hypha`](values.hypha) | values, normal code, and what types mean |
+| [`record.hypha`](record.hypha), [`litmus-record.hypha`](litmus-record.hypha) | [records](#records), and examples |
 | [`gaps.hypha`](gaps.hypha) | what was left out, and what follows for it |
 | [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
 | [`print.hypha`](print.hypha) | normal code as text |
@@ -75,6 +76,16 @@ Names that a file has from elsewhere take what they need of what was given there
 Automath had contexts that definitions are abstracted over (de Bruijn 1970); Standard ML's functors take a structure for all of a module (MacQueen
 1984). Taking only what is used is as in Coq's sections, taking all for a file as in Agda's modules with parameters, and its `variable` (2.6, 2019) is for
 what every definition may take anew.
+
+## Records
+
+    keywords "record.hypha"
+    record Pair {A : U 0} (B : A → U 0) : U 0
+      | pair : (one : A) (two : B one)
+
+makes a data type with one constructor, and a function for each field: `one : Pair B → A`, and `two : Π (it : Pair B) → B (one it)`, as a
+type can have the fields before it. This is only notation, so a record isn't the same as what is made of its fields again. Types for
+records whose fields depend on each other go back to Betarte and Tasistro (1998).
 
 ## Data types
 
