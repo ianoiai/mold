@@ -22,7 +22,7 @@ litmus:
     // shadowing a type's name
     def k : Π (A : U 0) → A → ℕ → A = λ (A : U 0) → λ (x : A) → λ (A : ℕ) → x
     k ℕ 5 6
-  "refl : (λ x0 → suc x0) ≡ (λ x0 → suc x0)":
+  "refl : suc ≡ suc":
     def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f
     eta suc
   // coe is stuck, but it keeps what it is stuck on
@@ -36,7 +36,7 @@ litmus:
     def bad : Π (A : U 0) → Π (B : U 0) → A → B = λ (A : U 0) → λ (B : U 0) → λ (x : A) → x
   fails "expected (x0 : ℕ) → x0 ≡ suc x0, got (x0 : ℕ) → x0 ≡ x0":
     def bad : Π (n : ℕ) → n ≡ suc n = λ (n : ℕ) → refl n
-  fails "expected (λ x0 → x0) ≡ (λ x0 → suc x0), got (λ x0 → x0) ≡ (λ x0 → x0)":
+  fails "expected (λ x0 → x0) ≡ suc, got (λ x0 → x0) ≡ (λ x0 → x0)":
     def bad : (λ (x : ℕ) → x) ≡ (λ (x : ℕ) → suc x) = refl (λ (x : ℕ) → x)
   "13 : ℕ":
     def f : ℕ → ℕ
@@ -45,13 +45,13 @@ litmus:
       | (suc (suc n)) = f (suc n) + f n
     f 7
   // swaps, but shrinks
-  "λ x0 → λ x1 → f x0 x1 : ℕ → ℕ → ℕ":
+  "f : ℕ → ℕ → ℕ":
     def f : ℕ → ℕ → ℕ
       | 0 n = n
       | (suc m) n = f n m
     f
   "λ x0 → x0 (λ x1 → x1) : ((ℕ → ℕ) → ℕ) → ℕ" = λ (g : (ℕ → ℕ) → ℕ) → g (λ (x : ℕ) → (λ (y : ℕ) → y) x)
-  "λ x0 → λ x1 → x0 x1 : (ℕ → ℕ) → ℕ → ℕ" = λ (g : ℕ → ℕ) → g
+  "λ x0 → x0 : (ℕ → ℕ) → ℕ → ℕ" = λ (g : ℕ → ℕ) → g
   "λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0" = λ (A : U 0) → λ (x : A) → (λ (y : A) → y) x
   fails "f might not terminate":
     def f : ℕ → ℕ
@@ -115,7 +115,7 @@ litmus:
   "3 : ℕ" = add 2 1
   "λ x0 → λ x1 → λ x2 → x1 : (x0 : U 0) → x0 → ℕ → x0" = k
   // it can change
-  "λ x0 → λ x1 → add (suc x0) x1 : ℕ → ℕ → ℕ":
+  "λ x0 → add (suc x0) : ℕ → ℕ → ℕ":
     def add (n : ℕ) : ℕ → ℕ
       | 0 = n
       | (suc m) = add (suc n) m
@@ -208,7 +208,7 @@ litmus:
     v
   "cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)) : Vec ℕ 2" = cons ℕ 1 7 (cons 0 8 nil)
   "(x0 : U 0) → Vec x0 0 : U 1" = Π (A : U 0) → Vec A 0
-  "λ x0 → nil x0 : (x0 : U 0) → Vec x0 0" = nil
+  "nil : (x0 : U 0) → Vec x0 0" = nil
   fails "expected Vec ℕ 1, got Vec ℕ 0":
     def v : Vec ℕ 1 = nil
   fails "expected ℕ, got U 0":

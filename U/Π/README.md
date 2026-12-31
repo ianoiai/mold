@@ -149,7 +149,8 @@ a former makes of it. The records are for reading them; `form` is what `tag` giv
 
 **Normalization by evaluation**, after Altenkirch and Kaposi (2016). Normal code depends on a world: how many binders `k` are
 around it. They are named `x0`, `x1` ..., so a variable keeps its name in every later world, where the paper needs a renaming. Code
-for all worlds is a function of `k`. `quote` takes a value to normal code, and `unquote` takes stuck code to a value.
+for all worlds is a function of `k`. `quote` takes a value to normal code, and `unquote` takes stuck code to a value. Functions are written
+short: `f`, not `λ x → f x`. Both are the same function, so normal code has one of them.
 
 **Equality.** Equal means equal normal code, but little of it is written: values that are shared are equal, others are compared
 head first, and only what waits for a variable is compared as code. The values may already mention some `x0`, `x1` ..., so `equal`

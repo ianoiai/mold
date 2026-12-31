@@ -82,14 +82,14 @@ def advance_all ps qs
   | empty ps = ⊥
   | ⊤ = let first_did = advances (head ps) (head qs): let more_did = advance_all (tail ps) (tail qs): first_did ∨ more_did
 def fills p q = kind (first_of p) == "symbol" ∧ (let g = open_gap (first_of p): g ∧ fills_gap g (given_to_it p []) q)
-def given_to_it p xs = if kind p == "list" | given_to_it (head p) (cons (without_λ (1⌷p)) xs) | xs
+def given_to_it p xs = if kind p == "list" | given_to_it (head p) (cons (pattern_of (1⌷p)) xs) | xs
 // normal code has `λ x → f x` for a variable f
-def without_λ c
+def pattern_of c
   | kind c ≠ "list" ∨ empty c ∨ name (head c) ≠ "%λ" = c
   | ⊤:
       def [_, [x], inner_code] = c
-      def b = without_λ inner_code
-      (if kind b == "list" ∧ length b == 2 ∧ without_λ (1⌷b) == x ∧ ¬ (mentions x (head b)) | head b | c)
+      def b = pattern_of inner_code
+      (if kind b == "list" ∧ length b == 2 ∧ pattern_of (1⌷b) == x ∧ ¬ (mentions x (head b)) | head b | c)
 def fills_gap g xs q
   | ¬ (are_variables xs) ∨ mentions g.gap_name q = ⊥
   | brings_out g.home (gaps_in q) = ⊤
