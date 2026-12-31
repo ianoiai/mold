@@ -1,0 +1,121 @@
+use "cases.hypha"
+
+// terms, where a variable is the number of binders around its own, its level:
+// ["var", i] ["λ", b] ["app", f, a] ["Π", a, f] ["U", n] ["name", x] ["rel", t]
+def var i = ["var", i]
+def app f a = ["app", f, a]
+def calls_of f as = if empty as | f | calls_of (app f (head as)) (tail as)
+// from code, in the binders `xs`, the last one first
+def read c xs
+  | kind c == "symbol" = (let i = place c xs (length xs - 1): if i == ⊥ | ["name", c] | var i)
+  | is_named "%λ" c = ["λ", read (2⌷c) (cons (head (1⌷c)) xs)]
+  | is_named "%list" c = (if 1⌷c == "U" | ["U", 2⌷c] | ["Π", read (2⌷c) xs, read (3⌷c) xs])
+  | is_named "%constant" c = read (1⌷c) xs
+  | is_rel c = ["rel", read (1⌷c) xs]
+  | ⊤ = app (read (head c) xs) (read (1⌷c) xs)
+def place x xs i = if empty xs | ⊥ | (if head xs == x | i | place x (tail xs) (i - 1))
+def is_named x c = kind (head c) == "symbol" ∧ name (head c) == x
+def is_rel [f, …_] = kind f == "list" ∧ length f == 2 ∧ kind (head f) == "list" ∧ is_named "%from" (head f) ∧ name (2⌷(head f)) == "reflected"
+
+// as in Marvin Borner's bruijn, but with levels: `[[0]]` is `λ x y → x`
+def shown t
+  | head t == "var" = show (1⌷t)
+  | head t == "λ" = "[" ++ shown (1⌷t) ++ "]"
+  | head t == "app" = shown (1⌷t) ++ " " ++ shown_inside (2⌷t)
+  | head t == "Π" = "Π " ++ shown_inside (1⌷t) ++ " " ++ shown_inside (2⌷t)
+  | head t == "U" = "U " ++ show (1⌷t)
+  | head t == "name" = stem (name (1⌷t))
+  | ⊤ = "rel " ++ shown_inside (1⌷t)
+def shown_inside t = if head t ∈ ["var", "λ", "name"] | shown t | "(" ++ shown t ++ ")"
+
+// values, all of them data: ["λ", env, b] ["Π", A, F] ["U", n], ["call", x, vs] for a level, a name or ["rel", x] of one,
+// and ["λ'", as, os, bs, b, vs] for a bridge of a function
+def run env t
+  | head t == "var" = (1⌷t)⌷env
+  | head t == "app" = apply (run env (1⌷t)) (run env (2⌷t))
+  | head t == "λ" = ["λ", env, 1⌷t]
+  | head t == "name" = value_of_name (1⌷t)
+  | head t == "Π" = ["Π", run env (1⌷t), run env (2⌷t)]
+  | head t == "U" = t
+  | ⊤ = run_rel env env [env, []] (1⌷t)
+def apply f a
+  | head f == "λ" = run (append (1⌷f) [a]) (2⌷f)
+  | head f == "call" = called_with (1⌷f) (append (2⌷f) [a])
+  | ⊤ = with_three f a
+def called_with x vs:
+  def cs = cases_of x
+  if cs ∧ length vs == head cs | first_case x (1⌷cs) vs | ["call", x, vs]
+def first_case x cs vs:
+  def env = matches (head (head cs)) vs []
+  if env == "no" | first_case x (tail cs) vs | (if env == "stuck" | ["call", x, vs] | run env (1⌷(head cs)))
+// what the variables of patterns are
+def matches ps vs env
+  | empty ps = env
+  | ⊤ = (let e = match_one (head ps) (head vs) env: if kind e == "string" | e | matches (tail ps) (tail vs) e)
+def match_one p v env
+  | p == "x" = append env [v]
+  | head v ≠ "call" ∨ ¬ (is_maker (1⌷v)) = "stuck"
+  | 1⌷v == p.maker = matches p.inner (drop p.parameters (2⌷v)) env
+  | ⊤ = "no"
+
+// what names stand for, made once
+def once table x make = if bound x table | eval x table | (let v = make 0: let _ = put table x v: v)
+def values_of_names = extend ⊥
+def value_of_name x = once values_of_names x λ _ → (if bound x program ∧ ¬ (is_maker x) ∧ ¬ (cases_of x) | run [] (read (eval x program) []) | ["call", x, []])
+def makers = extend ⊥
+def is_maker x = kind x == "symbol" ∧ once makers x λ _ → is_made_by "rigid" x
+// [number of patterns, cases], where a case is [patterns, term]
+def all_cases = extend ⊥
+def cases_of x = kind x == "symbol" ∧ once all_cases x λ _ → is_made_by "clauses" x ∧ (let [[[[_, n], cs], _], _] = eval x program: [n, map a_case (tail cs)])
+def is_made_by what x = bound x program ∧ leftmost (eval x program) == builtin what
+def leftmost c = if kind c == "list" ∧ ¬ (empty c) ∧ kind (head c) == "list" | leftmost (head c) | c
+def a_case [_, ps, c] = let qs = map a_pattern (tail ps): [qs, without_binders (variables_of qs) (read c [])]
+def a_pattern p = if p == "x" | p | (let [_, [_, c], n, qs, view] = p: constructor_shape c n (map a_pattern (tail qs)) view [])
+def variables_of ps = if empty ps | 0 | (if head ps == "x" | 1 | variables_of (head ps).inner) + variables_of (tail ps)
+def without_binders n t = if n == 0 | t | without_binders (n - 1) (1⌷t)
+
+// `rel t`: `t` run once more, where each variable has two values, in `as` and `os`, and a bridge between them, in `bs`.
+// `bs` starts with values, whose bridges are only made if they are asked for
+def run_rel as os bs t
+  | head t == "var" = bridge_at bs (1⌷t)
+  | head t == "app" = to_three (run_rel as os bs (1⌷t)) (run as (2⌷t)) (run os (2⌷t)) (run_rel as os bs (2⌷t))
+  | head t == "λ" = ["λ'", as, os, bs, 1⌷t, []]
+  | head t == "Π" = between_functions (run as (1⌷t)) (run os (1⌷t)) (run_rel as os bs (1⌷t)) (run_rel as os bs (2⌷t))
+  | head t == "rel" = no_squares 0
+  | ⊤ = bridge_of_value (run as t)
+def bridge_at [vs, bs] i = let n = length vs: if i < n | bridge_of_value (i⌷vs) | (i - n)⌷bs
+def bridge_of_value v
+  | head v == "call" = bridge_of_call (bridge_of_name (1⌷v)) (2⌷v)
+  | head v == "λ" = ["λ'", 1⌷v, 1⌷v, [1⌷v, []], 2⌷v, []]
+  | head v == "Π" = between_functions (1⌷v) (1⌷v) (bridge_of_value (1⌷v)) (bridge_of_value (2⌷v))
+  | head v == "U" = ["λ", [v], relations]
+  | ⊤ = no_squares 0
+def bridge_of_call f vs = if empty vs | f | bridge_of_call (to_three f (head vs) (head vs) (bridge_of_value (head vs))) (tail vs)
+def to_three f a b c = apply (apply (apply f a) b) c
+def with_three [_, as, os, bs, b, vs] v = if length vs < 2 | ["λ'", as, os, bs, b, append vs [v]] | run_rel (append as [head vs]) (append os [1⌷vs]) [head bs, append (1⌷bs) [v]] b
+def names_of_bridges = extend ⊥                             // of a name: the name of its bridge
+def bridge_of_name x
+  | kind x == "list" = no_squares 0
+  | kind x == "symbol" ∧ bound x names_of_bridges = value_of_name (eval x names_of_bridges)
+  | ⊤ = ["call", ["rel", x], []]
+def no_squares _ = error "there is no bridge between bridges yet"
+// λ a b → a → b → U: [[Π 1 [Π 2 [0]]]], where 0 is the universe
+def relations = ["λ", ["Π", var 1, ["λ", ["Π", var 2, ["λ", var 0]]]]]
+// λ f g → Π (x : A) (y : B) (p : R x y) → F x y p (f x) (g y): [[Π 0 [Π 1 [Π (2 6 7) [3 6 7 8 (4 6) (5 7)]]]]], where 0 to 3 are A, B, R and F
+def between_functions a b r f = ["λ", [a, b, r, f], functions_between]
+def functions_between = ["λ", ["Π", var 0, ["λ", ["Π", var 1, ["λ", ["Π", calls_of (var 2) [var 6, var 7], ["λ", calls_of (var 3) [var 6, var 7, var 8, app (var 4) (var 6), app (var 5) (var 7)]]]]]]]]
+
+// normal terms, with `f` for `λ x → f x`. A level in a value is the same one in a term
+def normal v k
+  | head v == "call" = normal_call (normal_head (1⌷v)) (2⌷v) k
+  | head v == "U" = v
+  | head v == "Π" = ["Π", normal (1⌷v) k, ["λ", normal_body (2⌷v) k]]
+  | ⊤ = short (normal_body v k) k
+def normal_body f k = normal (apply f ["call", k, []]) (k + 1)
+def normal_call f vs k = if empty vs | f | normal_call (app f (normal (head vs) k)) (tail vs) k
+def normal_head x = if kind x == "number" | var x | (if kind x == "list" | ["rel", normal_head (1⌷x)] | ["name", x])
+// without a binder, the ones further in are one level further out
+def short b k = if head b == "app" ∧ 2⌷b == var k ∧ ¬ (mentions_level k (1⌷b)) | lowered k (1⌷b) | ["λ", b]
+def mentions_level k t = t == var k ∨ has_parts t ∧ any (mentions_level k) (tail t)
+def lowered k t = if has_parts t | cons (head t) (map (lowered k) (tail t)) | (if head t == "var" ∧ k < 1⌷t | var (1⌷t - 1) | t)
+def has_parts t = ¬ (head t ∈ ["var", "U", "name"])

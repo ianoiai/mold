@@ -1,0 +1,16 @@
+use "bridge.hypha"
+use "../Π/closures.hypha"
+
+// closed x: the normal form of `x` by closures, once it is clear that the evaluator that checks types has the same
+def closed s [x, …ts]:
+  def u = evaluate s (symbol_of x)
+  map name_bridges (needed (extend ⊥) [u])
+  def new = normal (run [] ["name", u]) 0
+  new == read (quote (eval u typings) (evaluate_anywhere s u) 0) [] ∨ complain s ("the evaluators differ: " ++ shown new)
+  parsed (shown new) ts
+def name_bridges x = map (put names_of_bridges x) (take 1 (made_of x))
+def needed seen us
+  | empty us = []
+  | bound (head us) seen ∨ ¬ (bound (head us) program) = needed seen (tail us)
+  | ⊤ = let u = head us: let _ = put seen u ⊤: cons u (needed seen (concat [symbols_in (eval u program), made_of u, tail us]))
+def keywords = [["closed", closed]]

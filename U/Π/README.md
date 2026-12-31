@@ -25,6 +25,7 @@ A line that is just an expression shows its normal form and its type.
 | [`kept.hypha`](kept.hypha) | what was checked before, for [`./again`](#how-it-works-kepthypha) |
 | [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
 | [`print.hypha`](print.hypha) | normal code as text |
+| [`closures.hypha`](closures.hypha) | [another evaluator](#how-it-works-closureshypha), not used to check types yet |
 
 `U/≡/`, `U/□/`, `U/Γ/`, `U/⇓/`, `U/÷/`, `U/μ/` and `U/ν/` are on top of this.
 
@@ -288,6 +289,21 @@ type wanted has a gap there too: then the checker stops with "not a combiner", a
 A gap under a `λ` that isn't filled there becomes one outside, applied to what the `λ` takes (`raise`, Miller 1992), and `brings_out` moves one
 further out if what fills another one needs it there. Elsewhere, `gapless s start e` wants every gap since `start` filled, and puts
 what was found into the code. `Π.hypha` programs without gaps never get here: `noted "count"` stays the same.
+
+## How it works: closures.hypha
+
+In `values.hypha` a function is a function of hypha. Here all values are data: a function is an environment and a body (Landin 1964), as one gets from
+the other by defunctionalization (Reynolds 1972). A variable is a level, the number of binders around its own (de Bruijn 1972), in terms and in values.
+`shown` writes terms as Marvin Borner's language bruijn does, but with levels: `[[0]]` is `λ x y → x`, and `[[[0 2 (1 2)]]]` is S.
+
+`run` evaluates, `normal` gives the normal term. A level in a value is the same one in a term, so nothing is counted there. But without a binder, as in
+`f` for `λ x → f x`, the binders further in move (`lowered`), and so a closed term looks different at another depth. With indices in terms, as in
+Coquand (1996), it is the other way round. Compared on the proof in `U/⌢/fibrant/`, both are about as fast, and levels share a little more: most parts
+mention what is given at the start, whose levels stay the same.
+
+`rel t` is `t` run once more, with two values and a bridge between them for each variable (`run_rel`). `values.hypha` has to write a value as code for
+that and translate it, as Bernardy, Jansson and Paterson (2010) do for terms. Bridges of bridges are missing, and so are types other than `Π`, `U` and
+plain data. It has no types, so functions are compared as `λ`s and nothing else has an η rule.
 
 ## How it works: cases.hypha
 
