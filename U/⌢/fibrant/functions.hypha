@@ -1,0 +1,6 @@
+use "along.hypha"
+
+// functions from A to C and from B to D, that take what is related to what is related
+given {Γ : U 0} {A B : Γ → U 0} {R : Rel A B} {C : Π (c : Γ) → A c → U 0} {D : Π (c : Γ) → B c → U 0} (S : Π (c : Γ) (a : A c) (b : B c) → R c a b → C c a → D c b → U 0)
+def Functions (c : Γ) (f : Π (a : A c) → C c a) (g : Π (b : B c) → D c b) : U 0 = Π (a : A c) (b : B c) (r : R c a b) → S c a b r (f a) (g b)
+def Over (p : Point R) : C (pc p) (pa p) → D (pc p) (pb p) → U 0 = S (pc p) (pa p) (pb p) (pr p)

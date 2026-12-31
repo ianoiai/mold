@@ -1,0 +1,8 @@
+use "across-functions.hypha"
+use "along-functions.hypha"
+use "moves.hypha"
+
+// functions that take what is related to what is related are fibrant, if what they take and what they give is
+def functions : Π (n : ℕ) → ForFunctions n
+  | 0 Γ A B R C D S ha hb h k = base (go_right {S = S} h k) (go_left {S = S} h k)
+  | (suc n) Γ A B R C D S ha hb h k = step n (go_right {S = S} h k) (go_left {S = S} h k) (lift_right {S = S} h k) (lift_left {S = S} h k) (across_functions (functions n) {S = S} (lower_self _ ha) (lower_self _ hb) h k) (along_functions (functions n) {S = S} ha hb h k)

@@ -1,0 +1,28 @@
+use "shapes.hypha"
+
+// between R c a b and R c' a' b', and between bridges of A and of B
+def Across {Γ : U 0} {A B : Γ → U 0} (R : Rel A B) : Π (e : Ends (rel A) (rel B)) → R (c0 e) (a0 e) (b0 e) → R (c1 e) (a1 e) (b1 e) → U 0 = λ (e : Ends (rel A) (rel B)) → (rel R) (c0 e) (c1 e) (c2 e) (a0 e) (a1 e) (a2 e) (b0 e) (b1 e) (b2 e)
+def Along {Γ : U 0} {A B : Γ → U 0} (R : Rel A B) : Π (e : Sides (Br Γ) R) → (rel A) (d0 e) (d1 e) (d2 e) (p0 e) (p1 e) → (rel B) (d0 e) (d1 e) (d2 e) (q0 e) (q1 e) → U 0 = λ (e : Sides (Br Γ) R) (u : (rel A) (d0 e) (d1 e) (d2 e) (p0 e) (p1 e)) (v : (rel B) (d0 e) (d1 e) (d2 e) (q0 e) (q1 e)) → (rel R) (d0 e) (d1 e) (d2 e) (p0 e) (p1 e) u (q0 e) (q1 e) v (r0 e) (r1 e)
+
+data Fib {Γ : U 0} {A B : Γ → U 0} (R : Rel A B) : ℕ → U 1
+  | base : (Π (c : Γ) → A c → B c) → (Π (c : Γ) → B c → A c) → Fib R 0
+  | step : Π (n : ℕ) (r : Π (c : Γ) → A c → B c) (l : Π (c : Γ) → B c → A c) → (Π (c : Γ) (a : A c) → R c a (r c a)) → (Π (c : Γ) (b : B c) → R c (l c b) b) → Fib (Across R) n → Fib (Along R) n → Fib R (suc n)
+given {Γ : U 0} {A B : Γ → U 0} {R : Rel A B}
+def trr : Π {n : ℕ} → Fib R n → Π (c : Γ) → A c → B c
+  | (base r _) = r
+  | (step _ r _ _ _ _ _) = r
+def trl : Π {n : ℕ} → Fib R n → Π (c : Γ) → B c → A c
+  | (base _ l) = l
+  | (step _ _ l _ _ _ _) = l
+def liftr : Π {n : ℕ} (h : Fib R (suc n)) (c : Γ) (a : A c) → R c a (trr h c a)
+  | (step _ _ _ u _ _ _) = u
+def liftl : Π {n : ℕ} (h : Fib R (suc n)) (c : Γ) (b : B c) → R c (trl h c b) b
+  | (step _ _ _ _ v _ _) = v
+def across : Π {n : ℕ} → Fib R (suc n) → Fib (Across R) n
+  | (step _ _ _ _ _ x _) = x
+def along : Π {n : ℕ} → Fib R (suc n) → Fib (Along R) n
+  | (step _ _ _ _ _ _ y) = y
+
+given {Δ : U 0} (σ : Δ → Γ)
+def ends_at (e : Ends (rel (λ (d : Δ) → A (σ d))) (rel (λ (d : Δ) → B (σ d)))) : Ends (rel A) (rel B) = ends (σ (c0 e)) (σ (c1 e)) ((rel σ) (c0 e) (c1 e) (c2 e)) (a0 e) (a1 e) (a2 e) (b0 e) (b1 e) (b2 e)
+def sides_at (e : Sides (Br Δ) (λ (d : Δ) → R (σ d))) : Sides (Br Γ) R = sides (σ (d0 e)) (σ (d1 e)) ((rel σ) (d0 e) (d1 e) (d2 e)) (p0 e) (q0 e) (r0 e) (p1 e) (q1 e) (r1 e)

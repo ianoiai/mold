@@ -68,8 +68,23 @@ In Shulman's Narya, `isFib` is codata that is only seen along a bridge (2025): t
 It is codata as in [`U/ν/`](../ν), so it is no new rule. `maps` gives it for functions, `pairs` for pairs, `numbers` for ℕ. `from_inverses` is univalence: functions there
 and back between two types give a relation that can be crossed, and by `maps` so do functions on those types.
 
-In all of `isFib`, the last four follow from a line that says that `R a b` is fibrant too, for squares and so on. Here they are lines of their own, and nothing is said
+In all of `isFib`, the last four of these follow from a line that says that `R a b` is fibrant too, for squares and so on. Here they are lines of their own, and nothing is said
 about bridges between bridges. So this is what is true for sets.
+
+[`fibrant/`](fibrant) has all of it, for a relation between families of types over a context, by recursion on how many bridges further it goes: `Fib R n`.
+[`theorem.hypha`](fibrant/theorem.hypha) proves for every `n` that functions which take what is related to what is related are fibrant, if what they take is so for one
+bridge more, and what they give for as many. [`numbers.hypha`](fibrant/numbers.hypha) runs that for ℕ → ℕ.
+
+| | |
+|---|---|
+| `shapes`, `fibrant`, `along` | bridges with points over their ends, `Fib`, and what holds along a map |
+| `cube` | functions between a bridge's ends are three times functions, so by recursion they are fibrant |
+| `between`, `across-functions` | with that, bridges between what relates two functions are |
+| `turned`, `along-functions` | and so are those from what one function does to what the other does, with a cube turned around |
+| `same`, `retract`, `retracts` | what is there and back in a fibrant relation is fibrant, which puts arguments in another order |
+| `moves` | going right and left, and that one is related to where one gets |
+
+It takes two minutes to check, so `./check` doesn't, and agar draws these files without running them.
 
 ## How it works
 
