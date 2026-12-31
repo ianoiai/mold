@@ -19,14 +19,32 @@ def builtin x = reference x
 former "Π":
   arguments t = [argument type t.domain, argument ["Π", t.domain, λ _ → type] t.family]
   element t args end = λ a → element (t.family a) (append args [argument t.domain a]) end
-  read t v k:
-    def x = symbol ("x" ++ show k)
-    def y = variable_of t.domain x
-    def u = t.family y
-    short_unless (is_any u) (lambda x (quote u (as_function t v y) (k + 1)))
+  read t v k = if is_folded v | as_constant (eval (note v) (folding "names")) | read_function t v k
   same t a b k = let x = variable_of t.domain (symbol ("x" ++ show k)): same (t.family x) (a x) (b x) (k + 1)
   wrong = "a function"
 
+def read_function t v k:
+  def x = symbol ("x" ++ show k)
+  def y = variable_of t.domain x
+  def u = t.family y
+  short_unless (is_any u) (lambda x (quote u (as_function t v y) (k + 1)))
+// functions that were found for something left out are in normal code by themselves, not written out, as long as `folding "on"`
+def folds = extend ⊥
+def folding x = eval (symbol x) folds
+def fold x v = put folds (symbol x) v
+def forget_folds _ = let _ = fold "codes" []: map (λ x → fold x (extend ⊥)) ["made", "names", "variables"]
+fold "on" ⊥
+forget_folds 0
+def is_folded v = folding "on" ∧ has_name v
+def name_of_value v = note v
+def has_name v = kind v == "function" ∧ note v ∧ bound (note v) (folding "names")
+def folded x v = if kind v == "function" | (let f = noted v x: let _ = put (folding "names") x f: f) | v
+def with_folds on make:
+  def before = folding "on"
+  fold "on" on
+  def v = make 0
+  fold "on" before
+  v
 // what was made when its type was a gap doesn't know yet that it is a function
 def as_function t v = if tag v == "stuck" | unquote t v.unstuck | v
 def as_functions t v = if tag t == "Π" | (let f = as_function t v: λ x → as_functions (t.family x) (f x)) | v
@@ -52,6 +70,7 @@ def lambda x b = [symbol "%λ", [x], b]
 def abstracted xs c = if empty xs | c | lambda (head xs) (abstracted (tail xs) c)
 def as_constant v = [symbol "%constant", v]
 def variable_of t x = let _ = bound note_all typings ∧ put typings x t: unquote t (λ _ → x)
+def fillings = extend ⊥                                             // of what was left out, and of bridges of it: its code
 def typings = extend ⊥                                      // of a name: its type. Of every variable too, if there is a `note_all`
 def note_all = symbol "%all"
 
@@ -119,6 +138,6 @@ def fits t u
   | ⊤ = how (tag t) "fits" (equal type) t u
 former "Π":
   fits t u = equal type t.domain u.domain ∧ (let y = someone t.domain: fits (t.family y) (u.family y))
-def again s t v = evaluate s (quote t v 0)
+def again s t v = evaluate s (with_folds ⊤ λ _ → quote t v 0)
 def typed code t = [symbol "%typed", t, code]
 def program = extend ⊥

@@ -276,6 +276,11 @@ by cases; then it is a `debt`, which is looked at again when more is known (`pay
 equal, so what `meets` does on the way isn't trusted. It is trusted that these have been compared, and that what fills a gap fits in its universe
 (`is_small`), which is asked again when a part of it is filled later (`refresh`).
 
+A type may repeat what was found for `{}` a hundred times. So a function that was found and has no gaps left gets a name (`with_a_name`), and
+`meet_with` first compares code where it is only that: `[%constant f]`. Two of these are equal if they are the same `f`. If that doesn't settle
+it, both are compared written out, so names can save work but not change what is equal. Kovács' smalltt also compares names before it
+unfolds them. Names are for one definition, and are forgotten when a case decides a variable (`forget_folds`).
+
 Filling one can show that something else is a function. So the type of a gap that has it in it is made again (`renewed`), a call looks at its type
 again if its argument filled something, and gives on what `as_functions` makes of a value whose own type was a gap. That isn't enough if the
 type wanted has a gap there too: then the checker stops with "not a combiner", and what is missing has to be given, as `{A = ...}`.

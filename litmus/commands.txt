@@ -1,3 +1,5 @@
+$ hypha U/⌢/fibrant/numbers.hypha
+"5 : ℕ"
 $ compile wasm spore/spore.hypha $(printf "%s.hypha " $files) | cmp - gen/spore.wasm
 $ hypha --left spore/spore.hypha $(printf "%s.hypha " $files)
 $ printf 'def same x = x\ndef quoted x = (ϝ y e → y) x\n' > _left.hypha

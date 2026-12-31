@@ -1,5 +1,5 @@
-"682564099-905857579"
-"979513569-567218277"
+"326146844-1043765632"
+"135602362-663563202"
 ((#%group 1 use "../Π/rules.hypha") (#%group 3 def finished_with) (#%group 4 def final s ts) (#%group 7 def sealed s ts) (#%group 14 def keywords))
 (%use "../Π/rules.hypha")
 (%define finished_with (extend ⊥))

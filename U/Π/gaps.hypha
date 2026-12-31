@@ -4,16 +4,15 @@ keywords "../../spore/host.hypha"
 host char
 
 // what was left out: its symbol, where it stands, its type, what it was said_as, and when it was left out
-record gap: gap_name home gap_sort said_as left_at
+record gap: gap_name home gap_sort said_as left_at gaps_in_sort
 record debt: debt_scope debt_sort first_side second_side due_since     // two values that must be the same once more gaps are filled
 record filling: filled_name filling_home filling_sort
 
 def gaps = extend ⊥
-def fillings = extend ⊥                                             // of a name: its code
 def noted x = eval (symbol x) gaps
 def note x v = put gaps (symbol x) v
 note "count" 0
-def forget_gaps _ = map (λ x → note x []) ["open", "filled", "debts"]
+def forget_gaps _ = let _ = forget_folds 0: let _ = fold "on" ⊥: map (λ x → note x []) ["open", "filled", "debts"]
 forget_gaps 0
 def count_on _ = let n = noted "count" + 1: let _ = note "count" n: n
 def are_gaps _ = ¬ (empty (noted "open") ∧ empty (noted "filled"))
@@ -22,7 +21,7 @@ def new_gap s t x:
   def u = unique (symbol "_")
   assign s u (variable_of t u)
   put typings u t
-  note "open" (cons (gap u s t x (count_on 0)) (noted "open"))
+  note "open" (cons (gap u s t x (count_on 0) (gaps_of_type t)) (noted "open"))
   typed u t
 def open_gap u = let found = filter (λ g → g.gap_name == u) (noted "open"): ¬ (empty found) ∧ head found
 def is_gap t = tag t == "stuck" ∧ are_gaps 0 ∧ kind (first_of (t.unstuck 0)) == "symbol" ∧ open_gap (first_of (t.unstuck 0)) ≠ ⊥
@@ -43,26 +42,41 @@ def fill_gap g c:
   ⊤
 // a gap may be a function now that more of its type is known
 def renewed x g:
-  def c = quote type g.gap_sort 0
-  if mentions x c
-  | def t = evaluate g.home (with_fillings c)
+  if ¬ (x ∈ g.gaps_in_sort)
+  | g
+  | def t = evaluate g.home (with_fillings (quote type g.gap_sort 0))
     decide g.home g.gap_name (variable_of t g.gap_name)
     put typings g.gap_name t
-    gap g.gap_name g.home t g.said_as g.left_at
-  | g
+    gap g.gap_name g.home t g.said_as g.left_at (gaps_of_type t)
+def gaps_of_type t = map (λ g → g.gap_name) (gaps_in (quote type t 0))
 // a type in one that was found before may be bigger than it seemed
 def refresh f:
-  def v = evaluate f.filling_home (eval f.filled_name fillings)
+  def c = eval f.filled_name fillings
+  def v = (if has_gaps c | evaluate f.filling_home c | with_a_name f c)
   decide f.filling_home f.filled_name v
   is_small f.filling_sort v ∨ complain f.filling_home "what was left out is too big for its universe"
+
+// what is the same code and type as something with a name gets that name
+def with_a_name f c:
+  def key = [c, quote type (again f.filling_home type f.filling_sort) 0]
+  def before = filter (λ p → head p == key) (folding "codes")
+  if empty before
+  | def v = folded f.filled_name (evaluate f.filling_home c)
+    fold "codes" (cons [key, v] (folding "codes"))
+    v
+  | 1⌷(head before)
 
 // make two values of a type the same by filling gaps, as in Miller (1991). What can't be said yet is owed
 def meets s t a b = meets_since (debt s t a b (count_on 0))
 def meets_since d:
   def t = again d.debt_scope type d.debt_sort
-  def p = normal_code d.debt_scope t d.first_side
-  def q = normal_code d.debt_scope t d.second_side
-  meet_codes d t p q
+  meet_with ⊤ d t ∨ meet_with ⊥ d t
+// first with what was found by its name, which is much shorter, then with all written out
+def meet_with folds_too d t:
+  def side v = with_folds folds_too λ _ → normal_code d.debt_scope t v
+  def p = side d.first_side
+  def q = side d.second_side
+  if folds_too | p == q ∨ advances p q ∧ meets_since d | meet_codes d t p q
 def meet_codes d t p q
   | p == q ∨ is_any t ∧ fits (evaluate d.debt_scope p) (evaluate d.debt_scope q) = ⊤
   | advances p q = meets_since d
@@ -81,7 +95,13 @@ def says_little f = kind f == "symbol" ∧ (open_gap f ∨ bound f program ∧ f
 def advance_all ps qs
   | empty ps = ⊥
   | ⊤ = let first_did = advances (head ps) (head qs): let more_did = advance_all (tail ps) (tail qs): first_did ∨ more_did
-def fills p q = kind (first_of p) == "symbol" ∧ (let g = open_gap (first_of p): g ∧ fills_gap g (given_to_it p []) q)
+def fills p q = kind (first_of p) == "symbol" ∧ (let g = open_gap (first_of p): g ∧ fills_gap g (given_to_it p []) (written_out q))
+// with what is in code by its name as code again
+def code_of_name x = let c = eval x fillings: if kind c == "function" | c 0 | c
+def written_out c
+  | kind c ≠ "list" ∨ empty c = c
+  | name (head c) == "%constant" = (if has_name (1⌷c) | written_out (code_of_name (name_of_value (1⌷c))) | c)
+  | ⊤ = map written_out c
 def given_to_it p xs = if kind p == "list" | given_to_it (head p) (cons (pattern_of (1⌷p)) xs) | xs
 // normal code has `λ x → f x` for a variable f
 def pattern_of c

@@ -449,6 +449,7 @@ def can_be t a b = tag a == "stuck" ∧ kind (a.unstuck 0) == "symbol" ∧ ¬ (m
 def solved s x c:
   def all = cons [x, c] (if known s (symbol "%solved") | evaluate s (symbol "%solved") | [])
   assign s (symbol "%solved") all
+  forget_folds 0
   map (λ e → decide s (head e) (evaluate s (1⌷e))) all
   ⊤
 
