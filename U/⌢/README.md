@@ -18,6 +18,7 @@ translated into the proof is from Bernardy, Jansson and Paterson (2010), and as 
 | [`fibrant.hypha`](fibrant.hypha) | bridges between types that can be crossed |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
 | [`litmus-fibrant.hypha`](litmus-fibrant.hypha) | those for `fibrant.hypha` |
+| [`related.hypha`](related.hypha), [`litmus-related.hypha`](litmus-related.hypha) | a definition with bridges of a variable, used from another file |
 
 ## What a bridge is
 
@@ -83,7 +84,7 @@ data types and cases go through the same checks as those one writes. So a mistak
 evaluates it without a check. What one writes is still checked, with `rel x` as another variable.
 
 **Values.** `reflected A x` is the code of `rel x`. With a value for `x`, `reflection` reads that as code and translates it. For what is still unknown in it, `with_values` has a
-bridge again, by its type in `typings`. A bridge that was made in another file is found by `homes`.
+bridge again, by its type in `typings`. A bridge that was made in another file is found by `homes`, and so is what else `x` has become that `reflection`'s own file doesn't have (`evaluate_anywhere`).
 
 **Cases.** Each clause is translated by itself: a pattern becomes two `_` and a pattern for the bridge between them. A variable in a later
 clause can be for all that earlier ones left over, but its bridge must say which constructor that is. So `split_by` takes it apart.

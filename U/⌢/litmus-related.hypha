@@ -1,0 +1,16 @@
+use "related.hypha"
+keywords "../../litmus/litmus.hypha"
+
+data Box : U 0
+  | box : ℕ → Box
+def held : Box → ℕ
+  | (box n) = n
+data Same {A : U 0} (a : A) : A → U 0
+  | this : Same a a
+bridge held
+bridge Same
+
+litmus:          // A in `Along` becomes something that `related.hypha` doesn't have
+  "this' ℕ ℕ (λ x0 → λ x1 → ℕ' x0 x1) 0 0 zero' : Same' ℕ ℕ (λ x0 → λ x1 → ℕ' x0 x1) 0 0 zero' 0 0 zero' (this ℕ 0) (this ℕ 0)":
+    def f (b : Box) (s : Same (held b) (held b)) : Along (λ (x : Box) → Same (held x) (held x)) b b (rel b) s s = rel s
+    f (box 0) this
