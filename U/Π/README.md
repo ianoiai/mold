@@ -25,7 +25,7 @@ A line that is just an expression shows its normal form and its type.
 | [`kept.hypha`](kept.hypha) | what was checked before, for [`./again`](#how-it-works-kepthypha) |
 | [`cases.hypha`](cases.hypha) | are a function's cases enough, and does it stop? |
 | [`print.hypha`](print.hypha) | normal code as text |
-| [`closures.hypha`](closures.hypha) | [another evaluator](#how-it-works-closureshypha), not used to check types yet |
+| [`closures.hypha`](closures.hypha), [`litmus-closures.hypha`](litmus-closures.hypha) | [another evaluator](#how-it-works-closureshypha), not used to check types yet |
 
 `U/≡/`, `U/□/`, `U/Γ/`, `U/⇓/`, `U/÷/`, `U/μ/` and `U/ν/` are on top of this.
 
@@ -302,8 +302,14 @@ Coquand (1996), it is the other way round. Compared on the proof in `U/⌢/fibra
 mention what is given at the start, whose levels stay the same.
 
 `rel t` is `t` run once more, with two values and a bridge between them for each variable (`run_rel`). `values.hypha` has to write a value as code for
-that and translate it, as Bernardy, Jansson and Paterson (2010) do for terms. Bridges of bridges are missing, and so are types other than `Π`, `U` and
-plain data. It has no types, so functions are compared as `λ`s and nothing else has an η rule.
+that and translate it, as Bernardy, Jansson and Paterson (2010) do for terms. A bridge between bridges is only a `["square", ...]`, which can be
+compared but not looked into. Types other than `Π`, `U` and plain data are missing. It has no types, so functions are compared as `λ`s and nothing
+else has an η rule.
+
+What was left out is a name that gets a value later, in `found`. `now` looks that up when somebody wants to know what a value is, as Kovács does in
+elaboration-zoo, so nothing has to be written out and read again when something is found. `unify` makes two values the same, by Miller's patterns (1991)
+as in `gaps.hypha`. What it can't say yet is owed until `settle`. On the problems from eight definitions in `U/⌢/fibrant/` it finds the same as
+`gaps.hypha`. It doesn't check yet that what it finds fits in its universe.
 
 ## How it works: cases.hypha
 

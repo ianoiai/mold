@@ -25,11 +25,13 @@ def shown t
   | head t == "Π" = "Π " ++ shown_inside (1⌷t) ++ " " ++ shown_inside (2⌷t)
   | head t == "U" = "U " ++ show (1⌷t)
   | head t == "name" = stem (name (1⌷t))
+  | head t == "square" = "?"
   | ⊤ = "rel " ++ shown_inside (1⌷t)
 def shown_inside t = if head t ∈ ["var", "λ", "name"] | shown t | "(" ++ shown t ++ ")"
 
 // values, all of them data: ["λ", env, b] ["Π", A, F] ["U", n], ["call", x, vs] for a level, a name or ["rel", x] of one,
-// and ["λ'", as, os, bs, b, vs] for a bridge of a function
+// ["λ'", as, os, bs, b, vs] for a bridge of a function,
+// and ["square", ...] for a bridge between bridges, which nobody may look into yet
 def run env t
   | head t == "var" = (1⌷t)⌷env
   | head t == "app" = apply (run env (1⌷t)) (run env (2⌷t))
@@ -41,19 +43,23 @@ def run env t
 def apply f a
   | head f == "λ" = run (append (1⌷f) [a]) (2⌷f)
   | head f == "call" = called_with (1⌷f) (append (2⌷f) [a])
+  | head f == "square" = ["square", f, a]
   | ⊤ = with_three f a
 def called_with x vs:
   def cs = cases_of x
-  if cs ∧ length vs == head cs | first_case x (1⌷cs) vs | ["call", x, vs]
-def first_case x cs vs:
+  def v = cs ∧ length vs == head cs ∧ first_case (1⌷cs) vs
+  if v | v | ["call", x, vs]
+def called_with_all f vs = if empty vs | f | called_with_all (apply f (head vs)) (tail vs)
+// ⊥ if a variable is in the way
+def first_case cs vs:
   def env = matches (head (head cs)) vs []
-  if env == "no" | first_case x (tail cs) vs | (if env == "stuck" | ["call", x, vs] | run env (1⌷(head cs)))
+  if env == "no" | first_case (tail cs) vs | env ≠ "stuck" ∧ run env (1⌷(head cs))
 // what the variables of patterns are
 def matches ps vs env
   | empty ps = env
   | ⊤ = (let e = match_one (head ps) (head vs) env: if kind e == "string" | e | matches (tail ps) (tail vs) e)
-def match_one p v env
-  | p == "x" = append env [v]
+def match_one p v env = if p == "x" | append env [v] | match_shape p (now v) env
+def match_shape p v env
   | head v ≠ "call" ∨ ¬ (is_maker (1⌷v)) = "stuck"
   | 1⌷v == p.maker = matches p.inner (drop p.parameters (2⌷v)) env
   | ⊤ = "no"
@@ -81,24 +87,25 @@ def run_rel as os bs t
   | head t == "app" = to_three (run_rel as os bs (1⌷t)) (run as (2⌷t)) (run os (2⌷t)) (run_rel as os bs (2⌷t))
   | head t == "λ" = ["λ'", as, os, bs, 1⌷t, []]
   | head t == "Π" = between_functions (run as (1⌷t)) (run os (1⌷t)) (run_rel as os bs (1⌷t)) (run_rel as os bs (2⌷t))
-  | head t == "rel" = no_squares 0
+  | head t == "rel" ∧ mentions_any t = ["square", as, os, bs, t]
   | ⊤ = bridge_of_value (run as t)
+def mentions_any t = head t == "var" ∨ has_parts t ∧ any mentions_any (tail t)
 def bridge_at [vs, bs] i = let n = length vs: if i < n | bridge_of_value (i⌷vs) | (i - n)⌷bs
-def bridge_of_value v
-  | head v == "call" = bridge_of_call (bridge_of_name (1⌷v)) (2⌷v)
+def bridge_of_value v0:
+  def v = now v0
+  if head v == "call" | bridge_of_call (bridge_of_name (1⌷v)) (2⌷v) | bridge_of_other v
+def bridge_of_other v
   | head v == "λ" = ["λ'", 1⌷v, 1⌷v, [1⌷v, []], 2⌷v, []]
   | head v == "Π" = between_functions (1⌷v) (1⌷v) (bridge_of_value (1⌷v)) (bridge_of_value (2⌷v))
   | head v == "U" = ["λ", [v], relations]
-  | ⊤ = no_squares 0
+  | ⊤ = ["square", v]
 def bridge_of_call f vs = if empty vs | f | bridge_of_call (to_three f (head vs) (head vs) (bridge_of_value (head vs))) (tail vs)
 def to_three f a b c = apply (apply (apply f a) b) c
 def with_three [_, as, os, bs, b, vs] v = if length vs < 2 | ["λ'", as, os, bs, b, append vs [v]] | run_rel (append as [head vs]) (append os [1⌷vs]) [head bs, append (1⌷bs) [v]] b
 def names_of_bridges = extend ⊥                             // of a name: the name of its bridge
 def bridge_of_name x
-  | kind x == "list" = no_squares 0
   | kind x == "symbol" ∧ bound x names_of_bridges = value_of_name (eval x names_of_bridges)
   | ⊤ = ["call", ["rel", x], []]
-def no_squares _ = error "there is no bridge between bridges yet"
 // λ a b → a → b → U: [[Π 1 [Π 2 [0]]]], where 0 is the universe
 def relations = ["λ", ["Π", var 1, ["λ", ["Π", var 2, ["λ", var 0]]]]]
 // λ f g → Π (x : A) (y : B) (p : R x y) → F x y p (f x) (g y): [[Π 0 [Π 1 [Π (2 6 7) [3 6 7 8 (4 6) (5 7)]]]]], where 0 to 3 are A, B, R and F
@@ -106,9 +113,10 @@ def between_functions a b r f = ["λ", [a, b, r, f], functions_between]
 def functions_between = ["λ", ["Π", var 0, ["λ", ["Π", var 1, ["λ", ["Π", calls_of (var 2) [var 6, var 7], ["λ", calls_of (var 3) [var 6, var 7, var 8, app (var 4) (var 6), app (var 5) (var 7)]]]]]]]]
 
 // normal terms, with `f` for `λ x → f x`. A level in a value is the same one in a term
-def normal v k
+def normal v k = normal_now (now v) k
+def normal_now v k
   | head v == "call" = normal_call (normal_head (1⌷v)) (2⌷v) k
-  | head v == "U" = v
+  | head v == "U" ∨ head v == "square" = v
   | head v == "Π" = ["Π", normal (1⌷v) k, ["λ", normal_body (2⌷v) k]]
   | ⊤ = short (normal_body v k) k
 def normal_body f k = normal (apply f ["call", k, []]) (k + 1)
@@ -118,4 +126,98 @@ def normal_head x = if kind x == "number" | var x | (if kind x == "list" | ["rel
 def short b k = if head b == "app" ∧ 2⌷b == var k ∧ ¬ (mentions_level k (1⌷b)) | lowered k (1⌷b) | ["λ", b]
 def mentions_level k t = t == var k ∨ has_parts t ∧ any (mentions_level k) (tail t)
 def lowered k t = if has_parts t | cons (head t) (map (lowered k) (tail t)) | (if head t == "var" ∧ k < 1⌷t | var (1⌷t - 1) | t)
-def has_parts t = ¬ (head t ∈ ["var", "U", "name"])
+def has_parts t = ¬ (head t ∈ ["var", "U", "name", "square"])
+
+// what was left out is a name `x` in `found`, once it has a value. `now` looks a value's head up, and a call by cases may go on then
+record gap: seen_there gap_type                             // can its value mention this name? And the type of the gap, a term
+def state = extend ⊥
+def start_over _ = let _ = put state (symbol "debts") []: let _ = put state (symbol "number") 0: map (λ x → put state (symbol x) (extend ⊥)) ["gaps", "found"]
+def table x = eval (symbol x) state
+start_over 0
+def owe d = put state (symbol "debts") (cons d (table "debts"))
+def give x v = let _ = put state (symbol "number") (table "number" + 1): let _ = put (table "found") x v: ⊤
+def is_found x = kind x == "symbol" ∧ bound x (table "found")
+def is_open x = kind x == "symbol" ∧ bound x (table "gaps") ∧ ¬ (is_found x)
+def now v = if head v == "call" | now_called v (1⌷v) (2⌷v) | v
+def now_called v x vs
+  | is_found x = now (called_with_all (eval x (table "found")) vs)
+  | kind x == "list" = (let w = now ["call", 1⌷x, []]: if w == ["call", 1⌷x, []] | v | now (called_with_all (bridge_of_value w) vs))
+  | ⊤:
+      def cs = cases_of x
+      def w = cs ∧ head cs ≤ length vs ∧ first_case (1⌷cs) (take (head cs) vs)
+      (if w | now (called_with_all w (drop (head cs) vs)) | v)
+
+// make two values the same by finding gaps, as in Miller (1991). `up`: are they types, where `U 0` will do for `U 1`? What can't be said yet is owed
+def unify up k a0 b0:
+  def a = now a0
+  def b = now b0
+  if is_gap_call a ∨ is_gap_call b
+  | find k a b ∨ find k b a ∨ normal a k == normal b k ∨ later up k a b
+  | unify_now up k a b
+def is_gap_call v = head v == "call" ∧ is_open (1⌷v)
+def later up k a b = let _ = owe [up, k, a, b]: ⊤
+def is_function v = head v == "λ" ∨ head v == "λ'"
+def unify_now up k a b
+  | is_function a ∨ is_function b = unify ⊥ (k + 1) (apply a ["call", k, []]) (apply b ["call", k, []])
+  | head a == "call" ∧ head b == "call" = unify_calls up k a b
+  | head a ≠ head b = ⊥
+  | head a == "square" = a == b ∨ unify_squares k (tail a) (tail b)
+  | head a == "U" = 1⌷a == 1⌷b ∨ up ∧ 1⌷b < 1⌷a
+  | ⊤ = unify ⊥ k (1⌷a) (1⌷b) ∧ unify up (k + 1) (apply (2⌷a) ["call", k, []]) (apply (2⌷b) ["call", k, []])
+// made of the same things in the same way: a value, a call, or environments and a term
+def unify_squares k as bs
+  | length as ≠ length bs = ⊥
+  | length as < 3 = unify_all k as bs
+  | ⊤ = 3⌷as == 3⌷bs ∧ unify_all k (values_in as) (values_in bs)
+def values_in [as, os, [vs, bs], _] = concat [as, os, vs, bs]
+def unify_calls up k a b
+  | cases_of (1⌷a) ∨ cases_of (1⌷b) = (let s = normal a k: let t = normal b k: s == t ∨ (has_open s ∨ has_open t) ∧ later up k a b)
+  | is_rel_head (1⌷a) ∧ is_rel_head (1⌷b) = unify ⊥ k ["call", 1⌷(1⌷a), []] ["call", 1⌷(1⌷b), []] ∧ unify_all k (2⌷a) (2⌷b)
+  | 1⌷a == 1⌷b = unify_all k (2⌷a) (2⌷b)
+  | ⊤ = (waits_in_rel (1⌷a) ∨ waits_in_rel (1⌷b)) ∧ later up k a b
+def is_rel_head x = kind x == "list"
+def waits_in_rel x = if is_rel_head x | waits_in_rel (1⌷x) | is_open x
+def unify_all k as bs = if empty as ∨ empty bs | empty as ∧ empty bs | unify ⊥ k (head as) (head bs) ∧ unify_all k (tail as) (tail bs)
+def has_open t = head t == "name" ∧ is_open (1⌷t) ∨ has_parts t ∧ any has_open (tail t)
+// `?x y z` for different variables `y` and `z` is a term that mentions no others but those that `x` can see
+def find k a b:
+  def g = is_gap_call a ∧ eval (1⌷a) (table "gaps")
+  g ∧ (let xs = map (λ v → normal v k) (2⌷a): are_variables_now xs ∧ found_as k (1⌷a) g xs (normal b k))
+def are_variables_now xs = empty xs ∨ is_variable_now (head xs) ∧ ¬ (head xs ∈ tail xs) ∧ are_variables_now (tail xs)
+def is_variable_now t = head t == "var" ∨ head t == "name" ∧ ¬ (is_open (1⌷t)) ∧ ¬ (bound (1⌷t) program)
+def found_as k x g xs t:
+  if mentions_term ["name", x] t ∨ ¬ (moves_out g t)
+  | ⊥
+  | def u = moved g k xs t
+    u ∧ has_no_bad u ∧ (give x (run [] (with_binders (length xs) u)))
+def mentions_term x t = t == x ∨ has_parts t ∧ any (mentions_term x) (tail t)
+def with_binders n t = if n == 0 | t | ["λ", with_binders (n - 1) t]
+// what was `k` deep is as deep as there are `xs`
+def moved g k xs t:
+  def i = position t xs 0
+  if i ≠ ⊥
+  | var i
+  | if has_parts t
+    | cons (head t) (map (moved g k xs) (tail t))
+    | (if head t == "var" | (if k ≤ 1⌷t | var (1⌷t - k + length xs) | ["bad"]) | (if head t ≠ "name" | (if head t == "square" ∧ ¬ (k == 0 ∧ empty xs) | ["bad"] | t) | (if is_found (1⌷t) | moved g k xs ["name", 1⌷(now ["call", 1⌷t, []])] | (if is_seen_by g (1⌷t) | t | ["bad"]))))
+def has_no_bad t = head t ≠ "bad" ∧ ¬ (has_parts t ∧ any (λ u → ¬ (has_no_bad u)) (tail t))
+def position t xs i = if empty xs | ⊥ | (if head xs == t | i | position t (tail xs) (i + 1))
+def is_seen_by g x = bound x program ∨ g.seen_there x
+// a gap in `t` that is further in than `g` becomes one that `g` can see, if its type can be said there
+def moves_out g t:
+  if ¬ (has_parts t)
+  | head t ≠ "name" ∨ ¬ (is_open (1⌷t)) ∨ g.seen_there (1⌷t) ∨ moves_one_out g (1⌷t)
+  | ¬ (any (λ u → ¬ (moves_out g u)) (tail t))
+def moves_one_out g x:
+  def h = eval x (table "gaps")
+  def t = normal (run [] h.gap_type) 0
+  def u = moves_out g t ∧ moved g 0 [] (normal (run [] t) 0)
+  u ∧ has_no_bad u ∧ (let y = unique x: let _ = new_gap_at y (gap (λ z → z == y ∨ g.seen_there z) u): give x ["call", y, []])
+def new_gap_at x g = put (table "gaps") x g
+// what is owed, as long as something was found
+def settle _:
+  def ds = table "debts"
+  def before = table "number"
+  put state (symbol "debts") []
+  def went_well = ¬ (any (λ [up, k, a, b] → ¬ (unify up k a b)) ds)
+  went_well ∧ (if table "number" == before | empty (table "debts") | settle 0)

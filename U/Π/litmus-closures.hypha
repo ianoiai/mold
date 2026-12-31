@@ -1,0 +1,27 @@
+use "closures.hypha"
+keywords "../../litmus/litmus.hypha"
+
+def x = symbol "x"
+def f = symbol "f"
+def y = symbol "y"
+def free v = ["call", v, []]
+def level i = ["call", i, []]
+def gap_with x vs = ["call", x, vs]
+// what is found for gaps `x` and `y`, which can see `f`, if this is the same, for two levels around it
+def found a b:
+  start_over 0
+  map (λ g → new_gap_at g (gap (λ v → v ∈ [f, x, y]) ["U", 0])) [x, y]
+  if ¬ (unify ⊥ 2 a b) | "not the same" | (if settle 0 | shown (normal (free x) 0) | "not found")
+
+litmus:
+  "f" = found (free x) (free f)
+  "[[f 1 0]]" = found (gap_with x [level 0, level 1]) (gap_with f [level 1, level 0])
+  "[[0]]" = found (gap_with x [level 0, level 1]) (level 0)
+  // it can't see 1, and nothing follows if it is given the same thing twice
+  "not found" = found (gap_with x [level 0]) (level 1)
+  "not found" = found (gap_with x [level 0, level 0]) (level 0)
+  "not found" = found (free x) (gap_with f [free x])
+  "not the same" = found (gap_with f [level 0]) (gap_with f [level 1])
+  "not the same" = found ["U", 0] ["U", 1]
+  // the first is owed until the second says what `y` is
+  "[U 0]" = found (gap_with f [gap_with x [free y], free y]) (gap_with f [["U", 0], free f])
