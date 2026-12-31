@@ -1,0 +1,13 @@
+use "functions.hypha"
+
+// functions moved to the other side, by moving what they take back and what they give
+given {Γ : U 0} {A B : Γ → U 0} {R : Rel A B} {C : Π (c : Γ) → A c → U 0} {D : Π (c : Γ) → B c → U 0} {S : Π (c : Γ) (a : A c) (b : B c) → R c a b → C c a → D c b → U 0}
+def go_right {n m : ℕ} (h : Fib R (suc n)) (k : Fib (Over S) m) (c : Γ) (f : Π (a : A c) → C c a) (b : B c) : D c b = trr k (point c (trl h c b) b (liftl h c b)) (f (trl h c b))
+def go_left {n m : ℕ} (h : Fib R (suc n)) (k : Fib (Over S) m) (c : Γ) (g : Π (b : B c) → D c b) (a : A c) : C c a = trl k (point c a (trr h c a) (liftr h c a)) (g (trr h c a))
+
+// moved along a square, from one argument to another
+given {n : ℕ} (h : Fib R (suc (suc n))) (k : Fib (Over S) (suc n)) (c : Γ)
+def carry_left (f : Π (a : A c) → C c a) (a a1 : A c) (a2 : (rel A) c c (rel c) a a1) (b : B c) (r : R c a b) (r1 : R c a1 b) (r2 : (rel R) c c (rel c) a a1 a2 b b (rel b) r r1) (y : D c b) (w : S c a1 b r1 (f a1) y) : S c a b r (f a) y = trl (across k) (ends (point c a b r) (point c a1 b r1) ((rel (point Γ A B R)) c c (rel c) a a1 a2 b b (rel b) r r1 r2) (f a) (f a1) ((rel f) a a1 a2) y y (rel y)) w
+def carry_right (g : Π (b : B c) → D c b) (a : A c) (b1 b : B c) (b2 : (rel B) c c (rel c) b1 b) (r1 : R c a b1) (r : R c a b) (r2 : (rel R) c c (rel c) a a (rel a) b1 b b2 r1 r) (x : C c a) (w : S c a b1 r1 x (g b1)) : S c a b r x (g b) = trr (across k) (ends (point c a b1 r1) (point c a b r) ((rel (point Γ A B R)) c c (rel c) a a (rel a) b1 b b2 r1 r r2) x x (rel x) (g b1) (g b) ((rel g) b1 b b2)) w
+def lift_right (f : Π (a : A c) → C c a) (a : A c) (b : B c) (r : R c a b) : S c a b r (f a) (go_right h k c f b) = carry_left f a (trl h c b) (trl (along h) (sides c c (rel c) a b r (trl h c b) b (liftl h c b)) (rel b)) b r (liftl h c b) (liftl (along h) (sides c c (rel c) a b r (trl h c b) b (liftl h c b)) (rel b)) (go_right h k c f b) (liftr k (point c (trl h c b) b (liftl h c b)) (f (trl h c b)))
+def lift_left (g : Π (b : B c) → D c b) (a : A c) (b : B c) (r : R c a b) : S c a b r (go_left h k c g a) (g b) = carry_right g a (trr h c a) b (trr (along h) (sides c c (rel c) a (trr h c a) (liftr h c a) a b r) (rel a)) (liftr h c a) r (liftr (along h) (sides c c (rel c) a (trr h c a) (liftr h c a) a b r) (rel a)) (go_left h k c g a) (liftl k (point c a (trr h c a) (liftr h c a)) (g (trr h c a)))

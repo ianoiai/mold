@@ -83,9 +83,11 @@ def readme t i from fresh:
 | c == "`" = code_until (past (λ c → ¬ (c == "`" ∨ c == "\n")) t (i + 1)) t (i + 1) from
 | ⊤ = readme t (i + size c) from (c == "\n")
 def code_until end t i from = [part t from i, code (part t i end), readme t (end + size (char t end)) end (char t end == "\n")]
+// drawn without running it, so its names don't lead anywhere
+def takes_long = starts_in "U/⌢/fibrant/"
 def glossed file
   | ends_in ".md" file = readme (file_text file) 0 0 ⊤
-  | ends_in ".vau" file = code (file_text file)
+  | ends_in ".vau" file ∨ takes_long file = code (file_text file)
   | ⊤ = glossed_groups file
 def value_in file x = let v = eval (symbol x) (values_of file): if kind v == "function" | v 0 | v
 def glossed_groups file:

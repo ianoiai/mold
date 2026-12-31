@@ -1,0 +1,4 @@
+use "between.hypha"
+
+given {n : ℕ} (P : ForFunctions n) {Γ : U 0} {A B : Γ → U 0} {R : Rel A B} {C : Π (c : Γ) → A c → U 0} {D : Π (c : Γ) → B c → U 0} {S : Π (c : Γ) (a : A c) (b : B c) → R c a b → C c a → D c b → U 0}
+def across_functions (ha : Self A (suc n)) (hb : Self B (suc n)) (h : Fib R (suc (suc n))) (k : Fib (Over S) (suc n)) : Fib (Across (Functions S)) n = for_across P ha hb h k {Δ = Ends (rel (λ (c : Γ) → Π (a : A c) → C c a)) (rel (λ (c : Γ) → Π (b : B c) → D c b))} c0 c1 c2 a0 a1 a2 b0 b1 b2

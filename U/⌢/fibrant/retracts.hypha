@@ -1,0 +1,5 @@
+use "retract.hypha"
+
+def retract : Π (n : ℕ) → ForRetracts n
+  | 0 _ _ _ _ _ _ _ ia ra oa ib rb ob ir rr or h = base (right ia rb h) (left ra ib h)
+  | (suc n) _ _ _ _ _ _ _ ia ra oa ib rb ob ir rr or h = retract_step ia ra oa ib rb ob ir rr or (retract n) h
