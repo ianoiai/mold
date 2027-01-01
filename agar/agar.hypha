@@ -83,8 +83,8 @@ def readme t i from fresh:
 | c == "`" = code_until (past (λ c → ¬ (c == "`" ∨ c == "\n")) t (i + 1)) t (i + 1) from
 | ⊤ = readme t (i + size c) from (c == "\n")
 def code_until end t i from = [part t from i, code (part t i end), readme t (end + size (char t end)) end (char t end == "\n")]
-// drawn without running it, so its names don't lead anywhere
-def takes_long = starts_in "U/⌢/fibrant/"
+// drawn without running it, so its names don't lead anywhere. Paradoxes aren't for hypha to run
+def takes_long file = starts_in "U/⌢/fibrant/" file ∨ file == "U/refused/paradoxes.hypha"
 def glossed file
   | ends_in ".md" file = readme (file_text file) 0 0 ⊤
   | ends_in ".vau" file ∨ takes_long file = code (file_text file)

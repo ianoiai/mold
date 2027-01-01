@@ -35,7 +35,7 @@ def host_named u
   | eval u values_of_names == ["call", u, []] = wrong ("run can't do " ++ stem (name u))
   | ⊤ = host_value (eval u values_of_names)
 def host_cases u [n, cs, …rule]:
-  rule == [] ∨ wrong ("run can't do " ++ stem (name u))
+  empty rule ∨ wrong ("run can't do " ++ stem (name u))
   collected n (λ xs → host_case cs xs) []
 def host_case cs xs:
   empty cs ∧ wrong "no case for this"
