@@ -4,13 +4,13 @@ use "../Π/elaborate.hypha"
 def library = ["⊤", "⋆", "Σ", "pair", "left", "right", "ends", "field", "child", "or", "called", "at", "Row", "Tree", "node", "none", "more", "stop"]
 def inner x = symbol (x ++ "%row")
 def with_rows before file:
-  set "data" define_data
+  add_command "data" λ [x, …ts] → define_data x ts
   map check_file before
   def r = check_file file
-  map (λ x → put entries (inner x) (entry_of (symbol x))) library
+  map (λ x → put (table "entries") (inner x) (entry_of (symbol x))) library
   put shorter (own_name "Tree") type_in_short
   put shorter (own_name "called") λ as → length as == 2 ∧ app ["name", symbol "row"] (head as)
-  set "data" described
+  add_command "data" λ [x, …ts] → described x ts
   r
 def id x = ["id", x]
 def call f as = if empty as | f | ["call", f, as]

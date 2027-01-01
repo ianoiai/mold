@@ -70,9 +70,11 @@ def called_with_all f vs = if empty vs | f | called_with_all (apply f (head vs))
 // cases as [number of arguments, cases], or [number of arguments, a function for them, "rule"]
 def case_for cs vs = if length cs == 2 | first_case (1⌷cs) vs | (1⌷cs) vs
 // ⊥ if a variable is in the way
-def first_case cs vs:
-  def env = matches (head (head cs)) vs (drop 2 (head cs))
-  if env == "no" | first_case (tail cs) vs | env ≠ "stuck" ∧ run env (1⌷(head cs))
+def first_case cs vs
+  | empty cs = ⊥
+  | ⊤:
+      def env = matches (head (head cs)) vs (drop 2 (head cs))
+      (if env == "no" | first_case (tail cs) vs | env ≠ "stuck" ∧ run env (1⌷(head cs)))
 // what the variables of patterns are
 def matches ps vs env
   | empty ps = env

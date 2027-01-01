@@ -77,7 +77,7 @@ def atom_of t
   | ⊤ = wrong "what is this?"
 
 // names. `facts`: ["data", parameters, constructors], ["made", parameters, data], ["cases"]
-def entries = extend ⊥
+set "entries" (extend ⊥)
 def types_of_names = extend ⊥
 def facts = extend ⊥
 def fact u what = bound u facts ∧ (let f = eval u facts: head f == what ∧ f)
@@ -88,17 +88,19 @@ def introduce u a v:
   put makers u ⊥
   put all_cases u ⊥
   u
-def make_known x marks marks_there u = let _ = put entries x (entry u marks marks_there (table "file")): u
+def make_known x marks marks_there u = let _ = put (table "entries") x (entry u marks marks_there (table "file")): u
 def is_primed x = let n = name x: 1 < size n ∧ part n (size n - 1) (size n) == "'"
 def entry_of x
-  | bound x entries = eval x entries
-  | is_primed x = (let n = name x: let e = entry_of (symbol (part n 0 (size n - 1))): let e_next = entry (bridged e.own) [] [] "": let _ = put entries x e_next: e_next)
+  | bound x (table "entries") = eval x (table "entries")
+  | is_primed x = (let n = name x: let e = entry_of (symbol (part n 0 (size n - 1))): let e_next = entry (bridged e.own) [] [] "": let _ = put (table "entries") x e_next: e_next)
   | ⊤ = wrong ("unknown: " ++ name x)
 def primed u = unique (symbol (stem (name u) ++ "'"))
 def across_type a v = apply (apply (bridge_of_value a) v) v
 def bridged u:
+  bound u without_bridges ∧ wrong ("no bridge yet for " ++ stem (name u))
   bound u names_of_bridges ∨ make_bridge u ∨ bridged_term u
   eval u names_of_bridges
+def without_bridges = extend ⊥
 def bridged_term u:
   def v = eval u values_of_names
   put names_of_bridges u (introduce (primed u) (across_type (eval u types_of_names) v) (bridge_of_value v))
@@ -119,7 +121,7 @@ def declare_data d p cs:
   put facts d ["data", p, cs]
   put makers d ⊤
   map (λ c → let _ = put facts c (append ["made", p, d, arity_of 0 (eval c types_of_names) - p] (if is_about_data (result_of 0 (eval c types_of_names)) | [] | ["path"])): put makers c ⊤) cs
-def is_about_data a = head a == "call" ∧ kind (1⌷a) == "symbol" ∧ bound (1⌷a) facts ∧ head (eval (1⌷a) facts) == "data"
+def is_about_data a = head a == "call" ∧ kind (1⌷a) == "symbol" ∧ bound (1⌷a) facts ∧ head (eval (1⌷a) facts) ∈ ["data", "codata"]
 def bridge_cases u u_next:
   def [n, cs] = eval u all_cases
   put facts u_next ["cases"]
@@ -259,6 +261,7 @@ def infer_wanted c s want:
   if is_noted c h | as_proof (noted c h as want) | (if is_made c h | infer_made c (entry_of (1⌷h)) as want | infer c s)
 def fits c want [t, a] = let _ = same_type c want a: t
 def same_type c want a = unify ⊤ c.depth want a ∨ wrong ("expected " ++ text_in c want ++ "\n  but this is " ++ text_in c a ++ differences c want a)
+def all p xs = ¬ (any (λ x → ¬ (p x)) xs)
 def differences c v w = concat_texts (map (λ [s, t] → "\n  here " ++ part (shown s) 0 400 ++ "\n   and " ++ part (shown t) 0 400) (take 3 (differ (normal v c.depth) (normal w c.depth))))
 def concat_texts ts = if empty ts | "" | head ts ++ concat_texts (tail ts)
 // the innermost parts that aren't the same
@@ -491,9 +494,9 @@ def pattern_rules = extend ⊥
 def in_pattern q:
   def [h, ps] = called_in q
   def qs = map in_pattern ps
-  def own = head h == "id" ∧ bound (1⌷h) entries ∧ (entry_of (1⌷h)).own
+  def own = head h == "id" ∧ bound (1⌷h) (table "entries") ∧ (entry_of (1⌷h)).own
   if own ∧ bound own pattern_rules | in_pattern ((eval own pattern_rules) qs) | (if empty ps | q | ["call", h, qs])
-def made_in_pattern q = let [h, _] = called_in q: head h == "id" ∧ (bound (1⌷h) entries ∨ is_primed (1⌷h) ∧ bound (unprimed (1⌷h)) entries) ∧ fact (entry_of (1⌷h)).own "made"
+def made_in_pattern q = let [h, _] = called_in q: head h == "id" ∧ (bound (1⌷h) (table "entries") ∨ is_primed (1⌷h) ∧ bound (unprimed (1⌷h)) (table "entries")) ∧ fact (entry_of (1⌷h)).own "made"
 def is_about_path alt = let ps = but_last alt: ¬ (empty ps) ∧ (let f = made_in_pattern (last ps): f ∧ is_path f)
 def elaborated_clause c a alt:
   def r = match_all c a (but_last alt)
@@ -560,7 +563,7 @@ def joined_now k a b
 // with paths, what is made differently can be the same
 def is_free x:
   def f = is_maker x ∧ bound x facts ∧ eval x facts
-  f ∧ (head f == "data" ∨ head f == "made" ∧ ¬ (is_path f) ∧ ¬ (any (λ y → is_path (eval y facts)) (2⌷(eval (2⌷f) facts))))
+  f ∧ (head f ∈ ["data", "codata"] ∨ head f == "made" ∧ ¬ (is_path f) ∧ ¬ (any (λ y → is_path (eval y facts)) (2⌷(eval (2⌷f) facts))))
 def joined_all k as bs = if empty as | ⊤ | (let r = joined k (head as) (head bs): if r == ⊤ | joined_all k (tail as) (tail bs) | r)
 // variables that aren't known now get their level
 def settled_context m c:
@@ -624,7 +627,7 @@ def is_part_of a p
   | head p ≠ "app" ∨ ¬ (is_a_maker (leftmost_term p)) = ⊥
   | ⊤ = any (λ q → is_part_of_or_same a q) (arguments_in p [])
 def is_part_of_or_same a p = a == p ∨ is_part_of a p ∨ head a == "app" ∧ is_part_of_or_same (1⌷a) p
-def is_a_maker t = head t == "name" ∧ is_maker (1⌷t)
+def is_a_maker t = head t == "name" ∧ fact (1⌷t) "made"
 // with what patterns say its variables are
 def resolved c t
   | head t == "var" ∧ 1⌷t < c.depth = normal ((1⌷t)⌷c.env) c.depth
@@ -633,7 +636,6 @@ def resolved c t
   | ⊤ = t
 
 // data D ps : A | c : B
-set "data" λ x ts → define_data x ts
 def define_data x ts:
   begin 0
   def c = table "context"
@@ -642,41 +644,57 @@ def define_data x ts:
   def [said, _, cases] = parts_of p.rest
   def [a, _] = a_type p.under (expression_of said)
   data_with x c m p a (map inside_block cases)
-def data_with x c m p a alts:
+// what the lines of `data` are, and those of other types like it: `is_right` of the type, its parameters and a line's type,
+// `declared` of the type, how many parameters it has, its lines and their types, and whether these are given the parameters
+record lines_are: is_right declared with_parameters_too
+def is_constructor c u p [b, _]:
+  def size_of = result_of 0 (eval u types_of_names)
+  is_right_size size_of (core_type p.under b)
+  is_positive u p.under.depth (run p.under.env b)
+  makes_its_own c.depth u p.under.depth (run p.under.env b)
+def constructors = lines_are is_constructor (λ d n ys _ → declare_data d n ys) ⊥
+def data_with x c m p a alts = data_from constructors x c m p a alts
+def data_from are x c m p a alts:
   def u = unique x
   def t = products p.terms a
   introduce u (run c.env t) ["call", u, []]
   put makers u ⊤
   make_known x p.marks p.marks u
-  declare_data u (length p.terms) []
-  // later constructors can be about earlier ones
-  def made_first = map (one_made c u p) alts
+  are.declared u (length p.terms) [] []
+  // later lines can be about earlier ones
+  def made_first = one_by_one are c u p alts []
   def bs = map (drop 1) made_first
   finished 0
   core_type c t
-  def size_of = result_of p.under.depth (run p.under.env a)
-  map (λ [b, _] → is_right_size size_of (core_type p.under b) ∧ is_positive u p.under.depth (run p.under.env b) ∧ makes_its_own c.depth u p.under.depth (run p.under.env b)) bs
+  map (are.is_right c u p) bs
   def ts = map (λ b → products p.terms (head b)) bs
   def kept = keep (cons t ts)
   def d = unique x
   def ds = map (λ alt → unique (head alt)) alts
-  def s = shift_for kept m m (cons [u, calls_of ["name", d] (map var (range (length kept)))] (zip (λ b y → [head b, ["name", y]]) made_first ds))
+  def given_to y = calls_of ["name", y] (map var (range (length kept)))
+  def s = shift_for kept m m (cons [u, given_to d] (zip (λ b y → [head b, (if are.with_parameters_too | given_to y | ["name", y])]) made_first ds))
   def [here, _] = with_marks kept p.marks
   def closed_t = over_givens kept m "Π" (shifted s t)
   introduce d (run [] closed_t) ["call", d, []]
   put program d 0
-  zip (λ y b → introduce y (run [] (over_givens kept m "Π" (shifted s b))) ["call", y, []]) ds ts
-  declare_data d (length kept + length p.terms) ds
-  zip (λ alt y → make_known (head alt) [] [] y) alts ds
+  def closed_ts = map (λ b → over_givens kept m "Π" (shifted s b)) ts
+  zip (λ y b → introduce y (run [] b) ["call", y, []]) ds closed_ts
+  are.declared d (length kept + length p.terms) ds closed_ts
+  def [of_lines, of_lines_there] = (if are.with_parameters_too | with_marks kept (map name p.names) | [[], []])
+  zip (λ alt y → make_known (head alt) of_lines of_lines_there y) alts ds
   put makers d ⊤
   make_known x here (append (marks_for_type 0 (normal (run [] closed_t) 0) (map (λ i → (i⌷(table "givens")).called) kept)) p.marks) d
-def one_made c u p alt:
-  def [b, n] = a_type p.under (expression_of (inside_block (1⌷alt)))
-  def y = unique (head alt)
-  introduce y (run c.env (products p.terms b)) ["call", y, []]
-  declare_data u (length p.terms) (append (2⌷(eval u facts)) [y])
-  make_known (head alt) [] [] y
-  [y, b, n]
+def one_by_one are c u p alts done
+  | empty alts = done
+  | ⊤:
+      def [b, n] = a_type p.under (expression_of (inside_block (1⌷(head alts))))
+      def y = unique (head (head alts))
+      def done_now = append done [[y, b, n]]
+      introduce y (run c.env (products p.terms b)) ["call", y, []]
+      are.declared u (length p.terms) (map head done_now) (map (λ x → products p.terms (1⌷x)) done_now)
+      def marks = (if are.with_parameters_too | map name p.names | [])
+      make_known (head (head alts)) marks marks y
+      one_by_one are c u p (tail alts) done_now
 // outside the file, a type takes in () what nothing after it says
 def marks_for_type i t marks = if empty marks | [] | (let b = 1⌷(2⌷t): cons (mentions_level i b ∧ head marks) (marks_for_type (i + 1) b (tail marks)))
 def makes_its_own m u k b:
@@ -690,7 +708,8 @@ def is_positive u k a:
   if head v ≠ "Π" | ⊤ | (positive_argument u k (1⌷v) ∧ is_positive u (k + 1) (apply_to_level k (2⌷v)))
 def positive_argument u k a:
   def v = now a
-  if head v == "Π" | (¬ (mentions_term ["name", u] (normal (1⌷v) k)) ∨ wrong "not positive") ∧ positive_argument u (k + 1) (apply_to_level k (2⌷v)) | ⊤
+  def is_without w = ¬ (mentions_term ["name", u] (normal w k)) ∨ wrong "not positive"
+  if head v == "Π" | is_without (1⌷v) ∧ positive_argument u (k + 1) (apply_to_level k (2⌷v)) | (if head v == "call" ∧ 1⌷v == u | all is_without (2⌷v) | is_without v)
 
 // record R ps : U 0 | make : (x : A) ...
 def define_record x ts:
@@ -717,7 +736,18 @@ def of_it line names t
 def line_of file g:
   def [_, line, what, …ts] = g
   set "place" (if file == "text" | "" | file ++ ":" ++ show line ++ ": ")
-  if what == symbol "given" | give_all ts | (if what == symbol "def" | define (head ts) (tail ts) | (if what == symbol "data" | (table "data") (head ts) (tail ts) | (if what == symbol "record" | define_record (head ts) (tail ts) | (if what == symbol "bridge" | map (λ x → entry_of (symbol (name x ++ "'"))) ts | (if what ∈ map symbol ["infix", "infixl", "infixr"] | declare_operator (if what == symbol "infixr" | "right" | "left") ts | (if what ∈ map symbol ["use", "keywords", "grammar", "these"] | ⊥ | evaluated g.tail.tail))))))
+  if kind what == "symbol" ∧ bound what commands | (eval what commands) ts | evaluated g.tail.tail
+// what a line can start with
+def commands = extend ⊥
+def add_command x f = put commands (symbol x) f
+add_command "given" give_all
+add_command "def" λ [x, …ts] → define x ts
+add_command "data" λ [x, …ts] → define_data x ts
+add_command "record" λ [x, …ts] → define_record x ts
+add_command "bridge" λ xs → map (λ x → entry_of (symbol (name x ++ "'"))) xs
+map (λ x → add_command x (declare_operator "left")) ["infix", "infixl"]
+add_command "infixr" (declare_operator "right")
+map (λ x → add_command x (λ _ → ⊥)) ["use", "keywords", "grammar", "these"]
 def evaluated ts:
   begin 0
   def [t, a] = infer empty_context (expression_of ts)

@@ -18,5 +18,8 @@ def tried g:
   def fails = head ts == symbol "fails"
   def said = (if fails | drop 2 ts | tail ts)
   def body = (if head said == symbol "=" | [append [symbol "#%group", line] (tail said)] | tail (head said))
+  def before = table "entries"
+  set "entries" (extend before)
   def got = attempt (λ _ → let _ = check_groups "text" body: ⊤) (λ why → part why 0 300)
+  set "entries" before
   if (got == ⊤) == ¬ fails | ⊥ | [line, if got == ⊤ | table "results" | got]

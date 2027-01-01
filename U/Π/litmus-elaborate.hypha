@@ -24,3 +24,4 @@ litmus:
   fails "too big for its universe" = check_text "data Big : U 0\n  | big : U 0 → Big"
   fails "this can't be none" = check_text (vectors ++ "def f {A : U 0} : Π {n : ℕ} → Vec A (suc n) → ℕ\n  | none = 0")
   fails "expected Same ℕ 0 1\n  but this is Same ℕ 0 0\n  here 1\n   and 0" = check_text (sames ++ "def f (n m : ℕ) : Same n m = this")
+  fails "not positive" = check_text "data Neg (A : U 0) : U 0\n  | neg : (A → ℕ) → Neg A\ndata Bad : U 0\n  | bad : Neg Bad → Bad"
