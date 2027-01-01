@@ -1,5 +1,5 @@
-"154149810-169583330"
-"319918096-296994344"
+"0228cd88d92d574bae2bb014521f643083da395298da914d3932c3a25b09593d"
+"db12ec48e60895b8fbc0bccd50d4a54a0bc5e5f0627337890d08a38a75f8b971"
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 3 def formers) (#%group 4 def how x what usual) (#%group 5 def looked_up what table usual) (#%group 6 def is_former x) (#%group 7 def named x) (#%group 8 def says xs what answer) (#%group 9 def say what answer x))
 (%use "../hypha/prelude.hypha")
 (%define formers (extend ⊥))

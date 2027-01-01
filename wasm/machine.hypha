@@ -23,6 +23,7 @@ wasm int int → int:
   over "6d" "a/b|0"
   rest_over "6f" "a%b"
   bits_and "71" "a&b"
+  bits_xor "73" "a^b"
 wasm int int → test: < "48" "a<b"
 wasm any → test:
   empty "d1" "a===null"

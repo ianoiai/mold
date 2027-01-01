@@ -7,6 +7,7 @@
 |---|---|
 | [`spore.hypha`](spore.hypha) | the interpreter, as a program for [`wasm/wasm.hypha`](../wasm/wasm.hypha) |
 | [`text.hypha`](text.hypha) | strings, numbers and the system, for any such program |
+| [`digest.hypha`](digest.hypha) | `digest t`: SHA-256 of a text |
 | [`host.hypha`](host.hypha) | `host char part`: a keyword that makes these names mean what `runtime` has by them |
 | [`spore.mjs`](spore.mjs) | runs `gen/spore.wasm` in node |
 | [`demo.vau`](demo.vau) | examples |
@@ -115,3 +116,11 @@ on for bytes.
 | `read_part from n` | at most `n` bytes from there: `""` at the end, ⊥ if there is nothing to read, as in a directory |
 | `line_from from parts` | the next line from there with its end, or what is left, `""` at the end |
 | `file_text path` | the text of a file, or ⊥. The first directory that is open is the one this runs in, and the second is `/` |
+
+## How it works: digest.hypha
+
+SHA-256 (NIST, FIPS 180-2, 2002), for keys that are made of what they name. Ints have 31 bits here, so a word is two halves of 16, each in
+four bytes of memory: 40000 on for the constants, then what is known so far (40576), the 64 words of a block (41024), and
+the letters `a` to `d` and `e` to `h` of the standard (42048 and 43072). As `b` is what `a` was a turn before, and so on, each `turn`
+only adds one `a` and one `e`, 8 bytes further. `turned h l p` is the lower half of a word turned right, where p is two to
+the number of bits; with the halves swapped it is the upper one. The constants are parts of roots of primes, and worked out.

@@ -24,7 +24,6 @@ def first_difference a b i = if i < size a ∧ i < size b | (if byte_at a i == b
 def less_text a b = let i = first_difference a b 0: i < size b ∧ (i == size a ∨ byte_at a i < byte_at b i)
 def mixed n = bits_and (n * 663608941) 1073741823
 def hash t m i h = if i == size t | mixed h | hash t m (i + 1) (h * m + byte_at t i)
-def digest t = join [show_number (hash t 31 0 7), "-", show_number (hash t 1000003 0 7)]
 
 def number x = if float_less x 1073741824 ∧ float_less (0 - 1073741824) x | int_of x | x
 def add a b = number (float_add a b)

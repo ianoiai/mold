@@ -2,7 +2,7 @@ use "lists.hypha"
 use "prelude.hypha"
 keywords "../litmus/litmus.hypha"
 keywords "../spore/host.hypha"
-host read
+host read digest
 
 litmus:
   5 = 1 * 2 + 3
@@ -191,6 +191,14 @@ litmus:          // any value is a key, by what it is and not by how it is writt
     [at f t, at g t]
   ⊤ = rows (table [["a", 1], [2, 2], [[3], 3]]) == rows (table [[[3], 3], ["a", 1], [2, 2]])
   10000 = length (rows (table (map (λ n → [[n, "x"], n]) (count 10000))))
+
+def digests_of n t = if n == 0 | "" | digest t ++ digests_of (n - 1) (t ++ "a")
+
+litmus:          // the examples of FIPS 180-2, and every way a text can end in a block of 64 bytes
+  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" = digest "abc"
+  "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1" = digest "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+  "c665ed20ef30f158e90c7e921d8182bc0943c4b087a82f64a18d417bcdfadce7":
+    digest (digests_of 130 "")
 
 def size c = match c
   | kind c == "string" = "text"

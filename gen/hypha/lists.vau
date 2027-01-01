@@ -1,5 +1,5 @@
-"617738822-768246362"
-"984628742-891224878"
+"f3e3d6ebb0962e565ba0938966ecc68e6a2235adde80cde4508c6eb6bfe06cf5"
+"272b43c791974ca98a4176e711c388809bc96dc43c39546f3e5a54aff2084f01"
 ((#%group 1 use "prelude.hypha") (#%group 3 def is_pair v) (#%group 4 infixr ⌷ ~ over * ~ over ++) (#%group 5 def ⌷ n xs) (#%group 6 def last xs) (#%group 7 def but_last xs) (#%group 8 def length xs) (#%group 9 def take n xs) (#%group 10 def drop n xs) (#%group 11 def reverse xs ys) (#%group 12 def concat xss) (#%group 13 def zip f xs ys) (#%group 14 def every p xs) (#%group 15 def first p xs) (#%group 16 def split p xs) (#%group 17 def once xs) (#%group 18 def leaves v rest) (#%group 19 def give f xs) (#%group 20 def larger a b) (#%group 21 def largest xs) (#%group 22 def stay x) (#%group 23 def ahead x))
 (%use "prelude.hypha")
 (%define is_pair (%λ (v) (%macro-∧ (%λ () ((== (kind v)) "list")) (%λ () (¬ (empty v))))))

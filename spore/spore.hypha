@@ -1,4 +1,5 @@
 use "text.hypha"
+use "digest.hypha"
 
 struct symbol: label code_of            // code_of: its hash
 struct environment: names up            // names: a tree of bindings, in the order of hashes

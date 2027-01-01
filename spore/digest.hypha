@@ -1,0 +1,76 @@
+use "text.hypha"
+
+def low p = word_at p
+def high p = word_at (p + 4)
+def set_halves p l h:
+  set_word p (bits_and l 65535)
+  set_word (p + 4) (bits_and (h + over l 65536) 65535)
+def turned h l p = over l p + bits_and (h * over 65536 p) 65535
+def xor3 a b c = bits_xor a (bits_xor b c)
+def mix_a h l = xor3 (turned h l 4) (turned h l 8192) (turned l h 64)
+def mix_e h l = xor3 (turned h l 64) (turned h l 2048) (turned l h 512)
+def mix_near h l s = xor3 (turned h l 128) (turned l h 4) (turned s l 8)
+def mix_far h l s = xor3 (turned l h 2) (turned l h 8) (turned s l 1024)
+def chosen e f g = bits_xor (bits_and e f) (bits_and (65535 - e) g)
+def most a b c = xor3 (bits_and a b) (bits_and a c) (bits_and b c)
+
+def root_of_2 x r = float_div (float_add r (float_div x r)) 2
+def root_of_3 x r = float_div (float_add (float_mul 2 r) (float_div x (float_mul r r))) 3
+def settled next x r n = if n == 0 | r | settled next x (next x r) (n - 1)
+def set_part p r:
+  def x = float_mul (float_sub r (round_down r)) 65536
+  set_halves p (int_of (float_mul (float_sub x (round_down x)) 65536)) (int_of x)
+def is_prime n d = n < d * d ∨ rest_over n d ≠ 0 ∧ is_prime n (d + 1)
+def prime_after n = if is_prime (n + 1) 2 | n + 1 | prime_after (n + 1)
+def write_constants n i:
+  if i == 64
+  | void
+  | set_part (40000 + 8 * i) (settled root_of_3 (float_of n) (float_of n) 40)
+    (if i < 8 | set_part (40512 + 8 * i) (settled root_of_2 (float_of n) (float_of n) 40) | void)
+    write_constants (prime_after n) (i + 1)
+
+def padded t i end
+  | i < size t = byte_at t i
+  | i == size t = 128
+  | i < end - 4 = 0
+  | ⊤ = byte_of (8 * size t) (end - 1 - i)
+def byte_of n i = if i == 0 | bits_and n 255 | byte_of (over n 256) (i - 1)
+def spread t from end i:
+  if i == 64
+  | void
+  | def p = 41024 + 8 * i
+    if i < 16
+    | def at = from + 4 * i
+      set_halves p (256 * padded t (at + 2) end + padded t (at + 3) end) (256 * padded t at end + padded t (at + 1) end)
+    | def near = p - 120
+      def far = p - 16
+      def l = low (p - 128) + mix_near (high near) (low near) (high near) + low (p - 56) + mix_far (high far) (low far) (high far)
+      def h = high (p - 128) + mix_near (low near) (high near) 0 + high (p - 56) + mix_far (low far) (high far) 0
+      set_halves p l h
+    spread t from end (i + 1)
+def turn a i:
+  if i == 64
+  | a
+  | def e = a + 1024
+    def l = low (e - 32) + mix_e (high (e - 8)) (low (e - 8)) + chosen (low (e - 8)) (low (e - 16)) (low (e - 24)) + low (40000 + 8 * i) + low (41024 + 8 * i)
+    def h = high (e - 32) + mix_e (low (e - 8)) (high (e - 8)) + chosen (high (e - 8)) (high (e - 16)) (high (e - 24)) + high (40000 + 8 * i) + high (41024 + 8 * i)
+    set_halves e (low (a - 32) + l) (high (a - 32) + h)
+    set_halves a (l + mix_a (high (a - 8)) (low (a - 8)) + most (low (a - 8)) (low (a - 16)) (low (a - 24))) (h + mix_a (low (a - 8)) (high (a - 8)) + most (high (a - 8)) (high (a - 16)) (high (a - 24)))
+    turn (a + 8) (i + 1)
+def each_state f i = if i == 8 | void | (let _ = f i: each_state f (i + 1))
+def place_of i = (if i < 4 | 42048 + 8 * (3 - i) | 43072 + 8 * (7 - i))
+def blocks t from end:
+  if from == end
+  | void
+  | each_state (λ i → set_halves (place_of i) (low (40576 + 8 * i)) (high (40576 + 8 * i))) 0
+    spread t from end 0
+    turn 42080 0
+    each_state (λ i → let p = 40576 + 8 * i: let q = place_of i + 512: set_halves p (low p + low q) (high p + high q)) 0
+    blocks t (from + 64) end
+def hex n k = if k == 0 | "" | join [hex (over n 16) (k - 1), slice "0123456789abcdef" (rest_over n 16) (rest_over n 16 + 1)]
+def digest t:
+  (if word_at 40000 == 0 | write_constants 2 0 | void)
+  each_state (λ i → set_halves (40576 + 8 * i) (low (40512 + 8 * i)) (high (40512 + 8 * i))) 0
+  blocks t 0 (64 * over (size t + 72) 64)
+  hex_from 0
+def hex_from i = if i == 8 | "" | join [hex (high (40576 + 8 * i)) 4, hex (low (40576 + 8 * i)) 4, hex_from (i + 1)]

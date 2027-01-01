@@ -1,5 +1,5 @@
-"161167596-902372656"
-"56007944-648785180"
+"37203979bf17a01a5160860d719998fceded386755c59470f3ab8d26f00fa33b"
+"f87adf05366cdd77323e1a0f52e27d619a99f37566fdb9bc961bdb9e79769f75"
 ((#%group 1 use "../Π/rules.hypha") (#%group 12 def irr) (#%group 13 def since) (#%group 15 def irr_rule) (#%group 18 def since_rule s p f) (#%group 28 def keywords))
 (%use "../Π/rules.hypha")
 (%define %÷-arguments (%λ (t) (%list (%list type ((⌷ 1) t)))))
