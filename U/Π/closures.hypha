@@ -47,7 +47,12 @@ def run env t
   | head t == "left" = run (thirds 0 env) (1⌷t)
   | head t == "right" = run (thirds 1 env) (1⌷t)
   | head t == "across" = run_rel (thirds 0 env) (thirds 1 env) [[], thirds 2 env] (1⌷t)
-  | ⊤ = run_rel env env [env, []] (1⌷t)
+  | head t == "proof" = nothing_to_know
+  | head t == "rel" = run_rel env env [env, []] (1⌷t)
+  | ⊤ = (eval (symbol (head t)) runs) env t
+// what other terms are, from other files. What is in a type where all things are the same is not looked at
+def runs = extend ⊥
+def nothing_to_know = ["call", symbol "irr", []]
 def thirds i xs = if length xs < 3 | [] | cons (i⌷xs) (thirds i (drop 3 xs))
 def apply f a
   | head f == "λ" = run (append (1⌷f) [a]) (2⌷f)
@@ -56,12 +61,14 @@ def apply f a
   | ⊤ = with_three f a
 def called_with x vs:
   def cs = cases_of x
-  def v = cs ∧ length vs == head cs ∧ first_case (1⌷cs) vs
+  def v = cs ∧ length vs == head cs ∧ case_for cs vs
   if v | v | ["call", x, vs]
 def called_with_all f vs = if empty vs | f | called_with_all (apply f (head vs)) (tail vs)
+// cases as [number of arguments, cases], or [number of arguments, a function for them, "rule"]
+def case_for cs vs = if length cs == 2 | first_case (1⌷cs) vs | (1⌷cs) vs
 // ⊥ if a variable is in the way
 def first_case cs vs:
-  def env = matches (head (head cs)) vs []
+  def env = matches (head (head cs)) vs (drop 2 (head cs))
   if env == "no" | first_case (tail cs) vs | env ≠ "stuck" ∧ run env (1⌷(head cs))
 // what the variables of patterns are
 def matches ps vs env
@@ -103,6 +110,7 @@ def run_rel as os bs t
   | head t == "right" = thirds_of 1 as os bs (1⌷t)
   | head t == "across" = run_rel as os bs (across_once (1⌷t))
   | head t == "rel" ∧ mentions_two_ends (has_two_ends (length as) bs) t = ["square", as, os, bs, t]
+  | (head t == "proof" ∨ bound (symbol (head t)) runs) ∧ mentions_two_ends (has_two_ends (length as) bs) t = error ("no bridge yet for " ++ head t)
   | ⊤ = bridge_of_value (run as t)
 // ["bridge", v] if nothing in `t` has two ends, so that `rel` of it can be about `v`
 def run_rel_later as os bs t
@@ -115,7 +123,7 @@ def mentions_two_ends has_two t
   | head t == "var" = has_two (1⌷t)
   | head t == "gap" = ¬ (is_found (1⌷t)) ∨ (if 2⌷t | any has_two (2⌷t) | mentions_two_ends has_two (1⌷(eval (1⌷t) (eval found_now state))))
   | head t ∈ ["left", "right", "across", "pick", "flipped"] = ⊤
-  | head t ∈ ["U", "name", "closed", "value", "square"] = ⊥
+  | head t ∈ ["U", "name", "closed", "value", "square", "end"] = ⊥
   | ⊤ = any (mentions_two_ends has_two) (tail t)
 def seen_by_gap [_, _, is] xs = if is | map (λ i → i⌷xs) is | xs
 def thirds_of i as os bs t = run_rel (thirds i as) (thirds i os) [[], map (λ j → later_bridge_at bs (3 * j + i)) (range (length (thirds i as)))] t
@@ -135,7 +143,7 @@ def across_once t
 def all_three t = [["left", t], ["right", t], ["across", t]]
 def mentions_any t
   | head t == "gap" = ¬ (is_found (1⌷t)) ∨ mentions_any (1⌷(eval (1⌷t) (eval found_now state)))
-  | ⊤ = ¬ (head t ∈ ["U", "name", "closed", "value", "square"]) ∧ (head t ∈ ["var", "left", "right", "across", "pick"] ∨ any mentions_any (tail t))
+  | ⊤ = ¬ (head t ∈ ["U", "name", "closed", "value", "square", "end"]) ∧ (head t ∈ ["var", "left", "right", "across", "pick"] ∨ any mentions_any (tail t))
 def bridge_at bs i = let v = later_bridge_at bs i: if head v == "bridge" | bridge_of_value (1⌷v) | v
 // ["bridge", v] is the bridge of `v`, not made yet
 def later_bridge_at [vs, bs] i = let n = length vs: if i < n | ["bridge", i⌷vs] | (i - n)⌷bs
@@ -207,7 +215,7 @@ def now_called v x vs
   | kind x == "list" = (let w = now ["call", 1⌷x, []]: if w == ["call", 1⌷x, []] | v | now (called_with_all (bridge_of_value w) vs))
   | ⊤:
       def cs = cases_of x
-      def w = cs ∧ head cs ≤ length vs ∧ first_case (1⌷cs) (take (head cs) vs)
+      def w = cs ∧ head cs ≤ length vs ∧ case_for cs (take (head cs) vs)
       (if w | now (called_with_all w (drop (head cs) vs)) | v)
 
 // are two values the same, without finding anything?
@@ -215,10 +223,14 @@ def same up k a0 b0 = a0 == b0 ∨ same_now up k (now a0) (now b0)
 def same_now up k a b
   | is_function a ∨ is_function b = same ⊥ (k + 1) (apply a ["call", k, []]) (apply b ["call", k, []])
   | head a ≠ head b = ⊥
-  | head a == "call" = 1⌷a == 1⌷b ∧ same_all k (2⌷a) (2⌷b)
+  | head a == "call" = 1⌷a == 1⌷b ∧ (if up ∧ grows_with (1⌷a) ≠ 0 | same_growing k (grows_with (1⌷a)) (2⌷a) (2⌷b) | same_all k (2⌷a) (2⌷b))
   | head a == "U" = 1⌷a == 1⌷b ∨ up ∧ 1⌷b < 1⌷a
   | head a == "Π" = same ⊥ k (1⌷a) (1⌷b) ∧ same up (k + 1) (apply (2⌷a) ["call", k, []]) (apply (2⌷b) ["call", k, []])
   | ⊤ = a == b ∨ length a == length b ∧ (if length a < 4 | same_all k (tail a) (tail b) | 4⌷a == 4⌷b ∧ same_all k (values_in (tail a)) (values_in (tail b)))
+// some types are in a larger universe if the types that they take first are
+def growing = extend ⊥
+def grows_with x = if kind x == "symbol" ∧ bound x growing | eval x growing | 0
+def same_growing k n as bs = if n == 0 ∨ empty as ∨ empty bs | same_all k as bs | same ⊤ k (head as) (head bs) ∧ same_growing k (n - 1) (tail as) (tail bs)
 def same_all k as bs = if empty as ∨ empty bs | empty as ∧ empty bs | same ⊥ k (head as) (head bs) ∧ same_all k (tail as) (tail bs)
 
 // make two values the same by finding gaps, as in Miller (1991). `up`: are they types, where `U 0` will do for `U 1`? What can't be said yet is owed
@@ -250,7 +262,7 @@ def unify_calls up k a b
   | waits_in_rel (1⌷a) ∧ is_rel_head (1⌷b) = unify_rels up k a b
   | waits_in_rel (1⌷b) ∧ is_rel_head (1⌷a) = unify_rels up k b a
   | is_rel_head (1⌷a) ∧ is_rel_head (1⌷b) = unify ⊥ k ["call", 1⌷(1⌷a), []] ["call", 1⌷(1⌷b), []] ∧ unify_all k (2⌷a) (2⌷b)
-  | 1⌷a == 1⌷b = unify_all k (2⌷a) (2⌷b)
+  | 1⌷a == 1⌷b = (if up ∧ grows_with (1⌷a) ≠ 0 | unify_growing k (grows_with (1⌷a)) (2⌷a) (2⌷b) | unify_all k (2⌷a) (2⌷b))
   | ⊤ = (waits_in_rel (1⌷a) ∨ waits_in_rel (1⌷b)) ∧ later up k a b
 // `rel ?x` with what `?x` can see, three times each, and then the same as `rel y` takes in the end: `?x` is `y`
 def unify_rels up k a b:
@@ -263,6 +275,7 @@ def unify_rels up k a b:
 def arity_of_gap x = if bound x arities | eval x arities | 0
 def is_rel_head x = kind x == "list"
 def waits_in_rel x = if is_rel_head x | waits_in_rel (1⌷x) | is_open x
+def unify_growing k n as bs = if n == 0 ∨ empty as ∨ empty bs | unify_all k as bs | unify ⊤ k (head as) (head bs) ∧ unify_growing k (n - 1) (tail as) (tail bs)
 def unify_all k as bs = if empty as ∨ empty bs | empty as ∧ empty bs | unify ⊥ k (head as) (head bs) ∧ unify_all k (tail as) (tail bs)
 def has_open t = head t == "name" ∧ is_open (1⌷t) ∨ has_parts t ∧ any has_open (tail t)
 // `?x y z` for different variables `y` and `z` is a term that mentions no others but those that `x` can see

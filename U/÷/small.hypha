@@ -1,0 +1,38 @@
+use "../Π/elaborate.hypha"
+
+// `÷` for the small checker
+def irrelevant = add_type "÷" 1 λ c [a] → ["U", core_type c a]
+put kinds irrelevant ⊤
+put growing irrelevant 1
+def about a = ["call", irrelevant, [a]]
+def form c [s] _ = let [a, n] = a_type c s: [app ["name", irrelevant] a, ["U", n]]
+def irr c [s] want:
+  def w = wanted_from irrelevant want
+  def [t, a] = (if w | [check c s (head w), head w] | infer c s)
+  [["irr", t, say_type c a], about a]
+// a use of it, for something else that is irrelevant and doesn't say which one it was
+def since c [s, f] _:
+  def [p, a] = infer c s
+  def b = wanted_from irrelevant a ∨ wrong "not irrelevant"
+  def [g, t] = infer c f
+  def v = must_be_function c t
+  same_type c (1⌷v) (head b)
+  def made = on_top c (2⌷v)
+  is_irrelevant made ∨ wrong ("since is only for what is irrelevant itself, not " ++ shown (normal made (c.depth + 1)))
+  def said = normal made (c.depth + 1)
+  mentions_level c.depth said ∧ wrong "since can't say which one this is about"
+  def result = run c.env (lowered c.depth said)
+  [["since", p, g, say_type c result], result]
+def core_irr c [_, t, a] = let _ = core_type c a: let v = run c.env a: let _ = core_check c t v: about v
+def core_since c [_, p, g, b]:
+  core_type c b
+  def v = run c.env b
+  def a = wanted_from irrelevant (core c p) ∨ wrong "not irrelevant"
+  core_check c g ["Π", head a, always v]
+  is_irrelevant v ∨ wrong "since is only for what is irrelevant itself"
+  v
+put typings_of (symbol "irr") core_irr
+put typings_of (symbol "since") core_since
+add_notation "÷" 1 form
+add_notation "irr" 1 irr
+add_notation "since" 2 since

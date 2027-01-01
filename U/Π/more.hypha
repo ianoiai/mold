@@ -1,0 +1,8 @@
+use "elaborate.hypha"
+
+// `⊤` on closures: a type that has one thing
+def unit_type = add_type "⊤" 0 (λ _ _ → ["U", 0])
+def unit = add_name "⋆" 0 (λ _ _ → ["call", unit_type, []])
+put kinds unit_type ⊤
+add_notation "⊤" 0 λ _ _ _ → [["name", unit_type], ["U", 0]]
+add_notation "⋆" 0 λ _ _ _ → [["name", unit], ["call", unit_type, []]]

@@ -25,24 +25,48 @@ def text_in c v = let t = shown (normal v c.depth): part t 0 300
 def inside p = (1⌷p).tail.tail
 def is_in what t = kind t == "list" ∧ head t == symbol what
 def is_binder t = (is_in "parens" t ∨ is_in "braces" t) ∧ is_in "block" (last (inside t))
-def is_binding t = t == symbol "λ" ∨ t == symbol "Π"
+def is_binding t = t ∈ map symbol ["λ", "Π", "⟨"]
 def is_arrow t = t == symbol "→"
 def expression_of ts
+  | head ts == symbol "⟨" = ["⟨", 1⌷ts, expression_of (drop 3 ts)]
   | is_binding (head ts) = bound_by (name (head ts)) (tail ts)
   | ⊤:
-      def [before, after] = split is_arrow ts
-      (if empty after ∨ any is_binding before | application_of ts | ["Π", symbol "_", expression_of before, expression_of (tail after)])
+      def [plain, bound_part] = split is_binding ts
+      def [before, after] = split is_arrow plain
+      (if empty after | operation_of plain bound_part | ["Π", symbol "_", operation_of before [], expression_of (append (tail after) bound_part)])
 def bound_by what ts
   | is_arrow (head ts) = expression_of (tail ts)
   | ⊤ = (let ws = inside (head ts): bound_names what (but_last ws) (expression_of (inside (last ws))) (bound_by what (tail ts)))
+// operators, as [how tightly, side]
+def operators = extend ⊥
+map (λ [x, n, side] → put operators (symbol x) [n, side]) [["≡", 10, "none"], ["⇒", 15, "right"], ["@", 20, "left"], ["∙", 20, "left"], ["+", 30, "right"], ["*", 40, "right"]]
+def is_operator t = kind t == "symbol" ∧ bound t operators
+def operation_of ts rest:
+  def places = filter (λ i → 0 < i ∧ is_operator (i⌷ts)) (range (length ts))
+  if empty places | application_of (append ts rest) | operation_at ts rest (loosest ts places (head places))
+def loosest ts is best
+  | empty is = best
+  | ⊤:
+      def [n, side] = eval ((head is)⌷ts) operators
+      def m = head (eval (best⌷ts) operators)
+      loosest ts (tail is) (if n < m ∨ n == m ∧ side == "left" | head is | best)
+def operation_at ts rest i = ["call", ["id", i⌷ts], [operation_of (take i ts) [], (if empty (drop (i + 1) ts) | expression_of rest | operation_of (drop (i + 1) ts) rest)]]
+def declare_operator side ts:
+  def near = filter (λ i → (i⌷ts) ∈ map symbol ["~over", "~under", "~like"] ∧ is_operator ((i + 1)⌷ts)) (range (length ts))
+  def n = (if empty near | 15 | (let i = head near: let m = head (eval ((i + 1)⌷ts) operators): if i⌷ts == symbol "~over" | m + 5 | (if i⌷ts == symbol "~under" | m - 5 | m)))
+  is_operator (head ts) ∨ put operators (head ts) [n, side]
 def bound_names what xs a b = if empty xs | b | [what, head xs, a, bound_names what (tail xs) a b]
 def application_of ts
-  | 2 < length ts ∧ 1⌷ts == symbol "+" = ["call", ["id", symbol "+"], [atom_of (head ts), application_of (drop 2 ts)]]
+  | head ts == symbol "~" = (if empty (drop 2 ts) | ["call", ["id", symbol "~"], [atom_of (1⌷ts)]] | wrong "~ takes one thing")
   | head ts == symbol "U" = ["U", 1⌷ts]
   | head ts == symbol "rel" ∨ head ts == symbol "Br" = call_with ["rel", atom_of (1⌷ts)] (arguments_of (drop 2 ts))
   | ⊤ = call_with (atom_of (head ts)) (arguments_of (tail ts))
 def call_with f as = if empty as | f | ["call", f, as]
-def arguments_of ts = if empty ts | [] | (if is_binding (head ts) | [expression_of ts] | cons (atom_of (head ts)) (arguments_of (tail ts)))
+def arguments_of ts
+  | empty ts = []
+  | is_binding (head ts) = [expression_of ts]
+  | head ts == symbol "~" = cons (application_of (take 2 ts)) (arguments_of (drop 2 ts))
+  | ⊤ = cons (atom_of (head ts)) (arguments_of (tail ts))
 def atom_of t
   | kind t == "number" = (if t == 0 | ["id", symbol "zero"] | ["call", ["id", symbol "suc"], [atom_of (t - 1)]])
   | kind t == "symbol" = (if t == symbol "_" | ["_"] | ["id", t])
@@ -94,7 +118,8 @@ def put_program x = let _ = put program x 0: x
 def declare_data d p cs:
   put facts d ["data", p, cs]
   put makers d ⊤
-  map (λ c → let _ = put facts c ["made", p, d]: put makers c ⊤) cs
+  map (λ c → let _ = put facts c (append ["made", p, d, arity_of 0 (eval c types_of_names) - p] (if is_about_data (result_of 0 (eval c types_of_names)) | [] | ["path"])): put makers c ⊤) cs
+def is_about_data a = head a == "call" ∧ kind (1⌷a) == "symbol" ∧ bound (1⌷a) facts ∧ head (eval (1⌷a) facts) == "data"
 def bridge_cases u u_next:
   def [n, cs] = eval u all_cases
   put facts u_next ["cases"]
@@ -109,6 +134,32 @@ def eval_bridge c = let _ = bridged c: eval c names_of_bridges
 def which_are_used p = if p == "x" | [⊤, ⊤, ⊤] | append [⊥, ⊥] (concat (map which_are_used p.inner))
 def shape_of c ps = constructor_shape c 0 ps ⊥ []
 put names_of_bridges (symbol "make") make_bridge
+
+// what other files add, by the name that is written: a function of a context, what it is given, and the wanted type or ⊥.
+// `typings_of`: what the types of terms are that only they have, by what these start with. `kinds`: types where all things are the same
+def notations = extend ⊥
+def typings_of = extend ⊥
+def kinds = extend ⊥
+def typed_by = extend ⊥                                      // of a name that isn't used alone: how many things it takes, and the type it has then
+// a name that other files define. `rule`: what it is for what it takes, or ⊥ if that isn't clear yet
+def add_name x n its_type:
+  def u = unique (symbol x)
+  introduce u ["U", 0] ["call", u, []]
+  put typed_by u [n, its_type]
+  u
+def add_type x n its_type = let u = add_name x n its_type: let _ = put makers u ⊤: u
+def add_computing x n its_type rule = let u = add_name x n its_type: let _ = put all_cases u [n, rule, "rule"]: u
+def add_notation x n f = put notations (symbol x) λ c as want → (let _ = length as < n ∧ wrong (x ++ " takes " ++ show n ++ " things"): let [t, a] = f c (take n as) want: takes c t a [] (drop n as))
+def wanted_from u want = let w = want ∧ now want: w ∧ head w == "call" ∧ 1⌷w == u ∧ 2⌷w
+def always v = ["λ", [], ["value", v]]
+// a term for a value
+def say c v sort = let g = new_gap c sort: let _ = unify ⊥ c.depth (run c.env g) v ∨ wrong ("can't say " ++ text_in c v): g
+def say_type c v = say c v "type"
+def is_noted c s = (head s == "id" ∧ local c (1⌷s) == ⊥ ∧ bound (1⌷s) notations) ∨ bound (symbol (head s)) notations
+def noted c s as want = if head s == "id" | (eval (1⌷s) notations) c as want | (eval (symbol (head s)) notations) c (append s.tail as) want
+def is_irrelevant a = let v = now a: head v == "call" ∧ kind (1⌷v) == "symbol" ∧ bound (1⌷v) kinds
+// all that is in such a type has one value
+def as_proof [t, a] = if head t ≠ "proof" ∧ is_irrelevant a | [["proof", t], a] | [t, a]
 
 // gaps
 def homes = extend ⊥
@@ -130,7 +181,9 @@ def home_of x
       h_next
 
 // what a term is, with its type
-def infer c s
+def infer c s = as_proof (infer_plainly c s)
+def infer_plainly c s
+  | is_noted c s = noted c s [] ⊥
   | head s == "id" ∨ head s == "call" = (let [h, as] = (if head s == "id" | [s, []] | s.tail): infer_call c h as)
   | head s == "U" = [s, ["U", 1⌷s + 1]]
   | head s == "Π" = (let [_, x, a0, b0] = s: let [a, n] = a_type c a0: let [b, m] = a_type (bind c x (run c.env a)) b0: [["Π", a, ["λ", b]], ["U", larger n m]])
@@ -155,14 +208,16 @@ def larger n m = if n < m | m | n
 def local c x = let p = first (λ y → head y == x) c.surface: if p | 1⌷p | ⊥
 def marks_now e = if e.from_file == table "file" | e.marks_here | e.marks_there
 def infer_call c h as
+  | is_noted c h = noted c h as ⊥
   | head h ≠ "id" = (let [t, a] = infer c h: takes c t a [] as)
   | ⊤:
       def i = local c (1⌷h)
-      (if i ≠ ⊥ | takes c (var i) (i⌷c.types) [] as | (let e = entry_of (1⌷h): if fact e.own "made" | infer_made c e as ⊥ | takes c ["name", e.own] (eval e.own types_of_names) (marks_now e) as))
+      kind i == "list" ∧ wrong (name (1⌷h) ++ " is no thing, but a place on a path")
+      (if i ≠ ⊥ | takes c (var i) (i⌷c.types) [] as | (let e = entry_of (1⌷h): if fact e.own "made" | with_its_type c e (infer_made c e as ⊥) | takes c ["name", e.own] (eval e.own types_of_names) (marks_now e) as))
 // a mark is ⊥, the name of what can be left out, or ["usual", its name, a level]
 def said_of m = if kind m == "list" | 1⌷m | m
 def takes c t a marks as
-  | empty marks ∨ ¬ (head marks) = (if empty as | [t, a] | takes_one c t a (drop 1 marks) (head as) (tail as))
+  | empty marks ∨ ¬ (head marks) = (if empty as | as_proof [t, a] | takes_one c t a (drop 1 marks) (head as) (tail as))
   | ¬ (empty as) ∧ head (head as) == "give" ∧ (1⌷(head as) == ⊥ ∨ 1⌷(head as) == said_of (head marks)) = takes_one c t a (tail marks) (2⌷(head as)) (tail as)
   | ⊤:
       def [_, dom, f] = must_be_function c a
@@ -174,13 +229,14 @@ def takes_one c t a marks s as:
   def x = check c s dom
   takes c (app t x) (apply f (run c.env x)) marks as
 def must_be_function c a = let v = now a: if head v == "Π" | v | wrong ("not a function: " ++ text_in c v)
+def with_its_type c e [t, a] = if 0 < 1⌷(fact e.own "made") | [["is", t, say_type c a], a] | [t, a]
 // a constructor's parameters come from the wanted type, if there is one
 def infer_made c e as want:
   def f = fact e.own "made"
   def w = want ∧ result_of c.depth want
   def ps = (if w ∧ head w == "call" ∧ 1⌷w == 2⌷f | take (1⌷f) (2⌷w) | ⊥)
   def t = eval e.own types_of_names
-  if e.from_file == ""
+  if e.from_file == "" ∨ 0 < 1⌷f ∧ length as == 1⌷f + 3⌷f
   | takes c ["name", e.own] (with_said c t (take (1⌷f) as)) [] (drop (1⌷f) as)
   | takes c ["name", e.own] (if ps | with_parameters t ps | with_gaps c t (1⌷f)) [] as
 // the bridge of a constructor is given its parameters
@@ -194,13 +250,13 @@ def check c s want0:
   def what = head s
   if what == "λ" ∧ head want == "Π"
   | check_function c s want
-  | (if what == "_" | new_gap c want | fits c want (if what == "id" ∨ what == "call" | infer_wanted c s want | infer c s))
+  | (if what == "_" | new_gap c want | fits c want (if what == "id" ∨ what == "call" | infer_wanted c s want | (if is_noted c s | as_proof (noted c s [] want) | infer c s)))
 def check_function c [_, x, a, b] [_, dom, f]:
   if head a == "_" | ⊤ | same_type c dom (run c.env (head (a_type c a)))
   ["λ", check (bind c x dom) b (on_top c f)]
 def infer_wanted c s want:
   def [h, as] = called_in s
-  if is_made c h | infer_made c (entry_of (1⌷h)) as want | infer c s
+  if is_noted c h | as_proof (noted c h as want) | (if is_made c h | infer_made c (entry_of (1⌷h)) as want | infer c s)
 def fits c want [t, a] = let _ = same_type c want a: t
 def same_type c want a = unify ⊤ c.depth want a ∨ wrong ("expected " ++ text_in c want ++ "\n  but this is " ++ text_in c a ++ differences c want a)
 def differences c v w = concat_texts (map (λ [s, t] → "\n  here " ++ part (shown s) 0 400 ++ "\n   and " ++ part (shown t) 0 400) (take 3 (differ (normal v c.depth) (normal w c.depth))))
@@ -217,15 +273,29 @@ def a_type c s
 
 // once more, now that nothing is left out: this is what has to be right
 def core c t
+  | (head t == "app" ∨ head t == "name") ∧ is_typed_by (leftmost_term t):
+      def h = leftmost_term t
+      def as = arguments_in t []
+      def [n, f] = eval (1⌷h) typed_by
+      length as < n ∧ wrong (stem (name (1⌷h)) ++ " takes " ++ show n ++ " things")
+      core_call c h (f c (take n as)) (drop n as)
   | head t == "app" ∨ head t == "name":
       def h = leftmost_term t
+      needs_its_type h ∧ wrong "a constructor whose type isn't known"
       core_call c h (if head h == "name" | type_of_name (1⌷h) | core c h) (arguments_in t [])
   | head t == "var" = (1⌷t)⌷c.types
   | head t == "gap" = (let h = home_of (1⌷t): let _ = core_gap (1⌷t) h c: if h.gap_sort == "type" | ["U", core_type c t] | h.gap_sort)
   | head t == "rel" = across_type (core c (1⌷t)) (run c.env (1⌷t))
   | head t == "Π" ∨ head t == "U" = ["U", core_type c t]
+  | head t == "proof" = (let a = core c (1⌷t): if is_irrelevant a | a | wrong "not all things of this type are the same")
+  | bound (symbol (head t)) typings_of = (eval (symbol (head t)) typings_of) c t
   | head t == "λ" ∧ length t == 3 = (let _ = core_type c (2⌷t): let v = run c.env (2⌷t): ["Π", v, ["λ", c.env, normal (core (bind c 0 v) (1⌷t)) (c.depth + 1)]])
   | ⊤ = wrong ("no type for " ++ head t)
+def is_typed_by h = head h == "name" ∧ bound (1⌷h) typed_by
+def needs_its_type h = head h == "name" ∧ (let f = fact (1⌷h) "made": f ∧ 0 < 1⌷f)
+def core_is c [_, t, a] = let _ = core_type c a: let v = run c.env a: let _ = core_check c t v: v
+put typings_of (symbol "is") core_is
+put runs (symbol "is") λ env t → run env (1⌷t)
 def core_call c t a as
   | empty as = a
   | ⊤:
@@ -237,15 +307,23 @@ def core_type c t
   | head t == "Π" = (let n = core_type c (1⌷t): let m = core_type (bind c 0 (run c.env (1⌷t))) (1⌷(2⌷t)): larger n m)
   | head t == "gap" ∧ (home_of (1⌷t)).gap_sort == "type" = core_gap (1⌷t) (home_of (1⌷t)) c
   | ⊤ = (let v = now (core c t): if head v == "U" | 1⌷v | wrong ("not a type: " ++ text_in c v))
+// a proof found in a type is no longer there: it was found in another type, where it was checked
 def core_check c t want0
+  | t == ["name", 1⌷nothing_to_know] = is_irrelevant want0 ∨ wrong "no proof of this"
+  | head t == "proof" = is_irrelevant want0 ∧ core_check c (1⌷t) want0 ∨ wrong "not all things of this type are the same"
   | head t == "λ" = (let v = must_be_function c want0: core_check (bind c 0 (1⌷v)) (1⌷t) (on_top c (2⌷v)))
   | ⊤:
       def h = leftmost_term t
       def f = head h == "name" ∧ fact (1⌷h) "made"
       core_same c want0 (if f | core_made c h f (result_of c.depth want0) (arguments_in t []) | core c t)
-def core_made c h f w as:
+def core_made c h f w0 as:
+  def w = if is_path f | head (ends_of c w0) | w0
   head w == "call" ∧ 1⌷w == 2⌷f ∨ wrong ("a constructor of another type than " ++ text_in c w)
   core_call c h (with_parameters (eval (1⌷h) types_of_names) (take (1⌷f) (2⌷w))) as
+// for constructors that say that two things are the same: the two types, and the two things
+def hooks = extend ⊥
+def is_path f = length f == 5
+def ends_of c a = let e = (eval (symbol "ends") hooks) a: if e | map now e | wrong ("not a path: " ++ text_in c a)
 def core_same c want a = same ⊤ c.depth want a ∨ wrong ("core: expected " ++ text_in c want ++ "\n  but this is " ++ text_in c a)
 def types_of_gaps = extend ⊥
 def checked_gaps = extend ⊥
@@ -277,7 +355,7 @@ def mentions_found t = head t == "name" ∧ is_found (1⌷t) ∨ head t == "name
 def mark_used seen m t
   | head t == "var" = (if 1⌷t < m | put seen (symbol ("v" ++ show (1⌷t))) ⊤ | ⊥)
   | head t == "gap" = once seen (1⌷t) λ _ → (let _ = mark_used seen m (1⌷(eval (1⌷t) (eval found_now state))): ⊤)
-  | head t ∈ ["U", "name", "closed", "square"] = ⊥
+  | head t ∈ ["U", "name", "closed", "square", "end"] = ⊥
   | ⊤ = (let _ = map (mark_used seen m) (tail t): ⊥)
 def is_used seen i = bound (symbol ("v" ++ show i)) seen
 def used_givens ts:
@@ -291,8 +369,8 @@ def used_givens ts:
 def shifted s t
   | head t == "var" = (if 1⌷t < s.before | var ((1⌷t)⌷s.kept) | var (1⌷t - s.by))
   | head t == "gap" = ["gap", once s.renamed (1⌷t) (λ _ → shifted_gap s (1⌷t)), (if 2⌷t | map (λ i → 1⌷(shifted s (var i))) (filter (λ i → s.before ≤ i ∨ i⌷s.kept ≠ ⊥) (2⌷t)) | ⊥)]
-  | head t == "name" = (if s.instead ∧ 1⌷t == head s.instead | 1⌷s.instead | t)
-  | head t ∈ ["U", "closed"] = t
+  | head t == "name" = (let y = first (λ y → head y == 1⌷t) s.instead: if y | 1⌷y | t)
+  | head t ∈ ["U", "closed", "end"] = t
   | ⊤ = cons (head t) (map (shifted s) (tail t))
 def shifted_gap s x:
   def y = unique x
@@ -303,7 +381,7 @@ def shifted_gap s x:
 // with levels as they are in front of givens `i`
 def shift_for kept m i instead = shift i (i - length (filter (λ j → j < i) kept)) (map (λ j → place_in kept j 0) (range m)) (extend ⊥) instead
 def place_in xs x i = if empty xs | ⊥ | (if head xs == x | i | place_in (tail xs) x (i + 1))
-def over_givens kept m binder t = if empty kept | t | (let i = head kept: [binder, shifted (shift_for (table "kept") m i ⊥) (i⌷(table "givens")).its_term, ["λ", over_givens (tail kept) m binder t]])
+def over_givens kept m binder t = if empty kept | t | (let i = head kept: [binder, shifted (shift_for (table "kept") m i []) (i⌷(table "givens")).its_term, ["λ", over_givens (tail kept) m binder t]])
 
 record parameters: under terms names marks rest
 // (x y : A) {z : B} ...
@@ -343,55 +421,94 @@ def define x ts:
   def c = table "context"
   def m = c.depth
   def p = telescope c ts []
-  def [said, …cases] = p.rest
-  def [before, after] = split (λ y → y == symbol "=") (inside_block said)
+  def [before, after, cases] = parts_of p.rest
   def ms = append p.marks (marks_after before)
   def [b, _] = a_type p.under (expression_of before)
   def t = products p.terms b
   if ¬ (empty cases)
-  | define_cases x c m p t ms (tail (head cases))
-  | define_term x c m p t ms (check p.under (expression_of (tail after)) (run p.under.env b))
+  | define_cases x c m p t ms cases
+  | define_term x c m p t ms (check p.under (expression_of (if empty after | wrong "expected def x : A = a" | tail after)) (run p.under.env b))
 def define_term x c m p t marks made_of_it:
   def e = with_binders (length p.terms) made_of_it
   finished 0
   core_type c t
   core_check c e (run c.env t)
   def kept = keep [t, e]
-  def s = shift_for kept m m ⊥
+  def s = shift_for kept m m []
   def [here, there] = with_marks kept marks
   make_known x here there (introduce (unique x) (run [] (over_givens kept m "Π" (shifted s t))) (run [] (with_binders (length kept) (shifted s e))))
+// after the colon: a type, `=` or a line of its own with what it is, and cases, which can be in the type's line
+def parts_of ts
+  | empty ts ∨ ¬ (is_in "block" (head ts)) = wrong "expected a type"
+  | ⊤:
+      def lines = map (λ g → g.tail.tail) (tail (head ts))
+      def one = head lines
+      def [before, after] = split (λ y → y == symbol "=") one
+      (if is_in "alts" (last one) | [but_last one, [], tail (last one)] | [before, (if empty (tail lines) | after | cons (symbol "=") (1⌷lines)), (if empty (tail ts) | [] | tail (1⌷ts))])
 def inside_block b = (1⌷b).tail.tail
 
 // by cases: the variables of patterns are names, until unifying says what they are, as in Goguen, McBride and McKinna (2006)
-record clause: shapes said_in wants made
+record clause: shapes said_in wants made given_values
 record matched: its_context its_shapes its_values its_result
 def flexible = extend ⊥                                     // their types
 def is_flexible v = head v == "call" ∧ empty (2⌷v) ∧ kind (1⌷v) == "symbol" ∧ bound (1⌷v) flexible
 def new_flexible a = let y = unique (symbol "y"): let _ = put flexible y a: ["call", y, []]
-def define_cases x c m p t marks alts:
+def define_cases x c m p t ms alts:
   def u = unique x
   def a = run c.env t
   introduce u a ["call", u, []]
-  make_known x marks marks u
-  def cs = map (λ alt → elaborated_clause c a p.names (drop (length p.names) marks) alt) (map inside_block alts)
+  make_known x ms ms u
+  def alts_now = map (λ alt → clause_parts (length p.names) ms p.names alt) (map inside_block alts)
+  any (λ alt → length alt ≠ length (head alts_now)) alts_now ∧ wrong "every case needs the same number of patterns"
+  def points = filter (λ alt → ¬ (is_about_path alt)) alts_now
+  def cs = map (elaborated_clause c a) points
   finished 0
   core_type c t
   map (λ k → core_check k.said_in k.made k.wants) cs
-  covered c a cs
   ends_somewhere u cs
+  // a case for a path is about what the others give
+  put all_cases u [length (head alts_now) - 1, map (λ k → append [k.shapes, k.made] c.env) cs]
+  def paths = (if length points == length alts_now | [] | (let _ = begin 0: map (path_clause c a u) (filter is_about_path alts_now)))
+  (if empty paths | ⊥ | finished 0)
+  map (λ k → core_check k.said_in k.made k.wants) paths
+  covered c a (append cs paths)
+  ends_somewhere u (append cs paths)
   def kept = keep (cons t (map made cs))
   def f = unique x
-  def s = shift_for kept m m [u, calls_of ["name", f] (map var (range (length kept)))]
-  def [here, there] = with_marks kept marks
+  def s = shift_for kept m m [[u, calls_of ["name", f] (map var (range (length kept)))]]
+  def [here, there] = with_marks kept ms
   introduce f (run [] (over_givens kept m "Π" (shifted s t))) ["call", f, []]
   put facts f ["cases"]
   put all_cases f [length kept + length (head cs).shapes, map (λ k → [append (map (λ _ → "x") kept) k.shapes, shifted s k.made]) cs]
   make_known x here there f
-def elaborated_clause c a names marks ts:
+// patterns, and then what it is
+def clause_parts n ms names ts:
   def [ps, body] = split (λ y → y == symbol "=") ts
-  def r = match_all c a (append names (with_hidden marks ps))
+  empty body ∧ wrong "a case needs an ="
+  append (map (λ x → ["id", x]) names) (append (map atom_of (with_hidden (drop n ms) ps)) [expression_of (tail body)])
+def made_in_pattern q = let [h, _] = called_in q: head h == "id" ∧ (bound (1⌷h) entries ∨ is_primed (1⌷h) ∧ bound (unprimed (1⌷h)) entries) ∧ fact (entry_of (1⌷h)).own "made"
+def is_about_path alt = let ps = but_last alt: ¬ (empty ps) ∧ (let f = made_in_pattern (last ps): f ∧ is_path f)
+def elaborated_clause c a alt:
+  def r = match_all c a (but_last alt)
   def c_next = settled_context c.depth r.its_context
-  clause r.its_shapes c_next r.its_result (check c_next (expression_of (tail body)) r.its_result)
+  clause r.its_shapes c_next r.its_result (check c_next (last alt) r.its_result) r.its_values
+// what it is at both ends has to be the same
+def path_clause c a u alt:
+  def qs = but_last alt
+  def r = match_all c a (but_last qs)
+  def [_, dom, f] = must_be_function c r.its_result
+  def [h, ps] = called_in (last qs)
+  def e = entry_of (1⌷h)
+  def g = fact e.own "made"
+  def w = now dom
+  head w == "call" ∧ 1⌷w == 2⌷g ∨ wrong (name (1⌷h) ++ " doesn't make a " ++ text_in c w)
+  def q = match_all r.its_context (with_parameters (eval e.own types_of_names) (take (1⌷g) (2⌷w))) ps
+  def [d0, _, from, to] = ends_of c q.its_result
+  joined c.depth d0 w == ⊤ ∨ wrong ("this can't be " ++ name (1⌷h))
+  def c_next = settled_context c.depth q.its_context
+  def value v = now ["call", u, append r.its_values [v]]
+  def want = (eval (symbol "path between") hooks) (apply f from) (apply f to) (value from) (value to)
+  clause (append r.its_shapes [shape_of e.own q.its_shapes]) c_next want (check c_next (last alt) want) (append r.its_values [["call", e.own, q.its_values]])
 def with_hidden marks ps
   | empty marks ∨ empty ps ∧ ¬ (head marks) = ps
   | ¬ (head marks) = cons (head ps) (with_hidden (tail marks) (tail ps))
@@ -404,21 +521,21 @@ def match_all c a ps
       def [c_next, shape, v] = match_pattern c dom (head ps)
       def r = match_all c_next (apply f v) (tail ps)
       matched r.its_context (cons shape r.its_shapes) (cons v r.its_values) r.its_result
-def pattern_words p
-  | kind p == "number" = (if p == 0 | [symbol "zero"] | [symbol "suc", p - 1])
-  | kind p == "list" = (let ws = inside p: if length ws == 1 | pattern_words (head ws) | ws)
-  | ⊤ = [p]
-def match_pattern c dom p:
-  def [x, …ps] = pattern_words p
-  def e = (bound x entries ∨ is_primed x ∧ bound (unprimed x) entries) ∧ entry_of x
-  def f = e ∧ fact e.own "made"
+def match_pattern c dom q:
+  def f = made_in_pattern q
+  def [h, ps] = called_in q
   if ¬ f
   | def v = new_flexible dom
+    empty ps ∧ head q ∈ ["id", "_"] ∨ wrong "this is not a pattern"
+    def x = (if head q == "id" | 1⌷q | symbol "_")
     [context (cons [x, c.depth] c.surface) (append c.types [dom]) (append c.env [v]) ⊥ (c.depth + 1), "x", v]
   | def w = now dom
-    head w == "call" ∧ 1⌷w == 2⌷f ∨ wrong (name x ++ " doesn't make a " ++ text_in c w)
+    def e = entry_of (1⌷h)
+    is_path f ∧ wrong "a case for a path must have it as the last pattern"
+    head w == "call" ∧ 1⌷w == 2⌷f ∨ wrong (name (1⌷h) ++ " doesn't make a " ++ text_in c w)
+    length ps == 3⌷f ∨ wrong (name (1⌷h) ++ " takes " ++ show (3⌷f) ++ " patterns")
     def r = match_all c (with_parameters (eval e.own types_of_names) (take (1⌷f) (2⌷w))) ps
-    joined c.depth r.its_result w == ⊤ ∨ wrong ("this can't be " ++ name x)
+    joined c.depth r.its_result w == ⊤ ∨ wrong ("this can't be " ++ name (1⌷h))
     [r.its_context, shape_of e.own r.its_shapes, ["call", e.own, r.its_values]]
 def unprimed x = let n = name x: let y = part n 0 (size n - 1): if is_primed (symbol y) | unprimed (symbol y) | symbol y
 // ⊥ if they can't be the same, "?" if that isn't clear
@@ -430,9 +547,13 @@ def joined k a0 b0:
   | (if is_flexible a | solved k a b | (if is_flexible b | solved k b a | joined_now k a b))
 def solved k [_, y, _] b = if mentions_term ["name", y] (normal b k) | "?" | give y 0 ["value", b]
 def joined_now k a b
-  | head a == "call" ∧ head b == "call" ∧ is_maker (1⌷a) ∧ is_maker (1⌷b) = 1⌷a == 1⌷b ∧ joined_all k (2⌷a) (2⌷b)
+  | head a == "call" ∧ head b == "call" ∧ is_free (1⌷a) ∧ is_free (1⌷b) = 1⌷a == 1⌷b ∧ joined_all k (2⌷a) (2⌷b)
   | normal a k == normal b k = ⊤
   | ⊤ = "?"
+// with paths, what is made differently can be the same
+def is_free x:
+  def f = is_maker x ∧ bound x facts ∧ eval x facts
+  f ∧ (head f == "data" ∨ head f == "made" ∧ ¬ (is_path f) ∧ ¬ (any (λ y → is_path (eval y facts)) (2⌷(eval (2⌷f) facts))))
 def joined_all k as bs = if empty as | ⊤ | (let r = joined k (head as) (head bs): if r == ⊤ | joined_all k (tail as) (tail bs) | r)
 // variables that aren't known now get their level
 def settled_context m c:
@@ -465,19 +586,33 @@ def split_by k cs vs y [c, ps, t]:
   if r == "?" | wrong ("it isn't clear if " ++ stem (name c) ++ " is possible") | (r ∧ (let _ = give (1⌷y) 0 ["value", ["call", c, as]]: covers_all k cs vs))
   set "found" before
 def arity_of k a = let v = now a: if head v == "Π" | 1 + arity_of (k + 1) (apply_to_level k (2⌷v)) | 0
-def type_after a as = if empty as | a | type_after (apply (2⌷(now a)) (head as)) (tail as)
+def type_after a as = if empty as | (let v = now a: if is_about_data v ∨ is_irrelevant v ∧ ¬ (bound (symbol "ends") hooks) | v | (let e = (eval (symbol "ends") hooks) v: if e | head e | v)) | type_after (apply (2⌷(now a)) (head as)) (tail as)
 
 // calls of itself take a part of what the pattern takes, at one place that is the same in all of them
+// what gets smaller from one call to the next, as in Lee, Jones and Ben-Amram (2001)
 def ends_somewhere u cs:
-  def calls = concat (map (λ k → map (λ as → [k.shapes, as]) (calls_in u k.made)) cs)
-  empty calls ∨ any (λ i → ¬ (any (λ [ps, as] → ¬ (i < length as ∧ is_part_of ps i (i⌷as) (table "context").depth)) calls)) (range (length (head cs).shapes)) ∨ wrong "this may not end"
+  def n = length (head cs).shapes
+  def sizes k as = map (λ v → (let p = normal v k.said_in.depth: map (λ j → if j < length as | compared (j⌷as) p | 0) (range n))) k.given_values
+  terminates n (concat (map (λ k → map (λ as → sizes k (map (resolved k.said_in) as)) (calls_in u k.made)) cs)) ∨ wrong "this may not end"
 def calls_in u t
   | head t == "name" = (if 1⌷t == u | [[]] | [])
   | head t == "app" ∧ leftmost_term t == ["name", u] = (let as = arguments_in t []: cons as (concat (map (calls_in u) as)))
   | head t == "gap" = calls_in u (1⌷(eval (1⌷t) (eval found_now state)))
-  | head t ∈ ["U", "var", "closed", "square"] = []
+  | head t ∈ ["U", "var", "closed", "square", "end"] = []
   | ⊤ = concat (map (calls_in u) (tail t))
-def is_part_of ps i a m = head a == "var" ∧ i⌷ps ≠ "x" ∧ (let from = m + variables_of (take i ps): from ≤ 1⌷a ∧ 1⌷a < from + variables_of [i⌷ps])
+// 2 if it is smaller, 1 if it is the same
+def compared a p = if a == p | 1 | (if is_part_of a p | 2 | 0)
+def is_part_of a p
+  | head p ≠ "app" ∨ ¬ (is_a_maker (leftmost_term p)) = ⊥
+  | ⊤ = any (λ q → is_part_of_or_same a q) (arguments_in p [])
+def is_part_of_or_same a p = a == p ∨ is_part_of a p ∨ head a == "app" ∧ is_part_of_or_same (1⌷a) p
+def is_a_maker t = head t == "name" ∧ is_maker (1⌷t)
+// with what patterns say its variables are
+def resolved c t
+  | head t == "var" ∧ 1⌷t < c.depth = normal ((1⌷t)⌷c.env) c.depth
+  | head t == "app" = app (resolved c (1⌷t)) (resolved c (2⌷t))
+  | head t == "gap" ∧ ¬ (2⌷t) = resolved c (1⌷(eval (1⌷t) (eval found_now state)))
+  | ⊤ = t
 
 // data D ps : A | c : B
 def define_data x ts:
@@ -485,37 +620,51 @@ def define_data x ts:
   def c = table "context"
   def m = c.depth
   def p = telescope c ts []
-  def [said, …cases] = p.rest
-  def [a, _] = a_type p.under (expression_of (inside_block said))
-  data_with x c m p a (if empty cases | [] | map inside_block (tail (head cases)))
+  def [said, _, cases] = parts_of p.rest
+  def [a, _] = a_type p.under (expression_of said)
+  data_with x c m p a (map inside_block cases)
 def data_with x c m p a alts:
   def u = unique x
   def t = products p.terms a
   introduce u (run c.env t) ["call", u, []]
   put makers u ⊤
   make_known x p.marks p.marks u
-  def bs = map (λ alt → a_type p.under (expression_of (inside_block (1⌷alt)))) alts
+  declare_data u (length p.terms) []
+  // later constructors can be about earlier ones
+  def made_first = map (one_made c u p) alts
+  def bs = map (drop 1) made_first
   finished 0
   core_type c t
   def size_of = result_of p.under.depth (run p.under.env a)
-  map (λ [b, _] → is_right_size size_of (core_type p.under b) ∧ is_positive u p.under.depth (run p.under.env b)) bs
+  map (λ [b, _] → is_right_size size_of (core_type p.under b) ∧ is_positive u p.under.depth (run p.under.env b) ∧ makes_its_own c.depth u p.under.depth (run p.under.env b)) bs
   def ts = map (λ b → products p.terms (head b)) bs
   def kept = keep (cons t ts)
   def d = unique x
-  def s = shift_for kept m m [u, calls_of ["name", d] (map var (range (length kept)))]
+  def ds = map (λ alt → unique (head alt)) alts
+  def s = shift_for kept m m (cons [u, calls_of ["name", d] (map var (range (length kept)))] (zip (λ b y → [head b, ["name", y]]) made_first ds))
   def [here, _] = with_marks kept p.marks
   def closed_t = over_givens kept m "Π" (shifted s t)
   introduce d (run [] closed_t) ["call", d, []]
   put program d 0
-  def ds = map (λ alt → unique (head alt)) alts
-  declare_data d (length kept + length p.terms) ds
   zip (λ y b → introduce y (run [] (over_givens kept m "Π" (shifted s b))) ["call", y, []]) ds ts
   declare_data d (length kept + length p.terms) ds
   zip (λ alt y → make_known (head alt) [] [] y) alts ds
   put makers d ⊤
   make_known x here (append (marks_for_type 0 (normal (run [] closed_t) 0) (map (λ i → (i⌷(table "givens")).called) kept)) p.marks) d
+def one_made c u p alt:
+  def [b, n] = a_type p.under (expression_of (inside_block (1⌷alt)))
+  def y = unique (head alt)
+  introduce y (run c.env (products p.terms b)) ["call", y, []]
+  declare_data u (length p.terms) (append (2⌷(eval u facts)) [y])
+  make_known (head alt) [] [] y
+  [y, b, n]
 // outside the file, a type takes in () what nothing after it says
 def marks_for_type i t marks = if empty marks | [] | (let b = 1⌷(2⌷t): cons (mentions_level i b ∧ head marks) (marks_for_type (i + 1) b (tail marks)))
+def makes_its_own m u k b:
+  def w = result_of k b
+  def e = bound (symbol "ends") hooks ∧ (eval (symbol "ends") hooks) w
+  def is_its_own v = (let v_now = now v: head v_now == "call" ∧ 1⌷v_now == u ∧ map (λ x → normal x k) (take (k - m) (2⌷v_now)) == map (λ i → var (m + i)) (range (k - m)))
+  (if e | is_its_own (head e) ∧ is_its_own (1⌷e) | is_its_own w) ∨ wrong "a constructor must make its own data type"
 def is_right_size v n = head v == "U" ∧ n ≤ 1⌷v ∨ wrong "too big for its universe"
 def is_positive u k a:
   def v = now a
@@ -549,7 +698,7 @@ def of_it line names t
 def line_of file g:
   def [_, line, what, …ts] = g
   set "place" (if file == "text" | "" | file ++ ":" ++ show line ++ ": ")
-  if what == symbol "given" | give_all ts | (if what == symbol "def" | define (head ts) (tail ts) | (if what == symbol "data" | define_data (head ts) (tail ts) | (if what == symbol "record" | define_record (head ts) (tail ts) | (if what == symbol "bridge" | map (λ x → entry_of (symbol (name x ++ "'"))) ts | (if what ∈ map symbol ["use", "keywords", "grammar", "infixl", "infixr"] | ⊥ | evaluated g.tail.tail)))))
+  if what == symbol "given" | give_all ts | (if what == symbol "def" | define (head ts) (tail ts) | (if what == symbol "data" | define_data (head ts) (tail ts) | (if what == symbol "record" | define_record (head ts) (tail ts) | (if what == symbol "bridge" | map (λ x → entry_of (symbol (name x ++ "'"))) ts | (if what ∈ map symbol ["infix", "infixl", "infixr"] | declare_operator (if what == symbol "infixr" | "right" | "left") ts | (if what ∈ map symbol ["use", "keywords", "grammar"] | ⊥ | evaluated g.tail.tail))))))
 def evaluated ts:
   begin 0
   def [t, a] = infer empty_context (expression_of ts)

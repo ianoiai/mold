@@ -1,0 +1,164 @@
+use "../Π/elaborate.hypha"
+
+// `≡` for the small checker. `["≡", A, B, a, b]` in values: paths from `a : A` to `b : B`, which are all the same
+def core_path_type c [a, b, x, y]:
+  def n = core_type c a
+  def m = core_type c b
+  core_check c x (run c.env a)
+  core_check c y (run c.env b)
+  ["U", larger n m]
+def paths = add_type "≡" 4 core_path_type
+put kinds paths ⊤
+put growing paths 2
+def between a b x y = ["call", paths, [a, b, x, y]]
+def ends_from a = wanted_from paths a
+put hooks (symbol "ends") ends_from
+put hooks (symbol "path between") between
+def must_be_path c a = ends_from a ∨ wrong ("not a path: this has type " ++ text_in c a)
+def universe_of c a = let t = normal a c.depth: if has_open t | 0 | core_type c t
+def path_type c a b x y = [calls_of ["name", paths] [say_type c a, say_type c b, x, y], ["U", larger (universe_of c a) (universe_of c b)]]
+
+def equation c [s, u] _:
+  def [x, a] = infer c s
+  path_type c a a x (check c u a)
+def path_along c [l, s, u] _:
+  def [_, t] = infer c l
+  def [_, _, a, b] = must_be_path c t
+  path_type c a b (check c s a) (check c u b)
+
+// ⟨ i ⟩ x: what `x` is at 0 and at 1. `core` looks if these are the same but for ends
+def at_end c i r = context (cons [i, ["end", r]] c.surface) c.types c.env c.free c.depth
+def path c [i, body] want:
+  def w = wanted_from paths want
+  def side r = (if w | [check (at_end c i r) body (r⌷w), r⌷w] | infer (at_end c i r) body)
+  def [x, a] = side 0
+  def [y, b] = side 1
+  [["path", x, y, say_type c a, say_type c b], between a b (run c.env x) (run c.env y)]
+def core_path c [_, x, y, a, b]:
+  core_type c a
+  core_type c b
+  core_check c x (run c.env a)
+  core_check c y (run c.env b)
+  are_two_ends x y ∨ wrong "these are not two ends of one thing"
+  between (run c.env a) (run c.env b) (run c.env x) (run c.env y)
+def are_two_ends x y
+  | head x == "gap" ∧ head y == "gap" ∧ is_found (1⌷x) ∧ is_found (1⌷y) ∧ 2⌷x == 2⌷y = are_two_ends (found_term x) (found_term y)
+  | head x ≠ head y = ⊥
+  | head x == "end" = ⊤
+  | head x == "@" = are_two_ends (1⌷x) (1⌷y)
+  | head x == "coe" = are_two_ends (1⌷x) (1⌷y) ∧ are_two_ends (4⌷x) (4⌷y)
+  | head x ∈ ["U", "name", "var", "closed"] = x == y
+  | ⊤ = length x == length y ∧ ¬ (any (λ i → ¬ (are_two_ends (i⌷x) (i⌷y))) (drop 1 (range (length x))))
+def found_term x = 1⌷(eval (1⌷x) (eval found_now state))
+
+def refl c [s] want:
+  def w = wanted_from paths want
+  def [x, a] = (if w | [check c s (head w), head w] | infer c s)
+  [["path", x, x, say_type c a, say_type c a], between a a (run c.env x) (run c.env x)]
+
+// 0, 1, i or ~ i
+def corner c s
+  | s == atom_of 0 = 0
+  | s == atom_of 1 = 1
+  | head s == "id" ∧ kind (local c (1⌷s)) == "list" = 1⌷(local c (1⌷s))
+  | head s == "call" ∧ 1⌷s == ["id", symbol "~"] = 1 - corner c (head (2⌷s))
+  | ⊤ = wrong "expected 0, 1 or a variable from ⟨ i ⟩"
+def end_of c [s, u] _:
+  def [p, t] = infer c s
+  def r = corner c u
+  def [a, b, x, y] = must_be_path c t
+  def its = (if r == 0 | a | b)
+  [["@", p, ["end", r], say c (if r == 0 | x | y) its], its]
+def core_end c [_, p, [_, r], x]:
+  def [a, b, v, w] = must_be_path c (core c p)
+  core_gap_or_term c x (if r == 0 | a | b)
+  same ⊥ c.depth (run c.env x) (if r == 0 | v | w) ∨ wrong "not the end of this path"
+  if r == 0 | a | b
+def core_gap_or_term c x a = core_check c x a
+
+def flip c [s] _:
+  def [p, t] = infer c s
+  def [a, b, x, y] = must_be_path c t
+  [["~", p], between b a y x]
+def core_flip c [_, p] = let [a, b, x, y] = must_be_path c (core c p): between b a y x
+def joining c [s, u] _:
+  def [p, t] = infer c s
+  def [q, w] = infer c u
+  def [a, b, x, y] = must_be_path c t
+  def [a1, b1, x1, y1] = must_be_path c w
+  same_type c b a1
+  unify ⊥ c.depth y x1 ∨ wrong ("expected " ++ text_in c y ++ "\n  but this is " ++ text_in c x1)
+  [["∙", p, q], between a b1 x y1]
+def core_joined c [_, p, q]:
+  def [a, b, x, y] = must_be_path c (core c p)
+  def [a1, b1, x1, y1] = must_be_path c (core c q)
+  core_same c b a1
+  core_same c a1 b
+  same ⊥ c.depth y x1 ∨ wrong "these paths don't meet"
+  between a b1 x y1
+def under c [s, u] _:
+  def [f, t] = infer c s
+  def [_, a, g] = must_be_function c t
+  def [p, w] = infer c u
+  def [b, d, x, y] = must_be_path c w
+  same_type c a b
+  same_type c a d
+  def v = run c.env f
+  [["under", f, p], between (apply g x) (apply g y) (apply v x) (apply v y)]
+def core_under c [_, f, p]:
+  def [_, a, g] = must_be_function c (core c f)
+  def [b, d, x, y] = must_be_path c (core c p)
+  core_same c a b
+  core_same c a d
+  def v = run c.env f
+  between (apply g x) (apply g y) (apply v x) (apply v y)
+
+// from one end of a path between types to another
+def coe c [l, r, q, s] _:
+  def [p, t] = infer c l
+  def [_, _, a, b] = must_be_path c t
+  def n = corner c r
+  def m = corner c q
+  def from = (if n == 0 | a | b)
+  def to = (if m == 0 | a | b)
+  [["coe", p, ["end", n], ["end", m], check c s from, say_type c from, say_type c to], to]
+def core_coe c [_, p, [_, n], [_, m], x, a, b]:
+  def [u, v, s, t] = must_be_path c (core c p)
+  head (now u) == "U" ∧ head (now v) == "U" ∨ wrong "not a path between types"
+  core_type c a
+  core_type c b
+  same ⊥ c.depth (run c.env a) (if n == 0 | s | t) ∧ same ⊥ c.depth (run c.env b) (if m == 0 | s | t) ∨ wrong "not the ends of this path"
+  core_check c x (run c.env a)
+  run c.env b
+def run_coe env [_, _, [_, n], [_, m], x, a, b] = if n == m | run env x | cast (run env a) (run env b) (run env x)
+def cast a b x = ["call", casting, [a, b, x]]
+def core_cast c [a, b, x] = wrong "cast is only there in values"
+// for levels that nothing else has
+def far = 1000000
+def cast_now [a0, b0, x]:
+  def a = now a0
+  def b = now b0
+  if same ⊥ far a b
+  | x
+  | (if head a == "Π" ∧ head b == "Π" | ["λ", [1⌷a, 2⌷a, 1⌷b, 2⌷b, x], function_cast] | (if head a == "call" ∧ head b == "call" ∧ 1⌷a == 1⌷b | cast_call a b x | ⊥))
+def casting = add_computing "cast" 3 core_cast cast_now
+// λ y → f at y, moved back, and then moved: a, A, b, B and f are 0 to 4
+def function_cast:
+  def back = calls_of ["name", casting] [var 2, var 0, var 5]
+  calls_of ["name", casting] [app (var 1) back, app (var 3) (var 5), app (var 4) back]
+def cast_call a b x
+  | is_irrelevant b = nothing_to_know
+  | is_about_data b = cast_made (eval (1⌷b) facts) a b (now x)
+  | ⊤ = ⊥
+def cast_made [_, p, _] a b x:
+  if ¬ (head x == "call" ∧ is_maker (1⌷x)) ∨ length (2⌷x) ≠ 3⌷(eval (1⌷x) facts)
+  | ⊥
+  | (let t = eval (1⌷x) types_of_names: let [ys, end] = remade (with_parameters t (take p (2⌷a))) (with_parameters t (take p (2⌷b))) (2⌷x) []: same ⊥ far end b ∧ ["call", 1⌷x, ys])
+def remade t u xs done
+  | empty xs = [done, u]
+  | ⊤ = (let [_, a, f] = now t: let [_, b, g] = now u: let y = cast a b (head xs): remade (apply f (head xs)) (apply g y) (tail xs) (append done [y]))
+
+map (λ [x, f] → put typings_of (symbol x) f) [["path", core_path], ["@", core_end], ["~", core_flip], ["∙", core_joined], ["under", core_under], ["coe", core_coe]]
+put runs (symbol "@") λ env t → run env (3⌷t)
+put runs (symbol "coe") run_coe
+map (λ [x, n, f] → add_notation x n f) [["≡", 2, equation], ["Path", 3, path_along], ["⟨", 2, path], ["refl", 1, refl], ["@", 2, end_of], ["~", 1, flip], ["∙", 2, joining], ["under", 2, under], ["coe", 4, coe]]
