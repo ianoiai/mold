@@ -14,6 +14,7 @@ In the text, the theory in `Π/` is called UΠ, and so on.
 | [`μ/`](μ) | `Π/` with another `data`: types from descriptions, with one induction for all |
 | [`ν/`](ν) | `μ/` with codata from the same rows: streams, and machines that go on |
 | [`⌢/`](⌢) | `Π/` with bridges: what a definition does to related things, and theorems from types |
+| [`refused/`](refused) | what both checkers must refuse: paradoxes, and programs at random with one thing broken |
 
     node spore/spore.mjs gen/hypha.vau U/≡/nbe.hypha   check a proof
     node spore/spore.mjs gen/hypha.vau U/□/demo.hypha  write, read and run code

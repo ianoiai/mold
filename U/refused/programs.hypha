@@ -1,0 +1,132 @@
+keywords "../../spore/host.hypha"
+host part size
+use "../../hypha/language.hypha"
+use "both.hypha"
+use "broken.hypha"
+use "../../litmus/laws.hypha"
+
+// right programs at random, written from their types (Claessen and Hughes 2000, Pałka, Claessen, Russo and Hughes 2011)
+// types: "ℕ", "Bit", ["List", a], ["Vec", a, n], ["→", a, b]
+def library = "data Bit : U 0\n  | yes : Bit\n  | no : Bit\ndata List (A : U 0) : U 0\n  | nil : List A\n  | cons : A → List A → List A\ndata Vec (A : U 0) : ℕ → U 0\n  | none : Vec A 0\n  | more : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\ndata Same (A : U 0) (a : A) : A → U 0\n  | this : Same A a a\ndef same {A : U 0} (x : A) : A = x\ndef pick {A : U 0} : Bit → A → A → A\n  | yes x y = x\n  | no x y = y\ndef over {A B : U 0} (f : A → B) : List A → List B\n  | nil = nil\n  | (cons x xs) = cons (f x) (over f xs)\ndef each {A B : U 0} (f : A → B) : Π (n : ℕ) → Vec A n → Vec B n\n  | _ none = none\n  | _ (more n x xs) = more n (f x) (each f n xs)\ndef first {A : U 0} : Π (n : ℕ) → Vec A (suc n) → A\n  | _ (more _ x xs) = x\n"
+def seen_library = library ++ "codata Stream (A : U 0) : U 0\n  | now : Stream A → A\n  | later : Stream A → Stream A\ncodata Machine (A B : U 0) : U 0\n  | says : Machine A B → B\n  | next : Machine A B → A → Machine A B\ncodef always (A : U 0) : A → Stream A\n  | (now (always x)) = x\n  | (later (always x)) = always A x\ncodef before (A : U 0) : A → Stream A → Stream A\n  | (now (before x s)) = x\n  | (later (before x s)) = s\ncodef still (A B : U 0) : B → Machine A B\n  | (says (still x)) = x\n  | (next (still x) _) = still A B x\n"
+def joined_by s ts = if empty ts | "" | (if empty (tail ts) | head ts | head ts ++ s ++ joined_by s (tail ts))
+def said ts = joined_by " " ts
+def in_brackets ts = "(" ++ said ts ++ ")"
+def type_text t
+  | kind t == "string" = t
+  | head t == "→" = in_brackets [type_text (1⌷t), "→", type_text (2⌷t)]
+  | head t == "Vec" = in_brackets ["Vec", type_text (1⌷t), show (2⌷t)]
+  | head t == "Machine" = in_brackets ["Machine", type_text (1⌷t), type_text (2⌷t)]
+  | head t == "Stream" = in_brackets ["Stream", type_text (1⌷t)]
+  | ⊤ = in_brackets ["List", type_text (1⌷t)]
+def a_type_of d = let i = (if d == 0 | choose 2 | choose (if seeing 0 | 9 | 5)): if i == 0 | "ℕ" | (if i == 1 | "Bit" | (if i == 2 | ["List", a_type_of (d - 1)] | (if i == 3 | ["Vec", a_type_of (d - 1), choose 3] | (if i == 4 | ["→", a_type_of (d - 1), a_type_of (d - 1)] | (if i < 7 | ["Stream", a_type_of (d - 1)] | ["Machine", a_type_of (d - 1), a_type_of (d - 1)])))))
+
+def counter = extend ⊥
+put counter (symbol "n") 0
+put counter (symbol "seeing") ⊥
+def seeing _ = eval (symbol "seeing") counter
+def new_name s = let n = eval (symbol "n") counter: let _ = put counter (symbol "n") (n + 1): s ++ show n
+// env: [text, type]. Functions in it are called with all they take
+def a_term env d t:
+  def simple = filter (λ v → 1⌷v == t) env
+  def i = choose 9
+  if ¬ (empty simple) ∧ (d == 0 ∨ i < 2)
+  | head (one_from simple)
+  | if d == 0 ∨ i < 5
+    | made_term env (if d == 0 | 0 | d - 1) t
+    | (if i == 5 | in_brackets [in_brackets ["pick", a_term env (d - 1) "Bit"], a_term env (d - 1) t, a_term env (d - 1) t] | (if i == 6 ∧ kind t == "string" | redex env (d - 1) t | (if i == 7 | in_brackets ["same", a_term env (d - 1) t] | called env (d - 1) t)))
+def redex env d t:
+  def a = a_type_of 1
+  def x = new_name "x"
+  in_brackets [in_brackets ["λ", in_brackets [x, ":", type_text a], "→", a_term (cons [x, a] env) d t], a_term env d a]
+def made_term env d t
+  | t == "ℕ" = (let i = choose 4: if d == 0 ∨ i < 2 | show (choose 4) | (if i == 2 | in_brackets ["suc", a_term env d t] | in_brackets [a_term env d t, "+", a_term env d t]))
+  | t == "Bit" = one_from ["yes", "no"]
+  | head t == "→" = (let x = new_name "x": in_brackets ["λ", in_brackets [x, ":", type_text (1⌷t)], "→", a_term (cons [x, 1⌷t] env) d (2⌷t)])
+  | head t == "Vec" = (if 2⌷t == 0 | "none" | in_brackets ["more", show (2⌷t - 1), a_term env d (1⌷t), a_term env d ["Vec", 1⌷t, 2⌷t - 1]])
+  | head t == "Stream" = (if d == 0 ∨ choose 2 == 0 | in_brackets ["always", type_text (1⌷t), a_term env d (1⌷t)] | in_brackets ["before", type_text (1⌷t), a_term env d (1⌷t), a_term env d t])
+  | head t == "Machine" = in_brackets ["still", type_text (1⌷t), type_text (2⌷t), a_term env d (2⌷t)]
+  | ⊤ = (if d == 0 ∨ choose 3 == 0 | "nil" | in_brackets ["cons", a_term env d (1⌷t), a_term env d t])
+def called env d t = if seeing 0 ∧ choose 2 == 0 | watched env d t | applied env d t
+// what can be seen in a value
+def watched env d t
+  | kind t == "list" ∧ head t == "Stream" ∧ choose 2 == 0 = in_brackets ["later", a_term env d t]
+  | kind t == "list" ∧ head t == "Machine" ∧ choose 2 == 0 = in_brackets ["next", a_term env d t, a_term env d (1⌷t)]
+  | choose 2 == 0 = in_brackets ["now", a_term env d ["Stream", t]]
+  | ⊤ = in_brackets ["says", a_term env d ["Machine", a_type_of 0, t]]
+def applied env d t:
+  def fs = filter (λ v → gives (1⌷v) t) env
+  def i = choose 4
+  if ¬ (empty fs) ∧ i < 3
+  | (let [f, a] = one_from fs: in_brackets (cons f (given_to env d a t)))
+  | (if kind t == "list" ∧ head t ∈ ["List", "Vec"] | over env d t | (if choose 2 == 0 | (let n = choose 2: in_brackets ["first", show n, a_term env d ["Vec", t, n + 1]]) | made_term env d t))
+def over env d t:
+  def a = a_type_of 1
+  def f = a_term env d ["→", a, 1⌷t]
+  if head t == "List" | in_brackets ["over", f, a_term env d ["List", a]] | in_brackets ["each", f, show (2⌷t), a_term env d ["Vec", a, 2⌷t]]
+def gives a t = kind a == "list" ∧ head a == "→" ∧ (2⌷a == t ∨ gives (2⌷a) t)
+def given_to env d a t = cons (a_term env d (1⌷a)) (if 2⌷a == t | [] | given_to env d (2⌷a) t)
+
+// a function by cases, which can call itself for what is smaller
+def a_function env d:
+  def f = new_name "f"
+  def [p, x] = [new_name "p", new_name "x"]
+  def a = a_type_of 1
+  def b = one_from ["ℕ", "Bit", ["List", a_type_of 0]]
+  def c = a_type_of 1
+  def with vs = append vs (cons [p, a] env)
+  def again y = in_brackets [f, p, y]
+  def line q vs = "\n  | " ++ q ++ " = " ++ a_term (with vs) d c
+  def y = new_name "y"
+  def cases = (if b == "ℕ" | [line "0" [], line (in_brackets ["suc", x]) [[x, "ℕ"], [again x, c]]] | (if b == "Bit" | [line "yes" [], line "no" []] | [line "nil" [], line (in_brackets ["cons", y, x]) [[y, 1⌷b], [x, b], [again x, c]]]))
+  [f, ["→", a, ["→", b, c]], "def " ++ f ++ " (" ++ p ++ " : " ++ type_text a ++ ") : " ++ type_text b ++ " → " ++ type_text c ++ joined_by "" cases ++ "\n"]
+// a function to codata. What comes next is the function again, or what is there already
+def a_maker env d:
+  def f = new_name "f"
+  def [p, x, y] = [new_name "p", new_name "x", new_name "y"]
+  def a = a_type_of 1
+  def b = one_from ["ℕ", "Bit", ["List", a_type_of 0]]
+  def i = a_type_of 0
+  // today's checker takes what a stream of streams gives for what comes next
+  def c = (let u = a_type_of 1: if kind u == "list" ∧ (head u ∈ ["Stream", "Machine"]) | i | u)
+  def t = one_from [["Stream", c], ["Machine", i, c]]
+  def line lhs vs u = in_brackets lhs ++ " = " ++ u (append vs (cons [p, a] env))
+  def see q vs = "\n  | " ++ line [(if head t == "Stream" | "now" | "says"), in_brackets [f, q]] vs (λ e → a_term e d c)
+  def again q vs = "\n  | " ++ (if head t == "Stream" | line ["later", in_brackets [f, q]] vs (λ e → goes_on e) | line ["next", in_brackets [f, q], y] (cons [y, i] vs) (λ e → goes_on e))
+  def goes_on e = said [f, p, a_term e d b]
+  def both_lines q vs = see q vs ++ again q vs
+  def split_up = if b == "ℕ" | both_lines "0" [] ++ both_lines (in_brackets ["suc", x]) [[x, "ℕ"]] | (if b == "Bit" | both_lines "yes" [] ++ both_lines "no" [] | both_lines "nil" [] ++ both_lines (in_brackets ["cons", new_name "z", x]) [[x, b]])
+  def lines = if choose 2 == 0 | both_lines x [[x, b]] | split_up
+  [f, ["→", a, ["→", b, t]], "codef " ++ f ++ " (" ++ p ++ " : " ++ type_text a ++ ") : " ++ type_text b ++ " → " ++ type_text t ++ lines ++ "\n"]
+def some_functions env d n text = if n == 0 | [env, text] | (let [f, a, t] = (if seeing 0 ∧ (choose 3 ≠ 0) | a_maker env d | a_function env d): some_functions (cons [f, a] env) d (n - 1) (text ++ t))
+// definitions, a type, and a term of that type
+def a_program d:
+  put counter (symbol "n") 0
+  def [env, text] = some_functions [] d (1 + choose 2) ""
+  def t = one_from ["ℕ", "Bit"]
+  [text, t, a_term env (d + 1) t]
+
+// both checkers take the program, and today's value is that of the small one too, but another value isn't
+def tried_program [text, t, e]:
+  def before = library_now 0 ++ text
+  def claimed v = before ++ "def claim : Same " ++ t ++ " " ++ e ++ " " ++ v ++ " = this\n"
+  def value = value_today (uses_now 0) (before ++ e)
+  if kind value ≠ "string" | ["today's checker refuses it", value, text ++ e] | tried_value claimed t (part value 0 (length_to_space value 0)) (text ++ e)
+def tried_value claimed t v shown_as:
+  def good = refused_small (parse (claimed v) plain_table)
+  def w = other_value t v
+  if good | ["the small checker refuses it", good, shown_as, v] | (if refused_small (parse (claimed w) plain_table) | ⊥ | ["the small checker takes a wrong value", w, shown_as])
+def other_value t v = if t == "ℕ" | in_brackets ["suc", v] | (if v == "yes" | "no" | "yes")
+def length_to_space s i = if i == size s ∨ part s i (i + 1) == " " | i | length_to_space s (i + 1)
+def library_now _ = if seeing 0 | seen_library | library
+def uses_now _ = if seeing 0 | of_codata | of_data
+def value_today uses t = attempt (λ _ → last_one (values_today uses (parse t plain_table))) (λ why → ["refused", why])
+def last_one xs = (length xs - 1)⌷xs
+def try_programs d n seed = try_from d n (1⌷(rolled 1 (seed + 1))) [0, []]
+def try_from d n from [right, wrong_]
+  | n == 0 = [right, wrong_]
+  | ⊤ = (let m = make (λ _ → a_program d) rolled from: let r = tried_program m.value: try_from d (n - 1) m.rest (if r | [right, append wrong_ [r]] | [right + 1, wrong_]))
+// the same programs with one thing broken
+def broken_programs d n seed = count_all (λ _ → let [text, t, e] = a_program d: [uses_now 0, parse (library_now 0 ++ text ++ "def last : " ++ t ++ " = " ++ e) plain_table]) n (1⌷(rolled 1 (seed + 1))) [0, 0, []]
+// with codata too, or not
+def seeing_codata f = let _ = put counter (symbol "seeing") ⊤: let r = f 0: let _ = put counter (symbol "seeing") ⊥: r

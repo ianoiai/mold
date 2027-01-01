@@ -3,8 +3,8 @@ host runtime
 use "../../hypha/language.hypha"
 
 // lines as a file of their own for today's checker: ⊥ if they are taken, or why not
-def refused_today uses gs = attempt (λ _ → let _ = loaded uses gs: ⊥) (λ why → if why | why | "refused")
-def loaded uses gs:
+def refused_today uses gs = attempt (λ _ → let _ = values_today uses gs: ⊥) (λ why → if why | why | "refused")
+def values_today uses gs:
   def file = "U/Π/text.hypha"
   def s = new_scope hypha runtime file
   def e = own file

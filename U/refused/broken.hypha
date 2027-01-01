@@ -1,0 +1,84 @@
+keywords "../../spore/host.hypha"
+host part size
+use "both.hypha"
+use "../../litmus/laws.hypha"
+
+// programs from the tests with one thing changed, as in mutation testing (DeMillo, Lipton and Sayward 1978), through both checkers
+// a program: what today's checker uses, and lines. Each test is one, after the definitions in front of it
+def programs_of uses file:
+  def gs = filter (λ g → ¬ (is_line ["use", "keywords", "grammar", "these", "repr", "run"] g)) (parse_file file)
+  collect uses gs [] []
+def collect uses gs before done
+  | empty gs = (if empty done | map (λ i → [uses, take (i + 1) before]) (range (length before)) | done)
+  | is_line ["litmus"] (head gs) = collect uses (tail gs) before (append done (map (λ t → [uses, append before t]) (filter (λ t → t) (map right_lines (tail (3⌷(head gs)))))))
+  | ⊤ = collect uses (tail gs) (append before [head gs]) done
+def right_lines [_, line, …ts] = head ts ≠ symbol "fails" ∧ (if 1⌷ts == symbol "=" | [append [symbol "#%group", line] (drop 2 ts)] | tail (1⌷ts))
+
+// where something can be changed: paths of numbers into the lines. Groups and brackets stay
+def places t
+  | kind t ≠ "list" ∨ empty t = []
+  | head t == symbol "#%group" = inner_places t (drop 2 (range (length t)))
+  | ⊤ = inner_places t (drop 1 (range (length t)))
+def inner_places t is = concat (map (λ i → let u = i⌷t: append (if is_word u ∨ is_in "parens" u | [[i]] | []) (map (cons i) (places u))) is)
+def is_word t = kind t == "number" ∨ kind t == "symbol" ∧ ¬ (t ∈ map symbol ["=", ":", "|", "def", "data", "codata", "codef"])
+def part_at t is = if empty is | t | part_at ((head is)⌷t) (tail is)
+def changed t is f = if empty is | f t | (let i = head is: append (take i t) (append [changed (i⌷t) (tail is) f] (drop (i + 1) t)))
+def without t is = (let i = last is: changed t (but_last is) (λ u → append (take i u) (drop (i + 1) u)))
+// one change in the last line, or in the one before it
+def break_one lines:
+  def n = length lines
+  def k = (if n == 1 | 0 | n - 1 - choose 2)
+  def t = k⌷lines
+  def ps = places t
+  if empty ps
+  | lines
+  | def p = one_from ps
+    def others = concat (map (λ u → map (part_at u) (places u)) (append (take 2 (reversed (take k lines))) [t]))
+    def how = choose 5
+    def u = (if how == 0 | without t p | (if how == 1 | changed t p (λ x → [symbol "parens", [symbol "#%group", 0, symbol "suc", x]]) | (let q = one_from ps: if how == 2 ∧ is_apart p q | changed (changed t p (λ _ → part_at t q)) q (λ _ → part_at t p) | changed t p (λ _ → one_from others))))
+    append (take k lines) [u]
+def reversed xs = if empty xs | [] | append (reversed (tail xs)) [head xs]
+def is_apart p q = ¬ (empty p) ∧ ¬ (empty q) ∧ (head p ≠ head q ∨ is_apart (tail p) (tail q))
+
+// the last lines, and those in front that they need
+def needed lines = needed_by (reversed lines) [] []
+def needed_by lines seen done
+  | empty lines = done
+  | ⊤:
+      def t = head lines
+      def names = names_made t
+      (if empty seen ∨ empty names ∨ any (λ x → x ∈ seen) names | needed_by (tail lines) (append (words_in t) seen) (cons t done) | needed_by (tail lines) seen done)
+def names_made [_, _, …ts]
+  | length ts < 2 = []
+  | (head ts) ∈ map symbol ["def", "codef"] = [1⌷ts]
+  | (head ts) ∈ map symbol ["data", "codata", "record"] = cons (1⌷ts) (map head (filter (λ u → ¬ (empty u)) (map (λ u → tail (tail u)) (lines_in ts))))
+  | ⊤ = []
+def lines_in t = if kind t ≠ "list" ∨ empty t | [] | (if head t == symbol "#%group" | [t] | concat (map lines_in t))
+def words_in t
+  | kind t == "symbol" = [t, symbol (unprimed_name (name t))]
+  | kind t == "list" ∧ ¬ (empty t) = concat (map words_in t)
+  | ⊤ = []
+def unprimed_name n = if 1 < size n ∧ part n (size n - 1) (size n) == "'" | unprimed_name (part n 0 (size n - 1)) | n
+
+// lines as they were written, for who reads them
+def written t
+  | kind t ≠ "list" = (if kind t == "symbol" | name t | show t)
+  | empty t = "()"
+  | is "#%group" t = words_of (drop 2 t)
+  | is "parens" t = "(" ++ words_of (tail t) ++ ")"
+  | is "braces" t = "{" ++ words_of (tail t) ++ "}"
+  | is "block" t = ": " ++ listed (map written (tail t))
+  | is "alts" t = concat_texts (map (λ u → " | " ++ words_of (tail u)) (tail t))
+  | ⊤ = words_of t
+def is x t = kind t == "list" ∧ ¬ (empty t) ∧ head t == symbol x
+def words_of ts = if empty ts | "" | (if empty (tail ts) | written (head ts) | written (head ts) ++ " " ++ words_of (tail ts))
+
+// n changed programs: [both take it, both refuse it, and what only one takes]
+def tried_all programs n seed = count_all (λ _ → one_from programs) n (1⌷(rolled 1 (seed + 1))) [0, 0, []]
+def count_all program n from [taken, refused, odd]
+  | n == 0 = [taken, refused, odd]
+  | ⊤:
+      def m = make (λ _ → (let [uses, lines] = program 0: [uses, needed (break_one lines)])) rolled from
+      def [uses, lines] = m.value
+      def [a, b] = both uses lines
+      count_all program (n - 1) m.rest (if (a == ⊥) ≠ (b == ⊥) | [taken, refused, append odd [[a, b, map written (if length lines < 3 | lines | drop (length lines - 2) lines)]]] | (if a == ⊥ | [taken + 1, refused, odd] | [taken, refused + 1, odd]))

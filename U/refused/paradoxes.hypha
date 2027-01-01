@@ -318,6 +318,45 @@ code:
   refused "a variable of the code around it":
     def f (g : ℕ → □ ℕ) : □ (ℕ → ℕ) = box (λ (x : ℕ) → $ (g x))
 
+names:              // a name that is given again is another thing, also where it looks the same
+  refused "what was in a type of the same name":
+    data T : U 0
+      | a : T
+    def p : T = a
+    data T : U 0
+    def q : T = p
+  refused "a case for each, of what had others before":
+    data T : U 0
+      | a : T
+    def p : T = a
+    data T : U 0
+    def no : T → Empty
+    def q : Empty = no p
+  refused "a number that has changed":
+    data S : ℕ → U 0
+      | s : S 0
+    def n : ℕ = 0
+    def p : S n = s
+    def n : ℕ = 1
+    def q : S n = p
+  refused "a function that has changed":
+    data S : ℕ → U 0
+      | s : S 0
+    def f : ℕ → ℕ
+      | 0 = 0
+      | (suc _) = 0
+    def At (n : ℕ) : U 0 = S (f n)
+    def f : ℕ → ℕ
+      | 0 = 1
+      | (suc _) = 1
+    def q (n : ℕ) (x : At n) : S (f n) = x
+  refused "numbers that aren't those numbers are written with":
+    data ℕ : U 0
+    def n : ℕ = 2
+  taken "a name for something else from now on":
+    def no : Bit = yes
+    def n : Bit = no
+
 codata:             // Coquand 1993, Abel and Pientka 2013
   common:
     codata Stream (A : U 0) : U 0
@@ -358,6 +397,10 @@ codata:             // Coquand 1993, Abel and Pientka 2013
   refused "always less":
     def f : Stream ℕ → Empty
       | s = f (rest s)
+  refused "anything for a parameter in what comes next":
+    codef same (n : ℕ) : Bit → Stream ℕ
+      | (first (same b)) = n
+      | (rest (same b)) = same yes b
   refused "codata with a function from itself":
     codata Bad : U 0
       | bad : Bad → Bad → Empty

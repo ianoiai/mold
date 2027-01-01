@@ -1,7 +1,16 @@
+use "programs.hypha"
 use "both.hypha"
 keywords "../../litmus/litmus.hypha"
 
 def paradoxes = "U/refused/paradoxes.hypha"
 
 litmus:
-  [105, []] = [how_many paradoxes, wrong_ones paradoxes]
+  [119, []] = [how_many paradoxes, wrong_ones paradoxes]
+
+// programs at random, and with one thing broken. More of them, with another seed: README.md
+litmus:
+  [12, []] = try_programs 2 12 1
+  [] = 2⌷(broken_programs 2 40 2)
+litmus:
+  [12, []] = seeing_codata (λ _ → try_programs 2 12 1)
+  [] = 2⌷(seeing_codata (λ _ → broken_programs 2 40 2))
