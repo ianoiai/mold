@@ -1,5 +1,5 @@
-"f74bce9ad7c5f375c3135859fff70ad0fa97c6bce4a2c22628340306b36b1b20"
-"37e94bdfe1ecf8b4d6492f15814b4e876d2249f8f55b489eef9999fe742019a6"
+"d7835962715244b8a979be0c7e6f72b12a768aca81e7f89ef2bd80d364c4190d"
+"5bfcbffd80f4fde3a2c0e98d9333b844a1e25f4d0484e743c3215e23c10b2def"
 ((#%group 1 use "../Π/rules.hypha") (#%group 3 def finished_with) (#%group 4 def final s ts) (#%group 8 def sealed s ts) (#%group 15 def keywords))
 (%use "../Π/rules.hypha")
 (%define finished_with (extend ⊥))

@@ -9,7 +9,7 @@ A type checker as hypha keywords: Martin-Löf type theory, with data types, and 
 | `def x : A = a` | a definition; see [below](#definitions) |
 | `data D: ...` | a data type; see [below](#data-types) |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
-| [`lists.hypha`](lists.hypha), [`litmus-given.hypha`](litmus-given.hypha), [`litmus-given-once.hypha`](litmus-given-once.hypha) | something [given](#what-is-given) for a whole file, and examples of using it |
+| [`lists.hypha`](lists.hypha), [`litmus-given.hypha`](litmus-given.hypha), [`litmus-given-once.hypha`](litmus-given-once.hypha), [`litmus-given-larger.hypha`](litmus-given-larger.hypha), [`more-lists.hypha`](more-lists.hypha) | something [given](#what-is-given) for a whole file, and examples of using it |
 | [`added.hypha`](added.hypha) | a unit type and a keyword from outside, for examples |
 | [`litmus-added.hypha`](litmus-added.hypha) | examples of what other files add |
 
@@ -66,7 +66,10 @@ defined, and if it makes types itself, all in it: also those that it has from ot
 Leaving out levels is as old as type theory (Russell and Whitehead 1910); finding them goes back to Huet (1987), and a new choice at each use to
 Harper and Pollack (1991). Coq has that since Sozeau and Tabareau (2014).
 
-What is `given`, `codata`, `data` from `U/μ/` and bridges have the levels they were defined with at each use. What comes from a copy is another type:
+What is `given` is a part of each definition after it, so a copy has the `given` lines again too, at its own levels: that is how `List` from
+`lists.hypha` can hold types. In the file itself there is one `A`, with one level, as for the variables of a section in Coq.
+
+`codata`, `data` from `U/μ/` and bridges have the levels they were defined with at each use. What comes from a copy is another type:
 `List` at level 0 and `List` at level 1 aren't equal, also not for `ℕ`.
 
 ## What can be left out

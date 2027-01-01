@@ -20,8 +20,7 @@ def proof_lines file = parse_file file
 def tries_in_file n [from, done] f:
   def file = "U/⌢/fibrant/" ++ f ++ ".hypha"
   set "file" file
-  set "context" empty_context
-  set "givens" []
+  nothing_given 0
   tries_in_lines file n (proof_lines file) [from, done]
 def tries_in_lines file n gs [from, done]
   | empty gs = [from, done]

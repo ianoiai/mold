@@ -1,0 +1,7 @@
+use "ν.hypha"
+
+given {A : U}
+codata Stream : U
+  | first : Stream → A
+  | rest : Stream → Stream
+def second (s : Stream) : A = first (rest s)

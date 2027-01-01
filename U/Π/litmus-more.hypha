@@ -2,6 +2,7 @@ use "more.hypha"
 use "agree.hypha"
 keywords "../../litmus/litmus.hypha"
 
+def with_lists f = let _ = map check_file ["U/Π/Π.hypha", "U/Π/lists.hypha", "U/Π/more-lists.hypha"]: f 0
 def after t = let _ = check_file "U/Π/Π.hypha": check_text t
 
 litmus:
@@ -13,3 +14,5 @@ litmus:
   [21, []] = let _ = check_file "U/Π/Π.hypha": printed_alike "U/Π/litmus.hypha"
   // levels that are found, and copies for others
   [14, []] = let _ = check_file "U/Π/Π.hypha": agrees "U/Π/litmus-levels.hypha"
+  [20, [[46, "this can't be this"]]] = with_lists (λ _ → agrees "U/Π/litmus-given.hypha")
+  [12, [29, 32, 46]] = with_lists (λ _ → printed_alike "U/Π/litmus-given.hypha")

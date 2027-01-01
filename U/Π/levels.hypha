@@ -53,6 +53,9 @@ def all_is_said _ = note_choice "is_said" ⊤
 def ask m n = let _ = note_choice "asked" (cons [m, n] (choice "asked")): ⊤
 def refuse _ = let _ = note_choice "refused" ⊤: ⊥
 
+// what goes wrong in a copy may be right at other levels
+def wrong_in_copy why = let _ = note_choice "refused" "in a copy": error why
+
 def is_at_most m n = m == n ∨ (if is_known_level m ∧ is_known_level n | m < n ∨ refuse 0 | ask m n)
 def is_same_level m n = m == n ∨ (if is_known_level m ∧ is_known_level n | refuse 0 | ask m n ∧ ask n m)
 def higher m n = highest_level [m, n]
@@ -112,14 +115,14 @@ def with_levels own make:
     if succeeded first ∨ ¬ (2⌷first.made_then)
     | outcome_of first first
     | def second = with_found own ⊥ make
-      (if second | outcome_of second second | (let third = with_found own ⊤ make: let r = third ∨ first: outcome_of r r))
+      (if second | outcome_of second second | (let third = with_found own (if 2⌷first.made_then == "in a copy" | "in a copy" | ⊤) make: let r = third ∨ first: outcome_of r r))
 def succeeded r = kind (head r.made_then) == "list"
 def outcome_of r first = if succeeded r | [r.made_then.head.head, r.all_said, 1⌷r.made_then] | error first.made_then.head
 def with_found own lifts make:
   def r = choosing own ⊥ lifts make
   def found = succeeded r ∧ levels_for r.all_chosen r.all_asked
   // what is wrong at any levels is said instead
-  if ¬ lifts ∧ ¬ (succeeded r) ∧ ¬ (2⌷r.made_then) | r | found ∧ (let again_ = choosing own (head found) lifts make: succeeded again_ ∧ again_)
+  if ¬ (lifts ∧ lifts ≠ "in a copy") ∧ ¬ (succeeded r) ∧ ¬ (2⌷r.made_then) | r | found ∧ (let again_ = choosing own (head found) lifts make: succeeded again_ ∧ again_)
 
 // a level is only said where two types would read the same without it
 def saying = extend ⊥

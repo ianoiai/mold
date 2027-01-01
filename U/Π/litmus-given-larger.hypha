@@ -1,0 +1,9 @@
+use "lists.hypha" {U} {U} (λ (A : U) → List A)
+use "Π.hypha"
+keywords "../../litmus/litmus.hypha"
+
+litmus:          // what is said once for a file can be larger than it was there too
+  "cons U (List ℕ) (nil U) : List U" = map (cons ℕ nil)
+  "cons U (List ℕ) (cons U (List ℕ) (nil U)) : List U" = twice (cons ℕ nil)
+  "cons U ℕ (cons U (ℕ → ℕ) (nil U)) : List U" = cons ℕ nil ++ cons (ℕ → ℕ) nil
+  fails "expected U, got ℕ" = cons 1 nil

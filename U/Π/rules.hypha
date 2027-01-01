@@ -112,7 +112,23 @@ def hide s x marks u t = empty (filter (λ m → m) marks) ∨ declare s x λ he
 def gifts_of s:
   def g = known s (symbol "%gifts") ∧ evaluate s (symbol "%gifts")
   if g ∧ g.given_file == top s | g | gifts (top s) (unique (symbol "given")) []
-def giving s ts = on_line (key_of_line s "given" ts) λ _ → (with_levels [] λ _ → gives s ts).head
+def giving s ts = on_line (key_of_line s "given" ts) λ _ → gives_now s ts
+def gives_now s ts:
+  def [r, levels, used_copies] = with_levels [] λ _ → gives s ts
+  def now = given_now s
+  assign s (symbol "%given_now") (gifts_now now.in_file now.are_given (append now.given_levels levels) (append now.given_lines [λ here → gives here ts]))
+  parsed (with_copies s used_copies r.result) []
+// what is given here, by place: a copy of a definition has the same lines again, at its own levels
+record gifts_now: in_file are_given given_levels given_lines
+def given_now s:
+  def now = known s (symbol "%given_now") ∧ evaluate s (symbol "%given_now")
+  if now ∧ now.in_file == top s | now | gifts_now (top s) [] [] []
+// its levels come first among those that are chosen for the copy
+def give_again s [_, _, levels, lines]:
+  assign s (symbol "%gifts") (gifts (top s) (gifts_of s).given_as [])
+  assign s (symbol "%given_now") (gifts_now (top s) [] (take (length levels) (choice "own")) [])
+  map (λ give_line → give_line s) lines
+def place_among x xs = if head xs == x | 0 | 1 + place_among x (tail xs)
 def gives s ts:
   forget_gaps 0
   def b = telescope s ts []
@@ -120,6 +136,8 @@ def gives s ts:
   def g = gifts_of s
   def new = gifts g.given_file g.given_as (append g.all_given (zipped gift b.binders (marks_of ts)))
   assign s (symbol "%gifts") new
+  def now = given_now s
+  assign s (symbol "%given_now") (gifts_now now.in_file (append now.are_given (map local b.binders)) now.given_levels now.given_lines)
   map (λ p → named_in_line p.local) b.binders
   map (λ p → give_name s new p (evaluate s p.domain)) b.binders
   parsed [symbol "%begin"] []
@@ -129,9 +147,10 @@ def give_name s g p t:
   introduce s x p.local t (variable_of t p.local)
   declare s x λ here ts → parsed (said_for here g p ∨ complain here (name x ++ " is only given in the file it comes from")) ts
 def said_for here g p
-  | top here == g.given_file = typed p.local (again here type (eval p.local typings))
-  | known here g.given_as = 1⌷head (filter (λ y → head y == p.local) (evaluate here g.given_as))
+  | top here == g.given_file = (let x = (place_of_gift g p)⌷(given_now here).are_given: typed x (again here type (eval x typings)))
+  | known here g.given_as = 1⌷(place_of_gift g p)⌷(evaluate here g.given_as).what_is_said
   | ⊤ = ⊥
+def place_of_gift g p = place_among p.local (map local (binders_in g.all_given))
 def binders_in gs = map its_binder gs
 def gifts_in s cs = gifts_among (reversed (gifts_of s).all_given) cs
 def gifts_among gs cs
@@ -143,16 +162,28 @@ def known_as s x gs marks u t
   | empty gs = hide s x marks u t
   | ⊤:
       def g = gifts_of s
-      def mark here p = let e = said_for here g p.its_binder: (if e | usual (stem (name p.its_binder.local)) e ⊤ | p.its_mark)
+      def mark here p = let e = said_for here g p.its_binder: (if e | usual (stem (name p.its_binder.local)) e (is_as_given here g p e) | p.its_mark)
       declare s x λ here ts → parsed (asking here (append (map (mark here) gs) marks) (typed u t)) ts
+// does this have the type that is asked for, without a look? Not if it was given at other levels
+def is_as_given here g p e = if top here == g.given_file | code e == p.its_binder.local | (evaluate here g.given_as).their_levels == (given_now g.given_file).given_levels
 def bare s x = let u = evaluate s (symbol_of x): typed u (eval u typings)
 def takes_gifts s gs xs = map (λ x → let e = bare s x: known_as s x gs [] (code e) (type_of s e)) xs
 // `use "file" {A} x`: what is given in the file, for all it defines
 def using s theirs ts:
   was_given (key_of_line s "use" ts ∨ show (fresh 0))
-  def g = gifts_of theirs
+  empty (gifts_of theirs).all_given ∧ complain s "nothing is given in this file"
+  def [said, _, _] = with_levels [] λ _ → said_at s theirs ts (used_levels (given_now theirs).given_levels)
+  assign s (gifts_of theirs).given_as said
+  []
+record said_for_all: their_levels what_is_said              // for what another file gives
+def given_at s levels = if levels == (given_now s).given_levels | s | given_again_at s levels
+def given_again_at s levels:
+  def here = enter s
+  at_own_line s λ _ → aside λ _ → with_levels levels λ _ → give_again here (given_now s)
+  here
+def said_at s theirs ts levels:
+  def g = gifts_of (given_at theirs levels)
   def bs = binders_in g.all_given
-  empty bs ∧ complain s "nothing is given in this file"
   def inside = enter s
   def u = unique (symbol "file")
   def t = evaluate inside (products bs (data ["U", 0]))
@@ -162,8 +193,7 @@ def using s theirs ts:
   def e = gapless inside start (forced (expression inside (cons u ts)))
   def cs = (unwind (code e) []).given
   length cs == length bs ∨ complain s "all that is given in a file has to be said at once"
-  assign s g.given_as (said_each s t bs cs)
-  []
+  said_for_all levels (said_each s t bs cs)
 def said_each s t bs cs
   | empty bs = []
   | ⊤ = cons [(head bs).local, typed (head cs) t.domain] (said_each s (t.family (evaluate s (head cs))) (tail bs) (tail cs))
@@ -207,18 +237,29 @@ def coded s c:
 def locals s = if known s (symbol "%locals") | evaluate s (symbol "%locals") | map (λ g → assumption g.its_binder.local (evaluate s g.its_binder.domain)) (gifts_of s).all_given
 
 // what `make` defines in `s`, as `names`, which can then be used at other levels than were found for it
-record original: original_name found_for made_at names_defined
+// the first levels are those of the `given` lines before it, which are read again with it
+record original: original_name found_for how_many_given made_at names_defined
 def at_levels s names make:
-  def [r, levels, used_copies] = with_levels [] λ _ → make s
-  if empty levels | ⊥ | lift_names s (original (fresh 0) levels make names) names (note_symbols s levels r.result)
+  def now = given_now s
+  def [r, own_levels, used_copies] = with_levels [] λ _ → make s
+  def levels = append now.given_levels own_levels
+  def n = length now.given_levels
+  def make_there = if n == 0 | make | λ here → let _ = give_again here now: make here
+  if empty levels | ⊥ | lift_names s (original (fresh 0) levels n make_there names) names (note_symbols s levels r.result)
   parsed (with_copies s used_copies r.result) r.unused
 def lift_names s o names noted_as:
   noted_as o
   map (λ x → lift_name s o x (eval x s)) names
 def lift_name s o x before:
   declare s x λ here ts:
-    def levels = used_levels o.found_for
+    def levels = levels_used here (top s) o
     if levels == o.found_for | before here ts | (eval x (copy_at s o levels here).copy_in) here ts
+// in the file, what is given is the same for all
+def levels_used here file o
+  | o.how_many_given == 0 = used_levels o.found_for
+  | top here == file = append (take o.how_many_given (given_now here).given_levels) (used_levels (drop o.how_many_given o.found_for))
+  | known here (gifts_of file).given_as = append (take o.how_many_given (evaluate here (gifts_of file).given_as).their_levels) (used_levels (drop o.how_many_given o.found_for))
+  | ⊤ = used_levels o.found_for
 def lines_of c = if kind c == "list" ∧ name (head c) == "%begin" | tail c | [c]
 def note_symbols s levels c o = map (λ [i, [_, u, …_]] → put copies u (copied o.original_name i levels s)) (numbered_from 0 (lines_of c))
 def numbered_from n xs = if empty xs | [] | cons [n, head xs] (numbered_from (n + 1) (tail xs))
@@ -232,13 +273,13 @@ def copy_at s o levels here:
   note_choice "copies" (cons c (choice "copies"))
   bring (top here) c
   c
-// errors after this are where they were before
+// errors after this are where they were before.
 def at_own_line s make:
   def file = eval (symbol "%file") s
   def line = eval (symbol "line") file
   def made = attempt (λ _ → [make 0]) (λ why → why)
   put file (symbol "line") line
-  if kind made == "list" | head made | error made
+  if kind made == "list" | head made | wrong_in_copy made
 def new_copy s o levels:
   def inside = enter s
   def line = is_on 0 ∧ its "line"

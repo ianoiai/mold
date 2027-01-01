@@ -826,14 +826,28 @@ def line_of file g:
   def before = all_tables 0
   def read_line _ = if is_command | (eval what commands) ts | evaluated g.tail.tail
   def [made, levels, _] = with_levels [] (from_here read_line)
-  (if empty levels ∨ ¬ is_command | ⊥ | note_lifts (relined (fresh 0) levels read_line before (names_in_line (name what) ts)))
+  (if is_command | note_levels what (names_in_line (name what) ts) levels read_line before | ⊥)
   made
+def note_levels what names levels read_line before:
+  def [n, lines] = [length (table "given_levels"), table "given_lines"]
+  def all_levels = append (table "given_levels") levels
+  if what == symbol "given"
+  | set "given_levels" all_levels
+    set "given_lines" (append lines [read_line])
+  | (if empty all_levels | ⊥ | note_lifts (relined (fresh 0) all_levels n (λ _ → let _ = give_again n lines: read_line 0) before names))
+// a copy has what was given before it at its own levels, which come first
+def give_again n lines = if n == 0 | ⊥ | gives_again n lines
+def gives_again n lines:
+  def levels = choice "own"
+  nothing_given 0
+  set "given_levels" (take n levels)
+  map (λ read_line → read_line 0) lines
 
 // What is defined can be used at other levels than that, as in today's checker: its line is read again with those
-record relined: line_number line_levels read_again tables_there names_there
+record relined: line_number line_levels how_many_given read_again tables_there names_there
 def lifts = extend ⊥
 def copied_entries = extend ⊥
-def names_of_tables = ["entries", "context", "givens", "file", "place", "results", "mine", "later", "asked", "debts", "kept", "whole"]           // not what was found for gaps, as types still speak of them
+def names_of_tables = ["entries", "context", "givens", "given_levels", "given_lines", "file", "place", "results", "mine", "later", "asked", "debts", "kept", "whole"]           // not what was found for gaps, as types still speak of them
 def all_tables _ = map (λ x → [x, bound (symbol x) state ∧ table x]) names_of_tables
 // the same again, if it is tried again
 def from_here make = let before = all_tables 0: λ _ → let _ = put_back_tables before: make 0
@@ -849,7 +863,11 @@ def note_lifts o:
   map (λ i → let x = i⌷o.names_there: if is_known x | (let u = (entry_of x).own: let _ = put lifts u o: put copies u (copied o.line_number i o.line_levels (table "entries"))) | ⊥) (range (length o.names_there))
   set "entries" (extend (table "entries"))
 def entry_used x = let e = entry_of x: if bound e.own lifts | entry_at_levels x e (eval e.own lifts) | e
-def entry_at_levels x e o = let levels = used_levels o.line_levels: if levels == o.line_levels | e | entry_in e o (copied_line o levels)
+// in the file, what is given is the same for all
+def levels_used e o
+  | o.how_many_given == 0 ∨ e.from_file ≠ table "file" = used_levels o.line_levels
+  | ⊤ = append (take o.how_many_given (table "given_levels")) (used_levels (drop o.how_many_given o.line_levels))
+def entry_at_levels x e o = let levels = levels_used e o: if levels == o.line_levels | e | entry_in e o (copied_line o levels)
 // what stands for the same there, whatever it is called here
 def entry_in e o there = eval ((copy_of e.own).which_symbol⌷o.names_there) there
 def copied_line o levels:
@@ -863,7 +881,7 @@ def copy_line o levels:
   def made = attempt (λ _ → let _ = with_levels levels (from_here o.read_again): [table "entries"]) (λ why → why)
   map (λ [x, v] → set x v) before
   if kind made ≠ "list"
-  | error made
+  | wrong_in_copy made
   | map (λ i → put copies (eval (i⌷o.names_there) (head made)).own (copied o.line_number i levels (head made))) (range (length o.names_there))
     head made
 // of a constructor, for a pattern of this type
@@ -893,10 +911,12 @@ def evaluated ts:
   core c t
   set "evaluated" [c, t, a]
   set "results" (append (table "results") [shown (normal (run c.env t) c.depth)])
+def nothing_given _:
+  set "context" empty_context
+  map (λ x → set x []) ["givens", "given_levels", "given_lines"]
 def check_groups file gs:
   set "file" file
-  set "context" empty_context
-  set "givens" []
+  nothing_given 0
   set "results" []
   map (line_of file) gs
   table "results"

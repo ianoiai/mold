@@ -1,0 +1,5 @@
+use "lists.hypha"
+
+given {C : U} (c : C)
+def one : List C = cons c nil
+def two : List C = one ++ one

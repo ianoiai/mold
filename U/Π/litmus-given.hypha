@@ -1,4 +1,5 @@
 use "lists.hypha"
+use "more-lists.hypha"
 keywords "../../litmus/litmus.hypha"
 
 litmus:          // elsewhere, a definition takes what it needs of what is given
@@ -10,6 +11,19 @@ litmus:          // elsewhere, a definition takes what it needs of what is given
   "List : U → U" = List
   fails "A is only given in the file it comes from" = A
   fails "nothing is left out here, so {} can't give it" = map {C = ℕ} suc nil
+
+litmus:          // elsewhere, what is given can also be larger than it was in the file
+  "cons U ℕ (cons U U (nil U)) : List U":
+    def xs : List U = cons ℕ nil ++ cons U nil
+    xs
+  "cons U (List ℕ) (nil U) : List U" = map (λ (A : U) → List A) (cons ℕ nil)
+  "cons U ℕ (cons U ℕ (nil U)) : List U" = twice {U} (λ (A : U) → A) (cons ℕ nil)
+  "ℕ : U" = last_or ℕ nil
+  "cons U ℕ (cons U ℕ (cons U (List U) (nil U))) : List U" = two ℕ ++ one (List U)         // and what uses it in another file
+  fails "expected U 0, got U 1":                             // but not in the file itself
+    given (small : U → ℕ)
+    def n : ℕ = small ℕ
+    def m : ℕ = small U
 
 litmus:          // in the file, what is given is the same everywhere, unless it is said
   "A : U":

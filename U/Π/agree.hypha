@@ -11,8 +11,7 @@ def groups_of file = filter (λ g → ¬ (is_line ["use", "keywords", "grammar"]
 // the names that were there before are there again after each test, and after the file
 def agrees file:
   set "file" file
-  set "context" empty_context
-  set "givens" []
+  nothing_given 0
   set "results" []
   def names = table "entries"
   set "entries" (extend names)
@@ -33,8 +32,7 @@ def tried g:
 // what both print, for tests that say what it is: how many are the same, and [line, today's, the small checker's] of the others
 def prints file:
   set "file" file
-  set "context" empty_context
-  set "givens" []
+  nothing_given 0
   set "results" []
   def names = table "entries"
   set "entries" (extend names)
