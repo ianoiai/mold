@@ -101,7 +101,7 @@ def only_code k0 k d t
   | head t == "$" = only_before k0 d (1⌷t)
   | head t == "box" = only_code k0 d d (1⌷t)
   | head t == "gap" = only_code k0 k d (said_by_gap d t)
-  | head t == "end" = wrong "box can't use i"
+  | head t == "end" = length t == 2 ∨ wrong "box can't use i"
   | head t == "λ" = only_code k0 k (d + 1) (1⌷t) ∧ all (only_code k0 k d) (drop 2 t)
   | ⊤ = all (λ u → ¬ (is_term u) ∨ only_code k0 k d u) (tail t)
 def only_before k d t

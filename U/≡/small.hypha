@@ -28,10 +28,20 @@ def path_along c [l, s, u] _:
   path_type c a b (check c s a) (check c u b)
 
 // ⟨ i ⟩ x: what `x` is at 0 and at 1. `core` looks if these are the same but for ends
-def at_end c i r = context (cons [as_name i, ["end", r]] c.surface) c.types c.env c.free c.depth
+// `["end", r, u]` is what is between, at r, for the `⟨ i ⟩` with the mark u. Without a mark it is an end that was written, or that of an i
+// that is in the same code
+def at_end c i r u = context (cons [as_name i, ["end", r, u]] c.surface) c.types c.env c.free c.depth
+def own_ends u t
+  | head t == "end" = (if 2 < length t ∧ 2⌷t == u | ["end", 1⌷t] | t)
+  | head t == "box" ∨ ¬ (has_parts t) = t
+  | ⊤ = over_parts (own_ends u) t
 def path c [i, body] want:
   def w = wanted_from paths want
-  def side r = (if w | [check (at_end c i r) body (r⌷w), r⌷w] | infer (at_end c i r) body)
+  def u = unique (symbol "i")
+  def side r:
+    def c_next = at_end c i r u
+    def [x, a] = (if w | [check c_next body (r⌷w), r⌷w] | infer c_next body)
+    [own_ends u x, a]
   def [x, a] = side 0
   def [y, b] = side 1
   [["path", x, y, say_type c a, say_type c b], between a b (run c.env x) (run c.env y)]
@@ -64,12 +74,16 @@ def corner c s
   | head s == "id" ∧ kind (local c (1⌷s)) == "list" = 1⌷(local c (1⌷s))
   | head s == "call" ∧ 1⌷s == ["id", symbol "~"] = 1 - corner c (head (2⌷s))
   | ⊤ = wrong "expected 0, 1 or a variable from ⟨ i ⟩"
+def end_at c s n
+  | head s == "id" ∧ kind (local c (1⌷s)) == "list" = ["end", n, 2⌷(local c (1⌷s))]
+  | head s == "call" ∧ 1⌷s == ["id", symbol "~"] = end_at c (head (2⌷s)) n
+  | ⊤ = ["end", n]
 def end_of c [s, u] _:
   def [p, t] = infer c s
   def r = corner c u
   def [a, b, x, y] = must_be_path c t
   def its = (if r == 0 | a | b)
-  [["@", p, ["end", r], say c (if r == 0 | x | y) its], its]
+  [["@", p, end_at c u r, say c (if r == 0 | x | y) its], its]
 def core_end c [_, p, [_, r], x]:
   def [a, b, v, w] = must_be_path c (core c p)
   core_gap_or_term c x (if r == 0 | a | b)
@@ -122,8 +136,9 @@ def coe c [l, r, q, s] _:
   def m = corner c q
   def from = (if n == 0 | a | b)
   def to = (if m == 0 | a | b)
-  [["coe", p, ["end", n], ["end", m], check c s from, say_type c from, say_type c to], to]
-def core_coe c [_, p, [_, n], [_, m], x, a, b]:
+  [["coe", p, end_at c r n, end_at c q m, check c s from, say_type c from, say_type c to], to]
+def core_coe c [_, p, e, d, x, a, b]:
+  def [n, m] = [1⌷e, 1⌷d]
   def [u, v, s, t] = must_be_path c (core c p)
   head (now u) == "U" ∧ head (now v) == "U" ∨ wrong "not a path between types"
   core_type c a
@@ -131,7 +146,7 @@ def core_coe c [_, p, [_, n], [_, m], x, a, b]:
   same ⊥ c.depth (run c.env a) (if n == 0 | s | t) ∧ same ⊥ c.depth (run c.env b) (if m == 0 | s | t) ∨ wrong "not the ends of this path"
   core_check c x (run c.env a)
   run c.env b
-def run_coe env [_, _, [_, n], [_, m], x, a, b] = if n == m | run env x | cast (run env a) (run env b) (run env x)
+def run_coe env [_, _, n, m, x, a, b] = if 1⌷n == 1⌷m | run env x | cast (run env a) (run env b) (run env x)
 def cast a b x = ["call", casting, [a, b, x]]
 def core_cast c [a, b, x] = wrong "cast is only there in values"
 // for levels that nothing else has
