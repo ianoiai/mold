@@ -116,13 +116,13 @@ def new_gap c a:
   def x = unique (symbol "gap")
   new_gap_at x (gap (λ _ → ⊤) 0)
   put homes x (home c a)
-  put (table "gaps") (symbol (name x ++ "%arity")) (if c.free | length c.free | c.depth)
+  put arities x (if c.free | length c.free | c.depth)
   set "mine" (cons x (table "mine"))
   ["gap", x, c.free]
 def home_of x
   | bound x homes = eval x homes
   | ⊤:
-      def [y, stay] = eval (symbol (name x ++ "%from")) (table "gaps")
+      def [y, stay] = eval x origins
       def h = home_of y
       def c = h.around
       def h_next = home (context [] c.types c.env (map (λ i → if c.free | i⌷c.free | i) stay) c.depth) h.gap_sort
@@ -253,7 +253,7 @@ def checked_gaps = extend ⊥
 def core_gap x h c:
   h.around.depth == c.depth ∧ h.around.env == c.env ∧ same_all c.depth h.around.types c.types ∨ wrong "a gap in another place"
   is_found x ∨ wrong "something is left out here that can't be found"
-  once checked_gaps x λ _ → (let t = 1⌷(eval x (table "found")): let c_next = only_free h.around: if h.gap_sort == "type" | core_type c_next t | (let _ = core_check c_next t h.gap_sort: 0))
+  once checked_gaps x λ _ → (let t = 1⌷(eval x (eval found_now state)): let c_next = only_free h.around: if h.gap_sort == "type" | core_type c_next t | (let _ = core_check c_next t h.gap_sort: 0))
 def only_free c = if c.free | context [] (map (λ i → i⌷c.types) c.free) (map (λ i → i⌷c.env) c.free) ⊥ c.depth | c
 def type_of_name x = if bound x types_of_names | eval x types_of_names | once types_of_gaps x λ _ → closed_type (home_of x)
 def closed_type [_, c, a]:
@@ -264,19 +264,19 @@ def said_with c is a = let t = normal a c.depth: if c.free | (let u = moved (gap
 
 // after a definition: nothing may be open or owed
 def finished _:
-  settle 0 ∨ wrong ("can't be the same: " ++ (let ds = table "debts": if empty ds | "" | (let [_, k, a, b] = head ds: part (shown (normal a k)) 0 200 ++ "\n  and " ++ part (shown (normal b k)) 0 200)))
+  settle 0 ∨ wrong ("can't be the same: " ++ (let ds = eval debts_now state: if empty ds | "" | (let [_, k, a, b] = head ds: part (shown (normal a k)) 0 200 ++ "\n  and " ++ part (shown (normal b k)) 0 200)))
   any is_open (table "mine") ∧ wrong "something is left out here that can't be found"
   map refresh (table "mine")
 // what was found may use what was found later
 def refresh x:
-  def [n, t] = eval x (table "found")
-  if mentions_found t | put (table "found") x [n, normal (run (map level (range n)) t) n] | ⊥
+  def [n, t] = eval x (eval found_now state)
+  if mentions_found t | put (eval found_now state) x [n, normal (run (map level (range n)) t) n] | ⊥
 def mentions_found t = head t == "name" ∧ is_found (1⌷t) ∨ head t == "name" ∧ is_open (1⌷t) ∧ wrong "something is left out that can't be found" ∨ has_parts t ∧ any mentions_found (tail t)
 
 // which givens a definition uses, and the same with only those
 def mark_used seen m t
   | head t == "var" = (if 1⌷t < m | put seen (symbol ("v" ++ show (1⌷t))) ⊤ | ⊥)
-  | head t == "gap" = once seen (1⌷t) λ _ → (let _ = mark_used seen m (1⌷(eval (1⌷t) (table "found"))): ⊤)
+  | head t == "gap" = once seen (1⌷t) λ _ → (let _ = mark_used seen m (1⌷(eval (1⌷t) (eval found_now state))): ⊤)
   | head t ∈ ["U", "name", "closed", "square"] = ⊥
   | ⊤ = (let _ = map (mark_used seen m) (tail t): ⊥)
 def is_used seen i = bound (symbol ("v" ++ show i)) seen
@@ -296,9 +296,9 @@ def shifted s t
   | ⊤ = cons (head t) (map (shifted s) (tail t))
 def shifted_gap s x:
   def y = unique x
-  def [n, t] = eval x (table "found")
-  put (table "gaps") y (gap (λ _ → ⊤) 0)
-  put (table "found") y [n - s.by, shifted s t]
+  def [n, t] = eval x (eval found_now state)
+  put (eval gaps_now state) y (gap (λ _ → ⊤) 0)
+  put (eval found_now state) y [n - s.by, shifted s t]
   y
 // with levels as they are in front of givens `i`
 def shift_for kept m i instead = shift i (i - length (filter (λ j → j < i) kept)) (map (λ j → place_in kept j 0) (range m)) (extend ⊥) instead
@@ -457,7 +457,7 @@ def in_the_way ps vs
       (if is_flexible v | v | (if 1⌷v ≠ (head ps).maker | "no" | in_the_way (append (head ps).inner (tail ps)) (append (2⌷v) (tail vs))))
 def made_by k v = let t = now (eval (1⌷v) flexible): let f = head t == "call" ∧ fact (1⌷t) "data": if f | map (λ c → [c, take (1⌷f) (2⌷t), t]) (2⌷f) | wrong "no cases for this type"
 def split_by k cs vs y [c, ps, t]:
-  def before = table "found"
+  def before = eval found_now state
   set "found" (extend before)
   def a = with_parameters (eval c types_of_names) ps
   def as = flexible_all a (arity_of k a)
@@ -474,7 +474,7 @@ def ends_somewhere u cs:
 def calls_in u t
   | head t == "name" = (if 1⌷t == u | [[]] | [])
   | head t == "app" ∧ leftmost_term t == ["name", u] = (let as = arguments_in t []: cons as (concat (map (calls_in u) as)))
-  | head t == "gap" = calls_in u (1⌷(eval (1⌷t) (table "found")))
+  | head t == "gap" = calls_in u (1⌷(eval (1⌷t) (eval found_now state)))
   | head t ∈ ["U", "var", "closed", "square"] = []
   | ⊤ = concat (map (calls_in u) (tail t))
 def is_part_of ps i a m = head a == "var" ∧ i⌷ps ≠ "x" ∧ (let from = m + variables_of (take i ps): from ≤ 1⌷a ∧ 1⌷a < from + variables_of [i⌷ps])

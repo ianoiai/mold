@@ -113,13 +113,13 @@ def has_two_ends n bs i = i < n ∧ head (later_bridge_at bs i) ≠ "bridge"
 // does it use what has two ends?
 def mentions_two_ends has_two t
   | head t == "var" = has_two (1⌷t)
-  | head t == "gap" = ¬ (is_found (1⌷t)) ∨ (if 2⌷t | any has_two (2⌷t) | mentions_two_ends has_two (1⌷(eval (1⌷t) (table "found"))))
+  | head t == "gap" = ¬ (is_found (1⌷t)) ∨ (if 2⌷t | any has_two (2⌷t) | mentions_two_ends has_two (1⌷(eval (1⌷t) (eval found_now state))))
   | head t ∈ ["left", "right", "across", "pick", "flipped"] = ⊤
   | head t ∈ ["U", "name", "closed", "value", "square"] = ⊥
   | ⊤ = any (mentions_two_ends has_two) (tail t)
 def seen_by_gap [_, _, is] xs = if is | map (λ i → i⌷xs) is | xs
 def thirds_of i as os bs t = run_rel (thirds i as) (thirds i os) [[], map (λ j → later_bridge_at bs (3 * j + i)) (range (length (thirds i as)))] t
-def as_found [_, x, is] = let t = 1⌷(eval x (table "found")): if is | ["pick", is, t] | t
+def as_found [_, x, is] = let t = 1⌷(eval x (eval found_now state)): if is | ["pick", is, t] | t
 // what goes across a bridge as a term, whose variables are three each: the two ends, and the bridge
 def across_once t
   | head t == "var" = var (3 * (1⌷t) + 2)
@@ -134,7 +134,7 @@ def across_once t
   | ⊤ = ["flipped", t]
 def all_three t = [["left", t], ["right", t], ["across", t]]
 def mentions_any t
-  | head t == "gap" = ¬ (is_found (1⌷t)) ∨ mentions_any (1⌷(eval (1⌷t) (table "found")))
+  | head t == "gap" = ¬ (is_found (1⌷t)) ∨ mentions_any (1⌷(eval (1⌷t) (eval found_now state)))
   | ⊤ = ¬ (head t ∈ ["U", "name", "closed", "value", "square"]) ∧ (head t ∈ ["var", "left", "right", "across", "pick"] ∨ any mentions_any (tail t))
 def bridge_at bs i = let v = later_bridge_at bs i: if head v == "bridge" | bridge_of_value (1⌷v) | v
 // ["bridge", v] is the bridge of `v`, not made yet
@@ -177,24 +177,30 @@ def normal_head x = if kind x == "number" | var x | (if kind x == "list" | ["rel
 def short b k = if head b == "app" ∧ 2⌷b == var k ∧ ¬ (mentions_level k (1⌷b)) | lowered k (1⌷b) | ["λ", b]
 def mentions_level k t = t == var k ∨ has_parts t ∧ any (mentions_level k) (tail t)
 def lowered k t = if has_parts t | cons (head t) (map (lowered k) (tail t)) | (if head t == "var" ∧ k < 1⌷t | var (1⌷t - 1) | t)
-def has_parts t = ¬ (head t ∈ ["var", "U", "name", "square"])
+def has_parts t = let h = head t: h == "app" ∨ h == "λ" ∨ h == "Π" ∨ h == "rel"
 
 // what was left out is a name `x` in `found`, once it has a value. `now` looks a value's head up, and a call by cases may go on then
 record gap: seen_there gap_type                             // can its value mention this name? And the type of the gap, a term
 def state = extend ⊥
-def start_over _ = let _ = put state (symbol "debts") []: let _ = put state (symbol "number") 0: map (λ x → put state (symbol x) (extend ⊥)) ["gaps", "found"]
+def found_now = symbol "found"
+def gaps_now = symbol "gaps"
+def debts_now = symbol "debts"
+def number_now = symbol "number"
+def arities = extend ⊥                                      // of gaps, how many things they can see
+def origins = extend ⊥                                      // of a gap that replaces another: that one, and what it still sees
+def start_over _ = let _ = put state debts_now []: let _ = put state number_now 0: map (λ x → put state (symbol x) (extend ⊥)) ["gaps", "found"]
 def table x = eval (symbol x) state
 start_over 0
-def owe d = put state (symbol "debts") (cons d (table "debts"))
+def owe d = put state debts_now (cons d (eval debts_now state))
 // `x` is `t` for `n` things it takes, the variables of `t`
-def give x n t = let _ = put state (symbol "number") (table "number" + 1): let _ = put (table "found") x (at_arity x n t): ⊤
+def give x n t = let _ = put state number_now (eval number_now state + 1): let _ = put (eval found_now state) x (at_arity x n t): ⊤
 // for as many things as the gap was made with, if that is known
 def at_arity x n t:
-  def a = symbol (name x ++ "%arity")
-  if bound a (table "gaps") ∧ eval a (table "gaps") < n | (let m = eval a (table "gaps"): [m, with_binders (n - m) t]) | [n, t]
-def found_for x vs = let [n, t] = eval x (table "found"): if length vs == n | run vs t | (if n < length vs | called_with_all (run (take n vs) t) (drop n vs) | called_with_all (run [] (with_binders n t)) vs)
-def is_found x = kind x == "symbol" ∧ bound x (table "found")
-def is_open x = kind x == "symbol" ∧ bound x (table "gaps") ∧ ¬ (is_found x)
+  def m = (if bound x arities | eval x arities | n)
+  if m < n | [m, with_binders (n - m) t] | [n, t]
+def found_for x vs = let [n, t] = eval x (eval found_now state): if length vs == n | run vs t | (if n < length vs | called_with_all (run (take n vs) t) (drop n vs) | called_with_all (run [] (with_binders n t)) vs)
+def is_found x = kind x == "symbol" ∧ bound x (eval found_now state)
+def is_open x = kind x == "symbol" ∧ bound x (eval gaps_now state) ∧ ¬ (is_found x)
 def now v = if head v == "call" | now_called v (1⌷v) (2⌷v) | (if head v == "bridge" | now (bridge_of_value (1⌷v)) | v)
 def now_called v x vs
   | is_found x = now (found_for x vs)
@@ -254,14 +260,14 @@ def unify_rels up k a b:
   if kind x ≠ "symbol" ∨ m < 0 ∨ length (thirds 0 (take m (2⌷b))) * 3 ≠ m
   | later up k a b
   | unify ⊥ k ["call", x, thirds 0 (take n (2⌷a))] ["call", 1⌷(1⌷b), thirds 0 (take m (2⌷b))] ∧ unify_all k (drop n (2⌷a)) (drop m (2⌷b))
-def arity_of_gap x = let a = symbol (name x ++ "%arity"): if bound a (table "gaps") | eval a (table "gaps") | 0
+def arity_of_gap x = if bound x arities | eval x arities | 0
 def is_rel_head x = kind x == "list"
 def waits_in_rel x = if is_rel_head x | waits_in_rel (1⌷x) | is_open x
 def unify_all k as bs = if empty as ∨ empty bs | empty as ∧ empty bs | unify ⊥ k (head as) (head bs) ∧ unify_all k (tail as) (tail bs)
 def has_open t = head t == "name" ∧ is_open (1⌷t) ∨ has_parts t ∧ any has_open (tail t)
 // `?x y z` for different variables `y` and `z` is a term that mentions no others but those that `x` can see
 def find k a b:
-  def g = is_gap_call a ∧ eval (1⌷a) (table "gaps")
+  def g = is_gap_call a ∧ eval (1⌷a) (eval gaps_now state)
   g ∧ (let xs = map (λ v → normal v k) (2⌷a): are_variables_for (1⌷a) xs ∧ found_as k (1⌷a) g xs (pruned k (1⌷a) xs b (normal b k)))
 // what it is applied to comes before what it can see anyway, if these are the same
 def are_variables_for x xs:
@@ -272,13 +278,14 @@ def is_variable_now t = head t == "var" ∨ head t == "name" ∧ ¬ (is_open (1�
 def found_as k x g xs t:
   if mentions_term ["name", x] t ∨ ¬ (moves_out g t)
   | ⊥
-  | if k == length xs ∧ xs == map var (range k) ∧ sees_all g t
+  | if are_all_levels xs 0 k ∧ sees_all g t
     | give x k t
     | found_moved x xs (moved g k xs t)
 def found_moved x xs u = u ∧ has_no_bad u ∧ (give x (length xs) u)
+def are_all_levels xs i k = if empty xs | i == k | head (head xs) == "var" ∧ 1⌷(head xs) == i ∧ are_all_levels (tail xs) (i + 1) k
 def sees_all g t = head t == "name" ∧ (is_seen_by g (1⌷t) ∨ is_found (1⌷t)) ∨ head t ≠ "name" ∧ ¬ (has_parts t ∧ any (λ u → ¬ (sees_all g u)) (tail t))
 // other gaps in `t` can't use variables that aren't in `xs` either
-def pruned k x xs b t = if (k ≠ length xs ∨ xs ≠ map var (range k)) ∧ prune k x xs t | pruned k x xs b (normal b k) | t
+def pruned k x xs b t = if ¬ (are_all_levels xs 0 k) ∧ prune k x xs t | pruned k x xs b (normal b k) | t
 def prune k x xs t
   | ¬ (has_parts t) = ⊥
   | head t ≠ "app" ∨ ¬ (is_open_term (leftmost_term t)) ∨ leftmost_term t == ["name", x] = any (prune k x xs) (tail t)
@@ -289,16 +296,18 @@ def prune k x xs t
       if any (λ b → b) bad
       | def z = unique y
         def stay = filter (λ i → ¬ (i⌷bad)) (range (length as))
-        new_gap_at z (eval y (table "gaps"))
-        put (table "gaps") (symbol (name z ++ "%from")) [y, stay]
-        put (table "gaps") (symbol (name z ++ "%arity")) (length stay)
+        new_gap_at z (eval y (eval gaps_now state))
+        put origins z [y, stay]
+        put arities z (length stay)
         give y (length as) (calls_of ["name", z] (map var stay))
       | any (prune k x xs) as
 def is_open_term t = head t == "name" ∧ is_open (1⌷t)
 def leftmost_term t = if head t == "app" | leftmost_term (1⌷t) | t
 def arguments_in t as = if head t == "app" | arguments_in (1⌷t) (cons (2⌷t) as) | as
 def escapes k xs t = head t == "var" ∧ 1⌷t < k ∧ ¬ (t ∈ xs) ∨ has_parts t ∧ any (escapes k xs) (tail t)
-def mentions_term x t = t == x ∨ has_parts t ∧ any (mentions_term x) (tail t)
+def mentions_term x t
+  | has_parts t = any (mentions_term x) (tail t)
+  | ⊤ = head t == head x ∧ 1⌷t == 1⌷x
 def with_binders n t = if n == 0 | t | ["λ", with_binders (n - 1) t]
 // what was `k` deep is as deep as there are `xs`
 def moved g k xs t:
@@ -317,15 +326,15 @@ def moves_out g t:
   | head t ≠ "name" ∨ ¬ (is_open (1⌷t)) ∨ g.seen_there (1⌷t) ∨ moves_one_out g (1⌷t)
   | ¬ (any (λ u → ¬ (moves_out g u)) (tail t))
 def moves_one_out g x:
-  def h = eval x (table "gaps")
+  def h = eval x (eval gaps_now state)
   def t = normal (run [] h.gap_type) 0
   def u = moves_out g t ∧ moved g 0 [] (normal (run [] t) 0)
   u ∧ has_no_bad u ∧ (let y = unique x: let _ = new_gap_at y (gap (λ z → z == y ∨ g.seen_there z) u): give x 0 ["name", y])
-def new_gap_at x g = put (table "gaps") x g
+def new_gap_at x g = put (eval gaps_now state) x g
 // what is owed, as long as something was found
 def settle _:
-  def ds = table "debts"
-  def before = table "number"
-  put state (symbol "debts") []
+  def ds = eval debts_now state
+  def before = eval number_now state
+  put state debts_now []
   def went_well = ¬ (any (λ [up, k, a, b] → ¬ (unify up k a b)) ds)
-  went_well ∧ (if table "number" == before | empty (table "debts") | settle 0)
+  went_well ∧ (if eval number_now state == before | empty (eval debts_now state) | settle 0)
