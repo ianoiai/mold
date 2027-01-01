@@ -1,0 +1,31 @@
+use "small.hypha"
+use "../Π/agree.hypha"
+keywords "../../litmus/litmus.hypha"
+
+def numbers = check_file "U/Π/Π.hypha"
+// bridges: a relation between two streams is codata too, a bisimulation. A codef that comes after `bridge` has one as well
+def program = "data Same (A : U 0) (a : A) : A → U 0\n  | this : Same A a a
+codata Stream (A : U 0) : U 0
+  | first : Stream A → A
+  | rest : Stream A → Stream A
+bridge Stream
+codef map (A B : U 0) (f : A → B) : Stream A → Stream B
+  | (first (map s)) = f (first s)
+  | (rest (map s)) = map A B f (rest s)
+codef from : ℕ → Stream ℕ
+  | (first (from n)) = n
+  | (rest (from n)) = from (suc n)
+def next (n m : ℕ) : U 0 = Same ℕ (suc n) m
+"
+def said t = let _ = set "results" []: let _ = check_text (program ++ t): table "results"
+def one_more = "codef by_one : Π (n : ℕ) → Stream' ℕ ℕ next (from n) (from (suc n))
+  | (first' _ _ (by_one n)) = this
+  | (rest' _ _ (by_one n)) = by_one (suc n)
+"
+litmus:
+  ["this"] = said (one_more ++ "first' ℕ ℕ next (rest (from 2)) (rest (from 3)) (rest' ℕ ℕ next (from 2) (from 3) (by_one 2))")
+  fails "expected Same ℕ (suc 5) 5\n  but this is Same ℕ (suc 5) (suc 5)\n  here 5\n   and suc 5" = said "codef bad : Π (n : ℕ) → Stream' ℕ ℕ next (from n) (from n)\n  | (first' _ _ (bad n)) = this\n  | (rest' _ _ (bad n)) = bad (suc n)"
+  // the free theorem of `map` (Wadler 1989)
+  [] = said "def natural (A B C : U 0) (R : A → B → U 0) (g : A → C) (h : B → C) (e : Π (a : A) (b : B) → R a b → Same C (g a) (h b)) (s : Stream A) (t : Stream B) (r : Stream' A B R s t) : Stream' C C (Same C) (map A C g s) (map B C h t) = map' A B R C C (Same C) g h e s t r"
+  ["suc' (suc zero) (suc zero) (suc' zero zero zero')"] = said "first' ℕ ℕ ℕ' (from 2) (from 2) (from' 2 2 (rel 2))"
+  ["two'"] = said "codata Dep (A : U 0) (R : A → U 0) : U 0\n  | one : Dep A R → A\n  | two : Π (d : Dep A R) → R (one d)\ntwo'"

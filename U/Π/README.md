@@ -352,7 +352,7 @@ the same one, as in Agda's `Prop` (Gilbert, Cockx, Sozeau and Tabareau 2019).
 a `codef` that goes on with other parameters, which only the small one can do. The others have a constructor or
 observation with its type's parameters written, or with nothing to find them by. [`U/refused/`](../refused) compares both on programs at random.
 
-What is missing: bridges for all of these but `Π` and data, and `ν` for rows.
+What is missing: bridges for all of these but `Π`, data and codata, and `ν` for rows.
 
 ## How it works: cases.hypha
 

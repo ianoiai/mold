@@ -16,14 +16,28 @@ def define_codata x ts:
   data_from observed x c c.depth p a (map inside_block cases)
 def declare_codata d n ys ts:
   put facts d ["codata", n, []]
-  put without_bridges d ⊤
   put observations d (zip (λ y t → seen y n (is_of d (result_of 0 (eval y types_of_names)))) ys ts)
-  zip (λ y t → let _ = put without_bridges y ⊤: put all_cases y [pis t, []]) ys ts
+  zip (λ y t → let _ = put facts y ["seen", d]: put all_cases y [pis t, []]) ys ts
 def a_new x a:
   def u = unique x
   introduce u a ["call", u, []]
-  put without_bridges u ⊤
   u
+// the bridge of codata is codata: what relates two values says so of all that can be seen of them, which is a bisimulation (Park 1981).
+// Each observation has the same cases again, for the bridge of each codef, also of those that come later
+def bridge_codata d f:
+  def os = eval d observations
+  def next x = eval x names_of_bridges
+  name_bridges (cons d (map (λ o → o.its_name) os))
+  put facts (next d) ["codata", 3 * 1⌷f, []]
+  put makers (next d) ⊤
+  put observations (next d) (map (λ o → seen (next o.its_name) (3 * o.its_parameters) o.gives_itself) os)
+  map (λ o → put facts (next o.its_name) ["seen", next d]) os
+  map (λ o → let [n, ks] = eval o.its_name all_cases: put all_cases (next o.its_name) [3 * n, map bridge_case ks]) os
+  ⊤
+def unless_bridged f u how = if bound u names_of_bridges | ⊤ | f u how
+put bridges_by (symbol "codata") (unless_bridged bridge_codata)
+put bridges_by (symbol "seen") λ _ f → bridged (1⌷f)
+put bridges_by (symbol "makes") (unless_bridged (λ u _ → let _ = name_bridges [u]: let _ = put facts (eval u names_of_bridges) ["makes"]: put makers (eval u names_of_bridges) ⊤))
 def pis t = if head t == "Π" | 1 + pis (1⌷(2⌷t)) | 0
 
 // what an observation can be: first what the index is about, then a value of the type, then what it is told. All but the first is small
@@ -88,15 +102,19 @@ def define_codef x ts:
   def [here, there] = with_marks kept ms
   put types_of_names f (run [] (over_givens kept m "Π" (shifted s t)))
   put makers f ⊤
-  map (λ l → add_case l.of_which (moved_case u f kept m l (shifted s l.as_clause.made))) all
+  put facts f ["makes"]
+  map (λ l → add_with_bridge l.of_which (moved_case u f kept m l (shifted s l.as_clause.made))) all
   make_known x here there f
 def add_case o k = let [n, ks] = eval o all_cases: put all_cases o [n, append ks [k]]
+def add_with_bridge o k:
+  add_case o k
+  if bound o names_of_bridges | add_case (eval o names_of_bridges) (bridge_case k) | ⊥
 // [observation, patterns before it, patterns in it, patterns after it, what it gives]
 def seen_parts x names ms ts:
   def [lhs, body] = split (λ y → y == symbol "=") ts
   empty body ∧ wrong "a case needs an ="
   def [o, ps] = called_in (atom_of (head lhs))
-  head o == "id" ∧ bound (1⌷o) (table "entries") ∨ wrong "a line must start with what is seen"
+  head o == "id" ∧ (is_known (1⌷o) ∨ is_primed (1⌷o)) ∨ wrong "a line must start with what is seen"
   def places = filter (λ i → (head (called_in (i⌷ps))) == ["id", x]) (range (length ps))
   empty places ∧ wrong ("a line must be about " ++ name x)
   def i = head places

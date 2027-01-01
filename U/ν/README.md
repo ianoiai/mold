@@ -89,6 +89,20 @@ Two values are equal if they are made alike, so not if they only say the same. T
 [`litmus.hypha`](litmus.hypha): a proof about two streams, by its own observations (as in Park 1981). `out` is all one can do with a value:
 `unfold` is not a pattern.
 
+## Bridges, in the small checker
+
+There `bridge Stream` makes codata again. A `Stream' A B R s t` is known by what it says of `first s` and `first t`, and of `rest s` and `rest t`, so
+it is a bisimulation (Park 1981), and a proof of one is a `codef`:
+
+    def next (n m : ℕ) : U 0 = Same ℕ (suc n) m
+    codef by_one : Π (n : ℕ) → Stream' ℕ ℕ next (from n) (from (suc n))
+      | (first' _ _ (by_one n)) = this
+      | (rest' _ _ (by_one n)) = by_one (suc n)
+
+A codef's bridge takes related states to related values, which gives the free theorem of `map` (Wadler 1989) in a line: see
+[`litmus-bridges.hypha`](litmus-bridges.hypha). Today's checker has no bridge for `ν`. As an observation is a function by cases and a codef a
+way to make a value, both had their bridges already, and only the names had to be tied together.
+
 ## How it works
 
 **A step.** `Kids I X D s` has an `X i` for each child in the row, and a function for `every A f D`, which is a child for each `a : A`.
