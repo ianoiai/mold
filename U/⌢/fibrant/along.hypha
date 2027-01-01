@@ -1,15 +1,15 @@
 use "fibrant.hypha"
 
 // what holds over Γ holds along a map to it
-def sub : Π (n : ℕ) {Γ : U 0} {A B : Γ → U 0} {R : Rel A B} {Δ : U 0} (σ : Δ → Γ) → Fib R n → Fib (λ (d : Δ) → R (σ d)) n
+def sub : Π (n : ℕ) {Γ : U} {A B : Γ → U} {R : Rel A B} {Δ : U} (σ : Δ → Γ) → Fib R n → Fib (λ (d : Δ) → R (σ d)) n
   | 0 {Γ} {A} {B} {R} {Δ} σ h = base (λ (d : Δ) → trr h (σ d)) (λ (d : Δ) → trl h (σ d))
   | (suc n) {Γ} {A} {B} {R} {Δ} σ h = step n (λ (d : Δ) → trr h (σ d)) (λ (d : Δ) → trl h (σ d)) (λ (d : Δ) → liftr h (σ d)) (λ (d : Δ) → liftl h (σ d)) (sub n (ends_at σ) (across h)) (sub n (sides_at σ) (along h))
 
 // a family of types is fibrant in itself
-def Self {Γ : U 0} (A : Γ → U 0) (n : ℕ) : U 1 = Fib (λ (l : Line (Br Γ)) → (rel A) (l0 l) (l1 l) (l2 l)) n
-def self_of (n : ℕ) {Γ Δ : U 0} {A : Γ → U 0} (σ : Δ → Γ) (h : Self A n) : Self (λ (d : Δ) → A (σ d)) n = sub n (λ (l : Line (Br Δ)) → line (σ (l0 l)) (σ (l1 l)) ((rel σ) (l0 l) (l1 l) (l2 l))) h
-def self_related (n : ℕ) {Γ : U 0} {A B : Γ → U 0} {R : Rel A B} {Δ : U 0} (σ : Δ → Γ) (x : Π (d : Δ) → A (σ d)) (y : Π (d : Δ) → B (σ d)) (h : Fib R (suc n)) : Self (λ (d : Δ) → R (σ d) (x d) (y d)) n = sub n (λ (l : Line (Br Δ)) → ends (σ (l0 l)) (σ (l1 l)) ((rel σ) (l0 l) (l1 l) (l2 l)) (x (l0 l)) (x (l1 l)) ((rel x) (l0 l) (l1 l) (l2 l)) (y (l0 l)) (y (l1 l)) ((rel y) (l0 l) (l1 l) (l2 l))) (across h)
-def lower : Π (n : ℕ) {Γ : U 0} {A B : Γ → U 0} {R : Rel A B} → Fib R (suc n) → Fib R n
+def Self {Γ : U} (A : Γ → U) (n : ℕ) : U = Fib (λ (l : Line (Br Γ)) → (rel A) (l0 l) (l1 l) (l2 l)) n
+def self_of (n : ℕ) {Γ Δ : U} {A : Γ → U} (σ : Δ → Γ) (h : Self A n) : Self (λ (d : Δ) → A (σ d)) n = sub n (λ (l : Line (Br Δ)) → line (σ (l0 l)) (σ (l1 l)) ((rel σ) (l0 l) (l1 l) (l2 l))) h
+def self_related (n : ℕ) {Γ : U} {A B : Γ → U} {R : Rel A B} {Δ : U} (σ : Δ → Γ) (x : Π (d : Δ) → A (σ d)) (y : Π (d : Δ) → B (σ d)) (h : Fib R (suc n)) : Self (λ (d : Δ) → R (σ d) (x d) (y d)) n = sub n (λ (l : Line (Br Δ)) → ends (σ (l0 l)) (σ (l1 l)) ((rel σ) (l0 l) (l1 l) (l2 l)) (x (l0 l)) (x (l1 l)) ((rel x) (l0 l) (l1 l) (l2 l)) (y (l0 l)) (y (l1 l)) ((rel y) (l0 l) (l1 l) (l2 l))) (across h)
+def lower : Π (n : ℕ) {Γ : U} {A B : Γ → U} {R : Rel A B} → Fib R (suc n) → Fib R n
   | 0 h = base (trr h) (trl h)
   | (suc n) h = step n (trr h) (trl h) (liftr h) (liftl h) (lower n (across h)) (lower n (along h))
-def lower_self (n : ℕ) {Γ : U 0} {A : Γ → U 0} (h : Self A (suc n)) : Self A n = lower n h
+def lower_self (n : ℕ) {Γ : U} {A : Γ → U} (h : Self A (suc n)) : Self A n = lower n h

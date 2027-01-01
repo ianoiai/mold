@@ -36,7 +36,7 @@ In a type theory, a text is compared with what a line prints, so both the value 
 
     litmus:
       "3 : ℕ" = 1 + 2
-      fails "expected ℕ, got U 0" = suc ℕ
+      fails "expected ℕ, got U" = suc ℕ
 
 A proof holds if it is accepted, so where its type is long, `"0 : ℕ"` with a `0` as the last line of the block will do. `data` in
 a block is only good for being refused: what is computed later looks for it in the file, so it has to be defined there.

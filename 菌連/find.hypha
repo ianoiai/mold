@@ -81,7 +81,7 @@ def inferred_call s f arg:
   | ⊥
   | let a = checked s (type_of s f).domain arg: (if a | application s f a | ⊥)
 def inferred_type s f args
-  | f == "U" = (universe s args).result
+  | f == "U" = (universe_at (head args) []).result
   | f == "Π" = inferred_product s (inferred s (head args)) (1⌷args)
   | ⊤ = is_former f ∧ how f "arguments" ⊥ ∧ with_arguments s f [] args
 def inferred_product s a c

@@ -142,7 +142,7 @@ def with_holes c hs
       def [t, _] = a_type c (hole_type (head hs).its_binders)
       def a = run c.env t
       with_holes (context (cons [(head hs).its_name, c.depth] c.surface) (append c.types [a]) (append c.env [new_flexible a]) ⊥ (c.depth + 1)) (tail hs)
-def is_smaller_universe a b = head a == "U" ∧ head b == "U" ∧ 1⌷a ≤ 1⌷b
+def is_smaller_universe a b = head a == "U" ∧ head b == "U" ∧ is_at_most (1⌷a) (1⌷b)
 def read_pattern c dom [s]:
   def w = content_of dom
   w ∨ wrong ("box is not a pattern for " ++ text_in c dom)

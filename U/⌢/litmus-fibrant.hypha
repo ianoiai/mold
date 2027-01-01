@@ -1,7 +1,7 @@
 use "fibrant.hypha"
 keywords "../../litmus/litmus.hypha"
 
-data Bit : U 0
+data Bit : U
   | no : Bit
   | yes : Bit
 def not : Bit → Bit
@@ -24,12 +24,12 @@ codef bits : isFib' Bit Bit Bit'
 def not_not : Π (b : Bit) → Bit' (not (not b)) b
   | no = no'
   | yes = yes'
-def Swapped : Bit → Bit → U 0 = Graph Bit Bit not
+def Swapped : Bit → Bit → U = Graph Bit Bit not
 def swapped : isFib' Bit Bit Swapped = from_inverses Bit Bit not not bits bits not_not not_not
 
 // functions between types that can be crossed can be, and what they have as bridges is what functions have
 def on_functions : isFib' (Bit → ℕ) (Bit → ℕ) (Maps Bit Bit Swapped ℕ ℕ ℕ') = maps Bit Bit Swapped ℕ ℕ ℕ' swapped numbers
-def functions (A B : U 0) (e : isFib' A A (Br A)) (h : isFib' B B (Br B)) : isFib' (A → B) (A → B) (Br (A → B)) = maps A A (Br A) B B (Br B) e h
+def functions (A B : U) (e : isFib' A A (Br A)) (h : isFib' B B (Br B)) : isFib' (A → B) (A → B) (Br (A → B)) = maps A A (Br A) B B (Br B) e h
 def one_or_two : Bit → ℕ
   | no = 1
   | yes = 2

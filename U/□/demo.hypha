@@ -28,7 +28,7 @@ def plus_zero : Π (n : ℕ) → n + 0 ≡ n
   | (suc n) = under suc (plus_zero n)
 
 data Same (c : □ ℕ):
-  U 0
+  U
   | same : Π (d : □ ℕ) → $ d ≡ $ c → Same c
 def result (c : □ ℕ) : Same c → □ ℕ
   | (same d p) = d

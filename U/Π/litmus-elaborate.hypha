@@ -3,32 +3,34 @@ keywords "../../litmus/litmus.hypha"
 
 def numbers = check_file "U/Π/Π.hypha"
 def types t x = let _ = check_text t: type_said x
-def vectors = "data Vec (A : U 0) : ℕ → U 0\n  | none : Vec A 0\n  | more : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\n"
-def sames = "data Same {A : U 0} (a : A) : A → U 0\n  | this : Same a a\n"
+def vectors = "data Vec (A : U) : ℕ → U\n  | none : Vec A 0\n  | more : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\n"
+def sames = "data Same {A : U} (a : A) : A → U\n  | this : Same a a\n"
+def lists = "data List (A : U) : U\n  | empty : List A\n  | link : A → List A → List A\ndef size {A : U} : List A → ℕ\n  | empty = 0\n  | (link _ xs) = suc (size xs)\n"
 
 litmus:
-  ["suc (suc (suc zero))"] = check_text "def twice {A : U 0} (f : A → A) (x : A) : A = f (f x)\ntwice suc 1"
+  ["suc (suc (suc zero))"] = check_text "def twice {A : U} (f : A → A) (x : A) : A = f (f x)\ntwice suc 1"
   // left-out types, and what is given for the rest of a file
-  "Π (U 0) [Π 0 [0]]" = types "given {A : U 0}\ndef id (x : A) : A = x" "id"
-  "Π (U 0) [Π (U 0) [Π 0 [Π 1 [0]]]]" = types "def first {A B : U 0} (x : A) (y : B) : A = x\ndef again {A B : U 0} (x : A) (y : B) : A = first x (first y x)" "again"
-  ["zero"] = check_text (vectors ++ "def head {A : U 0} : Π {n : ℕ} → Vec A (suc n) → A\n  | (more _ x _) = x\nhead (more _ 0 (none))")
-  ["suc zero"] = check_text "record Pair (A B : U 0) : U 0\n  | pair : (left : A) (right : B)\ndef p : Pair ℕ ℕ = pair 1 2\nleft p"
+  "Π (U 0) [Π 0 [0]]" = types "given {A : U}\ndef id (x : A) : A = x" "id"
+  "Π (U 0) [Π (U 0) [Π 0 [Π 1 [0]]]]" = types "def first {A B : U} (x : A) (y : B) : A = x\ndef again {A B : U} (x : A) (y : B) : A = first x (first y x)" "again"
+  ["zero"] = check_text (vectors ++ "def head {A : U} : Π {n : ℕ} → Vec A (suc n) → A\n  | (more _ x _) = x\nhead (more _ 0 (none))")
+  ["suc zero"] = check_text "record Pair (A B : U) : U\n  | pair : (left : A) (right : B)\ndef p : Pair ℕ ℕ = pair 1 2\nleft p"
   // the bridge of what is defined, by running it again
-  "Π (U 0) [Π (U 0) [Π (Π 0 [Π 1 [U 0]]) [Π 0 [Π 1 [Π (2 3 4) [2 3 4]]]]]]" = types "def same (A : U 0) (x : A) : A = x" "same'"
+  "Π (U 0) [Π (U 0) [Π (Π 0 [Π 1 [U 0]]) [Π 0 [Π 1 [Π (2 3 4) [2 3 4]]]]]]" = types "def same (A : U) (x : A) : A = x" "same'"
   fails "expected ℕ\n  but this is U 0" = check_text "def x : ℕ = ℕ"
-  fails "expected U 0\n  but this is U 1" = check_text "def x : U 0 = U 0"
-  fails "something is left out here that can't be found" = check_text "def lost {A : U 0} : ℕ = 0\ndef x : ℕ = lost"
+  fails "the level of U is found, so it has no number" = check_text "def x : U 1 = U"
+  fails "something is left out here that can't be found" = check_text "def lost {A : U} : ℕ = 0\ndef x : ℕ = lost"
   fails "no case for (suc _)" = check_text "def f : ℕ → ℕ\n  | 0 = 0"
   fails "f may not end" = check_text "def f : ℕ → ℕ\n  | 0 = 0\n  | (suc n) = f (suc n)"
-  fails "Bad is not positive" = check_text "data Bad : U 0\n  | bad : (Bad → ℕ) → Bad"
-  fails "too big for its universe" = check_text "data Big : U 0\n  | big : U 0 → Big"
-  fails "this can't be none" = check_text (vectors ++ "def f {A : U 0} : Π {n : ℕ} → Vec A (suc n) → ℕ\n  | none = 0")
+  fails "Bad is not positive" = check_text "data Bad : U\n  | bad : (Bad → ℕ) → Bad"
+  ["suc (suc (suc zero))"] = check_text (lists ++ "def xs : List U = link _ ℕ (link _ U empty)\nsize (link _ (List U) xs)")
+  fails "expected U 0\n  but this is U 1" = check_text "data Set : U\n  | set : Π (I : U) → (I → Set) → Set\ndef f (I : U) (x : I) (F : I → Set) : Set = set Set (λ (y : Set) → y)"
+  fails "this can't be none" = check_text (vectors ++ "def f {A : U} : Π {n : ℕ} → Vec A (suc n) → ℕ\n  | none = 0")
   fails "expected Same ℕ n m\n  but this is Same ℕ n n\n  here m\n   and n" = check_text (sames ++ "def f (n m : ℕ) : Same n m = this")
-  fails "Bad is not positive" = check_text "data Neg (A : U 0) : U 0\n  | neg : (A → ℕ) → Neg A\ndata Bad : U 0\n  | bad : Neg Bad → Bad"
+  fails "Bad is not positive" = check_text "data Neg (A : U) : U\n  | neg : (A → ℕ) → Neg A\ndata Bad : U\n  | bad : Neg Bad → Bad"
   // variables have the names they were given, and one that has a later one in front of it a †
-  fails "expected B\n  but this is A" = check_text "def f (A B : U 0) (x : A) : B = x"
-  fails "expected A\n  but this is A†" = check_text "def f (A : U 0) (x : A) (A : U 0) : A = x"
-  fails "expected (x0 : ℕ) → g x0 1\n  but this is (x0 : ℕ) → g x0 0\n  here 1\n   and 0" = check_text "def f (g : ℕ → ℕ → U 0) (h : Π (k : ℕ) → g k 0) : Π (k : ℕ) → g k 1 = h"
+  fails "expected B\n  but this is A" = check_text "def f (A B : U) (x : A) : B = x"
+  fails "expected A\n  but this is A†" = check_text "def f (A : U) (x : A) (A : U) : A = x"
+  fails "expected (x0 : ℕ) → g x0 1\n  but this is (x0 : ℕ) → g x0 0\n  here 1\n   and 0" = check_text "def f (g : ℕ → ℕ → U) (h : Π (k : ℕ) → g k 0) : Π (k : ℕ) → g k 1 = h"
   fails "no case for (suc _) (suc _)" = check_text "def f : ℕ → ℕ → ℕ\n  | 0 m = 0\n  | (suc n) 0 = 0"
   fails "not a function: this has type ℕ" = check_text "def f (x : ℕ) : ℕ = x 3"
   // what had to wait is said as it was asked for

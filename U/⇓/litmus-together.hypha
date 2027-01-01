@@ -7,14 +7,13 @@ keywords "../../litmus/litmus.hypha"
 
 litmus:
   // a type is also in every universe above its own
-  "U 0 ≡ ℕ : U 2" = Path (⟨ i ⟩ U 1) (U 0) ℕ
-  "ℕ ≡ U 0 : U 2" = Path (⟨ i ⟩ U 1) ℕ (U 0)
-  "U 0 ≡ (ℕ → ℕ) : U 2" = Path (⟨ i ⟩ U 1) (U 0) (ℕ → ℕ)
-  fails "expected U 1, got U 2" = Path (⟨ i ⟩ U 1) ℕ (U 1)
-  "U 0 ≡ (ℕ → U 0) : U 2" = Path (⟨ i ⟩ U 1) (U 0) (ℕ → U 0)
-  "ℕ → U 0 : U 1" = ℕ → U 0
-  "÷ (U 1) : U 2" = ÷ (U 1)
-  "□ (U 0 → U 3) : U 4" = □ (U 0 → U 3)
+  "U 0 ≡ ℕ : U 2" = Path (⟨ i ⟩ U) U ℕ
+  "ℕ ≡ U 0 : U 2" = Path (⟨ i ⟩ U) ℕ U
+  "U 0 ≡ (ℕ → ℕ) : U 2" = Path (⟨ i ⟩ U) U (ℕ → ℕ)
+  "U 0 ≡ (ℕ → U 0) : U 2" = Path (⟨ i ⟩ U) U (ℕ → U)
+  "ℕ → U 0 : U 1" = ℕ → U
+  "÷ (U 0) : U 1" = ÷ U
+  "□ (U 0 → U 0) : U 1" = □ (U → U)
   fails "not a type: this has type ℕ" = □ 3
   fails "not a type: this has type ℕ" = ÷ 3
   fails "not a type: this has type ℕ" = 3 → ℕ
@@ -22,14 +21,14 @@ litmus:
   fails "not a type: this has type ℕ" = Path (⟨ i ⟩ 3) 0 0
   "λ x0 → refl : ÷ (2 ≡ 3) → 2 ≡ 3" = λ (p : ÷ (2 ≡ 3)) → since p (λ (q : 2 ≡ 3) → q)
   fails "since can't say which one x ≡ x is about" = λ (p : ÷ ℕ) → since p (λ (n : ℕ) → refl n)
-  "λ x0 → λ x1 → λ x2 → λ x3 → irr : (x0 : U 0) → (x1 : U 0) → x0 ≡ x1 → ÷ x0 → ÷ x1" = λ (A B : U 0) (p : A ≡ B) (x : ÷ A) → coe (⟨ i ⟩ ÷ (p @ i)) 0 1 x
+  "λ x0 → λ x1 → λ x2 → λ x3 → irr : (x0 : U 0) → (x1 : U 0) → x0 ≡ x1 → ÷ x0 → ÷ x1" = λ (A B : U) (p : A ≡ B) (x : ÷ A) → coe (⟨ i ⟩ ÷ (p @ i)) 0 1 x
 
-data P : U 0
+data P : U
   | mk : Π (n : ℕ) → ÷ ℕ → n ≡ n → P
 
 litmus:
   "mk 2 irr refl : P" = run (mk 2 (irr 3) (refl 2))
-  "U 1 : U 2" = run (U 1)
+  "U 0 : U 1" = run U
   "ℕ → ℕ : U 0" = run (ℕ → ℕ)
   "0 ≡ 0 : U 0" = run (0 ≡ 0)
   "ℕ : U 0" = run ℕ

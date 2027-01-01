@@ -2,7 +2,7 @@ use "../≡/≡.hypha"
 use "□.hypha"
 keywords "compare.hypha"
 
-data Maybe (A : U 0):
-  U 0
+data Maybe (A : U):
+  U
   | none : Maybe A
   | some : A → Maybe A

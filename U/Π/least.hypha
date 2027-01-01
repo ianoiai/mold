@@ -1,0 +1,11 @@
+use "../../菌連/levels.hypha"
+
+// numbers for the unknowns `us`, as [u, number], the least with a + i ≤ b + j for each [[a, i], [b, j]], or ⊥. This is a keyword, so that
+// a file that uses it doesn't get all names of 菌連
+def least_levels us asks:
+  def xs = map (λ u → [u, unknown_ 0]) us
+  def side a = let found = filter (λ [u, _] → u == a) xs: if empty found | a | 1⌷(head found)
+  def asked_of_all asks s = if empty asks | settled s | then (at_most (side asks.head.head.head) (1⌷asks.head.head - 1⌷(1⌷asks.head)) (side (1⌷asks.head).head) s) (asked_of_all asks.tail)
+  def states = take 1 (asked_of_all asks (extend ⊥))
+  ¬ (empty states) ∧ map (λ [u, x] → let v = walk (head states) x: [u, if is_unknown v | 0 | v]) xs
+def keywords = [["least_levels", λ _ ts → [reference "least_levels", ts]]]

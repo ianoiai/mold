@@ -2,25 +2,25 @@ use "functions.hypha"
 keywords "../../Π/record.hypha"
 
 // what is to be proved for n, and how it is used
-def ForFunctions (n : ℕ) : U 1 = Π (Γ : U 0) (A B : Γ → U 0) (R : Rel A B) (C : Π (c : Γ) → A c → U 0) (D : Π (c : Γ) → B c → U 0) (S : Π (c : Γ) (a : A c) (b : B c) → R c a b → C c a → D c b → U 0) → Self A (suc n) → Self B (suc n) → Fib R (suc n) → Fib (Over S) n → Fib (Functions S) n
+def ForFunctions (n : ℕ) : U = Π (Γ : U) (A B : Γ → U) (R : Rel A B) (C : Π (c : Γ) → A c → U) (D : Π (c : Γ) → B c → U) (S : Π (c : Γ) (a : A c) (b : B c) → R c a b → C c a → D c b → U) → Self A (suc n) → Self B (suc n) → Fib R (suc n) → Fib (Over S) n → Fib (Functions S) n
 
 // functions of a, b and r, at both ends of a bridge: three times functions
-given {n : ℕ} (P : ForFunctions n) {Δ : U 0} {A0 A1 : Δ → U 0} {A2 : Rel A0 A1} {B0 B1 : Δ → U 0} {B2 : Rel B0 B1} {R0 : Rel A0 B0} {R1 : Rel A1 B1}
-given {R2 : Π (d : Δ) (a0 : A0 d) (a1 : A1 d) → A2 d a0 a1 → Π (b0 : B0 d) (b1 : B1 d) → B2 d b0 b1 → R0 d a0 b0 → R1 d a1 b1 → U 0}
+given {n : ℕ} (P : ForFunctions n) {Δ : U} {A0 A1 : Δ → U} {A2 : Rel A0 A1} {B0 B1 : Δ → U} {B2 : Rel B0 B1} {R0 : Rel A0 B0} {R1 : Rel A1 B1}
+given {R2 : Π (d : Δ) (a0 : A0 d) (a1 : A1 d) → A2 d a0 a1 → Π (b0 : B0 d) (b1 : B1 d) → B2 d b0 b1 → R0 d a0 b0 → R1 d a1 b1 → U}
 
 // what a, b and r are related over
-record Six : U 0
+record Six : U
   | six : (near : Δ) (u0 : A0 near) (u1 : A1 near) (u2 : A2 near u0 u1) (v0 : B0 near) (v1 : B1 near) (v2 : B2 near v0 v1)
 bridge six near u0 u1 u2 v0 v1 v2
-given {X : Π (d : Δ) (a : A0 d) (b : B0 d) → R0 d a b → U 0} {Y : Π (d : Δ) (a : A1 d) (b : B1 d) → R1 d a b → U 0}
-given (Z : Π (d : Δ) (a0 : A0 d) (a1 : A1 d) (a2 : A2 d a0 a1) (b0 : B0 d) (b1 : B1 d) (b2 : B2 d b0 b1) (r0 : R0 d a0 b0) (r1 : R1 d a1 b1) → R2 d a0 a1 a2 b0 b1 b2 r0 r1 → X d a0 b0 r0 → Y d a1 b1 r1 → U 0)
-def R_at (q : Six) : R0 (near q) (u0 q) (v0 q) → R1 (near q) (u1 q) (v1 q) → U 0 = R2 (near q) (u0 q) (u1 q) (u2 q) (v0 q) (v1 q) (v2 q)
-def WithA : U 0 = Point A2
-def WithB : U 0 = Point (λ (p : WithA) → B2 (pc p))
+given {X : Π (d : Δ) (a : A0 d) (b : B0 d) → R0 d a b → U} {Y : Π (d : Δ) (a : A1 d) (b : B1 d) → R1 d a b → U}
+given (Z : Π (d : Δ) (a0 : A0 d) (a1 : A1 d) (a2 : A2 d a0 a1) (b0 : B0 d) (b1 : B1 d) (b2 : B2 d b0 b1) (r0 : R0 d a0 b0) (r1 : R1 d a1 b1) → R2 d a0 a1 a2 b0 b1 b2 r0 r1 → X d a0 b0 r0 → Y d a1 b1 r1 → U)
+def R_at (q : Six) : R0 (near q) (u0 q) (v0 q) → R1 (near q) (u1 q) (v1 q) → U = R2 (near q) (u0 q) (u1 q) (u2 q) (v0 q) (v1 q) (v2 q)
+def WithA : U = Point A2
+def WithB : U = Point (λ (p : WithA) → B2 (pc p))
 def to_six (q : WithB) : Six = six (pc (pc q)) (pa (pc q)) (pb (pc q)) (pr (pc q)) (pa q) (pb q) (pr q)
 bridge to_six
-def Cube (d : Δ) (u : Π (a : A0 d) (b : B0 d) (r : R0 d a b) → X d a b r) (v : Π (a : A1 d) (b : B1 d) (r : R1 d a b) → Y d a b r) : U 0 = Π (a0 : A0 d) (a1 : A1 d) (a2 : A2 d a0 a1) (b0 : B0 d) (b1 : B1 d) (b2 : B2 d b0 b1) (r0 : R0 d a0 b0) (r1 : R1 d a1 b1) (r2 : R2 d a0 a1 a2 b0 b1 b2 r0 r1) → Z d a0 a1 a2 b0 b1 b2 r0 r1 r2 (u a0 b0 r0) (v a1 b1 r1)
-def over_r (q : Six) (r0 : R0 (near q) (u0 q) (v0 q)) (r1 : R1 (near q) (u1 q) (v1 q)) (r2 : R_at q r0 r1) : X (near q) (u0 q) (v0 q) r0 → Y (near q) (u1 q) (v1 q) r1 → U 0 = Z (near q) (u0 q) (u1 q) (u2 q) (v0 q) (v1 q) (v2 q) r0 r1 r2
-def over_b (p : WithA) (b0 : B0 (pc p)) (b1 : B1 (pc p)) (b2 : B2 (pc p) b0 b1) (u : Π (r : R0 (pc p) (pa p) b0) → X (pc p) (pa p) b0 r) (v : Π (r : R1 (pc p) (pb p) b1) → Y (pc p) (pb p) b1 r) : U 0 = Π (r0 : R0 (pc p) (pa p) b0) (r1 : R1 (pc p) (pb p) b1) (r2 : R2 (pc p) (pa p) (pb p) (pr p) b0 b1 b2 r0 r1) → Z (pc p) (pa p) (pb p) (pr p) b0 b1 b2 r0 r1 r2 (u r0) (v r1)
-def over_a (d : Δ) (a0 : A0 d) (a1 : A1 d) (a2 : A2 d a0 a1) (u : Π (b : B0 d) (r : R0 d a0 b) → X d a0 b r) (v : Π (b : B1 d) (r : R1 d a1 b) → Y d a1 b r) : U 0 = Π (b0 : B0 d) (b1 : B1 d) (b2 : B2 d b0 b1) (r0 : R0 d a0 b0) (r1 : R1 d a1 b1) (r2 : R2 d a0 a1 a2 b0 b1 b2 r0 r1) → Z d a0 a1 a2 b0 b1 b2 r0 r1 r2 (u b0 r0) (v b1 r1)
+def Cube (d : Δ) (u : Π (a : A0 d) (b : B0 d) (r : R0 d a b) → X d a b r) (v : Π (a : A1 d) (b : B1 d) (r : R1 d a b) → Y d a b r) : U = Π (a0 : A0 d) (a1 : A1 d) (a2 : A2 d a0 a1) (b0 : B0 d) (b1 : B1 d) (b2 : B2 d b0 b1) (r0 : R0 d a0 b0) (r1 : R1 d a1 b1) (r2 : R2 d a0 a1 a2 b0 b1 b2 r0 r1) → Z d a0 a1 a2 b0 b1 b2 r0 r1 r2 (u a0 b0 r0) (v a1 b1 r1)
+def over_r (q : Six) (r0 : R0 (near q) (u0 q) (v0 q)) (r1 : R1 (near q) (u1 q) (v1 q)) (r2 : R_at q r0 r1) : X (near q) (u0 q) (v0 q) r0 → Y (near q) (u1 q) (v1 q) r1 → U = Z (near q) (u0 q) (u1 q) (u2 q) (v0 q) (v1 q) (v2 q) r0 r1 r2
+def over_b (p : WithA) (b0 : B0 (pc p)) (b1 : B1 (pc p)) (b2 : B2 (pc p) b0 b1) (u : Π (r : R0 (pc p) (pa p) b0) → X (pc p) (pa p) b0 r) (v : Π (r : R1 (pc p) (pb p) b1) → Y (pc p) (pb p) b1 r) : U = Π (r0 : R0 (pc p) (pa p) b0) (r1 : R1 (pc p) (pb p) b1) (r2 : R2 (pc p) (pa p) (pb p) (pr p) b0 b1 b2 r0 r1) → Z (pc p) (pa p) (pb p) (pr p) b0 b1 b2 r0 r1 r2 (u r0) (v r1)
+def over_a (d : Δ) (a0 : A0 d) (a1 : A1 d) (a2 : A2 d a0 a1) (u : Π (b : B0 d) (r : R0 d a0 b) → X d a0 b r) (v : Π (b : B1 d) (r : R1 d a1 b) → Y d a1 b r) : U = Π (b0 : B0 d) (b1 : B1 d) (b2 : B2 d b0 b1) (r0 : R0 d a0 b0) (r1 : R1 d a1 b1) (r2 : R2 d a0 a1 a2 b0 b1 b2 r0 r1) → Z d a0 a1 a2 b0 b1 b2 r0 r1 r2 (u b0 r0) (v b1 r1)
 def cube (a0 : Self A0 (suc n)) (a1 : Self A1 (suc n)) (a2 : Fib A2 (suc n)) (b0 : Self B0 (suc n)) (b1 : Self B1 (suc n)) (b2 : Fib B2 (suc n)) (r0 : Self (λ (q : Six) → R0 (near q) (u0 q) (v0 q)) (suc n)) (r1 : Self (λ (q : Six) → R1 (near q) (u1 q) (v1 q)) (suc n)) (r2 : Fib R_at (suc n)) (z : Fib (Over over_r) n) : Fib Cube n = P _ _ _ _ _ _ over_a a0 a1 a2 (P _ _ _ _ _ _ over_b (self_of _ (λ (p : WithA) → pc p) b0) (self_of _ (λ (p : WithA) → pc p) b1) (sub _ (λ (p : WithA) → pc p) b2) (sub _ to_six (P _ _ _ _ _ _ over_r r0 r1 r2 z)))

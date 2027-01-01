@@ -18,7 +18,7 @@ def settled s:
   | [s]
   | then (give_each (raised gs (length xs) (map (λ x → [x, 0]) xs)) s) settled
 def distinct xs seen = if empty xs | seen | distinct (tail xs) (if head xs ∈ seen | seen | append seen [head xs])
-def raised gs n low = if n == 0 | low | raised gs (n - 1) (map (λ [x, i] → [x, highest (cons i (asked gs x low))]) low)
+def raised gs n low = if n == 0 | low | (let more = map (λ [x, i] → [x, highest (cons i (asked gs x low))]) low: if more == low | low | raised gs (n - 1) more)
 def asked gs x low = map (λ [_, a, d, _] → least a low + d) (filter (λ g → 3⌷g == x) gs)
 def least a low = if is_unknown a | (head (filter (λ l → head l == a) low)).tail.head | a
 def highest xs = if empty (tail xs) | head xs | (let m = highest (tail xs): if m < head xs | head xs | m)

@@ -23,7 +23,7 @@ the rest. `μ` makes a type of a row by what its values are made of, and `ν` by
 
 ## Codata
 
-    codata Machine (A B : U 0) : U 0
+    codata Machine (A B : U) : U
       | says : Machine A B → B
       | next : Machine A B → A → Machine A B
 
@@ -40,7 +40,7 @@ The lines of `codef` are copatterns (Abel, Pientka, Thibodeau and Setzer 2013), 
 call of the function, with its parameters: `(rest (map s)) = map A B f (rest s)`. So its arguments are a state, and there is
 always a next one: nothing here needs a check that it goes on. The parameters stay as they are: what changes is given after the colon. It can also be a value that is there already, without the function in it:
 
-    codef before (A : U 0) : A → Stream A → Stream A
+    codef before (A : U) : A → Stream A → Stream A
       | (first (before a s)) = a
       | (rest (before a s)) = s
 
@@ -48,12 +48,12 @@ This is called an apomorphism (Vene and Uustalu 1998). `rest (before A a s)` is 
 
 A type can have indices, and an observation can ask for a value at only some of them:
 
-    codata Stack (A : U 0) : ℕ → U 0
+    codata Stack (A : U) : ℕ → U
       | peek : Π (n : ℕ) → Stack A (suc n) → A
       | pop : Π (n : ℕ) → Stack A (suc n) → Stack A n
       | push : Π (n : ℕ) → Stack A n → A → Stack A (suc n)
 
-    codef stack (A : U 0) : Π (n : ℕ) → Vec A n → Stack A n
+    codef stack (A : U) : Π (n : ℕ) → Vec A n → Stack A n
       | (peek _ (stack _ (cons _ x xs))) = x
       | (pop _ (stack _ (cons n x xs))) = stack A n xs
       | (push _ (stack n xs) x) = stack A (suc n) (cons n x xs)
@@ -63,11 +63,11 @@ In a pattern `_` will do for it, if the arguments of `stack` already say it.
 
 An index can be a type:
 
-    codata Keeps : U 0 → U 0
-      | go : Π (A : U 0) → Keeps A → A → A
-      | up : Π (A : U 0) → Keeps A → Keeps (ℕ → A)
+    codata Keeps : U → U
+      | go : Π (A : U) → Keeps A → A → A
+      | up : Π (A : U) → Keeps A → Keeps (ℕ → A)
 
-    codef keeps : Π (A : U 0) → Keeps A
+    codef keeps : Π (A : U) → Keeps A
       | (go _ (keeps A) a) = a
       | (up _ (keeps A)) = keeps (ℕ → A)
 
@@ -77,7 +77,7 @@ An observation of a `Keeps` can't take another type than the index: that would b
 
 The type of a line can be about what an earlier line sees of the same value:
 
-    codata Asks (Q : U 0) (R : Q → U 0) : U 0
+    codata Asks (Q : U) (R : Q → U) : U
       | ask : Asks Q R → Q
       | told : Π (p : Asks Q R) → R (ask p) → Asks Q R
 
@@ -94,7 +94,7 @@ Two values are equal if they are made alike, so not if they only say the same. T
 There `bridge Stream` makes codata again. A `Stream' A B R s t` is known by what it says of `first s` and `first t`, and of `rest s` and `rest t`, so
 it is a bisimulation (Park 1981), and a proof of one is a `codef`:
 
-    def next (n m : ℕ) : U 0 = Same ℕ (suc n) m
+    def next (n m : ℕ) : U = Same ℕ (suc n) m
     codef by_one : Π (n : ℕ) → Stream' ℕ ℕ next (from n) (from (suc n))
       | (first' _ _ (by_one n)) = this
       | (rest' _ _ (by_one n)) = by_one (suc n)

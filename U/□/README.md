@@ -34,7 +34,7 @@ variables of the code around it, even with `$`.
 Code is only equal to code written the same, so equal things can have different code, and `box` is no function of what is
 in it. That is why it can't use an `i` from around it either: see `⟨ i ⟩` in [`U/≡/interval.hypha`](../≡/interval.hypha).
 
-`same a b` waits while code in `a` or `b` is unknown. It has type `Maybe (a ≡ b)`, so it is for code of types in `U 0`.
+`same a b` waits while code in `a` or `b` is unknown. It has type `Maybe (a ≡ b)`.
 
 ## Examples
 

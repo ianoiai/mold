@@ -4,7 +4,7 @@ A type checker as hypha keywords: Martin-Löf type theory, with data types, and 
 
 | | |
 |---|---|
-| `U 0`, `U 1` ... | universes |
+| `U` | a universe; its level is [found](#levels) |
 | `Π (x y : A) (z : B) → C`, `A → B` | functions: `λ (x y : A) (z : B) → c`, and `f a` |
 | `def x : A = a` | a definition; see [below](#definitions) |
 | `data D: ...` | a data type; see [below](#data-types) |
@@ -20,6 +20,8 @@ A line that is just an expression shows its normal form and its type.
 | [`Π.hypha`](Π.hypha) | use this one to write typed programs. It has `ℕ`, which numbers are short for, and `+` and `*` on it |
 | [`rules.hypha`](rules.hypha) | the keywords |
 | [`values.hypha`](values.hypha) | values, normal code, and what types mean |
+| [`levels.hypha`](levels.hypha), [`least.hypha`](least.hypha), [`litmus-levels.hypha`](litmus-levels.hypha) | [levels](#levels) that weren't written, and examples |
+| [`numbered.hypha`](numbered.hypha) | `U 1`, for two libraries and for tests of the rules |
 | [`record.hypha`](record.hypha), [`litmus-record.hypha`](litmus-record.hypha) | [records](#records), and examples |
 | [`gaps.hypha`](gaps.hypha) | what was left out, and what follows for it |
 | [`kept.hypha`](kept.hypha) | what was checked before, for [`./again`](#how-it-works-kepthypha) |
@@ -46,9 +48,31 @@ A pattern is a variable, a number or `(c p ...)` for a constructor `c`, whose pa
 decide what an earlier variable is: in `| _ (app A B f x) = ...` the first is `B`. A constructor that can't make a value of
 the type there needs no case: `| _ (cons _ x xs) = x` is all of a function on `Vec ℕ (suc n)`, as in Coquand (1992).
 
+## Levels
+
+    data List (A : U) : U
+      | nil : List A
+      | cons : A → List A → List A
+    def xs : List U = cons _ ℕ (cons _ U nil)
+
+`U` has no number: it is the universe with the least level that will do. First that is 0 everywhere. If a level is too small, the definition is
+read again with levels that aren't known: what is asked of them is noted, 菌連 finds the least ones for it
+([`菌連/levels.hypha`](../../菌連/levels.hypha)), and with those the definition is checked once more. So how they were found needn't be trusted. What is
+printed has the numbers: `xs : List (U 1)`.
+
+Each use of a name can have other levels than it was defined with, as `List` has above. Then its definition is read again with those levels,
+and checked as if it was written twice, so nothing new is trusted for that either. Which levels a use can choose are those in the type of what is
+defined, and if it makes types itself, all in it: also those that it has from other names.
+
+Leaving out levels is as old as type theory (Russell and Whitehead 1910); finding them goes back to Huet (1987), and a new choice at each use to
+Harper and Pollack (1991). Coq has that since Sozeau and Tabareau (2014).
+
+What is `given`, `codata`, `data` from `U/μ/` and bridges have the levels they were defined with at each use. What comes from a copy is another type:
+`List` at level 0 and `List` at level 1 aren't equal, also not for `ℕ`.
+
 ## What can be left out
 
-    def map {A B : U 0} (f : A → B) : Π {n : ℕ} → Vec A n → Vec B n
+    def map {A B : U} (f : A → B) : Π {n : ℕ} → Vec A n → Vec B n
       | nil = nil
       | (cons _ x xs) = cons _ (f x) (map f xs)
 
@@ -61,11 +85,11 @@ It is `map` that has `{}`, not its type: a variable takes all its arguments, and
 
 ## What is given
 
-    given {A : U 0}
-    data List : U 0
+    given {A : U}
+    data List : U
       | nil : List
       | cons : A → List → List
-    given {B : U 0} (f : A → B)
+    given {B : U} (f : A → B)
     def map : List → List {B}
       | nil = nil
       | (cons x xs) = cons (f x) (map xs)
@@ -86,7 +110,7 @@ what every definition may take anew.
 ## Records
 
     keywords "record.hypha"
-    record Pair {A : U 0} (B : A → U 0) : U 0
+    record Pair {A : U} (B : A → U) : U
       | pair : (one : A) (two : B one)
 
 makes a data type with one constructor, and a function for each field: `one : Pair B → A`, and `two : Π (it : Pair B) → B (one it)`, as a
@@ -95,7 +119,7 @@ records whose fields depend on each other go back to Betarte and Tasistro (1998)
 
 ## Data types
 
-    data D (x : A) ... : B → U 0    parameters, then the type of what is left: indices, ending in a universe
+    data D (x : A) ... : B → U    parameters, then the type of what is left: indices, ending in a universe
       | c : A → D x b               a constructor
 
 A constructor can be written as in its pattern, without parameters, where a `D x b` is expected, as they stand in that type:
@@ -216,7 +240,7 @@ any universe.
 
 **Universes.** `U n` is in `U (n + 1)`, for n below 1000000: 2^53 and 2^53 + 1 are the same number in hypha. What is in `U 0` is also in `U 1`, as in Luo's ECC (1990), Coq and Agda's `--cumulativity`. `fits t u` asks whether
 what is in `u` can be used where a `t` is expected. Usually they have to be equal, and a former can answer it too: for `Π`, results
-fit and what goes in is equal, as in ECC. Where that is too strict, `λ (A : U 0) → F A` will do. Parameters of a data type are equal, as in Agda.
+fit and what goes in is equal, as in ECC. Where that is too strict, `λ (A : U) → F A` will do. Parameters of a data type are equal, as in Agda.
 
 **Cases.** While the cases are checked, `x` itself is opaque; only once they cover everything and are known to terminate does it
 get a value. Cases for constructors that make no values of the data type itself come after that: the function must respect

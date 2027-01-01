@@ -2,19 +2,19 @@ use "⌢.hypha"
 keywords "closed.hypha"
 keywords "../../litmus/litmus.hypha"
 
-data Pair (A B : U 0) : U 0
+data Pair (A B : U) : U
   | pair : A → B → Pair A B
-def first {A B : U 0} : Pair A B → A
+def first {A B : U} : Pair A B → A
   | (pair x _) = x
 bridge Pair first
 
-def K {A B : U 0} (x : A) (y : B) : A = x
-def S {A B C : U 0} (x : A → B → C) (y : A → B) (z : A) : C = x z (y z)
+def K {A B : U} (x : A) (y : B) : A = x
+def S {A B C : U} (x : A → B → C) (y : A → B) (z : A) : C = x z (y z)
 def four : ℕ = 2 + 2
 def waits (n : ℕ) : ℕ = n + 1
 def moves (f : ℕ → ℕ) (n : ℕ) : ℕ = suc (f n)
-def firsts {A B : U 0} (p : Pair A B) : A = first (pair (first p) p)
-def Function (A B : U 0) : U 0 = A → B
+def firsts {A B : U} (p : Pair A B) : A = first (pair (first p) p)
+def Function (A B : U) : U = A → B
 bridge Function
 
 litmus:
@@ -28,8 +28,8 @@ litmus:
   "[[Π 0 [1]]]" = closed Function
   // `rel` runs a body again, with bridges for its variables
   "[[[Π 0 [Π 0 [Π (rel 0 3 4) [rel 1 (2 3) (2 4)]]]]]]":
-    def related_itself (A B : U 0) (f : A → B) : U 0 = (rel (Function A B)) f f
+    def related_itself (A B : U) (f : A → B) : U = (rel (Function A B)) f f
     closed related_itself
   "[[first' 0 0 (rel 0) 1 1 (rel 1)]]":
-    def first_again (A B : U 0) : Π (p q : Pair A B) → (rel (Pair A B)) p q → (rel A) (first p) (first q) = rel (first {A} {B})
+    def first_again (A B : U) : Π (p q : Pair A B) → (rel (Pair A B)) p q → (rel A) (first p) (first q) = rel (first {A} {B})
     closed first_again

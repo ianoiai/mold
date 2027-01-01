@@ -6,7 +6,7 @@ litmus:
   fails "unbound refl" = refl 0
   fails "unbound ≡" = ℕ ≡ ℕ
 
-data Id (a : ℕ) : ℕ → U 0
+data Id (a : ℕ) : ℕ → U
   | yes : Id a a
 
 litmus:
@@ -18,7 +18,7 @@ litmus:
       | (suc n) = cong (n + 0) n (zero_right n)
     zero_right
 
-data Tree : U 0
+data Tree : U
   | leaf : Tree
   | grow : (ℕ → Tree) → Tree
 
@@ -36,7 +36,7 @@ litmus:          // what a function gives is smaller than what the function is i
     def f : (ℕ → ℕ) → ℕ → ℕ
       | g n = f g (g n)
 
-data Vec (A : U 0) : ℕ → U 0
+data Vec (A : U) : ℕ → U
   | nil : Vec A 0
   | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
 
@@ -57,13 +57,13 @@ litmus:          // cases that can't be are left out
       | _ nil nil = 0
       | _ (cons _ x (cons _ y xs)) (cons _ z zs) = 0
 
-data Bit : U 0
+data Bit : U
   | low : Bit
   | high : Bit
 def worth : Bit → ℕ
   | low = 0
   | high = 1
-data By : ℕ → U 0
+data By : ℕ → U
   | by : Π (b : Bit) → By (worth b)
 
 litmus:          // nor are those that can't be inside another pattern
@@ -75,9 +75,9 @@ litmus:          // nor are those that can't be inside another pattern
     def f : Π (n : ℕ) → By n → ℕ
       | _ (by high) = 7
 
-data Same (A : U 0) (a : A) : A → U 0
+data Same (A : U) (a : A) : A → U
   | this : Same A a a
-data Some (A : U 0) (B : A → U 0) : U 0
+data Some (A : U) (B : A → U) : U
   | some : Π (a : A) → B a → Some A B
 
 litmus:          // what is inside can be about what comes before it
@@ -87,34 +87,21 @@ litmus:          // what is inside can be about what comes before it
     f 3 (some 3 this)
 
 litmus:          // a type is also in every universe above its own
-  "ℕ : U 1":
-    def f (A : U 1) : U 1 = A
-    f ℕ
   "U 0 : U 1":
-    def f (A : U 1) : U 1 = A
-    f (U 0)
-  fails "expected U 0, got U 1":
-    def f (A : U 0) : U 0 = A
-    f (U 0)
-  fails "expected U 1, got U 2":
-    def f : U 1 = U 1
-  "ℕ : U 1":     // so are the results of functions
-    def f (F : ℕ → U 0) : ℕ → U 1 = F
+    def f (A : U) : U = A
+    f U
+  "ℕ : U 0":     // so are the results of functions
+    def f (F : ℕ → U) : ℕ → U = F
     f (λ (n : ℕ) → ℕ) 0
-  fails "expected U 0 → ℕ, got U 1 → ℕ":
-    def f (F : U 1 → ℕ) : U 0 → ℕ = F
   "3 : ℕ":       // but what they take is as it is written
-    def f (F : U 1 → ℕ) : U 0 → ℕ = λ (A : U 0) → F A
-    f (λ (A : U 1) → 3) ℕ
-  fails "bad is too big for U 0":
-    data Bad : U 0
-      | bad : U 0 → Bad
+    def f (F : U → ℕ) : U → ℕ = λ (A : U) → F A
+    f (λ (A : U) → 3) ℕ
 
-def itself {A : U 0} (x : A) : A = x
-def map {A B : U 0} (f : A → B) : Π {n : ℕ} → Vec A n → Vec B n
+def itself {A : U} (x : A) : A = x
+def map {A B : U} (f : A → B) : Π {n : ℕ} → Vec A n → Vec B n
   | nil = nil
   | (cons _ x xs) = cons _ (f x) (map f xs)
-def after {A : U 0} {B : A → U 0} {C : Π (a : A) → B a → U 0} (g : Π (a : A) (b : B a) → C a b) (f : Π (a : A) → B a) (a : A) : C a (f a) = g a (f a)
+def after {A : U} {B : A → U} {C : Π (a : A) → B a → U} (g : Π (a : A) (b : B a) → C a b) (f : Π (a : A) → B a) (a : A) : C a (f a) = g a (f a)
 
 litmus:          // what is in {} can be left out, and _ is for anything else that can be found
   "3 : ℕ" = itself 3
@@ -124,7 +111,7 @@ litmus:          // what is in {} can be left out, and _ is for anything else th
   "cons (Vec ℕ 1) 0 (cons ℕ 0 3 (nil ℕ)) (nil (Vec ℕ 1)) : Vec (Vec ℕ 1) 1" = map (λ (x : _) → cons _ x nil) (cons _ 3 nil)
   "7 : ℕ" = after (λ (x y : ℕ) → x + y) suc 3
   "this ℕ 4 : Same ℕ 4 4":
-    def f {A B : U 0} (g : A → B) : Π {a b : A} → Same A a b → Same B (g a) (g b)
+    def f {A B : U} (g : A → B) : Π {a b : A} → Same A a b → Same B (g a) (g b)
       | this = this
     f suc (this ℕ 3)
   "4 : ℕ":                                                   // in a pattern, {} gives a name to what is left out
@@ -132,43 +119,43 @@ litmus:          // what is in {} can be left out, and _ is for anything else th
       | {n} _ = n + 3
     f (cons _ 0 nil)
   fails "can't find A":
-    def f {A : U 0} (n : ℕ) : ℕ = n
+    def f {A : U} (n : ℕ) : ℕ = n
     f 3
   fails "can't find what _ is" = _
   fails "nothing is left out here, so {} can't give it" = suc {ℕ} 3
   fails "expected ℕ, got ℕ → ℕ":
-    def f {A : U 0} (x y : A) : ℕ = 0
+    def f {A : U} (x y : A) : ℕ = 0
     f 3 suc
   fails "expected Vec ℕ 2, got Vec ℕ 1":
     def f : Vec ℕ 2 = cons _ 3 nil
 
 litmus:          // what is found has to fit in its universe, also when a part of it is found later
-  fails "can't find A" = itself (U 0)
-  fails "what was left out is too big for its universe":
-    def f {A B : U 0} (g : A → B) (h : B → A) : ℕ = 0
-    f (λ (x : _) → x) (λ (x : U 0) → x)
+  "U 0 : U 1" = itself U
+  "0 : ℕ":
+    def f {A B : U} (g : A → B) (h : B → A) : ℕ = 0
+    f (λ (x : _) → x) (λ (x : U) → x)
   fails "can't find n":                                      // nothing follows from f x and f y being the same, if f is by cases
     def f {n : ℕ} (x : Same ℕ (n + 0) 0) : ℕ = n
     λ (p : Same ℕ (0 + 0) 0) → f p
 
 litmus:          // a family that is left out can turn out to be one of functions
   "12 : ℕ":
-    data E (A : ℕ → U 0) : U 0
+    data E (A : ℕ → U) : U
       | e : Π (n : ℕ) → A n → E A
-    def number {A : ℕ → U 0} : E A → ℕ
+    def number {A : ℕ → U} : E A → ℕ
       | (e n _) = n
-    def inside {A : ℕ → U 0} : Π (x : E A) → A (number x)
+    def inside {A : ℕ → U} : Π (x : E A) → A (number x)
       | (e _ a) = a
-    def f {T : U 0} {A : T → U 0} {C : Π (t : T) → A t → U 0} (g : Π (x : T) (a : A x) → C x a) (t : T) (a : A t) (P : C t a → U 0) (q : P (g t a)) : ℕ = 12
-    def g (A : ℕ → U 0) (C : Π (n : ℕ) → A n → U 0) (h : E (λ (n : ℕ) → Π (a : A n) → C n a)) (a : A (number h)) (P : C (number h) a → U 0) (q : P (inside h a)) : ℕ = f inside h a P q
+    def f {T : U} {A : T → U} {C : Π (t : T) → A t → U} (g : Π (x : T) (a : A x) → C x a) (t : T) (a : A t) (P : C t a → U) (q : P (g t a)) : ℕ = 12
+    def g (A : ℕ → U) (C : Π (n : ℕ) → A n → U) (h : E (λ (n : ℕ) → Π (a : A n) → C n a)) (a : A (number h)) (P : C (number h) a → U) (q : P (inside h a)) : ℕ = f inside h a P q
     g (λ (n : ℕ) → ℕ) (λ (n m : ℕ) → ℕ) (e 3 suc) 4 (λ (n : ℕ) → ℕ) 5
   fails "expected P (inside (λ x0 → (x1 : A x0) → C x0 x1) h a), got P c":
-    data E (A : ℕ → U 0) : U 0
+    data E (A : ℕ → U) : U
       | e : Π (n : ℕ) → A n → E A
-    def number {A : ℕ → U 0} : E A → ℕ
+    def number {A : ℕ → U} : E A → ℕ
       | (e n _) = n
-    def inside {A : ℕ → U 0} : Π (x : E A) → A (number x)
+    def inside {A : ℕ → U} : Π (x : E A) → A (number x)
       | (e _ a) = a
-    def f {T : U 0} {A : T → U 0} {C : Π (t : T) → A t → U 0} (g : Π (x : T) (a : A x) → C x a) (t : T) (a : A t) (P : C t a → U 0) (q : P (g t a)) : ℕ = 12
-    def g (A : ℕ → U 0) (C : Π (n : ℕ) → A n → U 0) (h : E (λ (n : ℕ) → Π (a : A n) → C n a)) (a : A (number h)) (P : C (number h) a → U 0) (c : C (number h) a) (q : P c) : ℕ = f inside h a P q
+    def f {T : U} {A : T → U} {C : Π (t : T) → A t → U} (g : Π (x : T) (a : A x) → C x a) (t : T) (a : A t) (P : C t a → U) (q : P (g t a)) : ℕ = 12
+    def g (A : ℕ → U) (C : Π (n : ℕ) → A n → U) (h : E (λ (n : ℕ) → Π (a : A n) → C n a)) (a : A (number h)) (P : C (number h) a → U) (c : C (number h) a) (q : P c) : ℕ = f inside h a P q
     g

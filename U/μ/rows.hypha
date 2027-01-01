@@ -1,4 +1,5 @@
 use "../Π/Π.hypha"
+keywords "../Π/numbered.hypha"
 
 data ⊤ : U 0
   | ⋆ : ⊤

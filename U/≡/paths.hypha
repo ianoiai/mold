@@ -1,18 +1,18 @@
 use "≡.hypha"
 
-def funext (A B : U 0) (f g : A → B) (h : Π (x : A) → f x ≡ g x) : f ≡ g = ⟨ i ⟩ λ (x : A) → h x @ i
+def funext (A B : U) (f g : A → B) (h : Π (x : A) → f x ≡ g x) : f ≡ g = ⟨ i ⟩ λ (x : A) → h x @ i
 
-def sym (A : U 0) (a b : A) (p : a ≡ b) : b ≡ a = ⟨ i ⟩ p @ ~ i
-def trans (A : U 0) (a b c : A) (p : a ≡ b) (q : b ≡ c) : a ≡ c = coe (⟨ i ⟩ a ≡ q @ i) 0 1 p
+def sym (A : U) (a b : A) (p : a ≡ b) : b ≡ a = ⟨ i ⟩ p @ ~ i
+def trans (A : U) (a b c : A) (p : a ≡ b) (q : b ≡ c) : a ≡ c = coe (⟨ i ⟩ a ≡ q @ i) 0 1 p
 
-def J (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) (b : A) (p : a ≡ b):
+def J (A : U) (a : A) (P : Π (b : A) → a ≡ b → U) (x : P a (refl a)) (b : A) (p : a ≡ b):
   P b p
   coe (⟨ i ⟩ P (p @ i) (coe (⟨ j ⟩ a ≡ p @ j) 0 i (refl a))) 0 1 x
-def J_refl (A : U 0) (a : A) (P : Π (b : A) → a ≡ b → U 0) (x : P a (refl a)) : J A a P x a (refl a) ≡ x = refl x
+def J_refl (A : U) (a : A) (P : Π (b : A) → a ≡ b → U) (x : P a (refl a)) : J A a P x a (refl a) ≡ x = refl x
 
-def unique (A : U 0) (a b : A) (p q : a ≡ b) : p ≡ q = refl p
+def unique (A : U) (a b : A) (p q : a ≡ b) : p ≡ q = refl p
 
-data Pair : U 0
+data Pair : U
   | pair : ℕ → ℕ → Pair
   | swap : Π (m : ℕ) (n : ℕ) → pair m n ≡ pair n m
 

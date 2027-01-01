@@ -24,7 +24,7 @@ def operative_type a G c r b:
 def simple_type = rule a b:
   a ⇒ U m
   b ⇒ U n
-  operative_type a (symbol "G") (symbol "c") (symbol "r") b ⇒ ["U", larger 1 (larger m n)]
+  operative_type a (symbol "G") (symbol "c") (symbol "r") b ⇒ ["U", higher 1 (higher m n)]
 
 def operative s ts:
   def p = if length ts < 5 | [] | words (1⌷ts)
@@ -40,7 +40,7 @@ def operative s ts:
   def b = parsed (gapless r.scope start first.result) first.unused
   def of t = operative_type (code a) G.own c.own r.own t
   if name arrow == "⇝"
-  | parsed (typed (of (code b.result)) ["U", larger 1 (larger m (level r.scope b.result))]) b.unused
+  | parsed (typed (of (code b.result)) ["U", higher 1 (higher m (level r.scope b.result))]) b.unused
   | parsed (typed (abstracted [G.own, c.own, r.own] (code b.result)) (evaluate s (of (quote type (type_of r.scope b.result) 0)))) b.unused
 
 def operate s f a:
@@ -81,7 +81,7 @@ def captured_each s xs done = match xs
   | [x, …xs] ∧ any (λ d → d.local == x) done = captured_each s xs done
   | [x, …xs]:
       def t = settled s (quote type (local_type s x) 0)
-      level_of (evaluate s t) == 0 ∨ complain s ("an operand can only use variables of types in U 0, not " ++ stem (name x) ++ " : " ++ text s t)
+      is_at_most (level_of (evaluate s t)) 0 ∨ complain s ("an operand can only use variables of types in U 0, not " ++ stem (name x) ++ " : " ++ text s t)
       captured_each s xs (append (captured s t done) [captive x t])
 
 def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [renaming (head G).local y] (context here (tail G)))

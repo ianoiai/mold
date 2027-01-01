@@ -1,26 +1,26 @@
 use "along.hypha"
 
 // strict equality, and two points with what relates them
-data Same {A : U 0} (a : A) : A → U 0
+data Same {A : U} (a : A) : A → U
   | this : Same a a
-data Pack {A B : U 0} (R : A → B → U 0) : U 0
+data Pack {A B : U} (R : A → B → U) : U
   | pack : Π (a : A) (b : B) → R a b → Pack R
 bridge Same Pack
 
-def move2 : Π {A B : U 0} (M : A → B → U 0) {x a : A} {y b : B} → Same x a → Same y b → M x y → M a b
+def move2 : Π {A B : U} (M : A → B → U) {x a : A} {y b : B} → Same x a → Same y b → M x y → M a b
   | M this this m = m
 bridge move2
-def undone : Π {A B : U 0} {M : A → B → U 0} {x a : A} {y b : B} (p : Same x a) (q : Same y b) (m : M x y) (n : M a b) → Same (pack x y m) (pack a b n) → Same (move2 M p q m) n
+def undone : Π {A B : U} {M : A → B → U} {x a : A} {y b : B} (p : Same x a) (q : Same y b) (m : M x y) (n : M a b) → Same (pack x y m) (pack a b n) → Same (move2 M p q m) n
   | this this m _ this = this
 bridge undone
 
 // the same over a bridge
-given {A0 A1 : U 0} {A2 : A0 → A1 → U 0}
+given {A0 A1 : U} {A2 : A0 → A1 → U}
 def squared : Π {u0 a0 : A0} {u1 a1 : A1} {u2 : A2 u0 u1} {a2 : A2 a0 a1} {p0 : Same u0 a0} {p1 : Same u1 a1} → Same' A0 A1 A2 u0 u1 u2 a0 a1 a2 p0 p1 → Same {A = Pack A2} (pack u0 u1 u2) (pack a0 a1 a2)
   | this' = this
 def undone2 : Π {u0 a0 : A0} {u1 a1 : A1} {u2 : A2 u0 u1} {a2 : A2 a0 a1} {p0 : Same u0 a0} {p1 : Same u1 a1} → Same' A0 A1 A2 u0 u1 u2 a0 a1 a2 p0 p1 → Same (move2 A2 p0 p1 u2) a2
   | this' = this
-given {B0 B1 : U 0} {B2 : B0 → B1 → U 0} {Q0 : A0 → B0 → U 0} {Q1 : A1 → B1 → U 0} (Q2 : Π (a0 : A0) (a1 : A1) (a2 : A2 a0 a1) (b0 : B0) (b1 : B1) (b2 : B2 b0 b1) → Q0 a0 b0 → Q1 a1 b1 → U 0)
+given {B0 B1 : U} {B2 : B0 → B1 → U} {Q0 : A0 → B0 → U} {Q1 : A1 → B1 → U} (Q2 : Π (a0 : A0) (a1 : A1) (a2 : A2 a0 a1) (b0 : B0) (b1 : B1) (b2 : B2 b0 b1) → Q0 a0 b0 → Q1 a1 b1 → U)
 def move6 : Π {u0 a0 : A0} {u1 a1 : A1} {v0 b0 : B0} {v1 b1 : B1} {w0 : Q0 u0 v0} {q0 : Q0 a0 b0} {w1 : Q1 u1 v1} {q1 : Q1 a1 b1} {s : A2 u0 u1} {z : B2 v0 v1} (p0 : Same u0 a0) (p1 : Same u1 a1) (o0 : Same v0 b0) (o1 : Same v1 b1) → Same {A = Pack Q0} (pack u0 v0 w0) (pack a0 b0 q0) → Same {A = Pack Q1} (pack u1 v1 w1) (pack a1 b1 q1) → Q2 u0 u1 s v0 v1 z w0 w1 → Q2 a0 a1 (move2 A2 p0 p1 s) b0 b1 (move2 B2 o0 o1 z) q0 q1
   | this this this this this this m = m
 def squared6 : Π {u0 a0 : A0} {u1 a1 : A1} {v0 b0 : B0} {v1 b1 : B1} {w0 : Q0 u0 v0} {q0 : Q0 a0 b0} {w1 : Q1 u1 v1} {q1 : Q1 a1 b1} {s : A2 u0 u1} {z : B2 v0 v1} {m : Q2 u0 u1 s v0 v1 z w0 w1} {a : A2 a0 a1} {b : B2 b0 b1} {q : Q2 a0 a1 a b0 b1 b q0 q1} (p0 : Same u0 a0) (p1 : Same u1 a1) (o0 : Same v0 b0) (o1 : Same v1 b1) (l0 : Same {A = Pack Q0} (pack u0 v0 w0) (pack a0 b0 q0)) (l1 : Same {A = Pack Q1} (pack u1 v1 w1) (pack a1 b1 q1)) → Same' (Pack Q0) (Pack Q1) (Pack' A0 A1 A2 B0 B1 B2 Q0 Q1 Q2) (pack u0 v0 w0) (pack u1 v1 w1) (pack' A0 A1 A2 B0 B1 B2 Q0 Q1 Q2 u0 u1 s v0 v1 z w0 w1 m) (pack a0 b0 q0) (pack a1 b1 q1) (pack' A0 A1 A2 B0 B1 B2 Q0 Q1 Q2 a0 a1 a b0 b1 b q0 q1 q) l0 l1 → Same {A = Pack (λ (a : A2 a0 a1) (b : B2 b0 b1) → Q2 a0 a1 a b0 b1 b q0 q1)} (pack (move2 A2 p0 p1 s) (move2 B2 o0 o1 z) (move6 p0 p1 o0 o1 l0 l1 m)) (pack a b q)

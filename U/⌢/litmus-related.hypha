@@ -1,11 +1,11 @@
 use "related.hypha"
 keywords "../../litmus/litmus.hypha"
 
-data Box : U 0
+data Box : U
   | box : ℕ → Box
 def held : Box → ℕ
   | (box n) = n
-data Same {A : U 0} (a : A) : A → U 0
+data Same {A : U} (a : A) : A → U
   | this : Same a a
 bridge held Same
 

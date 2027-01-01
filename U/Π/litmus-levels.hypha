@@ -1,0 +1,82 @@
+use "Π.hypha"
+keywords "../../litmus/litmus.hypha"
+
+data Empty : U
+data List (A : U) : U
+  | nil : List A
+  | cons : A → List A → List A
+def length {A : U} : List A → ℕ
+  | nil = 0
+  | (cons _ xs) = suc (length xs)
+def with {A : U} (x : A) (xs : List A) : List A = cons _ x xs
+data Same {A : U} (a : A) : A → U
+  | this : Same a a
+def carry {A : U} (P : A → U) {a b : A} : Same a b → P a → P b
+  | this p = p
+data Exists (A : U) (B : A → U) : U
+  | some : Π (a : A) → B a → Exists A B
+def first {A : U} {B : A → U} : Exists A B → A
+  | (some a _) = a
+def second {A : U} {B : A → U} : Π (p : Exists A B) → B (first p)
+  | (some _ b) = b
+
+litmus:          // the least level that will do is found for each U
+  "ℕ → U 0 : U 1":
+    def f : U = ℕ → U
+    f
+  "Big : U 1":
+    data Big : U
+      | big : U → Big
+    Big
+  "λ x0 → λ x1 → x1 x0 : U 0 → (U 0 → ℕ) → ℕ":
+    def f : U → (U → ℕ) → ℕ = λ (A : U) (F : U → ℕ) → F A
+    f
+  fails "expected ℕ, got U 1":
+    def f : ℕ = U
+
+litmus:          // what is defined can be used at other levels than that, and each use has its own
+  "2 : ℕ":
+    def xs : List U = cons _ ℕ (cons _ U nil)
+    length xs
+  "3 : ℕ" = length (with U (with (List ℕ) (with ℕ nil)))
+  "1 : ℕ" = length (cons _ 7 nil) + length {U} nil
+  "1 : ℕ":                                                   // also by cases
+    def f : List U → ℕ
+      | nil = 0
+      | (cons A xs) = suc (f xs)
+    f (cons _ U nil)
+  "3 : ℕ":
+    def p : Same ℕ ℕ = this
+    carry (λ (X : U) → X) p 3
+  "3 : ℕ":
+    def Pointed : U = Exists U (λ (A : U) → A)
+    def one : Pointed = some ℕ 3
+    second one
+  "2 : ℕ":
+    def Church : U = Π (A : U) → (A → A) → A → A
+    def twice : Church = λ (A : U) (f : A → A) (x : A) → f (f x)
+    twice Church (λ (n : Church) → n) twice ℕ suc 0
+
+litmus:          // the sets of Russell's paradox, as by Aczel (1978): each speaks only of smaller ones
+  fails "expected U 0, got U 1":
+    data Set : U
+      | set : Π (I : U) → (I → Set) → Set
+    def In (x : Set) : Set → U
+      | (set I f) = Exists I (λ (i : I) → Same (f i) x)
+    def Good : U = Exists Set (λ (x : Set) → In x x → Empty)
+    def russell : Set = set Good first
+
+litmus:          // Hurkens's paradox (1995) needs a universe in itself
+  fails "expected U 0, got U 1":
+    def P (A : U) : U = A → U
+    def V : U = Π (X : U) → (P (P X) → X) → P (P X)
+    def up (t : P (P V)) : V = λ (X : U) (f : P (P X) → X) (p : P X) → t (λ (x : V) → p (f (x X f)))
+    def down (s : V) : P (P V) = s V up
+    def Omega : V = up (λ (p : P V) → Π (x : V) → down x p → p x)
+
+litmus:          // also if it is another definition that has the U
+  "2 : ℕ":
+    def Church : U = Π (A : U) → (A → A) → A → A
+    def two : Church = λ (A : U) (f : A → A) (x : A) → f (f x)
+    def again : Church = two
+    again Church (λ (n : Church) → n) again ℕ suc 0

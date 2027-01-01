@@ -1,11 +1,11 @@
 use "≡.hypha"
 infixr ⇒
 
-data Ty : U 0
+data Ty : U
   | 𝔹 : Ty
   | ⇒ : Ty → Ty → Ty
 
-data Tm : Ty → U 0
+data Tm : Ty → U
   | tt : Tm 𝔹
   | ff : Tm 𝔹
   | app : Π (A B : Ty) → Tm (A ⇒ B) → Tm A → Tm B
@@ -14,7 +14,7 @@ data Tm : Ty → U 0
   | k_eq : Π (A B : Ty) (x : Tm A) (y : Tm B) → app B A (app A (B ⇒ A) (k A B) x) y ≡ x
   | s_eq : Π (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (x : Tm A) → app A C (app (A ⇒ B) (A ⇒ C) (app (A ⇒ B ⇒ C) ((A ⇒ B) ⇒ A ⇒ C) (s A B C) f) g) x ≡ app B C (app A (B ⇒ C) f x) (app A B g x)
 
-data NF : Ty → U 0
+data NF : Ty → U
   | n_tt : NF 𝔹
   | n_ff : NF 𝔹
   | n_k0 : Π (A B : Ty) → NF (A ⇒ B ⇒ A)
@@ -37,7 +37,7 @@ def embed (A : Ty) : NF A → Tm A
   | (n_s2 A B C f g) = s2 A B C (embed (A ⇒ B ⇒ C) f) (embed (A ⇒ B) g)
 
 data Nf (A : Ty) (t : Tm A):
-  U 0
+  U
   | nf : Π (n : NF A) → embed A n ≡ t → Nf A t
 def form (A : Ty) (t : Tm A) : Nf A t → NF A
   | (nf n e) = n
@@ -54,10 +54,10 @@ def nf_s2 (A B C : Ty) (f : Tm (A ⇒ B ⇒ C)) (g : Tm (A ⇒ B)) (p : Nf (A �
   Nf (A ⇒ C) (s2 A B C f g)
   nf (n_s2 A B C (form (A ⇒ B ⇒ C) f p) (form (A ⇒ B) g q)) (⟨ i ⟩ s2 A B C (equals (A ⇒ B ⇒ C) f p @ i) (equals (A ⇒ B) g q @ i))
 
-data Both (X Y : U 0):
-  U 0
+data Both (X Y : U):
+  U
   | both : X → Y → Both X Y
-def P : Π (A : Ty) → Tm A → U 0
+def P : Π (A : Ty) → Tm A → U
   | 𝔹 t = Nf 𝔹 t
   | (A ⇒ B) f = Both (Nf (A ⇒ B) f) (Π (x : Tm A) → P A x → P B (app A B f x))
 def pack (A B : Ty) (f : Tm (A ⇒ B)) (n : Nf (A ⇒ B) f) (g : Π (x : Tm A) → P A x → P B (app A B f x)):
@@ -103,8 +103,8 @@ def stability (A : Ty) : Π (n : NF A) → norm A (embed A n) ≡ n
   | (n_s1 A B C f) = ⟨ i ⟩ n_s1 A B C (stability (A ⇒ B ⇒ C) f @ i)
   | (n_s2 A B C f g) = ⟨ i ⟩ n_s2 A B C (stability (A ⇒ B ⇒ C) f @ i) (stability (A ⇒ B) g @ i)
 
-data Empty : U 0
-def is_tt (A : Ty) : NF A → U 0
+data Empty : U
+def is_tt (A : Ty) : NF A → U
   | n_tt = ℕ
   | n = Empty
 def tt_is_not_ff (p : tt ≡ ff) : Empty = coe (⟨ i ⟩ is_tt 𝔹 (norm 𝔹 (p @ i))) 0 1 0

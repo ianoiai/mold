@@ -88,7 +88,7 @@ litmus:
   "λ x0 → 0 : □ ℕ → ℕ" = λ (d : □ ℕ) → f (box (suc ($ d)))
   "f : □ ℕ → ℕ" = λ (d : □ ℕ) → f (box ($ d))
 
-data Vec (A : U 0) : ℕ → U 0
+data Vec (A : U) : ℕ → U
   | nil : Vec A 0
   | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
 
@@ -99,7 +99,7 @@ litmus:
       | n c = box 0
     f 1 (box (cons ℕ 0 7 (nil ℕ)))
   "box (λ x0 → x0) : □ (ℕ → ℕ)":
-    def id : Π (A : □ (U 0)) → □ ($ A → $ A) = λ (A : □ (U 0)) → box (λ (x : $ A) → x)
+    def id : Π (A : □ U) → □ ($ A → $ A) = λ (A : □ U) → box (λ (x : $ A) → x)
     id (box ℕ)
 
 repr + (λ (m n) 0)
@@ -115,7 +115,7 @@ litmus:
     repr + (λ (m n) 0)
     def p : 1 + 1 ≡ 0 = refl 0
 
-data Bit : U 0
+data Bit : U
   | o : Bit
   | i : Bit
 def flip : Bit → Bit
@@ -143,16 +143,16 @@ litmus:
       | c (box (suc ($ c))) = c
       | c b = b
   fails "can't tell the type of a variable in this pattern":
-    def f : □ (U 0) → ℕ
+    def f : □ U → ℕ
       | (box (a ≡ b)) = $ a
       | c = 0
   "3 : ℕ":
-    def f : □ (U 0) → ℕ
+    def f : □ U → ℕ
       | (box (0 ≡ a)) = $ a
       | c = 0
     f (box (0 ≡ 3))
   fails "can't tell the type of a variable in this pattern":
-    def f : □ (U 0) → ℕ
+    def f : □ U → ℕ
       | (box (_ ≡ _)) = 1
       | c = 0
   // code inside code
@@ -185,7 +185,7 @@ litmus:
   "none (box 2 ≡ box (1 + 1)) : Maybe (box 2 ≡ box (1 + 1))" = same (box 2) (box (1 + 1))
   "some (box (λ x0 → x0) ≡ box (λ x0 → x0)) refl : Maybe (box (λ x0 → x0) ≡ box (λ x0 → x0))" = same (box (λ (x : ℕ) → x)) (box (λ (y : ℕ) → y))
 
-def is : Π (P : U 0) → Maybe P → ℕ
+def is : Π (P : U) → Maybe P → ℕ
   | P none = 0
   | P (some p) = 1
 def g : □ ℕ → □ ℕ → ℕ = λ (c d : □ ℕ) → is (c ≡ d) (same c d)
@@ -199,19 +199,19 @@ litmus:
     def p : Π (c d : □ ℕ) → g c d ≡ 0 = λ (c d : □ ℕ) → refl 0
   fails "expected □ ℕ, got □ (U 0)" = same (box 2) (box ℕ)
   fails "not code: this has type ℕ" = same 2 2
-  fails "expected U 0, got U 1" = same (box ℕ) (box ℕ)
+  "some (box ℕ ≡ box ℕ) refl : Maybe (box ℕ ≡ box ℕ)" = same (box ℕ) (box ℕ)
 
 // some and none can be anything, and are checked
-data Sly : U 0
+data Sly : U
   | some : ℕ → Sly
 
 litmus:
   fails "expected ℕ, got U 0" = same (box 2) (box 2)
 
-data List (A : U 0) : U 0
+data List (A : U) : U
   | nil : List A
   | cons : A → List A → List A
-def len : Π (A : U 0) → List A → ℕ
+def len : Π (A : U) → List A → ℕ
   | A nil = 0
   | A (cons x xs) = suc (len A xs)
 def l : List ℕ = cons ℕ 5 (cons ℕ 6 (nil ℕ))
@@ -228,7 +228,7 @@ litmus:
   "(5 6) : List ℕ" = run l
   "2 : ℕ" = run (len ℕ l)
 
-data Pair : U 0
+data Pair : U
   | pair : ℕ → ℕ → Pair
   | swap : Π (m n : ℕ) → pair m n ≡ pair n m
 
@@ -241,17 +241,16 @@ litmus:
 
 litmus:          // code of a small type is code of a larger one
   "0 : ℕ":
-    def f : □ (U 1) → ℕ
+    def f : □ U → ℕ
       | (box ℕ) = 0
-      | (box (U 0)) = 1
+      | (box U) = 1
       | c = 2
-    def small (c : □ (U 0)) : □ (U 1) = c
+    def small (c : □ U) : □ U = c
     f (small (box ℕ))
   "1 : ℕ":
-    def f : □ (U 1) → ℕ
+    def f : □ U → ℕ
       | (box ℕ) = 0
-      | (box (U 0)) = 1
+      | (box U) = 1
       | c = 2
-    f (box (U 0))
-  fails "expected □ (U 0), got □ (U 1)":
-    def large (c : □ (U 1)) : □ (U 0) = c
+    f (box U)
+

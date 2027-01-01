@@ -1,21 +1,21 @@
 use "../□/□.hypha"
 
-def Ctx : U 1 = □ (U 0)
+def Ctx : U = □ U
 infix ⊢ ~over →
-def ⊢ (Γ : Ctx) (A : U 0) : U 0 = □ ($ Γ → A)
+def ⊢ (Γ : Ctx) (A : U) : U = □ ($ Γ → A)
 
-data None : U 0
+data None : U
   | none : None
-data And (A : U 0) (B : A → U 0):
-  U 0
+data And (A : U) (B : A → U):
+  U
   | and : Π (a : A) → B a → And A B
-def first (A : U 0) (B : A → U 0) : And A B → A
+def first (A : U) (B : A → U) : And A B → A
   | (and a b) = a
-def second (A : U 0) (B : A → U 0) : Π (r : And A B) → B (first A B r)
+def second (A : U) (B : A → U) : Π (r : And A B) → B (first A B r)
   | (and a b) = b
 
-def eval (Γ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : $ Γ) : A = $ c r
+def eval (Γ : Ctx) (A : U) (c : Γ ⊢ A) (r : $ Γ) : A = $ c r
 
-def subst (Γ Δ : Ctx) (A : U 0) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) : Δ ⊢ A = box (λ (d : $ Δ) → $ c ($ r d))
+def subst (Γ Δ : Ctx) (A : U) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) : Δ ⊢ A = box (λ (d : $ Δ) → $ c ($ r d))
 
-def some (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) : Δ ⊢ A = box ($ c ($ r))
+def some (Γ Δ : Ctx) (A : U) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) : Δ ⊢ A = box ($ c ($ r))

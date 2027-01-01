@@ -9,7 +9,7 @@ def record_type s ts:
   def itself = one_term (grouped (cons x (concat (map (λ p → if is_hidden p | [] | names_in p) ps))))
   def fields = told.tail.tail
   def names = concat (map names_in fields)
-  empty names ∧ complain s "expected record R : U 0, and then | make : (x : A) ..."
+  empty names ∧ complain s "expected record R : U, and then | make : (x : A) ..."
   def data_made = data_type s (append (but_last ts) [[symbol "alts", typed_as [c, typed_as (append (cons (symbol "Π") fields) [symbol "→", itself])]]])
   def field f t:
     def taken = one_term (grouped (cons c (map (λ y → if y == f | f | symbol "_") names)))

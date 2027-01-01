@@ -66,7 +66,7 @@ def looked_after d is c b:
   map (λ o → o.gives_itself ∧ mentions_term ["name", o.its_name] (normal v c.depth) ∧ wrong ("the type of a later line can't be about " ++ stem (name o.its_name) ++ ", as it gives the type itself")) (eval d observations)
   if head v == "Π"
   | def _ = has_none d c.depth (1⌷v)
-    core_type c (1⌷b) == 0 ∨ wrong "an observation can only take what is small, or an index"
+    is_at_most (core_type c (1⌷b)) 0 ∨ wrong "an observation can only take what is small, or an index"
     looked_after d is (bind c 0 (1⌷v)) (1⌷(2⌷b))
   | (if is_of d v | (map (λ w → normal w c.depth) (take (length is) (2⌷v)) == is ∨ wrong "an observation must give the type itself with the same parameters") | (let _ = has_none d c.depth v: let _ = core_type c b == 0 ∨ wrong "what is seen must be small": ⊥))
 

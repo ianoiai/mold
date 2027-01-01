@@ -6,7 +6,7 @@ and Setzer (1999, and 2006 for families, whose indices are computed as here), an
 
     use "U/μ/μ.hypha"
 
-    data List (A : U 0) : U 0
+    data List (A : U) : U
       | empty_list : List A
       | link : A → List A → List A
 

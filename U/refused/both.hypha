@@ -15,8 +15,10 @@ def contexts = with_contexts "U/Γ/context.hypha"
 def refused_small gs:
   def names = table "entries"
   set "entries" (extend names)
+  set "numbered" ⊤
   def why = attempt (λ _ → let _ = check_groups "text" gs: ⊥) (λ why → if why | why | "refused")
   set "entries" names
+  set "numbered" ⊥
   why
 def both uses gs = [refused_today uses gs, refused_small gs]
 

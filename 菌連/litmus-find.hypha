@@ -5,23 +5,23 @@ keywords "../litmus/litmus.hypha"
 
 litmus:
   "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x3 x5 (x4 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1 → x2) → (x0 → x1) → x0 → x2":
-    def s : Π (A B C : U 0) → (A → B → C) → (A → B) → A → C = find
+    def s : Π (A B C : U) → (A → B → C) → (A → B) → A → C = find
     s
   fails "found nothing for (x0 : U 0) → (x1 : U 0) → ((x0 → x1) → x0) → x0":
-    def peirce : Π (A B : U 0) → ((A → B) → A) → A = find
+    def peirce : Π (A B : U) → ((A → B) → A) → A = find
   fails "found nothing for (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1":
     def same : Π (m n : ℕ) → m ≡ n = find
 
 // types that can only be computed once something else is found: a goal's, and a variable's
-data T : ℕ → U 0
+data T : ℕ → U
   | t : Π (n : ℕ) → T n
-data Is : ℕ → U 0
+data Is : ℕ → U
   | three : Is 3
-data D : ℕ → U 0
+data D : ℕ → U
   | five : D 5
-data Both (A B : U 0) : U 0
+data Both (A B : U) : U
   | both : A → B → Both A B
-data Done : U 0
+data Done : U
   | done : Done
 
 litmus:
@@ -41,7 +41,7 @@ litmus:
     found
 
 // types as arguments, each by the rule of its former
-data Wrap (A : U 0) : U 0
+data Wrap (A : U) : U
   | wrap : A → Wrap A
 
 litmus:

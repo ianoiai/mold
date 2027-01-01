@@ -1,5 +1,5 @@
-"8808d1f49905c5eee70641e0d89570b43aaa51d02452452e39dddc592934e642"
-"e91d2afd46f65c9e19d50f98d638a98d413445465d39cccae1e05bb1a4d3c235"
+"ce2c9e7ef1261f2f0b415c61c805652b73c9095f6b281d838035e9f3e0e92424"
+"4814baa822d3cea54d8c6f196b5e2ffe2c185246924c2d99634b8c48af5bf64e"
 ((#%group 1 use "../Π/rules.hypha") (#%group 3 def reprs) (#%group 4 def running) (#%group 5 def scope) (#%group 7 def run_rule s ts) (#%group 15 def load h c) (#%group 20 def written s t v) (#%group 26 def words_of s args) (#%group 27 def word s t v) (#%group 29 def repr s ts) (#%group 43 def needs_view s d) (#%group 44 def no_view s d v) (#%group 45 def ignoring n v) (#%group 46 def plain_constructor s inside c) (#%group 49 def host_lambda s ts) (#%group 55 def keywords))
 (%use "../Π/rules.hypha")
 (%define reprs (extend ⊥))

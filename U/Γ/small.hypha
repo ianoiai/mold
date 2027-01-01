@@ -22,7 +22,7 @@ def core_operatives c [a, f]:
   def n = core_type c a
   def c_next = in_code c (run c.env a) 0 0 0
   def b = applied_to f (map var (range_from c.depth c_next.depth))
-  ["U", larger 1 (larger n (core_type c_next b))]
+  ["U", higher 1 (higher n (core_type c_next b))]
 def range_from i j = drop i (range j)
 def applied_to f xs = if empty xs | f | applied_to (if head f == "λ" ∧ length f == 2 | 1⌷f | app f (head xs)) (tail xs)
 // without what is in front, if what it gives isn't about that
@@ -49,7 +49,7 @@ add_notation "⇝" 2 λ c [s, u] _:
   def [a, n] = a_type c s
   def q = symbol "_"
   def [b, m] = a_type (in_code c (run c.env a) q q q) u
-  [operative_type c a b, ["U", larger 1 (larger n m)]]
+  [operative_type c a b, ["U", higher 1 (higher n m)]]
 // ϝ G (x : A) r ⇝ B, and ϝ G (x : A) r → b
 put beginnings (symbol "ϝ") λ ts:
   (3 < length ts ∧ is_binder (1⌷ts) ∧ length (inside (1⌷ts)) == 2 ∧ name (3⌷ts) ∈ ["→", "⇝"]) ∨ wrong "expected ϝ Γ (c : A) r →"
@@ -60,7 +60,7 @@ put arrows (symbol "⇝") ⊤
 add_notation "ϝ⇝" 5 λ c [g, x, s, r, u] _:
   def [a, n] = a_type c s
   def [b, m] = a_type (in_code c (run c.env a) g x r) u
-  [operative_type c a b, ["U", larger 1 (larger n m)]]
+  [operative_type c a b, ["U", higher 1 (higher n m)]]
 add_notation "ϝ" 5 λ c [g, x, s, r, u] want:
   def w = wanted_from operatives want
   def [a, _] = a_type c s
@@ -109,7 +109,7 @@ def captured c is done
   | any (λ x → x.its_level == head is) done = captured c (tail is) done
   | ⊤:
       def t = normal ((head is)⌷c.types) c.depth
-      core_type c t == 0 ∨ wrong "an operand can only use variables of types in U 0"
+      is_at_most (core_type c t) 0 ∨ wrong "an operand can only use variables of types in U 0"
       captured c (tail is) (append (captured c (free_in c.depth t) done) [captive (head is) t])
 // a term `d` deep as one that is `k` deep, with other terms for variables
 def renamed d k new t

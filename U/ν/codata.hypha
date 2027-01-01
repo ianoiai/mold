@@ -123,7 +123,7 @@ def by_parts s t c xs make:
 def shape_and_children is_child_one g os = [nested written (map g (filter (λ o → ¬ (is_child_one o)) os)), children_said (map g (filter is_child_one os))]
 def children_said xs = if empty xs | written "⋆" [] | written "both" [head xs, children_said (tail xs)]
 
-def codata s ts = with_gifts s (λ here gs → codata_with here ts gs)
+def codata s ts = at_levels s [] λ outer → with_gifts outer (λ here gs → codata_with here ts gs)
 def codata_with s ts gs:
   def x = head ts
   def h = taking gs (heading (enter s) ts)
@@ -131,7 +131,7 @@ def codata_with s ts gs:
   def d = unique x
   def t = evaluate s h.sort_code
   def bs = h.parameters_bound
-  (unroll t []).end == ["U", 0] ∨ complain s "codata is in U 0"
+  tag (unroll t []).end == "U" ∧ is_same_level (1⌷(unroll t []).end) 0 ∨ complain s "codata is in U 0"
   introduce inside x d t (rigid t d [0, t])
   known_as inside x h.from_given h.hides d t
   def params = map (λ b → evaluate inside b.local) bs
@@ -237,7 +237,8 @@ def parameters_of t u:
 
 // codef f ps : Π (x : S) ... → T, and what each observation of `f x ...` is.
 // its states are what it takes, and why that is at this index
-def codef s ts:
+def codef s ts = at_levels s [] λ here → codef_with here ts
+def codef_with s ts:
   def [x, …ps] = ts
   def h = heading s ts
   def bs = h.parameters_bound

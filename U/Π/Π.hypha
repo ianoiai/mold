@@ -2,7 +2,7 @@ grammar "../../hypha/ops.hypha" infixl infixr infix
 keywords "rules.hypha"
 infixr →
 
-data ℕ : U 0
+data ℕ : U
   | zero : ℕ
   | suc : ℕ → ℕ
 

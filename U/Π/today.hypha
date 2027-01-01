@@ -2,10 +2,10 @@ keywords "../../spore/host.hypha"
 host runtime
 use "../../hypha/language.hypha"
 
-// lines as a file of their own for today's checker: ⊥ if they are taken, or why not
+// lines as a file of their own for today's checker: ⊥ if they are taken, or why not. They can say their levels
 def refused_today uses gs = attempt (λ _ → let _ = values_today uses gs: ⊥) (λ why → if why | why | "refused")
 def values_today uses gs:
   def file = "U/Π/text.hypha"
   def s = new_scope hypha runtime file
   def e = own file
-  map (λ x → eval x e) (stage s (append (map (λ f → [symbol "#%group", 0, symbol "use", f]) uses) gs))
+  map (λ x → eval x e) (stage s (append (append (map (λ f → [symbol "#%group", 0, symbol "use", f]) uses) [[symbol "#%group", 0, symbol "keywords", "numbered.hypha"]]) gs))

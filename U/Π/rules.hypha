@@ -32,8 +32,10 @@ def expect s t e = expected_now s (up_to_date s t) e
 def expected_now s t e
   | is_unfinished e ∧ (1⌷e).suits t = (1⌷e).at_type s t
   | tag (type_of s e) == "hole" = (1⌷type_of s e) s t
-  | fits t (type_of s e) ∨ are_gaps 0 ∧ meets s type t (type_of s e) = e
+  | fits t (type_of s e) ∨ are_gaps 0 ∧ meets s type t (roomy t (type_of s e)) = e
   | ⊤ = complain s (mismatch s t (up_to_date s (type_of s e)))
+// a universe that is found for something left out may have to be a larger one
+def roomy t u = if tag u == "U" ∧ ¬ (is_any u) ∧ is_gap t | (let n = chosen_level u.index: if is_at_most u.index n | ["U", n] | u) | u
 def up_to_date s t = if are_gaps 0 ∧ tag t ≠ "hole" | again s type t | t
 def must_be s what t0:
   def t = (if tag t0 == what | t0 | up_to_date s t0)
@@ -73,7 +75,7 @@ def typed_unfinished m = [symbol "%typed", m]
 def is_unfinished e = is_typed e ∧ tag (1⌷e) == "unfinished"
 def forced e = if is_unfinished e | forced ((1⌷e).otherwise 0) | e
 // a constructor without its parameters yet, that takes `wants` more: `filled` gives it from a type and these arguments
-def making d wants n filled bare so_far spelled_out = typed_unfinished (unfinished "unfinished" (wants == 0) (λ t → wants == 0 ∧ (tag t == "made" ∧ t.atom == d ∨ 0 < n ∧ is_gap t)) (λ s t → expect s t (if tag t == "made" | filled s t so_far |  (given_each s bare (append (map (λ _ → left_out "a parameter") (range n)) so_far)))) spelled_out (λ s a → making d (wants - 1) n filled bare (append so_far [a]) (lazily λ _ → application s (spelled_out 0) a)))
+def making d wants n filled bare so_far spelled_out = typed_unfinished (unfinished "unfinished" (wants == 0) (λ t → wants == 0 ∧ (tag t == "made" ∧ is_same_symbol t.atom d ∨ 0 < n ∧ is_gap t)) (λ s t → expect s t (if tag t == "made" | filled s t so_far |  (given_each s bare (append (map (λ _ → left_out "a parameter") (range n)) so_far)))) spelled_out (λ s a → making d (wants - 1) n filled bare (append so_far [a]) (lazily λ _ → application s (spelled_out 0) a)))
 def made_for c = λ s t xs → let params = take c.parameters (operands_of t): given_each s (typed (call c.maker params 0) (instance c.signature (map worth params))) xs
 def given_each s e xs = if empty xs | e | given_each s (application s e (head xs)) (tail xs)
 def lazily make:
@@ -110,7 +112,7 @@ def hide s x marks u t = empty (filter (λ m → m) marks) ∨ declare s x λ he
 def gifts_of s:
   def g = known s (symbol "%gifts") ∧ evaluate s (symbol "%gifts")
   if g ∧ g.given_file == top s | g | gifts (top s) (unique (symbol "given")) []
-def giving s ts = on_line (key_of_line s "given" ts) λ _ → gives s ts
+def giving s ts = on_line (key_of_line s "given" ts) λ _ → (with_levels [] λ _ → gives s ts).head
 def gives s ts:
   forget_gaps 0
   def b = telescope s ts []
@@ -204,6 +206,69 @@ def coded s c:
   | c
 def locals s = if known s (symbol "%locals") | evaluate s (symbol "%locals") | map (λ g → assumption g.its_binder.local (evaluate s g.its_binder.domain)) (gifts_of s).all_given
 
+// what `make` defines in `s`, as `names`, which can then be used at other levels than were found for it
+record original: original_name found_for made_at names_defined
+def at_levels s names make:
+  def [r, levels, used_copies] = with_levels [] λ _ → make s
+  if empty levels | ⊥ | lift_names s (original (fresh 0) levels make names) names (note_symbols s levels r.result)
+  parsed (with_copies s used_copies r.result) r.unused
+def lift_names s o names noted_as:
+  noted_as o
+  map (λ x → lift_name s o x (eval x s)) names
+def lift_name s o x before:
+  declare s x λ here ts:
+    def levels = used_levels o.found_for
+    if levels == o.found_for | before here ts | (eval x (copy_at s o levels here).copy_in) here ts
+def lines_of c = if kind c == "list" ∧ name (head c) == "%begin" | tail c | [c]
+def note_symbols s levels c o = map (λ [i, [_, u, …_]] → put copies u (copied o.original_name i levels s)) (numbered_from 0 (lines_of c))
+def numbered_from n xs = if empty xs | [] | cons [n, head xs] (numbered_from (n + 1) (tail xs))
+
+record copy: copy_in copy_lines copies_used
+def all_copies = extend ⊥
+def copy_at s o levels here:
+  def key = symbol (show (cons o.original_name levels))
+  (if bound key all_copies | ⊥ | put all_copies key (new_copy s o levels))
+  def c = eval key all_copies
+  note_choice "copies" (cons c (choice "copies"))
+  bring (top here) c
+  c
+// errors after this are where they were before
+def at_own_line s make:
+  def file = eval (symbol "%file") s
+  def line = eval (symbol "line") file
+  def made = attempt (λ _ → [make 0]) (λ why → why)
+  put file (symbol "line") line
+  if kind made == "list" | head made | error made
+def new_copy s o levels:
+  def inside = enter s
+  def line = is_on 0 ∧ its "line"
+  (if is_on 0 | line_now ⊥ | ⊥)
+  def [r, _, used_copies] = at_own_line s λ _ → aside λ _ → with_levels levels λ _ → o.made_at inside
+  (if is_on 0 | line_now line | ⊥)
+  note_symbols inside levels r.result o
+  copy inside (lines_of r.result) used_copies
+// what is in a copy can be seen everywhere
+def bring s c:
+  map (bring s) c.copies_used
+  map (λ [_, u, …_] → map (λ x → if known s x ∨ ¬ (known c.copy_in x) | ⊥ | assign s x (evaluate c.copy_in x)) [u, siblings_of u]) c.copy_lines
+def with_copies s cs code_then:
+  def before = concat (map (copies_first s) (reverse cs []))
+  if empty before | code_then | append (cons (symbol "%begin") before) (lines_of code_then)
+def copies_first s c:
+  def x = symbol (name (1⌷(head c.copy_lines)) ++ "%there")
+  if known s x
+  | []
+  | assign s x ⊤
+    append (concat (map (copies_first s) c.copies_used)) c.copy_lines
+def whole_line s make:
+  def [c, _, used_copies] = with_levels [] λ _ → let _ = forget_gaps 0: make 0
+  with_copies s used_copies c
+// the lines after the type, which may be in its block
+def constructors_in ts = match last ts
+  | [what, …alts] ∧ what == symbol "alts" = map (λ alt → head (1⌷alt).tail.tail) alts
+  | [what, …lines] ∧ what == symbol "block" = constructors_in (last lines)
+  | ⊤ = []
+
 def words p
   | kind p == "list" = prefixed (1⌷p).tail.tail
   | kind p == "number" = (if p == 0 | [symbol "zero"] | [symbol "suc", p - 1])
@@ -281,8 +346,9 @@ def body_at s t ps e
       body_at s (p.family (evaluate s (head ps).local)) (tail ps) e
 
 // the type of `U n` is `U (n + 1)`, but for a number so large that hypha has no next one, as 2^53: then it would be in itself
-def universe s ts = if kind (head ts) == "number" ∧ head ts < 1000000 | parsed (typed (data ["U", head ts]) ["U", head ts + 1]) (tail ts) | complain s "expected U and a number below 1000000"
-def product _ inside ps b = typed (products ps (code b)) ["U", largest (cons (level inside b) (map rank ps))]
+def universe s ts = if ¬ (empty ts) ∧ kind (head ts) == "number" | complain s "the level of U is found, so it has no number" | universe_at (chosen_level 0) ts
+def universe_at n ts = parsed (typed (data ["U", n]) ["U", n + 1]) ts
+def product _ inside ps b = typed (products ps (code b)) ["U", highest_level (cons (level inside b) (map rank ps))]
 def abstraction s inside ps b = typed (lambdas ps (code b)) (evaluate s (products ps (quote type (type_of inside b) 0)))
 def function s a b:
   level s b
@@ -310,12 +376,12 @@ def number s n
 def given_by_name s g c = if length c.before == 1 ∧ ¬ (empty c.equals) | [symbol "%given", expression s (tail c.equals), name (head c.before)] | [symbol "%given", group s g, ⊥]
 def definition s ts:
   forget_gaps 0
-  on_line (key_of_line s "def" ts) λ _ → kept_or s (head ts) λ _ → checked_definition s ts
+  on_line (key_of_line s "def" ts) λ _ → at_levels s [head ts] λ here → kept_or here (head ts) λ _ → checked_definition here ts
 def kept_or s x make:
   def u = unique x
   def before = put_back u
   if before | restored s x u before | make 0
-def restored s x u [a, c, gs, marks] = finished s x u (evaluate s a) c (filter (λ g → g.its_binder.local ∈ gs) (gifts_of s).all_given) marks
+def restored s x u [a, c, gs, marks, levels] = let _ = note_choice "said" (reverse levels []): finished s x u (evaluate s a) c (filter (λ g → g.its_binder.local ∈ gs) (gifts_of s).all_given) marks
 def checked_definition s ts:
   def [x, …ps] = ts
   def b = telescope s ps []
@@ -330,6 +396,7 @@ def checked_definition s ts:
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
   def t = evaluate s a
+  tag (unroll t []).end == "U" ∨ all_is_said 0
   if ¬ (empty alts)
   | cases_hiding s x a t (in_head ps) alts.head.tail marks
   | (if length gs == 2 | finish_given s x (unique x) a t (lambdas b.binders (code (body_of b.scope (value b.scope r.result) (1⌷gs)))) marks | complain s "expected def x : A = a")
@@ -347,7 +414,7 @@ def finish_given s x u a t c marks:
   | finished s x u t c gs marks
   | finished s x u (evaluate s (products (binders_in gs) a)) (lambdas (binders_in gs) c) gs marks
 def finished s x u t c gs marks:
-  keep u λ _ → [quote type t 0, c, map (λ g → g.its_binder.local) gs, marks]
+  choice "answers" == ⊥ ∨ keep u λ _ → [quote type t 0, c, map (λ g → g.its_binder.local) gs, marks, reverse (choice "said") []]
   introduce s x u t (evaluate s c)
   known_as s x gs marks u t
   parsed (defined u c) []
@@ -410,13 +477,14 @@ def after s a ps forced accepts trees shapes xs p:
     | complain s "a case for a constructor to respect must have it as the last pattern"
 
 def pattern s t p allowed
-  | kind (head (words p)) == "symbol" ∧ known s (facts_of (head (words p))) = by_facts s t (evaluate s (facts_of (head (words p)))) (tail (words p)) allowed
+  | kind (head (words p)) == "symbol" ∧ known s (facts_of (head (words p))) = by_facts s t (facts_for s t (facts_of (head (words p)))) (tail (words p)) allowed
   | kind p == "symbol" = let v = assume s p t: read_pattern v.scope "x" [[v.own]] (argument_tree v.own []) []
   | ⊤ = how (tag t) "pattern" no_pattern s t p
+def facts_for s t x = let c = tag t == "made" ∧ copy_of t.atom: evaluate (if c ∧ known c.copy_scope x | c.copy_scope | s) x
 def by_facts s t c ps allowed = if kind c == "function" | pattern s t (c s ps) allowed | constructed s t c ps allowed
 def no_pattern s t _ = complain s ("not a pattern for " ++ type_text s t)
 def constructed s t c ps allowed:
-  tag t == "made" ∧ t.atom == c.owner ∨ complain s ("not a pattern for " ++ type_text s t)
+  tag t == "made" ∧ is_same_symbol t.atom c.owner ∨ complain s ("not a pattern for " ++ type_text s t)
   def params = take c.parameters (operands_of t)
   def its_type = instance c.signature (map worth params)
   def made_of = unroll its_type []
@@ -445,7 +513,7 @@ def solve_now s t a b
   | ⊤ = complain s ("this pattern is for " ++ text s (quote t b 0) ++ ", not " ++ text s (quote t a 0))
 def apart s as bs = if empty as | [] | append (apart_one s (head as).sort (head as).worth (head bs).worth) (apart s (tail as) (tail bs))
 def apart_one s t a b = if is_alike s t a b | apart s (operands_of a) (operands_of b) | [difference t a b]
-def is_alike s t a b = tag a == "made" ∧ tag b == "made" ∧ a.atom == b.atom ∧ is_free s t
+def is_alike s t a b = tag a == "made" ∧ tag b == "made" ∧ is_same_symbol a.atom b.atom ∧ is_free s t
 def can_be t a b = tag a == "stuck" ∧ kind (a.unstuck 0) == "symbol" ∧ ¬ (mentions (a.unstuck 0) (quote t b 0))
 def solved s x c:
   def all = cons [x, c] (if known s (symbol "%solved") | evaluate s (symbol "%solved") | [])
@@ -464,7 +532,7 @@ def only_one s t cs
   | length cs ≠ 1 ∨ any (λ x → tag x.sort == "made" ∧ x.sort.atom == t.atom) (unroll (head cs).of.signature []).inputs = someone t
   | ⊤ = let params = take (head cs).of.parameters (operands_of t): typically s (instance (head cs).of.signature (map worth params)) (give (evaluate s (call (head cs).maker [] 0)) (map worth params))
 def typically s t v = if tag t == "Π" | (let y = typical s t.domain: typically s (t.family y) (v y)) | v
-def is_clash s d = tag d.one == "made" ∧ tag d.other == "made" ∧ d.one.atom ≠ d.other.atom ∧ is_free s d.sort_of
+def is_clash s d = tag d.one == "made" ∧ tag d.other == "made" ∧ ¬ (is_same_symbol d.one.atom d.other.atom) ∧ is_free s d.sort_of
 def ending s c vs = what_makes s (unroll (instance c.of.signature vs) []).end
 def is_free s t = tag t == "made" ∧ ¬ (any (λ c → tag (unroll c.of.signature []).end ≠ "made") (evaluate s (siblings_of t.atom)))
 
@@ -472,7 +540,7 @@ def what_makes s t = how (tag t) "makes" (λ _ t → t) s t
 def siblings_of d = symbol (name d ++ "%all")
 def facts_of c = symbol (name c ++ "%con")
 def view_of d = symbol (name d ++ "%view")
-def data_type s ts = data_that_holds (λ n → n) s ts
+def data_type s ts = data_that_holds (λ n → n) (λ ts → cons (head ts) (constructors_in ts)) s ts
 def heading s ts:
   forget_gaps 0
   def b = telescope s (tail ts) []
@@ -484,7 +552,8 @@ def heading s ts:
   def alts = if empty cases | r.unused | cases
   level b.scope r.result
   headed b.scope b.binders (products b.binders (code r.result)) (code r.result) (if empty alts | [] | alts.head.tail) (marks_of (tail ts)) []
-def data_that_holds what_in s ts = on_line (key_of_line s "data" ts) λ _ → with_gifts s λ here gs → data_headed what_in here (head ts) (taking gs (heading here ts))
+// `names`: those that can be used at other levels
+def data_that_holds what_in names s ts = on_line (key_of_line s "data" ts) λ _ → at_levels s (names ts) λ outer → with_gifts outer λ here gs → data_headed what_in here (head ts) (taking gs (heading here ts))
 def data_headed what_in s x h:
   def a = h.sort_code
   def t = evaluate s a
@@ -524,7 +593,7 @@ def constructor s inside ps d n alt:
   def made = what_makes s u.end
   def params args = codes (take (length ps) args) 0
   def args = drop (length ps) u.inputs
-  n < level inside e ∧ complain s (name (head ts) ++ " is too big for U " ++ show n)
+  is_at_most (level inside e) n ∨ complain s (name (head ts) ++ " is too big for U " ++ show n)
   any (λ x → ¬ (positive d x.sort)) args ∧ complain s "a constructor can't take functions from its own data type"
   tag made == "made" ∧ made.atom == d ∧ params (operands_of made) == params u.inputs ∨ complain s ("a constructor must make its own data type, not " ++ type_text s made)
   def c = unique (head ts)
@@ -539,5 +608,5 @@ def positive d t
 
 def keywords:
   [["U", universe], ["Π", under_binders product], ["λ", function_there], ["→", reading 2 function]
-    , ["def", definition], ["given", giving], ["%using", using], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank]]
+    , ["def", definition], ["given", giving], ["%using", using], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank], ["%whole", whole_line]]
 words_of_language (map head keywords)

@@ -1,4 +1,4 @@
 use "turned.hypha"
 
-given {n : ℕ} (P : ForFunctions n) {Γ : U 0} {A B : Γ → U 0} {R : Rel A B} {C : Π (c : Γ) → A c → U 0} {D : Π (c : Γ) → B c → U 0} {S : Π (c : Γ) (a : A c) (b : B c) → R c a b → C c a → D c b → U 0}
+given {n : ℕ} (P : ForFunctions n) {Γ : U} {A B : Γ → U} {R : Rel A B} {C : Π (c : Γ) → A c → U} {D : Π (c : Γ) → B c → U} {S : Π (c : Γ) (a : A c) (b : B c) → R c a b → C c a → D c b → U}
 def along_functions (ha : Self A (suc (suc n))) (hb : Self B (suc (suc n))) (h : Fib R (suc (suc n))) (k : Fib (Over S) (suc n)) : Fib (Along (Functions S)) n = for_ordered P ha hb h k {Δ = Sides (Br Γ) (Functions S)} d0 d1 d2 p0 q0 r0 p1 q1 r1

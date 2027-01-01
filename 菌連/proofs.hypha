@@ -1,25 +1,25 @@
 use "../U/≡/≡.hypha"
 keywords "find.hypha"
 
-def composed : Π (A B C : U 0) → (A → B) → (B → C) → A → C = find
+def composed : Π (A B C : U) → (A → B) → (B → C) → A → C = find
 composed
 
-data Vec (A : U 0):
-  ℕ → U 0
+data Vec (A : U):
+  ℕ → U
   | nil : Vec A 0
   | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
 def two : Vec ℕ 2 = find nil cons zero
 two
 
-def same (A : U 0) (a : A) : a ≡ a = refl a
-def cong (A B : U 0) (f : A → B) (a b : A) (p : a ≡ b) : f a ≡ f b = ⟨ i ⟩ f (p @ i)
+def same (A : U) (a : A) : a ≡ a = refl a
+def cong (A B : U) (f : A → B) (a b : A) (p : a ≡ b) : f a ≡ f b = ⟨ i ⟩ f (p @ i)
 
 def right_zero : Π (n : ℕ) → n + 0 ≡ n
   | 0 = find same
   | (suc n) = find right_zero cong suc
 right_zero
 
-def ind (P : ℕ → U 0) : P 0 → (Π (n : ℕ) → P n → P (suc n)) → Π (n : ℕ) → P n
+def ind (P : ℕ → U) : P 0 → (Π (n : ℕ) → P n → P (suc n)) → Π (n : ℕ) → P n
   | z s 0 = z
   | z s (suc n) = s n (ind P z s n)
 def again : Π (n : ℕ) → n + 0 ≡ n = ind (λ (n : ℕ) → n + 0 ≡ n) (find same) (find cong suc)

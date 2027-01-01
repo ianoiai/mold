@@ -1,8 +1,8 @@
-"4daa46fc905b88039204a5a99522b9f0fe39d7af6a54f28fce42233c5f62fdb0"
-"1b1bfdc446a7c15d60008f6ef8e0d6deb35ff83b72b1fd9f71f0ad49ee97524e"
-((#%group 1 use "../Π/rules.hypha") (#%group 3 def finished_with) (#%group 4 def final s ts) (#%group 7 def sealed s ts) (#%group 14 def keywords))
+"38bcfe2459f31cb13a9e1726fcd814393824a48d2219c086aa0e8e00ec023c73"
+"b00280a77bc96273153c12644ad0dcfe2802232dcb41feb98fdc4e62814ba4f9"
+((#%group 1 use "../Π/rules.hypha") (#%group 3 def finished_with) (#%group 4 def final s ts) (#%group 8 def sealed s ts) (#%group 15 def keywords))
 (%use "../Π/rules.hypha")
 (%define finished_with (extend ⊥))
-(%define final (%λ (s) (%λ (ts) ((%λ () (%macro-∧ (%λ () ((bound (symbol "ν")) finished_with)) (%λ () ((complain s) "only ν can hold what is as big as itself"))) ((parsed (result (((data_that_holds (%λ (_) 2)) s) (tail ts)))) (%list)))))))
+(%define final (%λ (s) (%λ (ts) ((%λ () (%macro-∧ (%λ () ((bound (symbol "ν")) finished_with)) (%λ () ((complain s) "only ν can hold what is as big as itself"))) ((parsed (result ((((data_that_holds (%λ (_) 2)) (%λ (_) (%list))) s) (tail ts)))) (%list)))))))
 (%define sealed (%λ (s) (%λ (ts) ((%λ () (%define d (code (result ((term s) (%list (head ts)))))) (%define cs ((evaluate s) (siblings_of d))) ((map (%λ (c) (((assign s) (facts_of (symbol (stem (name (maker c)))))) (%λ (s) (%λ (_) ((complain s) ((++ (stem (name (maker c)))) " is not a pattern: use out"))))))) cs) (((assign s) (siblings_of d)) (%list (((alternative d) 0) ((((facts d) 0) type) d)))) (((put finished_with) (symbol "ν")) ⊤) ((parsed (%list (symbol "%begin"))) (%list)))))))
 (%define keywords (%list (%list "final" final) (%list "sealed" sealed)))

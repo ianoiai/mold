@@ -32,7 +32,7 @@ translated into the proof is from Bernardy, Jansson and Paterson (2010), and as 
 
 So for a function `f : Π (A : U 0) → A → A`, `bridge f` gives
 
-    f' : Π (A B : U 0) (R : A → B → U 0) (x : A) (y : B) → R x y → R (f A x) (f B y)
+    f' : Π (A B : U) (R : A → B → U) (x : A) (y : B) → R x y → R (f A x) (f B y)
 
 whatever `f` is. For a relation of one's choice, that is a theorem about `f`. In [`litmus.hypha`](litmus.hypha), `rev'` with the graph of `f`
 says that `rev` and `map f` can change places. And `client'`, for a program that can use a counter of any type, says that it
@@ -45,7 +45,7 @@ What is made is a definition like any other, so it has a bridge too: `rev''` is 
 `rel x` for a variable `x : A` is something in `Br A x x` that nothing more is known of. Once `x` has a value it computes, so theorems from types also hold for a
 function that one is given:
 
-    def f (g : Π (A : U 0) → A → A) (A : U 0) (a : A) : Same A (g A a) a
+    def f (g : Π (A : U) → A → A) (A : U) (a : A) : Same A (g A a) a
       = (rel g) A A (λ (x y : A) → Same A x a) a a (this A a)
 
 This is parametricity from within, as in Bernardy, Coquand and Moulin (2015). `rel (rel x)` is a bridge from `rel x` to itself, and so on. Squares can't be flipped, as

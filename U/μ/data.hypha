@@ -88,7 +88,7 @@ def a_name s x bs:
   introduce s (tag_name x) u t (rigid t u [0, t])
   new_name u (typed u t) (rigid_code u a [0, a])
 
-def described s ts = with_gifts s (λ here gs → described_with here ts gs)
+def described s ts = at_levels s [] λ outer → with_gifts outer (λ here gs → described_with here ts gs)
 def described_with s ts gs:
   def x = head ts
   def apart_from_s = enter s

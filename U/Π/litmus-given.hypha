@@ -13,25 +13,25 @@ litmus:          // elsewhere, a definition takes what it needs of what is given
 
 litmus:          // in the file, what is given is the same everywhere, unless it is said
   "A : U 0":
-    given {A : U 0}
+    given {A : U}
     A
   "z : A":
-    given {A : U 0} (z : A)
+    given {A : U} (z : A)
     def f : ℕ → A
       | 0 = z
       | (suc n) = f n
     f 3
   "3 : ℕ":
-    given {A : U 0} (z : A)
+    given {A : U} (z : A)
     def f (n : ℕ) : A = z
     f {ℕ} {3} 0
   fails "expected A, got ℕ":
-    given {A : U 0} (z : A)
+    given {A : U} (z : A)
     def f (n : ℕ) : A = z
     f {z = 3} 0
   "this ℕ 0 : Same ℕ 0 0":                                   // what a definition needs, others need who use it
     given {n : ℕ}
-    data Same (A : U 0) (x : A) : A → U 0
+    data Same (A : U) (x : A) : A → U
       | this : Same A x x
     def zero_is : Same ℕ n 0 → Same ℕ 0 n
       | this = this

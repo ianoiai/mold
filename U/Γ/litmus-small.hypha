@@ -9,7 +9,7 @@ def contexts = with_contexts "U/Γ/context.hypha"
 litmus:
   [38, []] = agrees "U/Γ/litmus.hypha"
   // and prints the same, but for the name of a variable under a binder that was left out
-  [22, [24]] = printed_alike "U/Γ/litmus.hypha"
+  [23, [24]] = printed_alike "U/Γ/litmus.hypha"
   // the solver proves equations by looking at their code
   ["[[irr]]", "[[unsolved]]"] = let _ = map check_file ["U/□/same.hypha", "U/Γ/arithmetic.hypha", "U/Γ/bag.hypha", "U/Γ/solver.hypha"]: check_file "U/Γ/solver-demo.hypha"
   [15, []] = agrees "U/Γ/litmus-solver.hypha"

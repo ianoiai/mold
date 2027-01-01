@@ -7,7 +7,7 @@ def core_path_type c [a, b, x, y]:
   def m = core_type c b
   core_check c x (run c.env a)
   core_check c y (run c.env b)
-  ["U", larger n m]
+  ["U", higher n m]
 def paths = add_type "≡" 4 core_path_type
 put kinds paths ⊤
 put growing paths 2
@@ -17,7 +17,7 @@ put hooks (symbol "ends") ends_from
 put hooks (symbol "path between") between
 def must_be_path c a = ends_from a ∨ wrong ("not a path: this has type " ++ text_in c a)
 def universe_of c a = let t = normal a c.depth: if has_open t | 0 | core_type c t
-def path_type c a b x y = [calls_of ["name", paths] [say_type c a, say_type c b, x, y], ["U", larger (universe_of c a) (universe_of c b)]]
+def path_type c a b x y = [calls_of ["name", paths] [say_type c a, say_type c b, x, y], ["U", higher (universe_of c a) (universe_of c b)]]
 
 def equation c [s, u] _:
   def [x, a] = infer c s

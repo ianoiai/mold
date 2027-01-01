@@ -1,25 +1,25 @@
 use "ν.hypha"
 keywords "../../litmus/litmus.hypha"
 
-codata Stream (A : U 0) : U 0
+codata Stream (A : U) : U
   | first : Stream A → A
   | rest : Stream A → Stream A
 codef nats : ℕ → Stream ℕ
   | (first (nats n)) = n
   | (rest (nats n)) = nats (suc n)
-def nth (A : U 0) : ℕ → Stream A → A
+def nth (A : U) : ℕ → Stream A → A
   | 0 s = first s
   | (suc n) s = nth A n (rest s)
-codef map (A B : U 0) (f : A → B) : Stream A → Stream B
+codef map (A B : U) (f : A → B) : Stream A → Stream B
   | (first (map s)) = f (first s)
   | (rest (map s)) = map A B f (rest s)
-codef zip (A B : U 0) : Stream A → Stream B → Stream (Σ A (λ (a : A) → B))
+codef zip (A B : U) : Stream A → Stream B → Stream (Σ A (λ (a : A) → B))
   | (first (zip s t)) = pair (first s) (first t)
   | (rest (zip s t)) = zip A B (rest s) (rest t)
 codef fib : ℕ → ℕ → Stream ℕ
   | (first (fib a b)) = a
   | (rest (fib a b)) = fib b (a + b)
-codata Machine (A B : U 0) : U 0
+codata Machine (A B : U) : U
   | says : Machine A B → B
   | next : Machine A B → A → Machine A B
 codef sum : ℕ → Machine ℕ ℕ
@@ -29,9 +29,9 @@ codef ones : Stream ℕ
   | (first ones) = 1
   | (rest ones) = ones
 
-data Id (A : U 0) (a : A) : A → U 0
+data Id (A : U) (a : A) : A → U
   | same : Id A a a
-def nth_map (A B : U 0) (f : A → B) : Π (n : ℕ) (s : Stream A) → Id B (nth B n (map A B f s)) (f (nth A n s))
+def nth_map (A B : U) (f : A → B) : Π (n : ℕ) (s : Stream A) → Id B (nth B n (map A B f s)) (f (nth A n s))
   | 0 s = same
   | (suc n) s = nth_map A B f n (rest s)
 
@@ -43,22 +43,22 @@ codef down : ℕ → Stream ℕ
   | (rest (down 0)) = down 9
   | (rest (down (suc n))) = down n
 
-codata Stack (A : U 0) : ℕ → U 0                            // one that knows its height, so an empty one has no top
+codata Stack (A : U) : ℕ → U                            // one that knows its height, so an empty one has no top
   | peek : Π (n : ℕ) → Stack A (suc n) → A
   | pop : Π (n : ℕ) → Stack A (suc n) → Stack A n
   | push : Π (n : ℕ) → Stack A n → A → Stack A (suc n)
-data Vec (A : U 0) : ℕ → U 0
+data Vec (A : U) : ℕ → U
   | nil : Vec A 0
   | cons : Π (n : ℕ) → A → Vec A n → Vec A (suc n)
-codef stack (A : U 0) : Π (n : ℕ) → Vec A n → Stack A n
+codef stack (A : U) : Π (n : ℕ) → Vec A n → Stack A n
   | (peek _ (stack _ (cons _ x xs))) = x
   | (pop _ (stack _ (cons n x xs))) = stack A n xs
   | (push _ (stack n xs) x) = stack A (suc n) (cons n x xs)
 
-codata Alike (A : U 0) : Stream A → Stream A → U 0          // two streams that say the same, however they are made
+codata Alike (A : U) : Stream A → Stream A → U          // two streams that say the same, however they are made
   | firsts : Π (s t : Stream A) → Alike A s t → Id A (first s) (first t)
   | rests : Π (s t : Stream A) → Alike A s t → Alike A (rest s) (rest t)
-codef itself (A : U 0) : Π (s : Stream A) → Alike A s s
+codef itself (A : U) : Π (s : Stream A) → Alike A s s
   | (firsts _ _ (itself s)) = same
   | (rests _ _ (itself s)) = itself A (rest s)
 codef count_ones : ℕ → Stream ℕ
@@ -68,7 +68,7 @@ codef all_ones : Π (n : ℕ) → Alike ℕ ones (count_ones n)
   | (firsts _ _ (all_ones n)) = same
   | (rests _ _ (all_ones n)) = all_ones (suc n)
 
-codata Door : ℕ → U 0                                       // what can be done depends on where one is
+codata Door : ℕ → U                                       // what can be done depends on where one is
   | opened : Door 0 → Door 1
   | closed : Door 1 → Door 0
   | times : Π (n : ℕ) → Door n → ℕ
@@ -116,24 +116,20 @@ litmus:
       | s = f (rest s)
     f
   fails "only ν can hold what is as big as itself":
-    final data Big : U 0
-      | big : U 0 → Big
+    final data Big : U
+      | big : U → Big
     Big
   fails "an observation must take a value of the type itself":
-    codata Bad : U 0
+    codata Bad : U
       | bad : ℕ → Bad
     Bad
   fails "bad can only give the type itself, or a function to it":
-    codata Bad : U 0
+    codata Bad : U
       | bad : Bad → (Bad → ℕ)
-    Bad
-  fails "codata is in U 0":
-    codata Bad : U 1
-      | bad : Bad → ℕ
     Bad
   // two states that can't be told apart by what they are: nothing is assumed about it
   fails "f doesn't cover every case":
-    data At : Stream ℕ → U 0
+    data At : Stream ℕ → U
       | here : At ones
       | there : At (nats 0)
     def f : At ones → ℕ
@@ -160,30 +156,30 @@ litmus:
       | (rests _ _ (f n)) = f (suc n)
     f
 
-codata Walk (A : U 0) (f : A → A) : U 0                     // a parameter can be a function
+codata Walk (A : U) (f : A → A) : U                     // a parameter can be a function
   | here : Walk A f → A
   | on : Walk A f → Walk A f
-codef walk (A : U 0) (f : A → A) : A → Walk A f
+codef walk (A : U) (f : A → A) : A → Walk A f
   | (here (walk a)) = a
   | (on (walk a)) = walk A f (f a)
 
 litmus:
   "2 : ℕ" = here (on (on (walk ℕ suc 0)))
 
-codata Some (A : U 0) (B : A → U 0) : U 0                   // a line can be about what an earlier one saw
+codata Some (A : U) (B : A → U) : U                   // a line can be about what an earlier one saw
   | which : Some A B → A
   | proof : Π (p : Some A B) → B (which p)
-codef some (A : U 0) (B : A → U 0) : Π (a : A) → B a → Some A B
+codef some (A : U) (B : A → U) : Π (a : A) → B a → Some A B
   | (which (some a b)) = a
   | (proof (some a b)) = b
 
-codata Asks (Q : U 0) (R : Q → U 0) : U 0                   // what it can be told depends on what it asks
+codata Asks (Q : U) (R : Q → U) : U                   // what it can be told depends on what it asks
   | ask : Asks Q R → Q
   | told : Π (p : Asks Q R) → R (ask p) → Asks Q R
-data Bit : U 0
+data Bit : U
   | yes : Bit
   | no : Bit
-def Reply : Bit → U 0
+def Reply : Bit → U
   | yes = ℕ
   | no = ⊤
 codef sums : ℕ → Bit → Asks Bit Reply                       // a number, then nothing, then a number again
@@ -191,7 +187,7 @@ codef sums : ℕ → Bit → Asks Bit Reply                       // a number, t
   | (told (sums n yes) m) = sums (n + m) no
   | (told (sums n no) _) = sums n yes
 
-codata Monoid (A : U 0) : U 0
+codata Monoid (A : U) : U
   | unit : Monoid A → A
   | join : Monoid A → A → A → A
   | unit_left : Π (m : Monoid A) (a : A) → Id A (join m (unit m) a) a
@@ -207,7 +203,7 @@ codef plus : Monoid ℕ
   | (unit_left plus a) = same
   | (regroup plus a b c) = plus_regroups a b c
 
-codata Falls : ℕ → U 0
+codata Falls : ℕ → U
   | height : Π (n : ℕ) → Falls (suc n) → ℕ
   | is_height : Π (n : ℕ) (f : Falls (suc n)) → Id ℕ (height n f) n
   | lower : Π (n : ℕ) → Falls (suc n) → Falls n
@@ -231,7 +227,7 @@ litmus:
       | (join f a b) = b
       | (unit_left f a) = same
       | (regroup f a b c) = same
-    codata Zero : U 0
+    codata Zero : U
       | value : Zero → ℕ
       | is_zero : Π (z : Zero) → Id ℕ (value z) 0
     codef one : Zero
@@ -239,28 +235,28 @@ litmus:
       | (is_zero one) = same
     one
   fails "the type of a later line can't be about later, as it gives the type itself":
-    codata Bad : U 0
+    codata Bad : U
       | now : Bad → ℕ
       | later : Bad → Bad
       | alike : Π (b : Bad) → Id ℕ (now b) (now (later b))
     Bad
 
-codata Keeps : U 0 → U 0                                    // an index can be a type
-  | go : Π (A : U 0) → Keeps A → A → A
-  | later : Π (A : U 0) → Keeps A → ℕ → Keeps A
-  | up : Π (A : U 0) → Keeps A → Keeps (ℕ → A)
-  | same_as : Π (A : U 0) (x : Keeps A) (a : A) → Same A (go A x a) a
+codata Keeps : U → U                                    // an index can be a type
+  | go : Π (A : U) → Keeps A → A → A
+  | later : Π (A : U) → Keeps A → ℕ → Keeps A
+  | up : Π (A : U) → Keeps A → Keeps (ℕ → A)
+  | same_as : Π (A : U) (x : Keeps A) (a : A) → Same A (go A x a) a
   | on_ℕ : Keeps ℕ → ℕ
-codef keeps : Π (A : U 0) → A → Keeps A
+codef keeps : Π (A : U) → A → Keeps A
   | (go _ (keeps A z) a) = a
   | (later _ (keeps A z) n) = keeps A z
   | (up _ (keeps A z)) = keeps (ℕ → A) (λ (n : ℕ) → z)
   | (same_as _ (keeps A z) a) = this A a
   | (on_ℕ (keeps _ z)) = z
-codata Can (B : U 0) : U 0 → U 0
-  | use_it : Π (A : U 0) → Can B A → B → A
-  | more_ : Π (A : U 0) → Can B A → B → Can B A
-codef can (B : U 0) : Π (A C : U 0) → (B → C) → Can B A → Can B (A → C)    // and what is used can be codata at another
+codata Can (B : U) : U → U
+  | use_it : Π (A : U) → Can B A → B → A
+  | more_ : Π (A : U) → Can B A → B → Can B A
+codef can (B : U) : Π (A C : U) → (B → C) → Can B A → Can B (A → C)    // and what is used can be codata at another
   | (use_it _ (can A C f x) b) = λ (a : A) → f b
   | (more_ _ (can A C f x) b) = can B A C (λ (_ : B) → f b) (more_ A x b)
 
@@ -270,27 +266,27 @@ litmus:
   "this ℕ 3 : Same ℕ 3 3" = same_as ℕ (keeps ℕ 5) 3
   "Keeps : U 0 → U 0" = Keeps
   fails "expected U 0, got U 1":     // but what is seen can't hold a type
-    codata Bad : ℕ → U 0
-      | held : Π (n : ℕ) → Bad n → U 0
+    codata Bad : ℕ → U
+      | held : Π (n : ℕ) → Bad n → U
     Bad
   fails "expected U 0, got U 1":     // or take one that isn't the index
-    codata Bad : U 0 → U 0
-      | for_all : Π (A : U 0) → Bad A → Π (B : U 0) → B → A
+    codata Bad : U → U
+      | for_all : Π (A : U) → Bad A → Π (B : U) → B → A
     Bad
   fails "expected U 0, got U 1":
-    codata Bad : ℕ → U 0
-      | for_all : Π (A : U 0) (n : ℕ) → Bad n → A
+    codata Bad : ℕ → U
+      | for_all : Π (A : U) (n : ℕ) → Bad n → A
     Bad
   fails "write _ for the index in go":
-    codef f : Π (A : U 0) → Keeps A
+    codef f : Π (A : U) → Keeps A
       | (go B (f A) a) = a
     f
   fails "unfold is not a pattern: use out":
-    def f : Π (A : U 0) → Keeps A → ℕ
+    def f : Π (A : U) → Keeps A → ℕ
       | _ (unfold S g i s) = 0
     f
 
-codef before (A : U 0) : A → Stream A → Stream A            // what comes next can be there already
+codef before (A : U) : A → Stream A → Stream A            // what comes next can be there already
   | (first (before a s)) = a
   | (rest (before a s)) = s
 codef take_over : ℕ → Stream ℕ → Stream ℕ
@@ -301,7 +297,7 @@ codef take_over : ℕ → Stream ℕ → Stream ℕ
 litmus:
   "6 : ℕ" = first (rest (rest (take_over 1 (nats 5))))
   "λ x0 → λ x1 → this (Stream x0) : (x0 : U 0) → x0 → (x2 : Stream x0) → Same (Stream x0) x2 x2":
-    def after_before (A : U 0) (a : A) (s : Stream A) : Same (Stream A) (rest (before A a s)) s = this (Stream A) s
+    def after_before (A : U) (a : A) (s : Stream A) : Same (Stream A) (rest (before A a s)) s = this (Stream A) s
     after_before
   fails "what comes next must be a call of f, or not have it":
     codef f : ℕ → Stream ℕ
@@ -309,11 +305,11 @@ litmus:
       | (rest (f n)) = before ℕ n (f n)
     f
 
-codata Rel : Π (A B : U 0) → (A → B → U 0) → U 0
-  | to : Π (A B : U 0) (R : A → B → U 0) → Rel A B R → A → B
-  | fits : Π (A B : U 0) (R : A → B → U 0) (e : Rel A B R) (a : A) → R a (to A B R e a)
-  | twice : Π (A B : U 0) (R : A → B → U 0) → Rel A B R → Rel (ℕ → A) (ℕ → B) (λ (f : ℕ → A) (g : ℕ → B) → Π (n : ℕ) → R (f n) (g n))
-codef follows : Π (A B : U 0) (R : A → B → U 0) (f : A → B) → (Π (a : A) → R a (f a)) → Rel A B R
+codata Rel : Π (A B : U) → (A → B → U) → U
+  | to : Π (A B : U) (R : A → B → U) → Rel A B R → A → B
+  | fits : Π (A B : U) (R : A → B → U) (e : Rel A B R) (a : A) → R a (to A B R e a)
+  | twice : Π (A B : U) (R : A → B → U) → Rel A B R → Rel (ℕ → A) (ℕ → B) (λ (f : ℕ → A) (g : ℕ → B) → Π (n : ℕ) → R (f n) (g n))
+codef follows : Π (A B : U) (R : A → B → U) (f : A → B) → (Π (a : A) → R a (f a)) → Rel A B R
   | (to _ _ _ (follows A B R f r) a) = f a
   | (fits _ _ _ (follows A B R f r) a) = r a
   | (twice _ _ _ (follows A B R f r)) = follows (ℕ → A) (ℕ → B) (λ (g : ℕ → A) (h : ℕ → B) → Π (n : ℕ) → R (g n) (h n)) (λ (g : ℕ → A) (n : ℕ) → f (g n)) (λ (g : ℕ → A) (n : ℕ) → r (g n))
@@ -323,20 +319,20 @@ litmus:                                                     // two types and a r
     def e : Rel ℕ ℕ (λ (a b : ℕ) → Same ℕ (suc a) b) = follows ℕ ℕ (λ (a b : ℕ) → Same ℕ (suc a) b) suc (λ (a : ℕ) → this ℕ (suc a))
     to ℕ ℕ (λ (a b : ℕ) → Same ℕ (suc a) b) e 3
   fails "expected U 0, got U 1":                            // B isn't in the index
-    codata Bad : U 0 → U 0
-      | to_any : Π (A B : U 0) → Bad A → A → B
+    codata Bad : U → U
+      | to_any : Π (A B : U) → Bad A → A → B
     Bad
 
 litmus:          // what is `given` for a file, see U/Π
   "6 : ℕ":
-    given {A : U 0}
-    codata Flow : U 0
+    given {A : U}
+    codata Flow : U
       | now : Flow → A
       | then : Flow → Flow
     def after : ℕ → Flow → A
       | 0 s = now s
       | (suc n) s = after n (then s)
-    given {B : U 0} (f : A → B)
+    given {B : U} (f : A → B)
     codef through : Flow → Flow {B}
       | (now (through s)) = f (now s)
       | (then (through s)) = through (then s)

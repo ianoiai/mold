@@ -1,0 +1,6 @@
+"e06da8e6ab05735f25f5018ac06c0a3f9924b8a652107dddf7bbca1449242c74"
+"2a77bcf895d8b2200b22bd53474ac081366616aa98093f991ed446394325cce9"
+((#%group 1 use "../../菌連/levels.hypha") (#%group 5 def least_levels us asks) (#%group 11 def keywords))
+(%use "../../菌連/levels.hypha")
+(%define least_levels (%λ (us) (%λ (asks) ((%λ () (%define xs ((map (%λ (u) (%list u (unknown_ 0)))) us)) (%define side (%λ (a) ((%λ (found) (%if (empty found) a ((⌷ 1) (head found)))) ((filter (%λ (%in0) ((%λ (u) ((== u) a)) ((%runtime head) %in0)))) xs)))) (%define asked_of_all (%λ (asks) (%λ (s) (%if (empty asks) (settled s) ((then ((((at_most (side (head (head (head asks))))) ((- ((⌷ 1) (head (head asks)))) ((⌷ 1) ((⌷ 1) (head asks))))) (side (head ((⌷ 1) (head asks))))) s)) (asked_of_all (tail asks))))))) (%define states ((take 1) ((asked_of_all asks) (extend ⊥)))) (%macro-∧ (%λ () (¬ (empty states))) (%λ () ((map (%λ (%in0) ((%λ (u) ((%λ (x) ((%λ (v) (%list u (%if (is_unknown v) 0 v))) ((walk (head states)) x))) ((%runtime head) ((%runtime tail) %in0)))) ((%runtime head) %in0)))) xs))))))))
+(%define keywords (%list (%list "least_levels" (%λ (_) (%λ (ts) (%list (reference "least_levels") ts))))))

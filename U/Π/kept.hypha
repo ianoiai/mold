@@ -9,6 +9,7 @@ def start text:
 def all_kept has_ended = rows_in (its "answers") has_ended
 def its x = at x keeping
 def is_on _ = its "answers"
+def line_now key = put keeping "line" key
 
 // what is defined, by the key of its line
 def give_key x k:

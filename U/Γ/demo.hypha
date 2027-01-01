@@ -2,7 +2,7 @@ use "Γ.hypha"
 use "../≡/≡.hypha"
 
 some (box ℕ) (box ℕ) ℕ (box (λ (x y : ℕ) → x + y)) (box 2)
-def some_is_right (Γ Δ : Ctx) (A : U 0) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) (d : $ Δ):
+def some_is_right (Γ Δ : Ctx) (A : U) (c : □ ($ Γ → $ Δ → A)) (r : □ ($ Γ)) (d : $ Δ):
   eval Δ A (some Γ Δ A c r) d ≡ $ c ($ r) d
   refl ($ c ($ r) d)
 

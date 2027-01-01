@@ -1,4 +1,5 @@
 use "cases.hypha"
+use "levels.hypha"
 
 // terms, where a variable is the number of binders around its own, its level:
 // ["var", i] ["λ", b] ["app", f, a] ["Π", a, f] ["U", n] ["name", x] ["rel", t]
@@ -86,7 +87,7 @@ def taken_as = extend ⊥
 def match_one p v env = if p == "x" | append env [v] | (if bound p.maker taken_as | (let w = (eval p.maker taken_as) p.parameters v: if w == "no" | w | append env [w]) | match_shape p (now v) env)
 def match_shape p v env
   | head v ≠ "call" ∨ ¬ (is_maker (1⌷v)) = "stuck"
-  | 1⌷v == p.maker = matches p.inner (drop p.parameters (2⌷v)) env
+  | is_same_symbol (1⌷v) p.maker = matches p.inner (drop p.parameters (2⌷v)) env
   | ⊤ = "no"
 
 // what names stand for, made once
@@ -243,8 +244,8 @@ def same up k a0 b0 = a0 == b0 ∨ same_now up k (now a0) (now b0)
 def same_now up k a b
   | is_function a ∨ is_function b = same ⊥ (k + 1) (apply a ["call", k, []]) (apply b ["call", k, []])
   | head a ≠ head b = ⊥
-  | head a == "call" = 1⌷a == 1⌷b ∧ (if up ∧ grows_with (1⌷a) ≠ 0 | same_growing k (grows_with (1⌷a)) (2⌷a) (2⌷b) | same_all k (2⌷a) (2⌷b))
-  | head a == "U" = 1⌷a == 1⌷b ∨ up ∧ 1⌷b < 1⌷a
+  | head a == "call" = is_same_symbol (1⌷a) (1⌷b) ∧ (if up ∧ grows_with (1⌷a) ≠ 0 | same_growing k (grows_with (1⌷a)) (2⌷a) (2⌷b) | same_all k (2⌷a) (2⌷b))
+  | head a == "U" = (if up | is_at_most (1⌷b) (1⌷a) | is_same_level (1⌷a) (1⌷b))
   | head a == "Π" = same ⊥ k (1⌷a) (1⌷b) ∧ same up (k + 1) (apply (2⌷a) ["call", k, []]) (apply (2⌷b) ["call", k, []])
   | ⊤ = a == b ∨ length a == length b ∧ (if length a < 4 | same_all k (tail a) (tail b) | 4⌷a == 4⌷b ∧ same_all k (values_in (tail a)) (values_in (tail b)))
 // some types are in a larger universe if the types that they take first are
@@ -269,7 +270,7 @@ def unify_now up k a b
   | head a == "call" ∧ head b == "call" = unify_calls up k a b
   | head a ≠ head b = ⊥
   | head a == "square" = a == b ∨ unify_squares k (tail a) (tail b)
-  | head a == "U" = 1⌷a == 1⌷b ∨ up ∧ 1⌷b < 1⌷a
+  | head a == "U" = (if up | is_at_most (1⌷b) (1⌷a) | is_same_level (1⌷a) (1⌷b))
   | ⊤ = unify ⊥ k (1⌷a) (1⌷b) ∧ unify up (k + 1) (apply (2⌷a) ["call", k, []]) (apply (2⌷b) ["call", k, []])
 // made of the same things in the same way: a value, a call, or environments and a term
 def unify_squares k as bs
@@ -282,7 +283,7 @@ def unify_calls up k a b
   | waits_in_rel (1⌷a) ∧ is_rel_head (1⌷b) = unify_rels up k a b
   | waits_in_rel (1⌷b) ∧ is_rel_head (1⌷a) = unify_rels up k b a
   | is_rel_head (1⌷a) ∧ is_rel_head (1⌷b) = unify ⊥ k ["call", 1⌷(1⌷a), []] ["call", 1⌷(1⌷b), []] ∧ unify_all k (2⌷a) (2⌷b)
-  | 1⌷a == 1⌷b = (if up ∧ grows_with (1⌷a) ≠ 0 | unify_growing k (grows_with (1⌷a)) (2⌷a) (2⌷b) | unify_all k (2⌷a) (2⌷b))
+  | is_same_symbol (1⌷a) (1⌷b) = (if up ∧ grows_with (1⌷a) ≠ 0 | unify_growing k (grows_with (1⌷a)) (2⌷a) (2⌷b) | unify_all k (2⌷a) (2⌷b))
   | ⊤ = (waits_in_rel (1⌷a) ∨ waits_in_rel (1⌷b)) ∧ later up k a b
 // `rel ?x` with what `?x` can see, three times each, and then the same as `rel y` takes in the end: `?x` is `y`
 def unify_rels up k a b:

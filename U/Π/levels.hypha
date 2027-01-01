@@ -1,0 +1,122 @@
+use "../../hypha/lists.hypha"
+keywords "least.hypha"
+
+// A universe that is written without a number gets one here. A level that isn't known yet is a number too: a million of its own, and what is
+// added to it. What is asked of those is noted, and 菌連 finds the least levels for it
+def million = 1000000
+def unknown_levels = extend ⊥                               // the numbers that stand for one
+def is_known_level n = n < million
+def choices = extend ⊥                                      // what is being chosen now
+def choice x = eval (symbol x) choices
+def note_choice x v = put choices (symbol x) v
+// `answers`: what is chosen, in order, or ⊥ if it is to be found. `own`: what comes before that, for a copy. `lifts`: can what is used have
+// other levels than it was found to have? `said`: all levels so far that what uses this can choose, and `is_said` that there are no more
+def questions = ["own", "answers", "lifts", "chosen", "said", "is_said", "asked", "highest", "copies", "refused"]
+record chosen_with: made_then all_chosen all_said all_asked
+def choosing own answers lifts make:
+  def before = map (λ x → [x, choice x]) questions
+  map (λ x → note_choice x []) questions
+  note_choice "own" own
+  note_choice "answers" answers
+  note_choice "lifts" lifts
+  map (λ x → note_choice x ⊥) ["refused", "is_said"]
+  def made = attempt (λ _ → [make 0]) (λ why → why)
+  def refused = choice "refused"
+  def after = chosen_with [made, choice "copies", refused] (reverse (choice "chosen") []) (reverse (choice "said") []) (choice "asked")
+  map (λ [x, v] → note_choice x v) before
+  after
+note_choice "count" 0
+map (λ x → note_choice x []) questions
+map (λ x → note_choice x ⊥) ["lifts", "is_said"]
+def new_level _:
+  note_choice "count" (choice "count" + 1)
+  def n = million * choice "count"
+  put unknown_levels (symbol (show n)) ⊤
+  n
+def chosen_level usually:
+  def own = choice "own"
+  def n = (if empty own | answer_for usually | head own)
+  note_choice "own" (drop 1 own)
+  say_level n
+  n
+def say_level n = choice "is_said" ∨ note_choice "said" (cons n (choice "said"))
+def answer_for usually:
+  def rest = choice "answers"
+  def n = (if rest == ⊥ | new_level 0 | (if empty rest | usually | head rest))
+  note_choice "answers" (rest ∧ drop 1 rest)
+  note_choice "chosen" (cons n (choice "chosen"))
+  n
+// those of something that is used
+def used_levels ns = if choice "lifts" ∨ ¬ (empty (choice "own")) | map chosen_level ns | (let _ = map say_level ns: ns)
+// what follows is no type that others could look into
+def all_is_said _ = note_choice "is_said" ⊤
+def ask m n = let _ = note_choice "asked" (cons [m, n] (choice "asked")): ⊤
+def refuse _ = let _ = note_choice "refused" ⊤: ⊥
+
+def is_at_most m n = m == n ∨ (if is_known_level m ∧ is_known_level n | m < n ∨ refuse 0 | ask m n)
+def is_same_level m n = m == n ∨ (if is_known_level m ∧ is_known_level n | refuse 0 | ask m n ∧ ask n m)
+def higher m n = highest_level [m, n]
+// at least each of them, and the same one for the same question
+def highest_level ns:
+  def xs = once (filter (λ n → n ≠ 0) ns)
+  def before = filter (λ [ys, _] → ys == xs) (choice "highest")
+  match xs
+  | empty xs = 0
+  | every is_known_level xs = largest xs
+  | empty (tail xs) = head xs
+  | ¬ (empty before) = 1⌷(head before)
+  | ⊤ = let n = new_level 0: let _ = map (λ m → ask m n) xs: let _ = note_choice "highest" (cons [xs, n] (choice "highest")): n
+
+// what an unknown level adds to what stands for it
+def parts_of_level n more = if is_known_level n ∨ bound (symbol (show n)) unknown_levels | [n, more] | parts_of_level (n - 1) (more + 1)
+// the least levels for these, or ⊥. They are compared again as numbers, so it doesn't matter how they were found
+def levels_for chosen asks:
+  def found = least_levels (filter (λ n → ¬ (is_known_level n)) (once (map (λ n → head (parts_of_level n 0)) (concat asks)))) (map (map (λ n → parts_of_level n 0)) asks)
+  def level_of_one n = if is_known_level n | n | (let [a, i] = parts_of_level n 0: i + least_of a found)
+  found ∧ every (λ [m, n] → level_of_one m ≤ level_of_one n) asks ∧ [map level_of_one chosen]
+def least_of a found = let xs = filter (λ [b, _] → a == b) found: if empty xs | 0 | 1⌷(head xs)
+
+// What is defined can be used at other levels, as if it was written again with those (Harper and Pollack 1991), and so it is: a copy is made, and
+// checked as what it was made from. `copy_of` a symbol: what it is a copy of, which of its symbols it is, for which levels, and where
+record copied: original which_symbol its_levels copy_scope
+def copies = extend ⊥
+def copy_of x = bound x copies ∧ eval x copies
+// `x` and `y`, or what they are the same symbol of if their levels are
+def is_same_symbol x y = x == y ∨ kind x == "symbol" ∧ kind y == "symbol" ∧ (let a = copy_of x: a ∧ (let b = copy_of y: b ∧ is_same_copy a b))
+def is_same_copy a b = a.original == b.original ∧ a.which_symbol == b.which_symbol ∧ all_same_levels a.its_levels b.its_levels
+def all_same_levels ms ns = empty ms ∨ is_same_level (head ms) (head ns) ∧ all_same_levels (tail ms) (tail ns)
+// the same code but for levels that are to be found
+def is_same_code p q = p == q ∨ could_be_same p q ∧ all_levels_same p q
+def could_be_same p q
+  | p == q = ⊤
+  | is_universe_code p ∧ is_universe_code q = (let [_, _, m] = p: let [_, _, n] = q: kind m == "number" ∧ kind n == "number")
+  | kind p == "list" ∧ kind q == "list" = ¬ (empty p) ∧ ¬ (empty q) ∧ could_be_same (head p) (head q) ∧ could_be_same (tail p) (tail q)
+  | kind p == "symbol" ∧ kind q == "symbol" = let a = copy_of p: a ∧ (let b = copy_of q: b ∧ a.original == b.original ∧ a.which_symbol == b.which_symbol)
+  | ⊤ = ⊥
+def all_levels_same p q
+  | p == q = ⊤
+  | is_universe_code p = is_same_level (2⌷p) (2⌷q)
+  | kind p == "list" = all_levels_same (head p) (head q) ∧ all_levels_same (tail p) (tail q)
+  | ⊤ = is_same_symbol p q
+def is_universe_code c = kind c == "list" ∧ length_is_3 c ∧ head c == symbol "%list" ∧ 1⌷c == "U"
+def length_is_3 c = ¬ (empty c) ∧ ¬ (empty (tail c)) ∧ ¬ (empty (tail (tail c))) ∧ empty (tail (tail (tail c)))
+
+// `make 0`, and the levels that were written in it. First with the least level everywhere, and if some were too small with the least ones that
+// will do; last also with other levels for what it uses. What is a copy for levels that aren't known yet just asks for more
+def with_levels own make:
+  if choice "answers" == ⊥ ∧ ¬ (empty own)
+  | def r = choosing own ⊥ ⊤ make
+    map (λ [m, n] → ask m n) r.all_asked
+    outcome_of r r
+  | def first = choosing own [] ⊥ make
+    if succeeded first ∨ ¬ (2⌷first.made_then)
+    | outcome_of first first
+    | def second = with_found own ⊥ make
+      (if second | outcome_of second second | (let third = with_found own ⊤ make: let r = third ∨ first: outcome_of r r))
+def succeeded r = kind (head r.made_then) == "list"
+def outcome_of r first = if succeeded r | [r.made_then.head.head, r.all_said, 1⌷r.made_then] | error first.made_then.head
+def with_found own lifts make:
+  def r = choosing own ⊥ lifts make
+  def found = succeeded r ∧ levels_for r.all_chosen r.all_asked
+  // what is wrong at any levels is said instead
+  if ¬ lifts ∧ ¬ (succeeded r) ∧ ¬ (2⌷r.made_then) | r | found ∧ (let again_ = choosing own (head found) lifts make: succeeded again_ ∧ again_)

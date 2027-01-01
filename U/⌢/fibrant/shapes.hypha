@@ -2,25 +2,25 @@ use "../⌢.hypha"
 keywords "../../Π/record.hypha"
 
 // a relation between two families of types
-def Rel {Γ : U 0} (A B : Γ → U 0) : U 1 = Π (c : Γ) → A c → B c → U 0
+def Rel {Γ : U} (A B : Γ → U) : U = Π (c : Γ) → A c → B c → U
 
 // a bridge in Γ, and a point where R relates two
-given {Γ : U 0} {G : Γ → Γ → U 0}
-record Line : U 0
+given {Γ : U} {G : Γ → Γ → U}
+record Line : U
   | line : (l0 l1 : Γ) (l2 : G l0 l1)
-given {A B : Γ → U 0} {R : Rel A B}
-record Point : U 0
+given {A B : Γ → U} {R : Rel A B}
+record Point : U
   | point : (pc : Γ) (pa : A pc) (pb : B pc) (pr : R pc pa pb)
 bridge line l0 l1 l2 point pc pa pb pr
 bridge Line' l0' l1' l2'
 
 // a bridge in Γ, with two points of A and B that R relates, over its ends
-record Sides : U 0
+record Sides : U
   | sides : (d0 d1 : Γ) (d2 : G d0 d1) (p0 : A d0) (q0 : B d0) (r0 : R d0 p0 q0) (p1 : A d1) (q1 : B d1) (r1 : R d1 p1 q1)
 bridge d0 d1 d2 p0 q0 r0 p1 q1 r1
 
 // a bridge in Γ, with points of A and of B over its ends, and bridges between those
-given {F : Π (c d : Γ) → G c d → A c → A d → U 0} {H : Π (c d : Γ) → G c d → B c → B d → U 0}
-record Ends : U 0
+given {F : Π (c d : Γ) → G c d → A c → A d → U} {H : Π (c d : Γ) → G c d → B c → B d → U}
+record Ends : U
   | ends : (c0 c1 : Γ) (c2 : G c0 c1) (a0 : A c0) (a1 : A c1) (a2 : F c0 c1 c2 a0 a1) (b0 : B c0) (b1 : B c1) (b2 : H c0 c1 c2 b0 b1)
 bridge c0 c1 c2 a0 a1 a2 b0 b1 b2

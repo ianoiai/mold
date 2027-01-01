@@ -1,7 +1,7 @@
 use "functions.hypha"
 
 // functions moved to the other side, by moving what they take back and what they give
-given {Γ : U 0} {A B : Γ → U 0} {R : Rel A B} {C : Π (c : Γ) → A c → U 0} {D : Π (c : Γ) → B c → U 0} {S : Π (c : Γ) (a : A c) (b : B c) → R c a b → C c a → D c b → U 0}
+given {Γ : U} {A B : Γ → U} {R : Rel A B} {C : Π (c : Γ) → A c → U} {D : Π (c : Γ) → B c → U} {S : Π (c : Γ) (a : A c) (b : B c) → R c a b → C c a → D c b → U}
 def go_right {n m : ℕ} (h : Fib R (suc n)) (k : Fib (Over S) m) (c : Γ) (f : Π (a : A c) → C c a) (b : B c) : D c b = trr k (point c (trl h c b) b (liftl h c b)) (f (trl h c b))
 def go_left {n m : ℕ} (h : Fib R (suc n)) (k : Fib (Over S) m) (c : Γ) (g : Π (b : B c) → D c b) (a : A c) : C c a = trl k (point c a (trr h c a) (liftr h c a)) (g (trr h c a))
 

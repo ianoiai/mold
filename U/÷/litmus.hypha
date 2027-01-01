@@ -5,7 +5,7 @@ litmus:
   fails "since is only for what is irrelevant itself, not ℕ":
     def bad : ÷ ℕ → ℕ = λ (p : ÷ ℕ) → since p (λ (n : ℕ) → n)
 
-data Empty : U 0
+data Empty : U
 
 litmus:
   // what isn't evaluated still counts

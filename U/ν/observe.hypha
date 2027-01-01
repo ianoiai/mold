@@ -1,5 +1,6 @@
 use "../μ/rows.hypha"
 keywords "final.hypha"
+keywords "../Π/numbered.hypha"
 
 data Both (A : U 1) (B : A → U 1) : U 1
   | both : Π (a : A) → B a → Both A B

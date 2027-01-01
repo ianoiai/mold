@@ -1,7 +1,7 @@
 use "Π.hypha"
 
-given {A : U 0}
-data List : U 0
+given {A : U}
+data List : U
   | nil : List
   | cons : A → List → List
 def ++ : List → List → List
@@ -12,7 +12,7 @@ def last_or (x : A) : List → A
   | nil = x
   | (cons y ys) = last_or y ys
 
-given {B : U 0} (f : A → B)
+given {B : U} (f : A → B)
 def map : List → List {B}
   | nil = nil
   | (cons x xs) = cons (f x) (map xs)

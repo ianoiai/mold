@@ -1,5 +1,5 @@
-"6aa78482805485b12036553683693df618395871c1482c7f5ce546e0c7ee1b95"
-"bce363c9d7e81adee2f9120114d57f1b26efae9c447a7ca416287f337702f16a"
+"e3d904cdf278b4ac496e5762264df4e770c531681ebf00fecc5ab0a604871f5b"
+"a2627b2e31293944d95980d0bef5fd6e0daa6bd86744f41111f7a823347635a4"
 ((#%group 1 use "../Π/rules.hypha") (#%group 3 record paths (block (#%group 3 form from_type to_type origin target))) (#%group 16 def end r p) (#%group 18 def path) (#%group 22 record one_side (block (#%group 22 body_read codes_found))) (#%group 24 def path_lambda s ts) (#%group 41 def reflexivity s a) (#%group 42 def corner s e) (#%group 47 def flip s r) (#%group 48 def turned p) (#%group 49 def turning) (#%group 52 def joined p q) (#%group 53 def joining) (#%group 58 def along f p) (#%group 59 def going_along) (#%group 64 def end_of) (#%group 68 def coercion) (#%group 74 def path_type s l a b) (#%group 75 def equation s a b) (#%group 77 def cast a b x) (#%group 84 def recast a b x r) (#%group 85 def stuck_cast a b x) (#%group 87 record remaking (block (#%group 87 remade_operands reached))) (#%group 88 def remake t params args done) (#%group 91 def remade t params args done v) (#%group 93 def keywords))
 (%use "../Π/rules.hypha")
 (%define paths (%λ (form) (%λ (from_type) (%λ (to_type) (%λ (origin) (%λ (target) (%list form from_type to_type origin target)))))))

@@ -1,6 +1,6 @@
 use "≡.hypha"
 
-def id (A : U 0) (x : A) : A = x
+def id (A : U) (x : A) : A = x
 id
 id ℕ 3
 

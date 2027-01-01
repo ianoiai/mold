@@ -69,7 +69,8 @@ def bound_names what xs a b = if empty xs | b | [what, as_name (head xs), a, bou
 def as_name x = if kind x == "symbol" ∧ ¬ (is_binding x ∨ is_any_arrow x) | x | wrong "expected a name"
 def application_of ts
   | head ts == symbol "~" = (if empty (drop 2 ts) | ["call", ["id", symbol "~"], [atom_of (1⌷ts)]] | wrong "~ takes one thing")
-  | head ts == symbol "U" = (if length ts == 2 ∧ kind (1⌷ts) == "number" ∧ 1⌷ts < 1000000 | ["U", 1⌷ts] | wrong "expected U and a number below 1000000")
+  | head ts == symbol "U" ∧ length ts == 1 = ["U", chosen_level 0]
+  | head ts == symbol "U" = (if table "numbered" ∧ length ts == 2 ∧ kind (1⌷ts) == "number" ∧ is_known_level (1⌷ts) | ["U", 1⌷ts] | wrong "the level of U is found, so it has no number")
   | head ts == symbol "rel" ∨ head ts == symbol "Br" = call_with ["rel", atom_of (1⌷ts)] (arguments_of (drop 2 ts))
   | ⊤ = call_with (atom_of (head ts)) (arguments_of (tail ts))
 def call_with f as = if empty as | f | ["call", f, as]
@@ -80,7 +81,7 @@ def arguments_of ts
   | ⊤ = cons (atom_of (head ts)) (arguments_of (tail ts))
 def atom_of t
   | kind t == "number" = (if t == 0 | ["id", symbol "zero"] | ["call", ["id", symbol "suc"], [atom_of (t - 1)]])
-  | kind t == "symbol" = (if t == symbol "_" | ["_"] | ["id", t])
+  | kind t == "symbol" = (if t == symbol "_" | ["_"] | (if t == symbol "U" | ["U", chosen_level 0] | ["id", t]))
   | is_in "parens" t = expression_of (inside t)
   | is_in "braces" t:
       def [before, after] = split (λ x → x == symbol "=") (inside t)
@@ -215,7 +216,7 @@ def infer_plainly c s
   | is_noted c s = noted c s [] ⊥
   | head s == "id" ∨ head s == "call" = (let [h, as] = (if head s == "id" | [s, []] | s.tail): infer_call c h as)
   | head s == "U" = [s, ["U", 1⌷s + 1]]
-  | head s == "Π" = (let [_, x, a0, b0] = s: let [a, n] = a_type c a0: let [b, m] = a_type (bind c x (run c.env a)) b0: [["Π", a, ["λ", b]], ["U", larger n m]])
+  | head s == "Π" = (let [_, x, a0, b0] = s: let [a, n] = a_type c a0: let [b, m] = a_type (bind c x (run c.env a)) b0: [["Π", a, ["λ", b]], ["U", higher n m]])
   | head s == "λ":
       def [_, x, a0, b0] = s
       def [a, _] = a_type c a0
@@ -233,7 +234,6 @@ def infer_rel_made c e as:
   def p = 1⌷(fact e.own "made")
   def [t, a] = takes c ["name", e.own] (with_said c (eval e.own types_of_names) (take p as)) [] (drop p as)
   [calls_of ["name", bridged e.own] (concat (map (λ x → [x, x, ["rel", x]]) (arguments_in t []))), across_type a (run c.env t)]
-def larger n m = if n < m | m | n
 def local c x = let p = first (λ y → head y == x) c.surface: if p | 1⌷p | ⊥
 def marks_now e = if e.from_file == table "file" | e.marks_here | e.marks_there
 def infer_call c h as
@@ -242,7 +242,7 @@ def infer_call c h as
   | ⊤:
       def i = local c (1⌷h)
       kind i == "list" ∧ wrong (name (1⌷h) ++ " is no thing, but a place on a path")
-      (if i ≠ ⊥ | takes c (var i) (i⌷c.types) [] as | (let e = entry_of (1⌷h): if fact e.own "made" | with_its_type c e (infer_made c e as ⊥) | takes c ["name", e.own] (eval e.own types_of_names) (marks_now e) as))
+      (if i ≠ ⊥ | takes c (var i) (i⌷c.types) [] as | (let e = entry_used (1⌷h): if fact e.own "made" | with_its_type c e (infer_made c e as ⊥) | takes c ["name", e.own] (eval e.own types_of_names) (marks_now e) as))
 // a mark is ⊥, the name of what can be left out, or ["usual", its name, a level]
 def said_of m = if kind m == "list" | 1⌷m | m
 def takes c t a marks as
@@ -267,7 +267,7 @@ def with_its_type c e [t, a] = if 0 < 1⌷(fact e.own "made") | [["is", t, say_t
 def infer_made c e as want:
   def f = fact e.own "made"
   def w = want ∧ result_of c.depth want
-  def ps = (if w ∧ head w == "call" ∧ 1⌷w == 2⌷f | take (1⌷f) (2⌷w) | ⊥)
+  def ps = (if w ∧ head w == "call" ∧ is_same_symbol (1⌷w) (2⌷f) | take (1⌷f) (2⌷w) | ⊥)
   def t = eval e.own types_of_names
   if e.from_file == "" ∨ 0 < 1⌷f ∧ length as == 1⌷f + 3⌷f
   | takes c ["name", e.own] (with_said c t (take (1⌷f) as)) [] (drop (1⌷f) as)
@@ -289,9 +289,11 @@ def check_function c [_, x, a, b] [_, dom, f]:
   ["λ", check (bind c x dom) b (on_top c f)]
 def infer_wanted c s want:
   def [h, as] = called_in s
-  if is_noted c h | as_proof (noted c h as want) | (if is_made c h | infer_made c (entry_of (1⌷h)) as want | infer c s)
+  if is_noted c h | as_proof (noted c h as want) | (if is_made c h | infer_made c (entry_used (1⌷h)) as want | infer c s)
 def fits c want [t, a] = let _ = same_type c want a: t
-def same_type c want a = unify ⊤ c.depth want a ∧ asked c want a ∨ not_the_same "expected " c want a
+// a universe that is found for what was left out may have to be a larger one
+def roomy want a = let v = now a: if head v == "U" ∧ is_gap_call (now want) | (let n = chosen_level (1⌷v): if is_at_most (1⌷v) n | ["U", n] | v) | a
+def same_type c want a = unify ⊤ c.depth want (roomy want a) ∧ asked c want a ∨ not_the_same "expected " c want a
 // what isn't clear yet, to say it if it can't be
 def asked c want a = let _ = empty (eval debts_now state) ∨ set "asked" (cons [c, want, a] (table "asked")): ⊤
 def was_wrong _ = first (λ [c, want, a] → normal want c.depth ≠ normal a c.depth) (reverse (table "asked") [])
@@ -349,7 +351,7 @@ def core_call c t a as
       core_call c t (apply (2⌷v) (run c.env (head as))) (tail as)
 def core_type c t
   | head t == "U" = 1⌷t + 1
-  | head t == "Π" = (let n = core_type c (1⌷t): let m = core_type (bind c 0 (run c.env (1⌷t))) (1⌷(2⌷t)): larger n m)
+  | head t == "Π" = (let n = core_type c (1⌷t): let m = core_type (bind c 0 (run c.env (1⌷t))) (1⌷(2⌷t)): higher n m)
   | head t == "gap" ∧ (home_of (1⌷t)).gap_sort == "type" = core_gap (1⌷t) (home_of (1⌷t)) c
   | ⊤ = (let v = now (core c t): if head v == "U" | 1⌷v | wrong ("not a type: this has type " ++ text_in c v))
 // a proof found in a type is no longer there: it was found in another type, where it was checked
@@ -364,7 +366,7 @@ def core_check c t want0
       core_same c want0 (if f | core_made c h f (result_of c.depth want0) (arguments_in t []) | core c t)
 def core_made c h f w0 as:
   def w = if is_path f | head (ends_of c w0) | w0
-  head w == "call" ∧ 1⌷w == 2⌷f ∨ wrong ("a constructor of another type than " ++ text_in c w)
+  head w == "call" ∧ is_same_symbol (1⌷w) (2⌷f) ∨ wrong ("a constructor of another type than " ++ text_in c w)
   core_call c h (with_parameters (eval (1⌷h) types_of_names) (take (1⌷f) (2⌷w))) as
 // for constructors that say that two things are the same: the two types, and the two things
 def hooks = extend ⊥
@@ -473,6 +475,7 @@ def define x ts:
   def ms = append p.marks (marks_after before)
   def [b, _] = a_type p.under (expression_of before)
   def t = products p.terms b
+  head (result_of p.under.depth (run p.under.env b)) == "U" ∨ all_is_said 0
   if ¬ (empty cases)
   | define_cases x c m p t ms cases
   | define_term x c m p t ms (check p.under (expression_of (if empty after | wrong "expected def x : A = a" | tail after)) (run p.under.env b))
@@ -560,7 +563,7 @@ def path_clause c a u alt:
   def e = entry_of (1⌷h)
   def g = fact e.own "made"
   def w = now dom
-  head w == "call" ∧ 1⌷w == 2⌷g ∨ wrong (name (1⌷h) ++ " doesn't make a " ++ text_in c w)
+  head w == "call" ∧ is_same_symbol (1⌷w) (2⌷g) ∨ wrong (name (1⌷h) ++ " doesn't make a " ++ text_in c w)
   def q = match_all r.its_context (with_parameters (eval e.own types_of_names) (take (1⌷g) (2⌷w))) ps
   def [d0, _, from, to] = ends_of c q.its_result
   joined c.depth d0 w == ⊤ ∨ wrong ("this can't be " ++ name (1⌷h))
@@ -582,17 +585,17 @@ def match_all c a ps
       matched r.its_context (cons shape r.its_shapes) (cons v r.its_values) r.its_result
 def match_pattern c dom q = if reader_of q | (reader_of q) c dom (1⌷(called_in q)) | match_usual c dom q
 def match_usual c dom q:
-  def f = made_in_pattern q
   def [h, ps] = called_in q
-  if ¬ f
+  if ¬ (made_in_pattern q)
   | def v = new_flexible dom
     empty ps ∧ head q ∈ ["id", "_"] ∨ wrong "this is not a pattern"
     def x = (if head q == "id" | 1⌷q | symbol "_")
     [context (cons [x, c.depth] c.surface) (append c.types [dom]) (append c.env [v]) ⊥ (c.depth + 1), "x", v]
   | def w = now dom
-    def e = entry_of (1⌷h)
+    def e = entry_for (1⌷h) w
+    def f = fact e.own "made"
     is_path f ∧ wrong "a case for a path must have it as the last pattern"
-    head w == "call" ∧ 1⌷w == 2⌷f ∨ wrong (name (1⌷h) ++ " doesn't make a " ++ text_in c w)
+    head w == "call" ∧ is_same_symbol (1⌷w) (2⌷f) ∨ wrong (name (1⌷h) ++ " doesn't make a " ++ text_in c w)
     length ps == 3⌷f ∨ wrong (name (1⌷h) ++ " takes " ++ show (3⌷f) ++ " patterns")
     def r = match_all c (with_parameters (eval e.own types_of_names) (take (1⌷f) (2⌷w))) ps
     joined c.depth r.its_result w == ⊤ ∨ wrong ("this can't be " ++ name (1⌷h))
@@ -604,7 +607,7 @@ def unprimed x = let n = name x: let y = part n 0 (size n - 1): if is_primed (sy
 def joined k a0 b0:
   def a = now a0
   def b = now b0
-  if is_data_type a ∧ is_data_type b ∧ 1⌷a == 1⌷b | joined_all k (2⌷a) (2⌷b) | joined_things k a b
+  if is_data_type a ∧ is_data_type b ∧ is_same_symbol (1⌷a) (1⌷b) | joined_all k (2⌷a) (2⌷b) | joined_things k a b
 def is_data_type v = head v == "call" ∧ is_maker (1⌷v) ∧ bound (1⌷v) facts ∧ head (eval (1⌷v) facts) ∈ ["data", "codata"]
 def joined_things k a0 b0:
   def a = now a0
@@ -615,7 +618,7 @@ def joined_things k a0 b0:
 def has_gap v = head v == "call" ∧ kind (1⌷v) == "symbol" ∧ is_open (1⌷v)
 def solved k [_, y, _] b = if mentions_term ["name", y] (normal b k) | "?" | give y 0 ["value", b]
 def joined_now k a b
-  | head a == "call" ∧ head b == "call" ∧ is_free (1⌷a) ∧ is_free (1⌷b) = 1⌷a == 1⌷b ∧ joined_all k (2⌷a) (2⌷b)
+  | head a == "call" ∧ head b == "call" ∧ is_free (1⌷a) ∧ is_free (1⌷b) = is_same_symbol (1⌷a) (1⌷b) ∧ joined_all k (2⌷a) (2⌷b)
   | normal a k == normal b k = ⊤
   | ⊤ = "?"
 // with paths, what is made differently can be the same
@@ -660,7 +663,7 @@ def in_the_way ps vs
   | head ps == "x" = in_the_way (tail ps) (tail vs)
   | ⊤:
       def v = now (head vs)
-      (if is_flexible v | v | (if 1⌷v ≠ (head ps).maker | "no" | in_the_way (append (head ps).inner (tail ps)) (append (2⌷v) (tail vs))))
+      (if is_flexible v | v | (if ¬ (is_same_symbol (1⌷v) (head ps).maker) | "no" | in_the_way (append (head ps).inner (tail ps)) (append (2⌷v) (tail vs))))
 def made_by k v = let t = now (eval (1⌷v) flexible): let f = head t == "call" ∧ fact (1⌷t) "data": if f | map (λ c → [c, take (1⌷f) (2⌷t), t]) (2⌷f) | wrong "no cases for this type"
 def waits_for k owed = first (λ x → x) (map (λ [v, w] → stuck_in (normal v k) ∨ stuck_in (normal w k)) owed)
 def stuck_in t
@@ -784,7 +787,7 @@ def makes_its_own m u k b:
   (if e | is_its_own (head e) ∧ is_its_own (1⌷e) | is_its_own w) ∨ wrong "a constructor must make its own data type"
 // things that are all the same are written as one
 def is_itself k m vs = all (λ i → (i⌷vs) == nothing_to_know ∨ normal (i⌷vs) k == var (m + i)) (range (length vs))
-def is_right_size v n = head v == "U" ∧ n ≤ 1⌷v ∨ wrong "too big for its universe"
+def is_right_size v n = head v == "U" ∧ is_at_most n (1⌷v) ∨ wrong "too big for its universe"
 def is_positive u k a:
   def v = now a
   if head v ≠ "Π" | ⊤ | (positive_argument u k (1⌷v) ∧ is_positive u (k + 1) (apply_to_level k (2⌷v)))
@@ -818,7 +821,55 @@ def of_it line names t
 def line_of file g:
   def [_, line, what, …ts] = g
   set "place" (if file == "text" | "" | file ++ ":" ++ show line ++ ": ")
-  if kind what == "symbol" ∧ bound what commands | (eval what commands) ts | evaluated g.tail.tail
+  def is_command = kind what == "symbol" ∧ bound what commands
+  def before = all_tables 0
+  def read_line _ = if is_command | (eval what commands) ts | evaluated g.tail.tail
+  def [made, levels, _] = with_levels [] (from_here read_line)
+  (if empty levels ∨ ¬ is_command | ⊥ | note_lifts (relined (fresh 0) levels read_line before (names_in_line (name what) ts)))
+  made
+
+// What is defined can be used at other levels than that, as in today's checker: its line is read again with those
+record relined: line_number line_levels read_again tables_there names_there
+def lifts = extend ⊥
+def copied_entries = extend ⊥
+def names_of_tables = ["entries", "context", "givens", "file", "place", "results", "mine", "later", "asked", "debts", "kept", "whole", "numbered"]           // not what was found for gaps, as types still speak of them
+def all_tables _ = map (λ x → [x, bound (symbol x) state ∧ table x]) names_of_tables
+// the same again, if it is tried again
+def from_here make = let before = all_tables 0: λ _ → let _ = put_back_tables before: make 0
+def put_back_tables ts = map (λ [x, v] → set x v) ts
+def names_in_line what ts
+  | what == "def" = take 1 ts
+  | what ∈ ["data", "record"] = cons (head ts) (concat (map names_of_alt (alts_in (last ts))))
+  | ⊤ = []
+def alts_in t = if is_in "alts" t | tail t | (if is_in "block" t | alts_in (last (inside_block [symbol "block", last t])) | [])
+def names_of_alt g = let [x, …more] = inside_block g: [x]
+// what is defined later isn't seen by what is read again
+def note_lifts o:
+  map (λ i → let x = i⌷o.names_there: if is_known x | (let u = (entry_of x).own: let _ = put lifts u o: put copies u (copied o.line_number i o.line_levels (table "entries"))) | ⊥) (range (length o.names_there))
+  set "entries" (extend (table "entries"))
+def entry_used x = let e = entry_of x: if bound e.own lifts | entry_at_levels x e (eval e.own lifts) | e
+def entry_at_levels x e o = let levels = used_levels o.line_levels: if levels == o.line_levels | e | eval x (copied_line o levels)
+def copied_line o levels:
+  def key = symbol (show (cons o.line_number levels))
+  (if bound key copied_entries | ⊥ | put copied_entries key (copy_line o levels))
+  eval key copied_entries
+def copy_line o levels:
+  def before = all_tables 0
+  put_back_tables o.tables_there
+  set "entries" (extend (table "entries"))
+  def made = attempt (λ _ → let _ = with_levels levels (from_here o.read_again): [table "entries"]) (λ why → why)
+  map (λ [x, v] → set x v) before
+  if kind made ≠ "list"
+  | error made
+  | map (λ i → put copies (eval (i⌷o.names_there) (head made)).own (copied o.line_number i levels (head made))) (range (length o.names_there))
+    head made
+// of a constructor, for a pattern of this type
+def entry_for x w:
+  def e = entry_of x
+  def f = fact e.own "made"
+  def c = head w == "call" ∧ kind (1⌷w) == "symbol" ∧ f ∧ copy_of (1⌷w)
+  def d = c ∧ copy_of (2⌷f)
+  if d ∧ c.original == d.original | eval x c.copy_scope | e
 // what a line can start with
 def commands = extend ⊥
 def add_command x f = put commands (symbol x) f
@@ -829,7 +880,10 @@ add_command "record" λ [x, …ts] → define_record x ts
 add_command "bridge" λ xs → map (λ x → entry_of (symbol (name x ++ "'"))) xs
 map (λ x → add_command x (declare_operator "left")) ["infix", "infixl"]
 add_command "infixr" (declare_operator "right")
-map (λ x → add_command x (λ _ → ⊥)) ["use", "keywords", "grammar", "these"]
+map (λ x → add_command x (λ _ → ⊥)) ["use", "grammar", "these"]
+// see numbered.hypha
+set "numbered" ⊥
+add_command "keywords" λ ts → if head ts ∈ ["numbered.hypha", "../Π/numbered.hypha"] | set "numbered" ⊤ | ⊥
 // the last is in "evaluated" too: its context, term and type
 def evaluated ts:
   begin 0
@@ -844,7 +898,10 @@ def check_groups file gs:
   set "context" empty_context
   set "givens" []
   set "results" []
+  def before = table "numbered"
+  set "numbered" (file == "text" ∧ before)
   map (line_of file) gs
+  set "numbered" before
   table "results"
 // what the lines on their own are
 def check_file file = check_groups file (parse_file file)

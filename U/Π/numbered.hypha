@@ -1,0 +1,5 @@
+use "rules.hypha"
+
+// for a library whose definitions have one level each, which has to be said, and for tests of the rules: `U 1`. Nothing else should use it
+def numbered s ts = if ¬ (empty ts) ∧ kind (head ts) == "number" ∧ is_known_level (head ts) | universe_at (head ts) (tail ts) | universe s ts
+def keywords = [["U", numbered]]

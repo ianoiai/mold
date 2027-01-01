@@ -1,4 +1,4 @@
 use "⌢.hypha"
 
 // how a family of types is related along a bridge
-def Along {T : U 0} (A : T → U 0) (x y : T) (p : Br T x y) (a : A x) (b : A y) : U 0 = (rel A) x y p a b
+def Along {T : U} (A : T → U) (x y : T) (p : Br T x y) (a : A x) (b : A y) : U = (rel A) x y p a b

@@ -15,6 +15,15 @@ note "count" 0
 def forget_gaps _ = let _ = forget_folds 0: let _ = fold "on" ⊥: map (λ x → note x []) ["open", "filled", "debts"]
 forget_gaps 0
 def count_on _ = let n = noted "count" + 1: let _ = note "count" n: n
+// `make 0`, which may leave other things out meanwhile
+def aside make:
+  def before = map noted ["open", "filled", "debts"]
+  def folds_before = map folding ["codes", "made", "names", "variables", "on"]
+  def made = attempt (λ _ → [make 0]) (λ why → why)
+  zip_with note ["open", "filled", "debts"] before
+  zip_with fold ["codes", "made", "names", "variables", "on"] folds_before
+  if kind made == "list" | head made | error made
+def zip_with f xs ys = if empty xs | [] | cons (f (head xs) (head ys)) (zip_with f (tail xs) (tail ys))
 def are_gaps _ = ¬ (empty (noted "open") ∧ empty (noted "filled"))
 
 def new_gap s t x:
@@ -76,9 +85,9 @@ def meet_with folds_too d t:
   def side v = with_folds folds_too λ _ → normal_code d.debt_scope t v
   def p = side d.first_side
   def q = side d.second_side
-  if folds_too | p == q ∨ advances p q ∧ meets_since d | meet_codes d t p q
+  if folds_too | is_same_code p q ∨ advances p q ∧ meets_since d | meet_codes d t p q
 def meet_codes d t p q
-  | p == q ∨ is_any t ∧ fits (evaluate d.debt_scope p) (evaluate d.debt_scope q) = ⊤
+  | is_same_code p q ∨ is_any t ∧ fits (evaluate d.debt_scope p) (evaluate d.debt_scope q) = ⊤
   | advances p q = meets_since d
   | has_gaps p ∨ has_gaps q = let _ = note "debts" (append (noted "debts") [d]): ⊤
   | ⊤ = ⊥
@@ -88,7 +97,7 @@ def advances p q
   | fills p q ∨ fills q p = ⊤
   | kind p ≠ "list" ∨ kind q ≠ "list" ∨ empty p ∨ empty q ∨ name (head p) == "%constant" = ⊥
   | name (head p) == "%λ" = name (head q) == "%λ" ∧ head (1⌷p) == head (1⌷q) ∧ advances (2⌷p) (2⌷q)
-  | length p == 2 = first_of p == first_of q ∧ ¬ (says_little (first_of p)) ∧ advance_all p q
+  | length p == 2 = is_same_code (first_of p) (first_of q) ∧ ¬ (says_little (first_of p)) ∧ advance_all p q
   | ⊤ = length p == length q ∧ advance_all p q
 // of what is given to a gap, or to a function by cases, nothing follows from the results being the same
 def says_little f = kind f == "symbol" ∧ (open_gap f ∨ bound f program ∧ first_of (eval f program) == builtin "clauses")
@@ -133,7 +142,7 @@ def is_seen s inner c
   | name (head c) == "%λ" = is_seen s (append (1⌷c) inner) (2⌷c)
   | ⊤ = ¬ (any (λ d → ¬ (is_seen s inner d)) c)
 def is_small t v
-  | tag t == "U" = is_any t ∨ level_of v ≤ t.index
+  | tag t == "U" = is_any t ∨ is_at_most (level_of v) t.index
   | tag t == "Π" = let y = someone t.domain: is_small (t.family y) (v y)
   | ⊤ = ⊤
 

@@ -9,8 +9,8 @@ def flipped : Π {n m : ℕ} → ℕ' n m → ℕ' m n
 def followed : Π {n m k : ℕ} → ℕ' n m → ℕ' m k → ℕ' n k
   | zero' zero' = zero'
   | (suc' n m p) (suc' _ k q) = suc' n k (followed p q)
-def numbers (Γ : U 0) : Fib (λ (c : Γ) (a b : ℕ) → ℕ' a b) 1 = step 0 (λ (c : Γ) (n : ℕ) → n) (λ (c : Γ) (n : ℕ) → n) (λ (c : Γ) (n : ℕ) → rel n) (λ (c : Γ) (n : ℕ) → rel n) (base (λ (e : _) (p : _) → followed (flipped (a2 e)) (followed p (b2 e))) (λ (e : _) (p : _) → followed (a2 e) (followed p (flipped (b2 e))))) (base (λ (e : _) (p : _) → followed (flipped (r0 e)) (followed p (r1 e))) (λ (e : _) (p : _) → followed (r0 e) (followed p (flipped (r1 e)))))
-data One : U 0
+def numbers (Γ : U) : Fib (λ (c : Γ) (a b : ℕ) → ℕ' a b) 1 = step 0 (λ (c : Γ) (n : ℕ) → n) (λ (c : Γ) (n : ℕ) → n) (λ (c : Γ) (n : ℕ) → rel n) (λ (c : Γ) (n : ℕ) → rel n) (base (λ (e : _) (p : _) → followed (flipped (a2 e)) (followed p (b2 e))) (λ (e : _) (p : _) → followed (a2 e) (followed p (flipped (b2 e))))) (base (λ (e : _) (p : _) → followed (flipped (r0 e)) (followed p (r1 e))) (λ (e : _) (p : _) → followed (r0 e) (followed p (flipped (r1 e)))))
+data One : U
   | one : One
 bridge One
 bridge One'

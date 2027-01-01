@@ -3,7 +3,8 @@ use "../Π/rules.hypha"
 def finished_with = extend ⊥
 def final s ts:
   bound (symbol "ν") finished_with ∧ complain s "only ν can hold what is as big as itself"
-  parsed (data_that_holds (λ _ → 2) s (tail ts)).result []
+  // at other levels 2 would be too much, so it has none
+  parsed (data_that_holds (λ _ → 2) (λ _ → []) s (tail ts)).result []
 def sealed s ts:
   def d = code (term s [head ts]).result
   def cs = evaluate s (siblings_of d)
