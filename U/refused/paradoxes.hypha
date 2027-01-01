@@ -298,6 +298,16 @@ irrelevance:
     def f (n : ℕ) : n ≡ 0 = refl n
 
 code:
+  refused "data with a function from itself, if what its code is given to says so":
+    data Bad (q : □ (□ (U 0) → U 0)) : U 0
+      | mk : $ q (box (Bad (box ($ q)))) → Bad q
+    def Not (c : □ (U 0)) : U 0 = $ c → Empty
+    def no : Bad (box Not) → Empty
+      | (mk f) = f (mk f)
+    def boom : Empty = no (mk no)
+  taken "a function of code and of what the code is about":
+    def both (f : □ ℕ → □ ℕ → ℕ) : □ ℕ → ℕ = λ (x : □ ℕ) → f (box (suc ($ x))) x
+    def same (f : □ ℕ → □ ℕ → ℕ) : both f ≡ (λ (y : □ ℕ) → f (box (suc ($ y))) y) = refl (both f)
   refused "a variable as code":
     def f (n : ℕ) : □ ℕ = box n
   refused "code that isn't":

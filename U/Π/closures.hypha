@@ -195,9 +195,14 @@ def normal_call f vs k = if empty vs | f | normal_call (app f (normal (head vs) 
 def normal_head x = if kind x == "number" | var x | (if kind x == "list" | ["rel", normal_head (1⌷x)] | ["name", x])
 // without a binder, the ones further in are one level further out
 def short b k = if head b == "app" ∧ 2⌷b == var k ∧ ¬ (mentions_level k (1⌷b)) | lowered k (1⌷b) | ["λ", b]
-def mentions_level k t = t == var k ∨ has_parts t ∧ any (mentions_level k) (tail t)
-def lowered k t = if has_parts t | cons (head t) (map (lowered k) (tail t)) | (if head t == "var" ∧ k < 1⌷t | var (1⌷t - 1) | t)
-def has_parts t = let h = head t: h == "app" ∨ h == "λ" ∨ h == "Π" ∨ h == "rel"
+def mentions_level k t = t == var k ∨ has_parts t ∧ any (mentions_level k) (parts t)
+def lowered k t = if has_parts t | over_parts (lowered k) t | (if head t == "var" ∧ k < 1⌷t | var (1⌷t - 1) | t)
+// the terms in a term, also in what other files add, as what is in a `box`. These must all be seen: a type that is there is mentioned too
+def has_parts t = is_usual t ∨ ¬ (head t ∈ ["name", "var", "U", "closed", "value", "square", "end"]) ∧ any is_term (tail t)
+def is_usual t = let h = head t: h == "app" ∨ h == "λ" ∨ h == "Π" ∨ h == "rel"
+def is_term t = kind t == "list" ∧ ¬ (empty t) ∧ kind (head t) == "string"
+def parts t = if is_usual t | tail t | filter is_term (tail t)
+def over_parts f t = cons (head t) (map (λ u → if is_term u | f u | u) (tail t))
 
 // what was left out is a name `x` in `found`, once it has a value. `now` looks a value's head up, and a call by cases may go on then
 record gap: seen_there gap_type                             // can its value mention this name? And the type of the gap, a term
@@ -289,7 +294,7 @@ def is_rel_head x = kind x == "list"
 def waits_in_rel x = if is_rel_head x | waits_in_rel (1⌷x) | is_open x
 def unify_growing k n as bs = if n == 0 ∨ empty as ∨ empty bs | unify_all k as bs | unify ⊤ k (head as) (head bs) ∧ unify_growing k (n - 1) (tail as) (tail bs)
 def unify_all k as bs = if empty as ∨ empty bs | empty as ∧ empty bs | unify ⊥ k (head as) (head bs) ∧ unify_all k (tail as) (tail bs)
-def has_open t = head t == "name" ∧ is_open (1⌷t) ∨ has_parts t ∧ any has_open (tail t)
+def has_open t = head t == "name" ∧ is_open (1⌷t) ∨ has_parts t ∧ any has_open (parts t)
 // `?x y z` for different variables `y` and `z` is a term that mentions no others but those that `x` can see
 def find k a b:
   def g = is_gap_call a ∧ eval (1⌷a) (eval gaps_now state)
@@ -308,12 +313,12 @@ def found_as k x g xs t:
     | found_moved x xs (moved g k xs t)
 def found_moved x xs u = u ∧ has_no_bad u ∧ (give x (length xs) u)
 def are_all_levels xs i k = if empty xs | i == k | head (head xs) == "var" ∧ 1⌷(head xs) == i ∧ are_all_levels (tail xs) (i + 1) k
-def sees_all g t = head t == "name" ∧ (is_seen_by g (1⌷t) ∨ is_found (1⌷t)) ∨ head t ≠ "name" ∧ ¬ (has_parts t ∧ any (λ u → ¬ (sees_all g u)) (tail t))
+def sees_all g t = head t == "name" ∧ (is_seen_by g (1⌷t) ∨ is_found (1⌷t)) ∨ head t ≠ "name" ∧ ¬ (has_parts t ∧ any (λ u → ¬ (sees_all g u)) (parts t))
 // other gaps in `t` can't use variables that aren't in `xs` either
 def pruned k x xs b t = if ¬ (are_all_levels xs 0 k) ∧ prune k x xs t | pruned k x xs b (normal b k) | t
 def prune k x xs t
   | ¬ (has_parts t) = ⊥
-  | head t ≠ "app" ∨ ¬ (is_open_term (leftmost_term t)) ∨ leftmost_term t == ["name", x] = any (prune k x xs) (tail t)
+  | head t ≠ "app" ∨ ¬ (is_open_term (leftmost_term t)) ∨ leftmost_term t == ["name", x] = any (prune k x xs) (parts t)
   | ⊤:
       def as = arguments_in t []
       def bad = map (escapes k xs) as
@@ -329,9 +334,9 @@ def prune k x xs t
 def is_open_term t = head t == "name" ∧ is_open (1⌷t)
 def leftmost_term t = if head t == "app" | leftmost_term (1⌷t) | t
 def arguments_in t as = if head t == "app" | arguments_in (1⌷t) (cons (2⌷t) as) | as
-def escapes k xs t = head t == "var" ∧ 1⌷t < k ∧ ¬ (t ∈ xs) ∨ has_parts t ∧ any (escapes k xs) (tail t)
+def escapes k xs t = head t == "var" ∧ 1⌷t < k ∧ ¬ (t ∈ xs) ∨ has_parts t ∧ any (escapes k xs) (parts t)
 def mentions_term x t
-  | has_parts t = any (mentions_term x) (tail t)
+  | has_parts t = any (mentions_term x) (parts t)
   | ⊤ = head t == head x ∧ 1⌷t == 1⌷x
 def with_binders n t = if n == 0 | t | ["λ", with_binders (n - 1) t]
 // what was `k` deep is as deep as there are `xs`
@@ -340,16 +345,16 @@ def moved g k xs t:
   if i ≠ ⊥
   | var i
   | if has_parts t
-    | cons (head t) (map (moved g k xs) (tail t))
+    | over_parts (moved g k xs) t
     | (if head t == "var" | (if k ≤ 1⌷t | var (1⌷t - k + length xs) | ["bad"]) | (if head t ≠ "name" | (if head t == "square" ∧ ¬ (k == 0 ∧ empty xs) | ["bad"] | t) | (if is_found (1⌷t) | moved g k xs ["name", 1⌷(now ["call", 1⌷t, []])] | (if is_seen_by g (1⌷t) | t | ["bad"]))))
-def has_no_bad t = head t ≠ "bad" ∧ ¬ (has_parts t ∧ any (λ u → ¬ (has_no_bad u)) (tail t))
+def has_no_bad t = head t ≠ "bad" ∧ ¬ (has_parts t ∧ any (λ u → ¬ (has_no_bad u)) (parts t))
 def position t xs i = if empty xs | ⊥ | (let j = position t (tail xs) (i + 1): if j ≠ ⊥ | j | (if head xs == t | i | ⊥))
 def is_seen_by g x = bound x program ∨ g.seen_there x
 // a gap in `t` that is further in than `g` becomes one that `g` can see, if its type can be said there
 def moves_out g t:
   if ¬ (has_parts t)
   | head t ≠ "name" ∨ ¬ (is_open (1⌷t)) ∨ g.seen_there (1⌷t) ∨ moves_one_out g (1⌷t)
-  | ¬ (any (λ u → ¬ (moves_out g u)) (tail t))
+  | ¬ (any (λ u → ¬ (moves_out g u)) (parts t))
 def moves_one_out g x:
   def h = eval x (eval gaps_now state)
   def t = normal (run [] h.gap_type) 0
