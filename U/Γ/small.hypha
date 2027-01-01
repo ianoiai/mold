@@ -39,6 +39,7 @@ add_notation "⇝" 2 λ c [s, u] _:
 put beginnings (symbol "ϝ") λ ts:
   (3 < length ts ∧ is_binder (1⌷ts) ∧ length (inside (1⌷ts)) == 2 ∧ name (3⌷ts) ∈ ["→", "⇝"]) ∨ wrong "expected ϝ Γ (c : A) r →"
   def [g, x, r, arrow, …body] = ts
+  map as_name [g, head (inside x), r]
   [(if is_arrow arrow | "ϝ" | "ϝ⇝"), g, head (inside x), expression_of (inside (1⌷(inside x))), r, expression_of body]
 put arrows (symbol "⇝") ⊤
 add_notation "ϝ⇝" 5 λ c [g, x, s, r, u] _:

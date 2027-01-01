@@ -27,7 +27,7 @@ def path_along c [l, s, u] _:
   path_type c a b (check c s a) (check c u b)
 
 // ⟨ i ⟩ x: what `x` is at 0 and at 1. `core` looks if these are the same but for ends
-def at_end c i r = context (cons [i, ["end", r]] c.surface) c.types c.env c.free c.depth
+def at_end c i r = context (cons [as_name i, ["end", r]] c.surface) c.types c.env c.free c.depth
 def path c [i, body] want:
   def w = wanted_from paths want
   def side r = (if w | [check (at_end c i r) body (r⌷w), r⌷w] | infer (at_end c i r) body)

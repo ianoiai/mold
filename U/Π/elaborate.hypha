@@ -60,7 +60,8 @@ def declare_operator side ts:
   def near = filter (λ i → (i⌷ts) ∈ map symbol ["~over", "~under", "~like"] ∧ is_operator ((i + 1)⌷ts)) (range (length ts))
   def n = (if empty near | 15 | (let i = head near: let m = head (eval ((i + 1)⌷ts) operators): if i⌷ts == symbol "~over" | m + 5 | (if i⌷ts == symbol "~under" | m - 5 | m)))
   is_operator (head ts) ∨ put operators (head ts) [n, side]
-def bound_names what xs a b = if empty xs | b | [what, head xs, a, bound_names what (tail xs) a b]
+def bound_names what xs a b = if empty xs | b | [what, as_name (head xs), a, bound_names what (tail xs) a b]
+def as_name x = if kind x == "symbol" ∧ ¬ (is_binding x ∨ is_any_arrow x) | x | wrong "expected a name"
 def application_of ts
   | head ts == symbol "~" = (if empty (drop 2 ts) | ["call", ["id", symbol "~"], [atom_of (1⌷ts)]] | wrong "~ takes one thing")
   | head ts == symbol "U" = ["U", 1⌷ts]
@@ -93,7 +94,7 @@ def introduce u a v:
   put makers u ⊥
   put all_cases u ⊥
   u
-def make_known x marks marks_there u = let _ = put (table "entries") x (entry u marks marks_there (table "file")): u
+def make_known x marks marks_there u = let _ = put (table "entries") (as_name x) (entry u marks marks_there (table "file")): u
 def is_primed x = let n = name x: 1 < size n ∧ part n (size n - 1) (size n) == "'"
 def entry_of x
   | bound x (table "entries") = eval x (table "entries")
@@ -407,7 +408,7 @@ def telescope c ts done
   | ⊤ = (let ws = inside (head ts): let a = expression_of (inside (last ws)): let [c_next, done_next] = bind_all c (but_last ws) a (is_in "braces" (head ts)) done: telescope c_next (tail ts) done_next)
 def bind_all c xs a hidden done
   | empty xs = [c, done]
-  | ⊤ = (let [t, _] = a_type c a: bind_all (bind c (head xs) (run c.env t)) (tail xs) a hidden (append done [[t, head xs, hidden ∧ name (head xs)]]))
+  | ⊤ = (let [t, _] = a_type c a: bind_all (bind c (as_name (head xs)) (run c.env t)) (tail xs) a hidden (append done [[t, head xs, hidden ∧ name (head xs)]]))
 def products ts b = if empty ts | b | ["Π", head ts, ["λ", products (tail ts) b]]
 def marks_after ts
   | empty ts ∨ head ts ≠ symbol "Π" = []
