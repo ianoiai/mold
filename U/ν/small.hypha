@@ -151,9 +151,10 @@ def check_line c u o l:
 def looked_up t = if head t == "gap" | looked_up (1⌷(eval (1⌷t) (eval found_now state))) | t
 def covers_line c u a o n seen_type ls:
   def vs = flexible_all seen_type n
-  def self = now (first (λ v → is_of_codata (eval (1⌷v) flexible)) vs)
+  // what it is about, and not an index, which can be other codata
+  def d = 1⌷(fact o.its_name "seen")
+  def self = now (first (λ v → is_of d (now (eval (1⌷v) flexible))) vs)
   split_by c.depth (map (λ l → l.as_clause) ls) vs [] 0 self [u, [], eval (1⌷self) flexible]
-def is_of_codata a = let w = now a: head w == "call" ∧ bound (1⌷w) observations
 // the givens it uses are in the codef's pattern, and not in front of all
 def moved_case u f kept m l t:
   def n = length kept
