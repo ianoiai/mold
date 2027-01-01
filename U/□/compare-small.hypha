@@ -1,0 +1,30 @@
+use "../≡/small.hypha"
+use "small.hypha"
+
+// `same a b` for code: `some` with a path between them, or `none`. It is stuck if that depends on what isn't known yet
+def is_all_known v0 = let v = now v0: is_way v ∧ all is_all_known (2⌷v)
+def compared_code [_, yes, no, a, b]:
+  if same ⊥ far a b | apply yes nothing_to_know | is_all_known a ∧ is_all_known b ∧ no
+def core_compared c [t, yes, no, a, b]:
+  core_type c t
+  must_be_code c (run c.env t)
+  def [v, w] = map (run c.env) [a, b]
+  core_check c a (run c.env t)
+  core_check c b (run c.env t)
+  def [_, p, f] = must_be_function c (core c yes)
+  same ⊥ c.depth p (between (run c.env t) (run c.env t) v w) ∨ wrong "not about these"
+  def m = now (apply f nothing_to_know)
+  core_check c no m
+  m
+def comparing = add_computing "same_code" 5 core_compared compared_code
+// terms that are there already, among those that are still to be read
+add_notation "done%" 2 λ _ ta _ → ta
+add_notation "same" 2 λ c [s, u] _:
+  def [t, a] = infer c s
+  must_be_code c a
+  def r = check c u a
+  def q = symbol "q%"
+  def [yes, b] = infer c ["λ", q, cons "done%" (path_type c a a t r), ["call", ["id", symbol "some"], [["id", q]]]]
+  def m = apply (2⌷(now b)) nothing_to_know
+  def no = check c ["id", symbol "none"] m
+  [calls_of ["name", comparing] [say_type c a, yes, no, t, r], m]

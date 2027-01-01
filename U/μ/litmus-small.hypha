@@ -5,4 +5,4 @@ keywords "../../litmus/litmus.hypha"
 def loaded = with_rows ["U/Π/Π.hypha"] "U/μ/rows.hypha"
 litmus:
   [19, [[76, "expected List (U 0)\n  but this is Nat\n  here List (U 0)\n   and Nat\n  here field\n   and child\n  here U 0\n   and ⋆"]]] = agrees "U/μ/litmus.hypha"
-  "Π (U 0) [Π 0 [Π (List 0) [List 0]]]" = type_said "link"
+  "Π (U 0) [Π 0 [Π (List 0) [List 0]]]" = let _ = check_text "data List (A : U 0) : U 0\n  | empty : List A\n  | link : A → List A → List A": type_said "link"

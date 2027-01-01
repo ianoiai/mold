@@ -1,0 +1,18 @@
+use "../⇓/small.hypha"
+use "compare-small.hypha"
+use "../Π/agree.hypha"
+keywords "../../litmus/litmus.hypha"
+
+def numbers = check_file "U/Π/Π.hypha"
+def maybe = check_text "data Maybe (A : U 0):\n  U 0\n  | none : Maybe A\n  | some : A → Maybe A"
+
+litmus:
+  ["box [[+ 0 1]]"] = check_text "def c : □ (ℕ → ℕ → ℕ) = box (λ (x y : ℕ) → x + y)\nbox (λ (y : ℕ) → $ c y)"
+  ["box (suc (suc zero))", "[box (suc zero)]", "f"] = check_text "def f : □ ℕ → □ ℕ\n  | (box (a + b)) = b\n  | c = box 0\nf (box (1 + 2))\nλ (c : □ ℕ) → f (box ($ c + 1))\nf"
+  // what is under a binder isn't smaller by that alone
+  fails "this may not end" = check_text "def f : □ (ℕ → ℕ) → ℕ\n  | (box (λ (x : ℕ) → a)) = f a"
+  // a part for one variable doesn't fit what uses another
+  ["box [0]", "box [zero]"] = check_text "def f : □ (ℕ → ℕ → ℕ) → □ (ℕ → ℕ)\n  | (box (λ (x y : ℕ) → (λ (z : ℕ) → z) (a + y))) = box (λ (x : ℕ) → $ a x x)\n  | c = box (λ (x : ℕ) → 0)\nf (box (λ (x y : ℕ) → (λ (z : ℕ) → z) (x + y)))\nf (box (λ (x y : ℕ) → x))"
+  // the type of what is bound right there is part of the code
+  ["box zero", "box (suc (suc (suc (suc (suc zero)))))"] = check_text "data Yes : U 0\n  | yes : Yes\ndef second : □ ℕ → □ ℕ\n  | (box ((λ (x : ℕ) → suc a) b)) = b\n  | c = box 0\nsecond (box ((λ (x : Yes) → 1) yes))\nsecond (box ((λ (x : ℕ) → 1) 5))"
+  [72, []] = agrees "U/□/litmus.hypha"

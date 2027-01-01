@@ -1,0 +1,188 @@
+use "../Π/elaborate.hypha"
+
+// `□` on closures. Code is a tree of constructors, one for each way to write a term, so comparing and matching are those of data. Variables
+// are indices there (de Bruijn 1972): a tree that is put into another stays as it is. What isn't known yet is in the tree as it is
+def code_type = add_type "□" 1 λ c [a] → ["U", core_type c a]
+put growing code_type 1
+put without_bridges code_type ⊤
+def content_of want = wanted_from code_type want
+def boxed_type a = ["call", code_type, [a]]
+
+// the constructors: ["at", i], ["name", x], ["is", anything else], or ["node", what a term starts with]
+def ways = extend ⊥                                         // what each says
+def by_text = extend ⊥
+def by_name = extend ⊥
+def way table_of key what = once table_of key λ _ → (let x = unique (symbol "code"): let _ = put ways x what: let _ = put makers x ⊤: let _ = put read_back x read_code: x)
+def leaf table_of key what = ["call", way table_of key what, []]
+def at i = leaf by_text (symbol ("at " ++ show i)) ["at", i]
+def node what xs = ["call", way by_text (symbol ("node " ++ what)) ["node", what], xs]
+def is_way v = head v == "call" ∧ kind (1⌷v) == "symbol" ∧ bound (1⌷v) ways ∧ eval (1⌷v) ways
+def is_term t = kind t == "list" ∧ ¬ (empty t) ∧ kind (head t) == "string"
+
+// a code applied to another, where the first isn't known yet
+def fill_rule f0 a = let f = now f0: is_way f == ["node", "λ"] ∧ put_in_tree 0 a (head (2⌷f))
+def filling = add_computing "fill" 2 (λ _ _ → wrong "fill is only there in values") (λ [f, a] → fill_rule f a)
+put read_back filling (λ v k → read_code v k)
+def fill f a = called_with filling [f, a]
+def is_fill v = head v == "call" ∧ 1⌷v == filling
+// f of each variable: how deep it is in the tree, and its number
+def in_tree f d v0:
+  def v = now v0
+  def w = is_way v
+  if w
+  | (if head w == "at" | f d (1⌷w) | (if w == ["node", "λ"] | ["call", 1⌷v, cons (in_tree f (d + 1) (head (2⌷v))) (map (in_tree f d) (tail (2⌷v)))] | ["call", 1⌷v, map (in_tree f d) (2⌷v)]))
+  | (if is_fill v | fill (in_tree f d (head (2⌷v))) (in_tree f d (1⌷(2⌷v))) | v)
+def put_in_tree i a t = in_tree (λ d j → if j == d | further d a | (if d < j | at (j - 1) | at j)) i t
+def further n t = if n == 0 | t | in_tree (λ d j → if j < d | at j | at (j + n)) 0 t
+
+// the tree of a term `d` deep, whose variables from `k` on are its own. What is checked against a type doesn't say that type
+def quoted env k d is_checked t
+  | head t == "var" = (if 1⌷t < k | wrong "this isn't code" | at (d - 1 - 1⌷t))
+  | head t == "name" ∨ head t == "app" = quoted_call env k d (leftmost_term t) (arguments_in t [])
+  | head t == "gap" = quoted env k d is_checked (said_by_gap d t)
+  | head t == "$" = run env (1⌷t)
+  | head t == "λ" = node "λ" (cons (quoted env k (d + 1) is_checked (1⌷t)) (if is_checked | [] | map (quoted env k d ⊥) (drop 2 t)))
+  | head t == "is" ∧ is_checked = quoted env k d ⊤ (1⌷t)
+  | head t == "box" = node "box" [quoted env k d ⊤ (1⌷t)]
+  | ⊤ = node (head t) (map (quoted_part env k d) (tail t))
+def quoted_part env k d t = if is_term t | quoted env k d ⊥ t | leaf by_text (symbol ("is " ++ show t)) ["is", t]
+def quoted_call env k d h as
+  | head h == "name" ∧ is_found (1⌷h) = quoted env k d ⊥ (said_by_gap d (calls_of h as))
+  | ⊤:
+      def f = (if head h == "name" | leaf by_name (1⌷h) ["name", 1⌷h] | quoted env k d ⊥ h)
+      def xs = map (quoted env k d ⊤) as
+      (if head h == "$" | called_by fill f xs | called_by (λ g x → node "app" [g, x]) f xs)
+def called_by f g xs = if empty xs | g | called_by f (f g (head xs)) (tail xs)
+def said_by_gap d t = normal (run (map level (range d)) t) d
+def has_gaps d t
+  | head t == "gap" ∨ head t == "name" ∧ is_found (1⌷t) = let u = said_by_gap d t: head u == head t ∨ has_gaps d u
+  | head t == "name" = is_open (1⌷t)
+  | head t == "λ" = has_gaps (d + 1) (1⌷t) ∨ any (has_gaps d) (drop 2 t)
+  | ⊤ = any (λ u → is_term u ∧ has_gaps d u) (tail t)
+
+def without_gaps d t
+  | head t == "gap" = said_by_gap d t
+  | head t == "λ" = append ["λ", without_gaps (d + 1) (1⌷t)] (map (without_gaps d) (drop 2 t))
+  | ⊤ = cons (head t) (map (λ u → if is_term u | without_gaps d u | u) (tail t))
+
+// the term of a tree, where `f` says what stands for what isn't known
+def read_tree f d v0:
+  def v = now v0
+  def w = is_way v
+  if w
+  | (if head w == "at" | var (d - 1 - 1⌷w) | (if head w ≠ "node" | (if head w == "name" | w | 1⌷w) | (if 1⌷w == "λ" | cons "λ" (cons (read_tree f (d + 1) (head (2⌷v))) (map (read_tree f d) (tail (2⌷v)))) | cons (1⌷w) (map (read_tree f d) (2⌷v)))))
+  | (if is_fill v | app (read_tree f d (head (2⌷v))) (read_tree f d (1⌷(2⌷v))) | ["$", f v])
+def read_code v k = let t = read_tree (λ w → normal w k) k v: if head t == "$" | 1⌷t | ["box", t]
+def to_run v = read_tree (λ w → ["value", w]) 0 v
+
+def run_box env t
+  | has_gaps (length env) t:
+      def x = symbol "waits"
+      def u = add_computing "waits" 0 ⊥ ⊥
+      put all_cases u [0, λ _ → ¬ (has_gaps (length env) t) ∧ quoted env (length env) (length env) ⊤ t, "rule"]
+      ["call", u, []]
+  | ⊤ = quoted env (length env) (length env) ⊤ t
+put runs (symbol "box") λ env t → run_box env (1⌷t)
+def opened v0:
+  def v = now v0
+  if is_way v | run [] (to_run v) | (if is_fill v | apply (opening (head (2⌷v))) (run [] (to_run (1⌷(2⌷v)))) | ⊥)
+def opener = add_computing "$" 1 (λ c [s] → must_be_code c (core c s)) (λ [v] → opened v)
+def opening v = called_with opener [v]
+put read_back opener λ v k → calls_of ["$", normal (head (2⌷v)) k] (map (λ w → normal w k) (tail (2⌷v)))
+put runs (symbol "$") λ env t → opening (run env (1⌷t))
+def must_be_code c a = let w = content_of a: if w | head w | wrong ("not code: this has type " ++ text_in c a)
+
+// what code can use: names, and what it binds itself. What is under `$` can't use that
+def core_box c t a:
+  core_check c t a
+  only_code c.depth c.depth c.depth t
+def only_code k0 k d t
+  | head t == "var" = k ≤ 1⌷t ∨ wrong "a variable is not code, so box can't use it"
+  | head t == "$" = only_before k0 d (1⌷t)
+  | head t == "box" = only_code k0 d d (1⌷t)
+  | head t == "gap" = only_code k0 k d (said_by_gap d t)
+  | head t == "end" = wrong "box can't use i"
+  | head t == "λ" = only_code k0 k (d + 1) (1⌷t) ∧ all (only_code k0 k d) (drop 2 t)
+  | ⊤ = all (λ u → ¬ (is_term u) ∨ only_code k0 k d u) (tail t)
+def only_before k d t
+  | head t == "var" = 1⌷t < k ∨ d ≤ 1⌷t ∨ wrong "$ can't use a variable of the code around it"
+  | head t == "gap" = only_before k d (said_by_gap d t)
+  | ⊤ = all (λ u → ¬ (is_term u) ∨ only_before k d u) (tail t)
+put typings_of (symbol "$") λ c t → must_be_code c (core c (1⌷t))
+put checks_of (symbol "box") λ c t want → (let w = content_of want: if w | core_box c (1⌷t) (head w) | wrong ("box is not for " ++ text_in c want))
+
+add_notation "□" 1 λ c [s] _ → (let [t, n] = a_type c s: [app ["name", code_type] t, ["U", n]])
+add_notation "box" 1 λ c [s] want:
+  def w = want ∧ content_of want
+  if w
+  | [["box", check c s (head w)], want]
+  | def [t, a] = infer c s
+    [["is", ["box", t], app ["name", code_type] (say_type c a)], boxed_type a]
+add_notation "$" 1 λ c [s] _ → (let [t, a] = infer c s: [["$", t], must_be_code c a])
+
+// (box p): a name nothing has stands for code, as a function of what is bound around it (Miller 1991)
+record a_hole: its_name its_binders
+def is_known_name c x = local c x ≠ ⊥ ∨ bound x (table "entries") ∨ is_primed x ∧ bound (unprimed x) (table "entries") ∨ bound x notations
+def holes_in c xs s
+  | head s == "id" = (if 1⌷s == symbol "$" | wrong "only a name can stand for code in a pattern, not $" | (if (1⌷s) ∈ xs ∨ is_known_name c (1⌷s) | [s, []] | as_hole xs (1⌷s)))
+  | head s == "_" = as_hole xs (unique (symbol "_"))
+  | head s ∈ ["λ", "Π"]:
+      def [b, gs] = holes_in c (append xs [1⌷s]) (3⌷s)
+      [[head s, 1⌷s, 2⌷s, b], gs]
+  | head s == "call":
+      def rs = map (holes_in c xs) (cons (1⌷s) (2⌷s))
+      [["call", head (head rs), map head (tail rs)], concat (map (⌷ 1) rs)]
+  | ⊤ = [s, []]
+def as_hole xs x = [["call", ["id", symbol "$"], cons ["id", x] (map (λ y → ["id", y]) xs)], [a_hole x (length xs)]]
+def hole_type n = ["call", ["id", symbol "□"], [functions n]]
+def functions n = if n == 0 | ["_"] | ["Π", symbol "_", ["_"], functions (n - 1)]
+def with_holes c hs
+  | empty hs = c
+  | ⊤:
+      def [t, _] = a_type c (hole_type (head hs).its_binders)
+      def a = run c.env t
+      with_holes (context (cons [(head hs).its_name, c.depth] c.surface) (append c.types [a]) (append c.env [new_flexible a]) ⊥ (c.depth + 1)) (tail hs)
+def is_smaller_universe a b = head a == "U" ∧ head b == "U" ∧ 1⌷a ≤ 1⌷b
+def read_pattern c dom [s]:
+  def w = content_of dom
+  w ∨ wrong ("box is not a pattern for " ++ text_in c dom)
+  def [p, hs] = holes_in c [] s
+  def names = map (λ h → h.its_name) hs
+  any (λ x → 1 < length (filter (λ y → x == y) names)) names ∧ wrong "a name in a pattern is only for one thing"
+  def c_next = with_holes c hs
+  def [t, a] = infer c_next p
+  is_smaller_universe (now a) (now (head w)) ∨ joined c_next.depth a (head w) == ⊤ ∨ unify ⊤ c_next.depth (head w) a ∨ wrong ("expected " ++ text_in c (head w) ++ "\n  but this is " ++ text_in c_next a)
+  settle 0
+  (has_gaps c_next.depth t ∨ any (λ b → has_gaps c_next.depth (normal b c_next.depth)) (drop c.depth c_next.types)) ∧ wrong "can't tell the type of a variable in this pattern"
+  check_later c_next λ c0 → core_check c0 (without_gaps c0.depth t) a
+  only_code c_next.depth c_next.depth c_next.depth t
+  def levels = map level (range c_next.depth)
+  def tree = quoted levels c_next.depth c_next.depth ⊤ t
+  def shape = shape_of_tree 0 tree
+  holes_of tree == drop c.depth (range c_next.depth) ∨ wrong "the names in this pattern are in another order than what they stand for"
+  [c_next, shape, quoted c_next.env c_next.depth c_next.depth ⊤ t]
+// a hole for code that is `n` deep in a tree, which can use the variables `is`
+def hole_shape n is = if n == 0 | "x" | constructor_shape (symbol "hole") [n, is] ["x"] "open" []
+def shape_of_tree n v
+  | is_way v = constructor_shape (1⌷v) 0 (zip (λ i x → shape_of_tree (if i == 0 ∧ is_way v == ["node", "λ"] | n + 1 | n) x) (range (length (2⌷v))) (2⌷v)) "open" []
+  | ⊤:
+      def is = map (λ a → head (is_way a) == "at" ∧ 1⌷(is_way a)) (1⌷(called_hole v []))
+      (any (λ i → i == ⊥) is ∨ length (once_each is) < length is) ∧ wrong "a name in this pattern would be for code of only some variables"
+      hole_shape n is
+def once_each xs = if empty xs | [] | cons (head xs) (once_each (filter (λ x → x ≠ head xs) (tail xs)))
+def called_hole v as = if is_fill v | called_hole (head (2⌷v)) (cons (1⌷(2⌷v)) as) | [v, as]
+def holes_of v
+  | is_way v = concat (map holes_of (2⌷v))
+  | ⊤ = (let [h, _] = called_hole v []: [1⌷h])
+// "no" if it uses others
+put taken_as (symbol "hole") λ [n, is] v:
+  def m = length is
+  def t = attempt (λ _ → in_tree (λ d j → if j < d | at j | (let p = place_in is (j - d) 0: if p == ⊥ | wrong "apart" | at (d + m - 1 - p))) 0 v) (λ why → "no")
+  if t == "no" | t | under_binders m t
+def under_binders n v = if n == 0 | v | node "λ" [under_binders (n - 1) v]
+put pattern_readers (symbol "box") read_pattern
+
+// names in a pattern are smaller, if it has more than what binds them
+put parts_of_terms (symbol "box") λ t → (let b = without_λ (1⌷t): if head b == "$" ∨ head b == "app" ∧ head (leftmost_term b) == "$" | [] | spliced b)
+def without_λ t = if head t == "λ" | without_λ (1⌷t) | t
+def spliced t = if head t == "$" | [1⌷t] | (if is_term t | concat (map spliced (filter is_term (tail t))) | [])

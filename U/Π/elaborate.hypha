@@ -25,21 +25,26 @@ def text_in c v = let t = shown (normal v c.depth): part t 0 300
 def inside p = (1⌷p).tail.tail
 def is_in what t = kind t == "list" ∧ head t == symbol what
 def is_binder t = (is_in "parens" t ∨ is_in "braces" t) ∧ is_in "block" (last (inside t))
-def is_binding t = t ∈ map symbol ["λ", "Π", "⟨"]
+// what else an expression can start with, as a function of what follows. And arrows, each with the name of what it makes
+def beginnings = extend ⊥
+def arrows = extend ⊥
+def is_binding t = t ∈ map symbol ["λ", "Π", "⟨"] ∨ kind t == "symbol" ∧ bound t beginnings
+def is_any_arrow t = is_arrow t ∨ kind t == "symbol" ∧ bound t arrows
 def is_arrow t = t == symbol "→"
 def expression_of ts
   | head ts == symbol "⟨" = ["⟨", 1⌷ts, expression_of (drop 3 ts)]
+  | kind (head ts) == "symbol" ∧ bound (head ts) beginnings = (eval (head ts) beginnings) (tail ts)
   | is_binding (head ts) = bound_by (name (head ts)) (tail ts)
   | ⊤:
       def [plain, bound_part] = split is_binding ts
-      def [before, after] = split is_arrow plain
-      (if empty after | operation_of plain bound_part | ["Π", symbol "_", operation_of before [], expression_of (append (tail after) bound_part)])
+      def [before, after] = split is_any_arrow plain
+      (if empty after | operation_of plain bound_part | (let b = expression_of (append (tail after) bound_part): if is_arrow (head after) | ["Π", symbol "_", operation_of before [], b] | ["call", ["id", head after], [operation_of before [], b]]))
 def bound_by what ts
   | is_arrow (head ts) = expression_of (tail ts)
   | ⊤ = (let ws = inside (head ts): bound_names what (but_last ws) (expression_of (inside (last ws))) (bound_by what (tail ts)))
 // operators, as [how tightly, side]
 def operators = extend ⊥
-map (λ [x, n, side] → put operators (symbol x) [n, side]) [["≡", 10, "none"], ["⇒", 15, "right"], ["@", 20, "left"], ["∙", 20, "left"], ["+", 30, "right"], ["*", 40, "right"]]
+map (λ [x, n, side] → put operators (symbol x) [n, side]) [["≡", 10, "none"], ["⇒", 15, "right"], ["@", 20, "left"], ["∙", 20, "left"], ["+", 30, "left"], ["*", 40, "left"]]
 def is_operator t = kind t == "symbol" ∧ bound t operators
 def operation_of ts rest:
   def places = filter (λ i → 0 < i ∧ is_operator (i⌷ts)) (range (length ts))
@@ -141,6 +146,8 @@ put names_of_bridges (symbol "make") make_bridge
 // `typings_of`: what the types of terms are that only they have, by what these start with. `kinds`: types where all things are the same
 def notations = extend ⊥
 def typings_of = extend ⊥
+// and of terms that have to be checked against a type
+def checks_of = extend ⊥
 def kinds = extend ⊥
 def typed_by = extend ⊥                                      // of a name that isn't used alone: how many things it takes, and the type it has then
 // a name that other files define. `rule`: what it is for what it takes, or ⊥ if that isn't clear yet
@@ -157,7 +164,7 @@ def always v = ["λ", [], ["value", v]]
 // a term for a value
 def say c v sort = let g = new_gap c sort: let _ = unify ⊥ c.depth (run c.env g) v ∨ wrong ("can't say " ++ text_in c v): g
 def say_type c v = say c v "type"
-def is_noted c s = (head s == "id" ∧ local c (1⌷s) == ⊥ ∧ bound (1⌷s) notations) ∨ bound (symbol (head s)) notations
+def is_noted c s = (head s == "id" ∧ local c (1⌷s) == ⊥ ∧ bound (1⌷s) notations ∧ ¬ (bound (1⌷s) (table "entries"))) ∨ bound (symbol (head s)) notations
 def noted c s as want = if head s == "id" | (eval (1⌷s) notations) c as want | (eval (symbol (head s)) notations) c (append s.tail as) want
 def is_irrelevant a = let v = now a: head v == "call" ∧ kind (1⌷v) == "symbol" ∧ bound (1⌷v) kinds
 // all that is in such a type has one value
@@ -219,6 +226,7 @@ def infer_call c h as
 // a mark is ⊥, the name of what can be left out, or ["usual", its name, a level]
 def said_of m = if kind m == "list" | 1⌷m | m
 def takes c t a marks as
+  | ¬ (empty as) ∧ applier_of a = (let [u, b] = (applier_of a) c t (now a) (head as): takes c u b [] (tail as))
   | empty marks ∨ ¬ (head marks) = (if empty as | as_proof [t, a] | takes_one c t a (drop 1 marks) (head as) (tail as))
   | ¬ (empty as) ∧ head (head as) == "give" ∧ (1⌷(head as) == ⊥ ∨ 1⌷(head as) == said_of (head marks)) = takes_one c t a (tail marks) (2⌷(head as)) (tail as)
   | ⊤:
@@ -226,6 +234,9 @@ def takes c t a marks as
       def m = head marks
       def x = (if kind m == "list" | var (2⌷m) | new_gap c dom)
       takes c (app t x) (apply f (run c.env x)) (tail marks) as
+// what other types than Π do with what they are given: a function of the context, the term, its type, and what is written
+def appliers = extend ⊥
+def applier_of a = let v = now a: head v == "call" ∧ kind (1⌷v) == "symbol" ∧ bound (1⌷v) appliers ∧ eval (1⌷v) appliers
 def takes_one c t a marks s as:
   def [_, dom, f] = must_be_function c a
   def x = check c s dom
@@ -313,6 +324,7 @@ def core_type c t
 // a proof found in a type is no longer there: it was found in another type, where it was checked
 def core_check c t want0
   | t == ["name", 1⌷nothing_to_know] = is_irrelevant want0 ∨ wrong "no proof of this"
+  | bound (symbol (head t)) checks_of = (eval (symbol (head t)) checks_of) c t (now want0)
   | head t == "proof" = is_irrelevant want0 ∧ core_check c (1⌷t) want0 ∨ wrong "not all things of this type are the same"
   | head t == "λ" = (let v = must_be_function c want0: core_check (bind c 0 (1⌷v)) (1⌷t) (on_top c (2⌷v)))
   | ⊤:
@@ -403,7 +415,7 @@ def marks_of ts
   | ⊤ = append (map (mark_of (is_in "braces" (head ts))) (but_last (inside (head ts)))) (marks_of (tail ts))
 def mark_of hidden x = hidden ∧ name x
 
-def begin _ = let _ = set "mine" []: set "debts" []
+def begin _ = let _ = set "later" []: let _ = set "mine" []: set "debts" []
 def give_all ts:
   begin 0
   def c = table "context"
@@ -491,11 +503,14 @@ def clause_parts n ms names ts:
   append (map (λ x → ["id", x]) names) (append (map (λ q → in_pattern (atom_of q)) (with_hidden (drop n ms) ps)) [expression_of (tail body)])
 // names that stand for other patterns
 def pattern_rules = extend ⊥
+// and those that are read in their own way: a function of a context, the type, and what it is given
+def pattern_readers = extend ⊥
+def reader_of q = let [h, _] = called_in q: head h == "id" ∧ bound (1⌷h) pattern_readers ∧ eval (1⌷h) pattern_readers
 def in_pattern q:
   def [h, ps] = called_in q
   def qs = map in_pattern ps
   def u = head h == "id" ∧ bound (1⌷h) (table "entries") ∧ (entry_of (1⌷h)).own
-  if u ∧ bound u pattern_rules | in_pattern ((eval u pattern_rules) qs) | (if empty ps | q | ["call", h, qs])
+  if reader_of q | q | (if u ∧ bound u pattern_rules | in_pattern ((eval u pattern_rules) qs) | (if empty ps | q | ["call", h, qs]))
 def made_in_pattern q = let [h, _] = called_in q: head h == "id" ∧ (bound (1⌷h) (table "entries") ∨ is_primed (1⌷h) ∧ bound (unprimed (1⌷h)) (table "entries")) ∧ fact (entry_of (1⌷h)).own "made"
 def is_about_path alt = let ps = but_last alt: ¬ (empty ps) ∧ (let f = made_in_pattern (last ps): f ∧ is_path f)
 def elaborated_clause c a alt:
@@ -531,7 +546,8 @@ def match_all c a ps
       def [c_next, shape, v] = match_pattern c dom (head ps)
       def r = match_all c_next (apply f v) (tail ps)
       matched r.its_context (cons shape r.its_shapes) (cons v r.its_values) r.its_result
-def match_pattern c dom q:
+def match_pattern c dom q = if reader_of q | (reader_of q) c dom (1⌷(called_in q)) | match_usual c dom q
+def match_usual c dom q:
   def f = made_in_pattern q
   def [h, ps] = called_in q
   if ¬ f
@@ -552,9 +568,10 @@ def unprimed x = let n = name x: let y = part n 0 (size n - 1): if is_primed (sy
 def joined k a0 b0:
   def a = now a0
   def b = now b0
-  if is_flexible a ∧ a == b
+  if is_flexible a ∧ a == b ∨ (has_gap a ∨ has_gap b) ∧ unify ⊥ k a b
   | ⊤
   | (if is_flexible a | solved k a b | (if is_flexible b | solved k b a | joined_now k a b))
+def has_gap v = head v == "call" ∧ kind (1⌷v) == "symbol" ∧ is_open (1⌷v)
 def solved k [_, y, _] b = if mentions_term ["name", y] (normal b k) | "?" | give y 0 ["value", b]
 def joined_now k a b
   | head a == "call" ∧ head b == "call" ∧ is_free (1⌷a) ∧ is_free (1⌷b) = 1⌷a == 1⌷b ∧ joined_all k (2⌷a) (2⌷b)
@@ -567,12 +584,25 @@ def is_free x:
 def joined_all k as bs = if empty as | ⊤ | (let r = joined k (head as) (head bs): if r == ⊤ | joined_all k (tail as) (tail bs) | r)
 // variables that aren't known now get their level
 def settled_context m c:
+  def c_next = settled_now m c
+  def checks = table "later"
+  set "later" []
+  map (λ [n, f] → f (known_part n c_next)) checks
+  c_next
+// what patterns leave to be checked, once their variables are known: how many there were, and a function of the context
+set "later" []
+def check_later c f = set "later" (append (table "later") [[c.depth, f]])
+def known_part n c = if any (λ v → has_level_from n (normal v c.depth)) (take n c.env) | wrong "what this pattern is about is decided later" | context [] (take n c.types) (take n c.env) (if c.free | filter (< n) c.free | ⊥) n
+def has_level_from n t = head t == "var" ∧ n ≤ 1⌷t ∨ has_parts t ∧ head t ≠ "λ" ∧ head t ≠ "Π" ∧ any (has_level_from n) (tail t)
+def settled_now m c:
   def free = filter (λ i → i < m ∨ ¬ (is_found (1⌷(i⌷c.env)))) (range c.depth)
   map (λ i → if i < m | ⊥ | give (1⌷(i⌷c.env)) 0 ["value", level i]) free
   context c.surface c.types (map now c.env) (if length free == c.depth | ⊥ | free) c.depth
 
 // each way to make the arguments has a case, found by looking at variables that stand in the way, as in Coquand (1992)
-def covered c a cs = if empty cs | wrong "no cases" | covers_all c.depth cs (flexible_all a (length (head cs).shapes)) [] 0
+def covered c a all_cs = let cs = filter (λ k → ¬ (any is_unsplit k.shapes)) all_cs: if empty cs | wrong "no case for anything else" | covers_all c.depth cs (flexible_all a (length (head cs).shapes)) [] 0
+// a shape of a type that has no end of ways to be made
+def is_unsplit p = p ≠ "x" ∧ (p.view == "open" ∨ any is_unsplit p.inner)
 def flexible_all a n = if n == 0 | [] | (let v = now a: let y = new_flexible (1⌷v): cons y (flexible_all (apply (2⌷v) y) (n - 1)))
 // `owed`: types that have to be the same, where that isn't clear yet. What they wait for is looked at too, a few times
 def covers_all k cs vs owed tries = covers_from k cs cs vs owed tries
@@ -623,7 +653,9 @@ def calls_in u t
   | ⊤ = concat (map (calls_in u) (tail t))
 // 2 if it is smaller, 1 if it is the same
 def compared a p = if a == p | 1 | (if is_part_of a p | 2 | 0)
+def parts_of_terms = extend ⊥                                // what is smaller than a term that other files have
 def is_part_of a p
+  | bound (symbol (head p)) parts_of_terms = a ∈ (eval (symbol (head p)) parts_of_terms) p
   | head p ≠ "app" ∨ ¬ (is_a_maker (leftmost_term p)) = ⊥
   | ⊤ = any (λ q → is_part_of_or_same a q) (arguments_in p [])
 def is_part_of_or_same a p = a == p ∨ is_part_of a p ∨ head a == "app" ∧ is_part_of_or_same (1⌷a) p

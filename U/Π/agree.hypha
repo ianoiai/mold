@@ -5,13 +5,16 @@ use "elaborate.hypha"
 // differently, and so is what is wrong, so neither is compared
 def is_line what g = (2⌷g) ∈ map symbol what
 def groups_of file = filter (λ g → ¬ (is_line ["use", "keywords", "grammar"] g)) (parse_file file)
-// the names that were there before are there again after each test
+// the names that were there before are there again after each test, and after the file
 def agrees file:
   set "file" file
   set "context" empty_context
   set "givens" []
   set "results" []
-  def all = concat (map (λ g → if is_line ["litmus"] g | map tried (tail (3⌷g)) | (let _ = line_of file g: [])) (groups_of file))
+  def names = table "entries"
+  set "entries" (extend names)
+  def all = concat (map (λ g → if is_line ["litmus"] g | map tried (tail (3⌷g)) | (let why = attempt (λ _ → let _ = line_of file g: ⊥) (λ why → part why 0 300): if why | [[1⌷g, why]] | [])) (groups_of file))
+  set "entries" names
   [length all, filter (λ x → x) all]
 def tried g:
   def [_, line, …ts] = g

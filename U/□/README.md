@@ -22,6 +22,7 @@ type theory (Hu and Pientka 2024), built on an older idea, ϝ's: an operative ge
 | [`demo.hypha`](demo.hypha) | examples |
 | [`code.hypha`](code.hypha) | the rules for `□`, `box` and `$` |
 | [`compare.hypha`](compare.hypha) | the rule for `same` |
+| [`small.hypha`](small.hypha), [`litmus-small.hypha`](litmus-small.hypha), [`compare-small.hypha`](compare-small.hypha) | the same on [the small checker](../Π/README.md#how-it-works-elaboratehypha), an experiment |
 
     node spore/spore.mjs gen/hypha.vau U/□/demo.hypha
 
@@ -94,3 +95,13 @@ known. `m` is the type of `yes` and `no`.
 
 `same_rule` checks `some` and `none` like any use of them, whatever those are here. In [`same.hypha`](same.hypha) they are those
 of `Maybe`.
+
+## How it works: small.hypha
+
+On the small checker, the value of `box t` is `t` as a tree of constructors, one for each way to write a term. So comparing code and matching it are
+those of data, without 菌連. Variables are indices there (de Bruijn 1972), so a tree that is put into another stays as it is. What isn't known yet
+is in the tree as it is, or under `fill`, if it is applied, and matching waits for it.
+
+A name in a pattern stands for a function of the variables it can use (Miller 1991), and it is checked again with what was found for it. Types are left
+out of the tree, but not where nothing else says them: the `λ (x : A) → b` in `(λ (x : A) → b) a` keeps its `A`, as a name for `a` is used at that
+type.

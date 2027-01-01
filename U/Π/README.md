@@ -344,11 +344,14 @@ the same one, as in Agda's `Prop` (Gilbert, Cockx, Sozeau and Tabareau 2019).
 | [`≡`](../≡/small.hypha) | 86 of 88 | irrelevant, with constructors for paths |
 | [`μ`](../μ/small.hypha) | 18 of 19 | `data` writes surface terms, which are then checked |
 | [`ν`](../ν/small.hypha) | 52 of 53 | not written with `ν`, but as new ways to make a type |
+| [`□`](../□/small.hypha) | 72 of 72 | code is a tree of constructors |
+| [`⇓`](../⇓/small.hypha) | 23 of 23, with all theories | terms as functions of hypha, and `repr` |
+| [`⇝`](../Γ/small.hypha) | 53 of 53 | a function of a context, code and an environment, and what makes these at a call |
 
 [`agree.hypha`](agree.hypha) runs today's tests and compares whether they are taken or refused, not what is printed. The four that don't agree have a
 constructor or observation with its type's parameters written, or with nothing to find them by.
 
-What is missing: bridges for all of these but `Π` and data, `□`, `⇝`, `⇓`, and `ν` for rows.
+What is missing: bridges for all of these but `Π` and data, and `ν` for rows.
 
 ## How it works: cases.hypha
 

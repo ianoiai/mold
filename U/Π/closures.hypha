@@ -26,7 +26,9 @@ def shown t
   | head t == "U" = "U " ++ show (1⌷t)
   | head t == "name" = stem (name (1⌷t))
   | head t == "square" = "?"
-  | ⊤ = "rel " ++ shown_inside (1⌷t)
+  | head t ∈ ["rel", "box", "$"] = head t ++ " " ++ shown_inside (1⌷t)
+  | ⊤ = head t ++ concat_all (map (λ u → if kind u == "list" ∧ ¬ (empty u) ∧ kind (head u) == "string" | " " ++ shown_inside u | "") (tail t))
+def concat_all ts = if empty ts | "" | head ts ++ concat_all (tail ts)
 // what other files write shorter, by the name that is called: a function of what it is given, or ⊥
 def shorter = extend ⊥
 def in_short t = let h = leftmost_term t: head h == "name" ∧ bound (1⌷h) shorter ∧ (eval (1⌷h) shorter) (arguments_in t [])
@@ -79,7 +81,9 @@ def first_case cs vs
 def matches ps vs env
   | empty ps = env
   | ⊤ = (let e = match_one (head ps) (head vs) env: if kind e == "string" | e | matches (tail ps) (tail vs) e)
-def match_one p v env = if p == "x" | append env [v] | match_shape p (now v) env
+// a shape from another file can say itself what its variable is
+def taken_as = extend ⊥
+def match_one p v env = if p == "x" | append env [v] | (if bound p.maker taken_as | (let w = (eval p.maker taken_as) p.parameters v: if w == "no" | w | append env [w]) | match_shape p (now v) env)
 def match_shape p v env
   | head v ≠ "call" ∨ ¬ (is_maker (1⌷v)) = "stuck"
   | 1⌷v == p.maker = matches p.inner (drop p.parameters (2⌷v)) env
@@ -179,10 +183,13 @@ def functions_between = ["λ", ["Π", var 0, ["λ", ["Π", var 1, ["λ", ["Π", 
 // normal terms, with `f` for `λ x → f x`. A level in a value is the same one in a term
 def normal v k = normal_now (now v) k
 def normal_now v k
+  | head v == "call" ∧ kind (1⌷v) == "symbol" ∧ bound (1⌷v) read_back = (eval (1⌷v) read_back) v k
   | head v == "call" = normal_call (normal_head (1⌷v)) (2⌷v) k
   | head v == "U" ∨ head v == "square" = v
   | head v == "Π" = ["Π", normal (1⌷v) k, ["λ", normal_body (2⌷v) k]]
   | ⊤ = short (normal_body v k) k
+// how other files read what starts with their names
+def read_back = extend ⊥
 def normal_body f k = normal (apply f ["call", k, []]) (k + 1)
 def normal_call f vs k = if empty vs | f | normal_call (app f (normal (head vs) k)) (tail vs) k
 def normal_head x = if kind x == "number" | var x | (if kind x == "list" | ["rel", normal_head (1⌷x)] | ["name", x])
