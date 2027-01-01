@@ -29,6 +29,7 @@ A line that is just an expression shows its normal form and its type.
 | [`elaborate.hypha`](elaborate.hypha), [`litmus-elaborate.hypha`](litmus-elaborate.hypha) | [a small checker](#how-it-works-elaboratehypha) on that evaluator, an experiment |
 | [`more.hypha`](more.hypha), [`litmus-more.hypha`](litmus-more.hypha) | `⊤` on the small checker |
 | [`agree.hypha`](agree.hypha) | runs today's tests on the small checker |
+| [`say.hypha`](say.hypha) | prints its values and types as today's checker does |
 
 `U/≡/`, `U/□/`, `U/Γ/`, `U/⇓/`, `U/÷/`, `U/μ/` and `U/ν/` are on top of this.
 
@@ -348,7 +349,9 @@ the same one, as in Agda's `Prop` (Gilbert, Cockx, Sozeau and Tabareau 2019).
 | [`⇓`](../⇓/small.hypha) | 23 of 23, with all theories | terms as functions of hypha, and `repr` |
 | [`⇝`](../Γ/small.hypha) | 53 of 53 | a function of a context, code and an environment, and what makes these at a call |
 
-[`agree.hypha`](agree.hypha) runs today's tests and compares whether they are taken or refused, not what is printed. Of the five that don't agree, one is
+[`agree.hypha`](agree.hypha) runs today's tests and compares whether they are taken or refused. `prints` compares the values and types
+that are printed, by [`say.hypha`](say.hypha): a variable is called by how many are around it, `x0`, and a constructor gets the parameters
+that it doesn't hold from its type. Errors and `text_in` still have the short terms, without names. Of the five that don't agree, one is
 a `codef` that goes on with other parameters, which only the small one can do. The others have a constructor or
 observation with its type's parameters written, or with nothing to find them by. [`U/refused/`](../refused) compares both on programs at random.
 

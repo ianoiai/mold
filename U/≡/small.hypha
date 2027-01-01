@@ -1,4 +1,5 @@
 use "../Π/elaborate.hypha"
+use "../Π/say.hypha"
 
 // `≡` for the small checker. `["≡", A, B, a, b]` in values: paths from `a : A` to `b : B`, which are all the same
 def core_path_type c [a, b, x, y]:
@@ -162,3 +163,7 @@ map (λ [x, f] → put typings_of (symbol x) f) [["path", core_path], ["@", core
 put runs (symbol "@") λ env t → run env (3⌷t)
 put runs (symbol "coe") run_coe
 map (λ [x, n, f] → add_notation x n f) [["≡", 2, equation], ["Path", 3, path_along], ["⟨", 2, path], ["refl", 1, refl], ["@", 2, end_of], ["~", 1, flip], ["∙", 2, joining], ["under", 2, under], ["coe", 4, coe]]
+
+def paths_near = 5
+put names_say paths λ k [a, b, x, y] → (if a == b | [paths_near, say_of (paths_near + 1) k x a ++ " ≡ " ++ say_of (paths_near + 1) k y b] | [90, words_joined ["Path", type_at 100 k a, type_at 100 k b, say_of 100 k x a, say_of 100 k y b]])
+put proofs_say paths λ _ _ → [100, "refl"]

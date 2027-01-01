@@ -10,3 +10,4 @@ litmus:
   fails "expected ⊤\n  but this is ℕ\n  here ⊤\n   and ℕ" = after "def f : ⊤ = 4"
   fails "expected ℕ\n  but this is ⊤\n  here ℕ\n   and ⊤" = after "def f : ℕ = ⋆"
   [40, []] = let _ = check_file "U/Π/Π.hypha": agrees "U/Π/litmus.hypha"
+  [20, []] = let _ = check_file "U/Π/Π.hypha": printed_alike "U/Π/litmus.hypha"

@@ -1,0 +1,73 @@
+use "elaborate.hypha"
+
+// values as today's checker prints them: `said_value k v a` is the value v of type a, where k variables are known. A variable is called by its level,
+// as `x0`. Constructors don't hold the parameters of their type, so these are read from a, and given on to what is inside
+// [how tight it holds together, text]: 100 for a word, 90 for a call, as the operator, or 0 for what goes on to the right
+def says = extend ⊥                                         // what other files add, by what a term starts with
+def said_value k v a = 1⌷(say_term k (normal v k) a)
+def say_at near k t a = let [n, text] = say_term k t a: if n < near | "(" ++ text ++ ")" | text
+def say_inside = say_at 100
+def env_of k = map level (range k)
+def say_term k t a0:
+  def a = as_functions (now a0)
+  if head t == "λ" ∧ head a == "Π"
+  | [0, "λ x" ++ show k ++ " → " ++ 1⌷(say_in (bound_as (1⌷a) k) (k + 1) (1⌷t) (apply (2⌷a) (level k)))]
+  | (if head t == "Π" | say_function_type k t | (if head t == "U" | [90, "U " ++ show (1⌷t)] | (if bound (symbol (head t)) says | (eval (symbol (head t)) says) k t a | say_call k t a)))
+// types whose values are functions, but for their name
+def like_functions = extend ⊥
+def as_functions a = if head a == "call" ∧ kind (1⌷a) == "symbol" ∧ bound (1⌷a) like_functions | now ((eval (1⌷a) like_functions) (2⌷a)) | a
+def types_said = extend ⊥                                        // of variables, by their level
+def bound_as a k = put types_said (symbol (show k)) a
+def say_in _ k t a = say_term k t a
+def is_in_it t u = t == u ∨ kind u == "list" ∧ any (is_in_it t) u
+def universe = ["U", 0]
+def say_function_type k [_, a, f]:
+  def b = (if head f == "λ" | 1⌷f | ["app", f, var k])
+  def dom = (if is_in_it (var k) b | "(x" ++ show k ++ " : " ++ 1⌷(say_term k a universe) ++ ")" | say_at 1 k a universe)
+  [0, dom ++ " → " ++ 1⌷(say_in (bound_as (run (env_of k) a) k) (k + 1) b universe)]
+def numeral t n = if t == ["name", eval (symbol "zero") numbers_by] | n | (if head t == "app" ∧ 1⌷t == ["name", eval (symbol "suc") numbers_by] | numeral (2⌷t) (n + 1) | ⊥)
+def numbers_by = extend ⊥
+def learn_numbers _ = map (λ x → put numbers_by (symbol x) (entry_of (symbol x)).own) ["zero", "suc"]
+def say_call k t a:
+  def h = leftmost_term t
+  def ts = arguments_in t []
+  def n = numeral t 0
+  if n ≠ ⊥
+  | [100, show n]
+  | (if head h == "var" | with_arguments k ("x" ++ show (1⌷h)) (eval (symbol (show (1⌷h))) types_said) ts | (if head h == "name" | say_named k (1⌷h) ts a | (let b = type_of_part k h: if b | with_arguments k (1⌷(say_term k h b)) b ts | [0, shown t])))
+// of what stands in front of what it takes: only what other files know
+def parts_typed = extend ⊥
+def type_of_part k t
+  | head t == "var" = eval (symbol (show (1⌷t))) types_said
+  | head t == "name" = eval (1⌷t) types_of_names
+  | head t == "app" = (let b = type_of_part k (1⌷t): b ∧ apply (2⌷(now b)) (run (env_of k) (2⌷t)))
+  | bound (symbol (head t)) parts_typed = (eval (symbol (head t)) parts_typed) k t
+  | ⊤ = ⊥
+// of names that other files add, and for what there is nothing to know about, by its type's name
+def names_say = extend ⊥
+def proofs_say = extend ⊥
+def say_named k u ts a = if u == symbol "irr" | say_proof k a | (if bound u names_say | (eval u names_say) k ts | say_known k u ts a)
+def say_proof k a = let v = now a: if head v == "call" ∧ kind (1⌷v) == "symbol" ∧ bound (1⌷v) proofs_say | (eval (1⌷v) proofs_say) k (2⌷v) | [100, "irr"]
+def type_at near k t = say_at near k t universe
+def say_of near k t a = say_at near k t (run (env_of k) a)
+def say_known k u ts a:
+  def f = fact u "made"
+  def b = eval u types_of_names
+  if length ts == 2 ∧ bound (symbol (stem (name u))) operators ∧ ¬ (f ∧ 0 < 1⌷f)
+  | say_operator k u ts b
+  | (if f | say_made k u ts a f b | with_arguments k (stem (name u)) b ts)
+def say_made k u ts a f b = let ps = take (1⌷f) (2⌷(result_of k a)): joined_words (append [stem (name u)] (append (said_all k (map (λ p → normal p k) ps) b) (said_all k ts (with_parameters b ps))))
+def say_operator k u [s, t] b:
+  def [n, side] = eval (symbol (stem (name u))) operators
+  def p = now b
+  def q = now (apply (2⌷p) (run (env_of k) s))
+  [n, say_at (if side == "left" | n | n + 1) k s (1⌷p) ++ " " ++ stem (name u) ++ " " ++ say_at (if side == "left" | n + 1 | n) k t (1⌷q)]
+def with_arguments k x b ts = joined_words (cons x (said_all k ts b))
+def said_all k ts b:
+  if empty ts
+  | []
+  | let p = as_functions (now b): cons (say_inside k (head ts) (1⌷p)) (said_all k (tail ts) (apply (2⌷p) (run (env_of k) (head ts))))
+def joined_words ws = [(if empty (tail ws) | 100 | 90), words_joined ws]
+def words_joined ws = if empty (tail ws) | head ws | head ws ++ " " ++ words_joined (tail ws)
+// what came of a line. `run` says its value itself
+def say_evaluated [c, t, a, …ran] = let _ = map (λ i → bound_as (i⌷c.types) i) (range c.depth): let _ = learn_numbers 0: (if empty ran | said_value c.depth (run c.env t) a | head ran) ++ " : " ++ 1⌷(say_term c.depth (normal a c.depth) universe)

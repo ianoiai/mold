@@ -1,4 +1,5 @@
 use "elaborate.hypha"
+use "say.hypha"
 
 // whether the small checker takes and refuses what the tests of a file say of today's: how many there are, and [line, what it said instead] of
 // those where it doesn't. Results are printed
@@ -26,3 +27,26 @@ def tried g:
   def got = attempt (λ _ → let _ = check_groups "text" body: ⊤) (λ why → part why 0 300)
   set "entries" before
   if (got == ⊤) == ¬ fails | ⊥ | [line, if got == ⊤ | table "results" | got]
+
+// what both print, for tests that say what it is: how many are the same, and [line, today's, the small checker's] of the others
+def prints file:
+  set "file" file
+  set "context" empty_context
+  set "givens" []
+  set "results" []
+  def names = table "entries"
+  set "entries" (extend names)
+  def all = concat (map (λ g → if is_line ["litmus"] g | map printed (filter (λ t → kind (2⌷t) == "string") (tail (3⌷g))) | (let why = attempt (λ _ → let _ = line_of file g: ⊥) (λ why → part why 0 300): if why | [[1⌷g, why]] | [])) (groups_of file))
+  set "entries" names
+  [length (filter (λ x → x == ⊤) all), filter (λ x → x ≠ ⊤) all]
+def printed g:
+  def [_, line, text, …said] = g
+  def body = (if head said == symbol "=" | [append [symbol "#%group", line] (tail said)] | tail (head said))
+  def before = table "entries"
+  set "entries" (extend before)
+  set "evaluated" ⊥
+  def got = attempt (λ _ → let _ = check_groups "text" body: say_evaluated (table "evaluated")) (λ why → part why 0 300)
+  set "entries" before
+  got == text ∨ [line, text, got]
+// the lines that aren't the same
+def printed_alike file = let [n, others] = prints file: [n, map head others]

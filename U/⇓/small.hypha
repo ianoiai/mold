@@ -1,5 +1,6 @@
 use "../../hypha/language.hypha"
 use "../Π/elaborate.hypha"
+use "../Π/say.hypha"
 
 // `run` and `repr` on closures: a term as functions of hypha. `["made", c, xs]` is what constructor c makes, if nothing else stands for it
 def reprs = extend ⊥                                        // what stands for a definition or a constructor
@@ -53,10 +54,13 @@ def taken_apart _ c x:
   def d = 2⌷(fact c "made")
   def v = (if bound d views | (eval d views) x | x)
   if kind v == "list" ∧ length v == 3 ∧ head v == "made" | v | wrong ("repr " ++ stem (name d) ++ " is missing, to take " ++ show v ++ " apart")
+// how many times `suc` was made from `zero`, or ⊥
+def host_number v n = if kind v == "list" ∧ length v == 3 ∧ head v == "made" | (if 1⌷v == (entry_of (symbol "zero")).own | n | (if 1⌷v == (entry_of (symbol "suc")).own | host_number (head (2⌷v)) (n + 1) | ⊥)) | ⊥
 def host_text v
+  | host_number v 0 ≠ ⊥ = show (host_number v 0)
   | v == "irr" = v
   | kind v == "function" = "a function"
-  | kind v == "list" ∧ length v == 3 ∧ head v == "made" = stem (name (1⌷v)) ++ concat_texts (map (λ x → " " ++ (let w = host_text x: if kind x == "list" ∧ length x == 3 ∧ ¬ (empty (2⌷x)) | "(" ++ w ++ ")" | w)) (2⌷v))
+  | kind v == "list" ∧ length v == 3 ∧ head v == "made" = stem (name (1⌷v)) ++ concat_texts (map (λ x → " " ++ (let w = host_text x: if kind x == "list" ∧ length x == 3 ∧ ¬ (empty (2⌷x)) ∧ host_number x 0 == ⊥ | "(" ++ w ++ ")" | w)) (2⌷v))
   | ⊤ = show v
 
 add_command "run" λ ts:
@@ -64,7 +68,8 @@ add_command "run" λ ts:
   def [t, a] = infer empty_context (expression_of ts)
   finished 0
   core empty_context t
-  def v = attempt (λ _ → host_text (host [] t)) (λ why → if starts_with "run can't do" why | shown (normal (run [] t) 0) | wrong why)
+  def v = attempt (λ _ → host_text (host [] t)) (λ why → if starts_with "run can't do" why | (let _ = learn_numbers 0: said_value 0 (run [] t) a) | wrong why)
+  set "evaluated" [empty_context, t, a, v]
   set "results" (append (table "results") [v])
 def starts_with s t = part t 0 (size s) == s
 // for all that is run from here on

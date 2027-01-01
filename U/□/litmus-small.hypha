@@ -16,3 +16,5 @@ litmus:
   // the type of what is bound right there is part of the code
   ["box zero", "box (suc (suc (suc (suc (suc zero)))))"] = check_text "data Yes : U 0\n  | yes : Yes\ndef second : □ ℕ → □ ℕ\n  | (box ((λ (x : ℕ) → suc a) b)) = b\n  | c = box 0\nsecond (box ((λ (x : Yes) → 1) yes))\nsecond (box ((λ (x : ℕ) → 1) 5))"
   [72, []] = agrees "U/□/litmus.hypha"
+  // and prints the same, but for names of functions, and what `repr` gives
+  [36, [26, 136, 228]] = printed_alike "U/□/litmus.hypha"

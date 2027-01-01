@@ -10,3 +10,5 @@ litmus:
   ["n_s2 𝔹 (⇒ 𝔹 𝔹) 𝔹 (n_k0 𝔹 (⇒ 𝔹 𝔹)) (n_k0 𝔹 𝔹)", "n_tt", "n_ff"] = read "U/≡/nbe.hypha"
   // a constructor doesn't take the parameters of its type
   [88, [[211, "something is left out here that can't be found"], [216, ["cons zero (suc (suc (suc (suc (suc (suc (suc zero))))))) nil"]]]] = let _ = prelude 0: agrees "U/≡/litmus.hypha"
+  // and prints the same, but for names of functions
+  [26, [211, 243]] = let _ = prelude 0: printed_alike "U/≡/litmus.hypha"

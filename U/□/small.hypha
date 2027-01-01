@@ -1,4 +1,5 @@
 use "../Π/elaborate.hypha"
+use "../Π/say.hypha"
 
 // `□` on closures. Code is a tree of constructors, one for each way to write a term, so comparing and matching are those of data. Variables
 // are indices there (de Bruijn 1972): a tree that is put into another stays as it is. What isn't known yet is in the tree as it is
@@ -17,7 +18,6 @@ def leaf table_of key what = ["call", way table_of key what, []]
 def at i = leaf by_text (symbol ("at " ++ show i)) ["at", i]
 def node what xs = ["call", way by_text (symbol ("node " ++ what)) ["node", what], xs]
 def is_way v = head v == "call" ∧ kind (1⌷v) == "symbol" ∧ bound (1⌷v) ways ∧ eval (1⌷v) ways
-def is_term t = kind t == "list" ∧ ¬ (empty t) ∧ kind (head t) == "string"
 
 // a code applied to another, where the first isn't known yet
 def fill_rule f0 a = let f = now f0: is_way f == ["node", "λ"] ∧ put_in_tree 0 a (head (2⌷f))
@@ -186,3 +186,8 @@ put pattern_readers (symbol "box") read_pattern
 put parts_of_terms (symbol "box") λ t → (let b = without_λ (1⌷t): if head b == "$" ∨ head b == "app" ∧ head (leftmost_term b) == "$" | [] | spliced b)
 def without_λ t = if head t == "λ" | without_λ (1⌷t) | t
 def spliced t = if head t == "$" | [1⌷t] | (if is_term t | concat (map spliced (filter is_term (tail t))) | [])
+
+put names_say code_type λ k [a] → [90, "□ " ++ type_at 100 k a]
+put says (symbol "box") λ k t a → [90, "box " ++ say_at 100 k (1⌷t) (head (2⌷a))]
+put parts_typed (symbol "$") λ k t → (let b = type_of_part k (1⌷t): b ∧ head (2⌷(now b)))
+put says (symbol "$") λ k t a → [90, "$ " ++ say_at 100 k (1⌷t) (boxed_type a)]

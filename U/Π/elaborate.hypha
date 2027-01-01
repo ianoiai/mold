@@ -290,7 +290,7 @@ def concat_texts ts = if empty ts | "" | head ts ++ concat_texts (tail ts)
 def differ s t
   | s == t = []
   | head s ≠ head t ∨ ¬ (has_parts s) = [[s, t]]
-  | ⊤ = concat (zip differ (tail s) (tail t))
+  | ⊤ = concat (zip differ (parts s) (parts t))
 // a type, and the number of its universe
 def a_type c s
   | head s == "_" = [new_gap c "type", 0]
@@ -375,7 +375,7 @@ def finished _:
 def refresh x:
   def [n, t] = eval x (eval found_now state)
   if mentions_found t | put (eval found_now state) x [n, normal (run (map level (range n)) t) n] | ⊥
-def mentions_found t = head t == "name" ∧ is_found (1⌷t) ∨ head t == "name" ∧ is_open (1⌷t) ∧ wrong "something is left out that can't be found" ∨ has_parts t ∧ any mentions_found (tail t)
+def mentions_found t = head t == "name" ∧ is_found (1⌷t) ∨ head t == "name" ∧ is_open (1⌷t) ∧ wrong "something is left out that can't be found" ∨ has_parts t ∧ any mentions_found (parts t)
 
 // which givens a definition uses, and the same with only those
 def mark_used seen m t
@@ -605,7 +605,7 @@ def settled_context m c:
 set "later" []
 def check_later c f = set "later" (append (table "later") [[c.depth, f]])
 def known_part n c = if any (λ v → has_level_from n (normal v c.depth)) (take n c.env) | wrong "what this pattern is about is decided later" | context [] (take n c.types) (take n c.env) (if c.free | filter (< n) c.free | ⊥) n
-def has_level_from n t = head t == "var" ∧ n ≤ 1⌷t ∨ has_parts t ∧ head t ≠ "λ" ∧ head t ≠ "Π" ∧ any (has_level_from n) (tail t)
+def has_level_from n t = head t == "var" ∧ n ≤ 1⌷t ∨ has_parts t ∧ head t ≠ "λ" ∧ head t ≠ "Π" ∧ any (has_level_from n) (parts t)
 def settled_now m c:
   def free = filter (λ i → i < m ∨ ¬ (is_found (1⌷(i⌷c.env)))) (range c.depth)
   map (λ i → if i < m | ⊥ | give (1⌷(i⌷c.env)) 0 ["value", level i]) free
@@ -794,12 +794,14 @@ add_command "bridge" λ xs → map (λ x → entry_of (symbol (name x ++ "'"))) 
 map (λ x → add_command x (declare_operator "left")) ["infix", "infixl"]
 add_command "infixr" (declare_operator "right")
 map (λ x → add_command x (λ _ → ⊥)) ["use", "keywords", "grammar", "these"]
+// the last is in "evaluated" too: its context, term and type
 def evaluated ts:
   begin 0
   def c = table "context"
   def [t, a] = infer c (expression_of ts)
   finished 0
   core c t
+  set "evaluated" [c, t, a]
   set "results" (append (table "results") [shown (normal (run c.env t) c.depth)])
 def check_groups file gs:
   set "file" file

@@ -1,4 +1,5 @@
 use "../□/small.hypha"
+use "../Π/say.hypha"
 
 // `⇝` on closures: operatives, as functions of a context, code in it, and an environment. `["operative", f, T]` is f as one, and
 // `["operated", f]` a function again
@@ -24,7 +25,21 @@ def core_operatives c [a, f]:
   ["U", larger 1 (larger n (core_type c_next b))]
 def range_from i j = drop i (range j)
 def applied_to f xs = if empty xs | f | applied_to (if head f == "λ" ∧ length f == 2 | 1⌷f | app f (head xs)) (tail xs)
+// without what is in front, if what it gives isn't about that
+def say_operative k [a, f]:
+  def xs = map level (range_from k (k + 3))
+  def b = normal (called_with_all (run (env_of k) f) xs) (k + 3)
+  if any (λ i → is_in_it (var i) b) (range_from k (k + 3))
+  | def v = run (env_of k) a
+    map (λ [i, t] → bound_as t i) [[k, context_type], [k + 1, code_in v (level k)], [k + 2, opening (level k)]]
+    def [x, y, z] = map (λ x → "x" ++ show (1⌷x)) xs
+    [0, "ϝ " ++ x ++ " (" ++ y ++ " : " ++ type_at 0 k a ++ ") " ++ z ++ " ⇝ " ++ type_at 0 (k + 3) b]
+  | [0, type_at 1 k a ++ " ⇝ " ++ type_at 0 k (normal (called_with_all (run (env_of k) f) (map (λ _ → nothing_to_know) xs)) k)]
 def operatives = add_type "⇝" 2 core_operatives
+put names_say operatives say_operative
+put like_functions operatives λ [a, f] → function_type a f
+put parts_typed (symbol "operated") λ k t → (let b = type_of_part k (1⌷t): b ∧ as_functions (now b))
+put says (symbol "operated") λ k t a → (let b = type_of_part k (1⌷t): if b | say_term k (1⌷t) b | [0, shown t])
 put without_bridges operatives ⊤
 def parts_of_type c a = wanted_from operatives a ∨ wrong ("not an operative: this has type " ++ text_in c a)
 def operative_type c a b = calls_of ["name", operatives] [a, with_binders 3 b]
