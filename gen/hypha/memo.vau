@@ -1,0 +1,16 @@
+"18707507069db9156d17e4d6a9bd2f7edc9d888681a1c6e1f8e72159e2c29366"
+"b78865b858a419de0342be1874a79147fb3ea81d5f96315977fd703d06cfdf55"
+((#%group 1 use "lists.hypha") (#%group 3 record row (block (#%group 3 answer reads))) (#%group 5 def table_of xs) (#%group 9 def memo old) (#%group 10 def rows_in m has_ended) (#%group 15 def recalled m q again) (#%group 18 def still m q r) (#%group 21 def reads_nothing_yet m) (#%group 22 def has_read m q v) (#%group 25 def answered m q v) (#%group 28 def ask m q again make))
+(%use "lists.hypha")
+(%define row (%λ (answer) (%λ (reads) (%list answer reads))))
+(%define answer (%λ (%record) ((%runtime head) %record)))
+(%define reads (%λ (%record) ((%runtime head) ((%runtime tail) %record))))
+(%define table_of (%λ (xs) ((%λ () (%define t (extend ⊥)) ((map (%λ (%in0) ((%λ (k) ((%λ (v) (((put t) k) v)) ((%runtime head) ((%runtime tail) %in0)))) ((%runtime head) %in0)))) xs) t))))
+(%define memo (%λ (old) (table_of (%list (%list "before" (table_of old)) (%list "now" (extend ⊥)) (%list "reads" (%list))))))
+(%define rows_in (%λ (m) (%λ (has_ended) ((%λ () (%define %before%now (%list ((at "before") m) ((at "now") m))) (%define before ((%runtime head) %before%now)) (%define now ((%runtime head) ((%runtime tail) %before%now))) ((append (rows now)) (%if has_ended (%list) ((filter (%λ (%in0) ((%λ (q) (¬ ((bound q) now))) ((%runtime head) %in0)))) (rows before)))))))))
+(%define recalled (%λ (m) (%λ (q) (%λ (again) ((%λ () (%define r (%macro-∨ (%λ () ((at q) ((at "now") m))) (%λ () ((at q) ((at "before") m))))) (%macro-∧ (%λ () r) (%λ () (%macro-∧ (%λ () ((every (%λ (%in0) ((%λ (x) ((%λ (v) ((== (again x)) v)) ((%runtime head) ((%runtime tail) %in0)))) ((%runtime head) %in0)))) (reads r))) (%λ () r))))))))))
+(%define still (%λ (m) (%λ (q) (%λ (r) ((%λ () (((put ((at "now") m)) q) r) (answer r)))))))
+(%define reads_nothing_yet (%λ (m) (((put m) "reads") (%list))))
+(%define has_read (%λ (m) (%λ (q) (%λ (v) ((%λ () (((put m) "reads") ((cons (%list q v)) ((at "reads") m))) v))))))
+(%define answered (%λ (m) (%λ (q) (%λ (v) ((%λ () (((put ((at "now") m)) q) ((row v) (once ((at "reads") m)))) v))))))
+(%define ask (%λ (m) (%λ (q) (%λ (again) (%λ (make) ((%λ () (%define outside ((at "reads") m)) (%define r (((recalled m) q) again)) (%define v (%if r (((still m) q) r) ((%λ (_) (((answered m) q) (make q))) (reads_nothing_yet m)))) (((put m) "reads") outside) (((has_read m) q) v))))))))

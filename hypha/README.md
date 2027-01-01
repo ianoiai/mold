@@ -15,6 +15,7 @@ A small functional language, as keywords for [`fruiting/`](../fruiting) and func
 | [`ops-demo.hypha`](ops-demo.hypha) | the language with them |
 | [`inuse.hypha`](inuse.hypha) | the notation, extended for a file or a block |
 | [`keys.hypha`](keys.hypha) | a key for each definition, made of its code |
+| [`memo.hypha`](memo.hypha), [`litmus-memo.hypha`](litmus-memo.hypha) | answers that are kept, with what they depend on, and examples |
 | [`litmus-keys.hypha`](litmus-keys.hypha) | what changes a key, and what doesn't |
 | [`litmus-elsewhere.hypha`](litmus-elsewhere.hypha) | those about records of another file |
 
@@ -241,6 +242,17 @@ a build some of these translations are new and others old, and then nothing comp
 
 `functions` has the names of the functions among definitions. `to_compile` has, for each file, what says that it is this one, its
 environment, and its names. In `program`, `for` is what makes it: `wasm_for` or `js_for`, in its file.
+
+## How it works: memo.hypha
+
+A memo is one table: a question, its answer, and what was read on the way, each with what that gave. Questions and answers are any
+values, and `rows_in` lists them, so if they can be shown, a run can start from what the last one found. `ask m q again make` gives what
+`q` gave, or `make q`. An old answer counts if `again` gives the same for all it read. Whatever `make` takes from outside has to
+go through `has_read`, and `ask` does that itself for a question inside another. So a change goes only as far as
+it makes a difference. What takes its answers apart uses the same steps: `reads_nothing_yet`, `recalled`, then `still` or `answered`.
+
+Michie (1968) has memo functions, and keeping what was read with an answer is in Acar's self-adjusting computation (2005) and, for build
+systems, in Shake (Mitchell 2012); Mokhov, Mitchell and Peyton Jones (2018) call such rows verifying traces.
 
 ## How it works: keys.hypha
 

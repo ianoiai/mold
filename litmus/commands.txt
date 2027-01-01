@@ -109,6 +109,7 @@ $ cat > _proof.hypha <<'end'
 > def four : ℕ = twice 2
 > def other (n : ℕ) : ℕ = n + 1
 > bridge twice
+> def alike : Π (a b : ℕ) → ℕ' a b → ℕ' (twice a) (twice b) = rel twice
 > four
 > end
 > lines() { grep -oE '\("[^"]*" \(' _kept/_proof.hypha | sort > now; }
@@ -117,16 +118,19 @@ $ cat > _proof.hypha <<'end'
 > sed -i "s/a' + a'/a' * a' + 1/" _proof.hypha; again
 > sed -i 's/twice 2/twice ℕ/' _proof.hypha; again
 > sed -i 's/twice ℕ/twice 3/' _proof.hypha; again
+> sed -i 's/^bridge twice/bridge ℕ/' _proof.hypha; again
 "4 : ℕ"
-11
+12
 "4 : ℕ"
 0
 "5 : ℕ"
-4
+5
 _proof.hypha:4: expected ℕ, got U 0
 0
 "10 : ℕ"
 1
+_proof.hypha:7: no bridge for twice yet: bridge twice
+0
 $ mkdir _said; cp -R spore gen hypha mycelium fruiting _said; cd _said
 > files="hypha/inuse.hypha hypha/lists.hypha hypha/ops.hypha"
 > hypha --stale $files > before

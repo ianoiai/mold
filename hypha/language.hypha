@@ -145,7 +145,7 @@ declaration "grammar" λ s ts:
   nothing
 declaration "keywords" λ s ts:
   def [theirs, values] = load_for s ts.head
-  put keeping (symbol "spoken") (once (cons (get "stamp" theirs) (eval (symbol "spoken") keeping)))
+  put keeping "spoken" (once (cons (get "stamp" theirs) (at "spoken" keeping)))
   map (λ [x, f] → put s (symbol x) f) (eval (symbol "keywords") values)
   nothing
 def recorder k s ts:
@@ -154,7 +154,7 @@ def recorder k s ts:
 
 def loaded = extend ⊥
 def keeping = extend ⊥                                       // see U/Π/kept.hypha
-put keeping (symbol "spoken") []
+put keeping "spoken" []
 def own file = eval (symbol "own") runtime file
 def inside_of [theirs, values] s:
   def inside = extend theirs

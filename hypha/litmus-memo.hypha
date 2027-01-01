@@ -1,0 +1,30 @@
+use "memo.hypha"
+keywords "../spore/host.hypha"
+keywords "../litmus/litmus.hypha"
+host read
+
+// a sheet, where a cell is a number or the sum of others, and which cells were worked out
+def worked_out = extend ⊥
+def cell sheet m q:
+  def c = at q sheet
+  if kind c == "number"
+  | has_read m q c
+  | ask m q (now_in sheet m) λ _ → (let _ = put worked_out "cells" (cons q (at "cells" worked_out)): sum (map (cell sheet m) c))
+def now_in sheet m q = let outside = at "reads" m: let v = cell sheet m q: let _ = put m "reads" outside: v
+def sum xs = if empty xs | 0 | head xs + sum (tail xs)
+def after sheet old q:
+  put worked_out "cells" []
+  def m = memo (read old).head
+  def v = cell (table_of sheet) m q
+  [v, at "cells" worked_out, show (rows_in m ⊤)]
+def sheet a b = [["a", a], ["b", b], ["double", ["a", "a"]], ["none", ["a", "minus"]], ["minus", 0 - a], ["all", ["double", "b"]], ["over none", ["none", "b"]]]
+def told a b q old = take 2 (after (sheet a b) old q)
+def was a b q = 2⌷(after (sheet a b) "()" q)
+
+litmus:          // only what read something else than before is done again
+  [5, ["double", "all"]] = told 2 1 "all" "()"
+  [5, []] = told 2 1 "all" (was 2 1 "all")
+  [7, ["all"]] = told 2 3 "all" (was 2 1 "all")
+  [7, ["all", "double"]] = told 3 1 "all" (was 2 1 "all")
+litmus:          // and it stops where the answer is the same
+  [1, ["none"]] = told 3 1 "over none" (was 2 1 "over none")

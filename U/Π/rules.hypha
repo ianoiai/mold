@@ -147,7 +147,7 @@ def bare s x = let u = evaluate s (symbol_of x): typed u (eval u typings)
 def takes_gifts s gs xs = map (λ x → let e = bare s x: known_as s x gs [] (code e) (type_of s e)) xs
 // `use "file" {A} x`: what is given in the file, for all it defines
 def using s theirs ts:
-  (if is_on 0 | its_now "said" [its "said", key_of_line s "use" ts ∨ show (fresh 0)] | ⊥)
+  was_given (key_of_line s "use" ts ∨ show (fresh 0))
   def g = gifts_of theirs
   def bs = binders_in g.all_given
   empty bs ∧ complain s "nothing is given in this file"

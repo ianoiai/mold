@@ -1,5 +1,5 @@
-"0f43e09cc3875b5a8bcc363edb6145fbcb6c4eb3fa03e8be45f5b7636f0d8ad2"
-"d1db2474d0505ec43af7bf95c43541b09217c3a3ada47b8106c8891153ccd523"
+"46734c6fcacb24798b2d5f75aefa28554a16bacbc2baf4b24b7f6c6293688820"
+"5bf6af3eab272806ceaefdccce6b6c3a917ba4628fcec5cad9730ac79ff8aec3"
 ((#%group 1 use "language.hypha") (#%group 2 keywords "../spore/host.hypha") (#%group 5 def print_all xs) (#%group 6 def run file) (#%group 10 def functions xs) (#%group 11 def is_function x) (#%group 12 def to_compile file) (#%group 15 def code_in file) (#%group 16 def program for file files) (#%group 20 def again before file) (#%group 27 def stale program files) (#%group 33 def main args))
 (%use "language.hypha")
 (%define print_all (%λ (xs) ((map (%λ (x) ((%runtime print) (show x)))) xs)))

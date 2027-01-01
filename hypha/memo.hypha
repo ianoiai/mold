@@ -1,0 +1,33 @@
+use "lists.hypha"
+
+record row: answer reads                                     // reads: what it asked others, each with what that gave
+
+def table_of xs:
+  def t = extend ⊥
+  map (λ [k, v] → put t k v) xs
+  t
+def memo old = table_of [["before", table_of old], ["now", extend ⊥], ["reads", []]]
+def rows_in m has_ended:
+  def [before, now] = [at "before" m, at "now" m]
+  append (rows now) (if has_ended | [] | filter (λ [q, _] → ¬ (bound q now)) (rows before))
+
+// what was asked before, if all it read still gives the same: `again` asks that
+def recalled m q again:
+  def r = at q (at "now" m) ∨ at q (at "before" m)
+  r ∧ every (λ [x, v] → again x == v) r.reads ∧ r
+def still m q r:
+  put (at "now" m) q r
+  r.answer
+def reads_nothing_yet m = put m "reads" []
+def has_read m q v:
+  put m "reads" (cons [q, v] (at "reads" m))
+  v
+def answered m q v:
+  put (at "now" m) q (row v (once (at "reads" m)))
+  v
+def ask m q again make:
+  def outside = at "reads" m
+  def r = recalled m q again
+  def v = (if r | still m q r | (let _ = reads_nothing_yet m: answered m q (make q)))
+  put m "reads" outside
+  has_read m q v

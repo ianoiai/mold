@@ -251,7 +251,8 @@ the end of a type and variables for its arguments. `split_line` reads `A = a` as
 
 ## How it works: kept.hypha
 
-`./again file` runs a file as hypha does, and keeps what came of each `def` and `bridge` in `_kept/file`: its type and code, elaborated.
+`./again file` runs a file as hypha does, with a [memo](../../hypha/memo.hypha) of what came of each `def` and `bridge` in `_kept/file`. The
+question is the key of the line, the answer its type and code, elaborated, and what it read are the bridges that `bridge_of` found.
 The next time, a line with the same key is taken from there, and only the others are checked. Nothing is kept or looked up otherwise,
 and `./check` always checks everything. So `_kept` is trusted as much as the checker, and can be deleted at any time.
 
@@ -262,15 +263,13 @@ name that has no key, as one from hypha, isn't kept, nor is the second of two eq
 what they do is more than a value; they take little time.
 
 `on_line` says which line is being done, so that what it defines gets a key: the line's, and its own name. A bridge has one made of
-the key of what it is of, as `bridge f` can come of another line, and an answer also names the bridges that `bridge_of` found,
-which must be there again. In what is kept, names are written as `(%kept key)`, and `unpacked` makes new numbers for the others, as `fresh`
+the key of what it is of, as `bridge f` can come of another line. In what is kept, names are written as `(%kept key)`, and `unpacked` makes new numbers for the others, as `fresh`
 counts from the start in each run. `readable` keeps only what reads back as it was.
 
 If a run ends in an error, what was kept of the lines after it stays. Else what the run didn't use is dropped.
 
-Recording what a computation used, to do it again only if that changed, is in Acar's self-adjusting computation (2005) and, for build
-systems, in Shake (Mitchell 2012); Rust's compiler does it for its queries (Matsakis, from 2016), and Lean keeps whole files. Unison (Chiusano and
-Bjarnason, from 2013) names definitions by such keys, and never checks one twice.
+Rust's compiler keeps the answers to its queries so (Matsakis, from 2016), and Lean those of whole files. Unison (Chiusano and Bjarnason,
+from 2013) names definitions by such keys, and never checks one twice.
 
 ## How it works: gaps.hypha
 
