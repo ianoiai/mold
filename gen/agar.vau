@@ -32,7 +32,7 @@
   (list (string->symbol "⊤") ⊤) (list (string->symbol "⊥") ⊥) (list '¬ not) (list 'empty null?) (list 'head car) (list 'tail cdr) (list 'symbol string->symbol)
   (list 'name (λ (t) (if (symbol? t) (symbol->string t) (if (and (pair? t) (eq? (car t) '%id)) (symbol->string (car (cdr t))) "")))) (list 'size string-length) (list 'file_text file-text)
   (list '+ (two +)) (list '- (two -)) (list '* (two *)) (list '< (two <)) (list '== (two equal?)) (list 'identical (two eq?)) (list '++ (two string-append))
-  (list 'cons (two cons)) (list 'eval (two eval)) (list 'bound (two bound?)) (list 'append (two append)) (list 'map (two map))
+  (list 'cons (two cons)) (list 'eval (two eval)) (list 'bound (two bound?)) (list 'at (two at)) (list 'rows rows) (list 'append (two append)) (list 'map (two map))
   (list 'put (three put)) (list 'import (two import)) (list 'noted (two noted))
   (list 'char (two char)) (list 'part (three substring)) (list 'beside (two beside)) (list 'compiled (three with-version)) (list 'version version)
   (list 'operative (λ (f) (ϝ xs e ((f xs) e)))) (list 'closure (λ (f) (let ((c (closure f))) (if (pair? c) (list (car c) (cdr c)) c))))

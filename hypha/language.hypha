@@ -239,6 +239,6 @@ map (λ [x, f] → put runtime (symbol x) f) [["values_of", values_of], ["module
   , ["top", get "exports"], ["used", λ s x → (load_hypha (beside (get "name" s) x)).head], ["expressions", get "code"]
   , ["symbolic", symbolic], ["stem", λ t → part t 0 (past (λ c → c ≠ "%") t 0)]]
 map (λ x → variable hypha (symbol x)) ["⊤", "⊥", "¬", "empty", "head", "tail", "name", "symbol", "stem", "kind", "show", "symbolic", "+", "-", "*", "<", "==", "++"
-  , "cons", "eval", "bound", "append", "map", "filter", "any", "same", "extend", "put", "import", "operative", "noted", "note", "closure", "reset", "shift", "error", "attempt", "fruit", "term"
+  , "cons", "eval", "bound", "append", "map", "filter", "any", "same", "extend", "put", "at", "rows", "import", "operative", "noted", "note", "closure", "reset", "shift", "error", "attempt", "fruit", "term"
   , "expression", "group", "block", "enter", "variable", "declare", "assign", "evaluate", "known", "top", "used", "expressions", "agree", "complain", "fresh", "reference", "module"]
 put reading (symbol "load") values_of

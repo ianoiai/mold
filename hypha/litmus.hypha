@@ -175,6 +175,23 @@ litmus:          // infix keywords, let, and keywords written in hypha
   7 = attempt (λ _ → 7) (λ why → why)
   (read "(a'b 'c)").head = [symbol "a'b", [symbol "quote", symbol "c"]]
 
+def count n = if n == 0 | [] | cons n (count (n - 1))
+def table xs = let t = extend ⊥: let _ = map (λ [k, v] → put t k v) xs: t
+
+litmus:          // any value is a key, by what it is and not by how it is written
+  ["text", "number", "name", "list", "nothing", "no"]:
+    def t = table [["1", "text"], [1, "number"], [symbol "1", "name"], [[1, ["1"]], "list"], [[], "nothing"], [⊥, "no"]]
+    map (λ k → at k t) ["1", 1, symbol "1", [1, ["1"]], [], ⊥]
+  [2, [[1, 2]], [], ⊥]:
+    def t = table [[1, 1], [1, 2]]
+    [at 1 (extend t), rows t, rows (extend t), at 2 t]
+  ["first", "second"]:
+    def [f, g] = [λ x → x, λ x → x]
+    def t = table [[f, "first"], [g, "second"]]
+    [at f t, at g t]
+  ⊤ = rows (table [["a", 1], [2, 2], [[3], 3]]) == rows (table [[[3], 3], ["a", 1], [2, 2]])
+  10000 = length (rows (table (map (λ n → [[n, "x"], n]) (count 10000))))
+
 def size c = match c
   | kind c == "string" = "text"
   | ["let", x, b] ∧ b == "b" ∧ x == "x" = ["short", b]

@@ -44,6 +44,13 @@ Environments are values:
     (eval '(define secret 42) box)
     (eval 'secret box)                            ; 42
 
+They are also tables, where any value is a key. `(at k e)` is what `k` is there, or `⊥`, and `(rows e)` lists keys and values, in
+an order that depends on the keys but hardly on how they came in; not those of the environment it extends.
+
+    (define ages (extend ⊥))
+    (put ages '(ada 1815) 36)
+    (at '(ada 1815) ages)                         ; 36
+
 ## Faults
 
 `(attempt f bad)` calls `f` without operands, and `(bad why)` if something in it goes wrong. `(error why)` does, with any
@@ -76,7 +83,13 @@ rewritten once; `λ`, `let`, `cond` and `and` are made this way.
 Pairs, strings and continuations are hypha's, so `shift` here is `shift` there (Reynolds 1972). Everything that isn't in the tables
 `specials` and `primitives` is defined in ϝ itself, in `prelude`.
 
-**Environments.** `bind p v e` matches a tree of names against a value.
+**Environments** are the only tables: trees of bindings in the order of a hash of their keys, `code_for`, each `extend`ed from another
+or from nothing. A hash only says where to look, and `equal` decides, so functions and environments, which are equal to
+themselves alone, all have the same one, and a table with many of them as keys is slow. Nothing balances a tree, as
+hashes come in no order (random search trees: Hibbard 1962). Names are what is looked up most, so a key is a symbol, compared by identity
+in `look_symbol`; any other value gets one that nobody else has, with the value in a list as its label, for `look_label`. `symbols` is a
+table too, where each is found by its label. `bind p v e` matches a tree of names
+against a value.
 
 **The evaluator.** An expression is prepared once, as a function of an environment, kept in its pair. `macro f` asks `f` once for
 each place. `by_list f` is `f`, for all operands in a list, and not one at a time.

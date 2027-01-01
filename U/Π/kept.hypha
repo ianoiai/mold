@@ -14,7 +14,6 @@ def keep_answer key a:
 
 def its x = at (symbol x) keeping
 def its_now x v = put keeping (symbol x) v
-def at x table = bound x table ∧ eval x table
 def is_on _ = its "after"
 
 // what is defined, by the key of its line

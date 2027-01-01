@@ -3,8 +3,6 @@ keywords "../spore/host.hypha"
 host digest beside
 
 def is what x = is_pair x ∧ x.head == symbol what
-def at x table = bound (symbol x) table ∧ eval (symbol x) table
-def set table x v = put table (symbol x) v
 
 record line: called code within
 
@@ -21,13 +19,13 @@ def names_of store file:
         add i xs.tail
       | def id = file ++ "#" ++ show i
         def called = (if is "%define" x | name (1⌷x) | "")
-        set all id (line called (if called == "" | x | 2⌷x) scope)
-        (if called == "" | [] | set scope called (cons id (filter (λ y → (at y all).within == scope) (at called scope ∨ []))))
+        put all id (line called (if called == "" | x | 2⌷x) scope)
+        (if called == "" | [] | put scope called (cons id (filter (λ y → (at y all).within == scope) (at called scope ∨ []))))
         cons id (add (i + 1) xs.tail)
   if at file files
   | at file files
   | def known = [scope, add 0 (read file)]
-    set files file known
+    put files file known
     known
 
 def parameters ps = filter (λ p → kind p == "symbol") (leaves ps [])
@@ -60,18 +58,18 @@ def data_in e xs cs rest = if empty cs | rest | data e xs cs.head (data_in e xs 
 def keyed store:
   def [_, _, all] = store
   def [keys, numbers, lows, codes, now] = map (λ _ → extend ⊥) [1, 2, 3, 4, 5]
-  set now "count" 0
-  set now "open" []
+  put now "count" 0
+  put now "open" []
   def code_of id = at id codes
   def texts inside ps = joined (map (λ p → if kind p == "list" | texts inside (map (λ id → inside id) p) | p ++ " ") ps)
   def visit id:
     def n = at "count" now
     def l = at id all
-    set now "count" (n + 1)
-    set now "open" (cons id (at "open" now))
-    set numbers id n
-    set lows id n
-    set codes id (pieces store l.within [] l.code [])
+    put now "count" (n + 1)
+    put now "open" (cons id (at "open" now))
+    put numbers id n
+    put lows id n
+    put codes id (pieces store l.within [] l.code [])
     map (λ p → if kind p == "list" | map (seen id) p | []) (code_of id)
     if at id lows == n | close id | []
   def seen id other:
@@ -79,18 +77,18 @@ def keyed store:
     | []
     | def n = at other numbers
       (if n | [] | visit other)
-      (if at other keys | [] | set lows id (smaller (at id lows) (n ∨ at other lows)))
+      (if at other keys | [] | put lows id (smaller (at id lows) (n ∨ at other lows)))
   def close id:
     def [before, rest] = split (== id) (at "open" now)
     def ids = cons id before
-    set now "open" rest.tail
+    put now "open" rest.tail
     if is_one ids ∧ ¬ (any (λ p → kind p == "list" ∧ id ∈ p) (code_of id))
-    | set keys id (digest (texts (λ x → at x keys) (code_of id)))
+    | put keys id (digest (texts (λ x → at x keys) (code_of id)))
     | def shape x = [digest (texts (λ y → at y keys ∨ "%together") (code_of x)), x]
       def order = sorted (map shape ids)
       def index y = "%" ++ show (place y (map (⌷ 1) order))
       def whole = digest (joined (map (λ [_, x] → texts (λ y → at y keys ∨ index y) (code_of x)) order))
-      map (λ x → set keys x (whole ++ index x)) ids
+      map (λ x → put keys x (whole ++ index x)) ids
   λ id:
     if at id keys | [] | visit id
     at id keys

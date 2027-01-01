@@ -2,17 +2,31 @@ use "text.hypha"
 
 struct symbol: label code_of            // code_of: its hash
 struct environment: names up            // names: a tree of bindings, in the order of hashes
-struct binding: key bound_to lower higher
+struct binding: key bound_to lower higher   // key: a symbol, or for any other value, one that has it in a list as its label
 struct operative: acts made             // acts: operands → environment → value. made: what ϝ or macro made it from, or ⊥
 struct applicative: of said             // evaluates operands, then acts as `of`. So does a function of WebAssembly
 
-def look t h b
+def code_for k
+  | is_symbol k = k.code_of
+  | is_text k = hash k 31 0 7
+  | is_int k = mixed k
+  | is_pair k = code_for_all k 7
+  | ⊤ = (if is_float k | hash (show_number k) 31 0 7 | 1)
+def code_for_all k h = if is_pair k | code_for_all k.tail (mixed (h * 31 + code_for k.head)) | mixed (h * 31 + code_for k)
+def look_symbol s h b
   | empty b = b
-  | h ≠ b.key.code_of = look t h (if h < b.key.code_of | b.lower | b.higher)
-  | ⊤ = (if same_text t b.key.label | b | look t h b.higher)
-def own s e = look s.label s.code_of e.names
-def find s e = if empty e | e | (let b = own s e: if empty b | find s e.up | b)
-def put e s v = if s == ignore | void | put_in e s v (own s e)
+  | h ≠ b.key.code_of = look_symbol s h (if h < b.key.code_of | b.lower | b.higher)
+  | ⊤ = (if s == b.key | b | look_symbol s h b.higher)
+def look_label x h b
+  | empty b = b
+  | h ≠ b.key.code_of = look_label x h (if h < b.key.code_of | b.lower | b.higher)
+  | ⊤ = (if equal x b.key.label | b | look_label x h b.higher)
+def own k e = if is_symbol k | look_symbol k k.code_of e.names | look_label [k] (code_for k) e.names
+def find k e = if empty e | e | (let b = own k e: if empty b | find k e.up | b)
+def put e k v
+  | k == ignore = void
+  | is_symbol k = put_in e k v (look_symbol k k.code_of e.names)
+  | ⊤ = let h = code_for k: put_in e (symbol [k] h) v (look_label [k] h e.names)
 def put_in e s v b:
   (if ¬ (empty b) | set_bound_to b v | (if empty e.names | set_names e (binding s v [] []) | hang (binding s v [] []) e.names))
   void
@@ -22,13 +36,18 @@ def hang new b
 def symbols = environment [] []
 def intern t:
   def h = hash t 31 0 7
-  def b = look t h symbols.names
+  def b = look_label t h symbols.names
   if empty b | (let s = symbol t h: let _ = put symbols s s: s) | b.key
 def extend e = environment [] (if is_environment e | e | [])
 def is_bound s e = ¬ (empty (find s e))
-def value s e = let b = find s e: if empty b | complain "unbound" s | b.bound_to
+def find_symbol s e = if empty e | e | (let b = look_symbol s s.code_of e.names: if empty b | find_symbol s e.up | b)
+def value s e = let b = find_symbol s e: if empty b | complain "unbound" s | b.bound_to
+def found_in k e = let b = find k e: ¬ (empty b) ∧ b.bound_to
+def rows_of e = rows_in e.names []
+def key_in b = if is_pair b.key.label | b.key.label.head | b.key
+def rows_in b rest = if empty b | rest | rows_in b.lower (cons [key_in b, b.bound_to] (rows_in b.higher rest))
 def import from to = import_all from.names to
-def import_all b to = if empty b | void | (let _ = put to b.key b.bound_to: let _ = import_all b.lower to: import_all b.higher to)
+def import_all b to = if empty b | void | (let _ = put to (key_in b) b.bound_to: let _ = import_all b.lower to: import_all b.higher to)
 def described why = if is_wrong why | join ["expected ", why.what, ", got ", show why.got] | why
 def explained why = if is_text why | why | show why
 def uncaught why = failed (explained why)
@@ -137,7 +156,7 @@ def told _ = program_arguments.inside
 def primitives _ = [["+", add], ["-", subtract], ["*", multiply], ["<", less], ["eq?", same], ["equal?", equal], ["kind", kind]
   , ["cons", cons], ["car", car], ["cdr", cdr], ["pair?", is_a_pair], ["null?", is_null], ["symbol?", is_name], ["operative?", is_ϝ]
   , ["eval", evaluate], ["wrap", wrap], ["unwrap", unwrap], ["macro", macro], ["noted", noted], ["note", note], ["closure", closure]
-  , ["extend", extend], ["put", put], ["bound?", is_bound], ["import", import], ["symbol->string", label_of], ["string->symbol", intern]
+  , ["extend", extend], ["put", put], ["bound?", is_bound], ["at", found_in], ["rows", rows_of], ["import", import], ["symbol->string", label_of], ["string->symbol", intern]
   , ["string-length", length_of], ["substring", slice], ["char", character], ["byte", letter], ["read", read_text], ["show", show], ["error", error], ["attempt", attempted]
   , ["print", print], ["write", written], ["file-text", needed], ["line", λ _ → line_from 0 []], ["beside", beside], ["digest", digest], ["arguments", told], ["program", λ _ → program.inside], ["generated", generated], ["compiled", compiled]]
 def is_a_pair x = is_pair x

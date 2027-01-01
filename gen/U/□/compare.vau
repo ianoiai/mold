@@ -1,5 +1,5 @@
-"1049567238-235150742"
-"495722768-117985272"
+"371090274-565604458"
+"557451316-374810196"
 ((#%group 1 use "../Π/rules.hypha") (#%group 2 use "code.hypha") (#%group 4 def same_code t m yes no a b) (#%group 8 def is_known v) (#%group 9 def same_rule s a b) (#%group 19 def keywords))
 (%use "../Π/rules.hypha")
 (%use "code.hypha")

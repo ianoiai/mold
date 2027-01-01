@@ -22,7 +22,8 @@ def character t i = let b = (if i < size t ∧ 0 ≤ i | byte_at t i | 0): slice
 def same_text a b = a == b ∨ size a == size b ∧ first_difference a b 0 == size a
 def first_difference a b i = if i < size a ∧ i < size b | (if byte_at a i == byte_at b i | first_difference a b (i + 1) | i) | i
 def less_text a b = let i = first_difference a b 0: i < size b ∧ (i == size a ∨ byte_at a i < byte_at b i)
-def hash t m i h = if i == size t | bits_and (h * 663608941) 1073741823 | hash t m (i + 1) (h * m + byte_at t i)
+def mixed n = bits_and (n * 663608941) 1073741823
+def hash t m i h = if i == size t | mixed h | hash t m (i + 1) (h * m + byte_at t i)
 def digest t = join [show_number (hash t 31 0 7), "-", show_number (hash t 1000003 0 7)]
 
 def number x = if float_less x 1073741824 ∧ float_less (0 - 1073741824) x | int_of x | x

@@ -1,5 +1,5 @@
-"1004516736-956566336"
-"317698684-406361916"
+"588774802-740571338"
+"707932101-200149521"
 ((#%group 1 use "../hypha/lists.hypha") (#%group 2 use "../mycelium/mycelium.hypha") (#%group 3 keywords "../spore/host.hypha") (#%group 4 keywords "../菌連/phrases.hypha") (#%group 7 def file_of s) (#%group 8 def get x s) (#%group 9 def set x v s) (#%group 10 def complain s why) (#%group 11 def oops s why) (#%group 13 def hook x s) (#%group 14 def meaning x s) (#%group 15 def variable s x) (#%group 16 def declare s x f) (#%group 17 def announces s x f) (#%group 18 def is_declaration t s) (#%group 19 def is_keyword x s) (#%group 20 def agree s t x) (#%group 21 def id x s) (#%group 22 def same a b) (#%group 29 def expression s ts) (#%group 30 def ends ts) (#%group 31 def term s ts) (#%group 38 def named s x m ts) (#%group 44 def call s f a) (#%group 45 def infix s x a b) (#%group 46 def calls s f ts) (#%group 47 def group s g) (#%group 50 def fruit s ts) (#%group 51 def fruit_after s last ts) (#%group 52 def grow s last f ts) (#%group 53 def combined s (brackets (#%group 53 what) (#%group 53 f) (#%group 53 x) (#%group 53 … more))) (#%group 54 def stopped s last f ts) (#%group 56 def ask s next last) (#%group 66 def last_of r) (#%group 67 def allows s what last next) (#%group 73 def verdict s last next) (#%group 74 def add_facts s new) (#%group 79 def stage s gs) (#%group 80 def record_code s x) (#%group 83 def announce s g) (#%group 89 def lines_in x) (#%group 90 def scoped s gs) (#%group 93 def split_at mark ts) (#%group 94 def new_scope language values file) (#%group 102 def parse_file file))
 (%use "../hypha/lists.hypha")
 (%use "../mycelium/mycelium.hypha")
@@ -8,10 +8,10 @@
 (%define set (%λ (x) (%λ (v) (%λ (s) (((put (file_of s)) (symbol x)) v)))))
 (%define complain (%λ (s) (%λ (why) (error ((++ ((get "name") s)) ((++ ":") ((++ (show ((get "line") s))) ((++ ": ") why))))))))
 (%define oops (%λ (s) (%λ (why) ((complain s) ((++ "fruit: ") why)))))
-(%define hook (%λ (x) (%λ (s) (%macro-∧ (%λ () ((bound (symbol x)) s)) (%λ () ((eval (symbol x)) s))))))
-(%define meaning (%λ (x) (%λ (s) (%macro-∧ (%λ () ((bound x) s)) (%λ () ((eval x) s))))))
-(%define variable (%λ (s) (%λ (x) (((put s) x) (%list (symbol "variable"))))))
-(%define declare (%λ (s) (%λ (x) (%λ (f) (((put s) x) f)))))
+(%define hook (%λ (x) (%λ (s) ((at (symbol x)) s))))
+(%define meaning (%λ (x) (%λ (s) ((at x) s))))
+(%define variable (%λ (s) (%λ (x) (((declare s) x) (%list (symbol "variable"))))))
+(%define declare (%λ (s) (%λ (x) (%λ (f) (%if ((== (kind x)) "symbol") (((put s) x) f) ((oops s) "expected a name"))))))
 (%define announces (%λ (s) (%λ (x) (%λ (f) (((put s) x) ((cons (symbol "%declaration")) f))))))
 (%define is_declaration (%λ (t) (%λ (s) (%macro-∧ (%λ () ((== (kind t)) "symbol")) (%λ () ((is "%declaration") ((meaning t) s)))))))
 (%define is_keyword (%λ (x) (%λ (s) ((== (kind ((meaning x) s))) "function"))))
@@ -31,7 +31,7 @@
 (%define grow (%λ (s) (%λ (last) (%λ (f) (%λ (ts) (%if (ends ts) (%list f ts) (%if (%if ((((allows s) "takes") last) (%list)) ((((allows s) "stands") (%list)) ((%runtime head) ts)) ⊥) ((%λ (%grown) ((((grow s) last) ((combined s) (%list "call" f ((%runtime head) %grown)))) ((%runtime head) ((%runtime tail) %grown)))) (((fruit_after s) (%list)) ts)) (%if ((((allows s) "takes") last) ((%runtime head) ts)) ((%λ (%grown) ((((grow s) last) ((combined s) (%list "infix" ((%runtime head) ts) f ((%runtime head) %grown)))) ((%runtime head) ((%runtime tail) %grown)))) (((fruit_after s) ((%runtime head) ts)) ((%runtime tail) ts))) ((((stopped s) last) f) ts)))))))))
 (%define combined (%λ (s) (%λ (%in0) ((%λ (what) ((%λ (f) ((%λ (x) ((%λ (more) (%if ((== what) "call") (((call s) f) x) ((((infix s) f) x) (head more)))) ((%runtime tail) ((%runtime tail) ((%runtime tail) %in0))))) ((%runtime head) ((%runtime tail) ((%runtime tail) %in0))))) ((%runtime head) ((%runtime tail) %in0)))) ((%runtime head) %in0)))))
 (%define stopped (%λ (s) (%λ (last) (%λ (f) (%λ (ts) (%if ((((allows s) "stops") last) (head ts)) (%list f ts) ((oops s) ((++ (((verdict s) last) (head ts))) ((++ " ") ((++ (name last)) ((++ " and ") (name (head ts)))))))))))))
-(%define ask (%λ (s) (%λ (next) (%λ (last) ((%λ () (%define rule ((get "rule") s)) (%define facts ((get "facts") s)) (%if (%macro-∨ (%λ () (¬ rule)) (%λ () (%macro-∧ (%λ () ((is_keyword ((⌷ 1) next)) s)) (%λ () (¬ ((any (%λ (f) ((same next) ((⌷ 1) f)))) facts)))))) "operand" ((%λ () (%define memo ((get "memo") s)) (%define key (symbol ((++ (name last)) ((++ " ") (name next))))) (%define seen (%if ((bound key) memo) ((eval key) memo) (%list))) (%define before ((first (%λ (r) (%macro-∧ (%λ () ((same next) ((⌷ 1) r))) (%λ () (%if last ((same last) (head r)) (¬ (head r))))))) seen)) (%if before (last_of before) ((%λ (v) ((%λ (_) v) (((put memo) key) ((cons (%list last next v)) seen)))) (((rule facts) last) next))))))))))))
+(%define ask (%λ (s) (%λ (next) (%λ (last) ((%λ () (%define rule ((get "rule") s)) (%define facts ((get "facts") s)) (%if (%macro-∨ (%λ () (¬ rule)) (%λ () (%macro-∧ (%λ () ((is_keyword ((⌷ 1) next)) s)) (%λ () (¬ ((any (%λ (f) ((same next) ((⌷ 1) f)))) facts)))))) "operand" ((%λ () (%define memo ((get "memo") s)) (%define key (symbol ((++ (name last)) ((++ " ") (name next))))) (%define seen (%macro-∨ (%λ () ((at key) memo)) (%λ () (%list)))) (%define before ((first (%λ (r) (%macro-∧ (%λ () ((same next) ((⌷ 1) r))) (%λ () (%if last ((same last) (head r)) (¬ (head r))))))) seen)) (%if before (last_of before) ((%λ (v) ((%λ (_) v) (((put memo) key) ((cons (%list last next v)) seen)))) (((rule facts) last) next))))))))))))
 (%define last_of (%λ (r) ((⌷ 2) r)))
 (%define allows (%λ (s) (%λ (what) (%λ (last) (%λ (next) (%if ((== what) "stands") (%macro-∨ (%λ () (%macro-≠ (%λ () last) (%λ () (%list)))) (%λ () ((== (((verdict s) ⊥) next)) "operand"))) (%if (¬ next) ⊤ (%if ((== last) (%list)) ((== what) "stops") (%if ((== next) (%list)) ((== what) "takes") (%if ⊤ ((== (((verdict s) last) next)) (%if ((== what) "takes") "take" "stop"))))))))))))
 (%define verdict (%λ (s) (%λ (last) (%λ (next) (%if ((== (kind next)) "symbol") (((ask s) ((id next) s)) (%macro-∧ (%λ () last) (%λ () ((id last) s)))) "operand")))))

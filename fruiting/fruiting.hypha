@@ -10,10 +10,10 @@ def set x v s = put (file_of s) (symbol x) v
 def complain s why = error (get "name" s ++ ":" ++ show (get "line" s) ++ ": " ++ why)
 def oops s why = complain s ("fruit: " ++ why)
 
-def hook x s = bound (symbol x) s ∧ eval (symbol x) s
-def meaning x s = bound x s ∧ eval x s
-def variable s x = put s x [symbol "variable"]
-def declare s x f = put s x f
+def hook x s = at (symbol x) s
+def meaning x s = at x s
+def variable s x = declare s x [symbol "variable"]
+def declare s x f = if kind x == "symbol" | put s x f | oops s "expected a name"
 def announces s x f = put s x (cons (symbol "%declaration") f)
 def is_declaration t s = kind t == "symbol" ∧ is "%declaration" (meaning t s)
 def is_keyword x s = kind (meaning x s) == "function"
@@ -60,7 +60,7 @@ def ask s next last:
   | "operand"
   | def memo = get "memo" s
     def key = symbol (name last ++ " " ++ name next)
-    def seen = (if bound key memo | eval key memo | [])
+    def seen = at key memo ∨ []
     def before = first (λ r → same next (1⌷r) ∧ (if last | same last r.head | ¬ r.head)) seen
     (if before | last_of before | (let v = rule facts last next: let _ = put memo key (cons [last, next, v] seen): v))
 def last_of r = 2⌷r
