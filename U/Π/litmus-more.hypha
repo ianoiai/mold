@@ -1,4 +1,5 @@
 use "more.hypha"
+use "agree.hypha"
 keywords "../../litmus/litmus.hypha"
 
 def after t = let _ = check_file "U/Π/Π.hypha": check_text t
@@ -8,3 +9,4 @@ litmus:
   ["suc (suc (suc (suc zero)))"] = after "def f (x : ⊤) : ℕ = 4\nf ⋆"
   fails "expected ⊤\n  but this is ℕ\n  here ⊤\n   and ℕ" = after "def f : ⊤ = 4"
   fails "expected ℕ\n  but this is ⊤\n  here ℕ\n   and ⊤" = after "def f : ℕ = ⋆"
+  [40, []] = let _ = check_file "U/Π/Π.hypha": agrees "U/Π/litmus.hypha"
