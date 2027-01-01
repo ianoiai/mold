@@ -316,6 +316,13 @@ code:
     def f : □ Empty = box 0
   refused "a place in code":
     def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)
+  refused "a place in code in code":
+    def p : box (box (refl 0 @ 0)) ≡ box (box (refl 0 @ 1)) = ⟨ i ⟩ box (box (refl 0 @ i))
+  refused "a place in code in a path in code":
+    def p : □ (box (refl 0 @ 0) ≡ box (refl 0 @ 1)) = box (⟨ i ⟩ box (refl 0 @ i))
+  taken "a place that code has itself":
+    def p : □ (0 ≡ 0) = box (⟨ i ⟩ (refl 0 @ i))
+    def q : □ ℕ = box (refl 0 @ 0)
   refused "the same value as the same code":
     def p : box (1 + 1) ≡ box 2 = refl (box 2)
   refused "a part of another type":
@@ -451,6 +458,16 @@ bridges:            // Reynolds 1983, Bernardy and Lasson 2011
     bridge ℕ
     bridge Bit
     bridge Empty
+  refused "data with a function from its own bridge":
+    data Bad : U 0
+      | mk : Π (x : Bad) → (Bad' x x → Empty) → Bad
+  refused "data with its own bridge, which has no constructors yet":
+    data Bad : U 0
+      | one : Bad
+      | mk : Π (x : Bad) → Bad' x x → Bad
+  refused "a function that uses its bridge":
+    def f : ℕ → ℕ
+      | n = (λ (p : ℕ' (f n) (f n)) → n) (f' n n (rel n))
   refused "unlike things are related":
     def p : Br Bit yes no = rel yes
   taken "like things are related":

@@ -17,7 +17,7 @@ are given twice. Next to a program that must be refused is often one that is onl
 the first is refused for its reason.
 
 **Programs at random** are written from their types, as Pałka, Claessen, Russo and Hughes (2011) did to test GHC: functions by cases that call
-themselves, lists, vectors, and streams and machines if asked for. `tried_program` takes today's value, and has the small checker prove that it is
+themselves, lists, vectors, and if asked for also streams and machines, code and paths (`"code"`), or the bridge of each function (`"bridge"`). `tried_program` takes today's value, and has the small checker prove that it is
 the value there too, by `this`, and that another one isn't.
 
 **One thing broken.** As in mutation testing (DeMillo, Lipton and Sayward 1978), a word or a bracket is left out, put in the place of another,
@@ -26,5 +26,9 @@ or gets a `suc`. Mostly neither checker takes the result, and if only one does, 
     print (show (try_programs 2 100 7))              how many agree, and those that don't
     print (show (broken_programs 2 100 7))           taken by both, refused by both, and by one only
     print (show (seeing_codata (λ _ → try_programs 2 100 7)))    with codata
+    print (show (with_mode "code" (λ _ → try_programs 2 100 7)))    with code and paths
+
+What random programs didn't find, and looking did: the small checker once didn't look into `box`, and a type could use its own bridge. Both are
+in `paradoxes.hypha`. So for each thing that walks over terms, go through all kinds of terms too.
 
 The last number is where the random numbers start. Both checkers can still be wrong in the same way: they were written by the same hands.

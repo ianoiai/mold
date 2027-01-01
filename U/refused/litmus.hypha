@@ -5,7 +5,7 @@ keywords "../../litmus/litmus.hypha"
 def paradoxes = "U/refused/paradoxes.hypha"
 
 litmus:
-  [121, []] = [how_many paradoxes, wrong_ones paradoxes]
+  [127, []] = [how_many paradoxes, wrong_ones paradoxes]
 
 // programs at random, and with one thing broken. More of them, with another seed: README.md
 litmus:
@@ -14,3 +14,9 @@ litmus:
 litmus:
   [12, []] = seeing_codata (λ _ → try_programs 2 12 1)
   [] = 2⌷(seeing_codata (λ _ → broken_programs 2 40 2))
+litmus:
+  [12, []] = with_mode "code" (λ _ → try_programs 2 12 1)
+  [] = 2⌷(with_mode "code" (λ _ → broken_programs 2 30 2))
+litmus:
+  [5, []] = with_mode "bridge" (λ _ → try_programs 2 5 1)
+  [] = 2⌷(with_mode "bridge" (λ _ → broken_programs 2 10 2))
