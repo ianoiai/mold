@@ -1,0 +1,114 @@
+use "../□/small.hypha"
+
+// `⇝` on closures: operatives, as functions of a context, code in it, and an environment. `["operative", f, T]` is f as one, and
+// `["operated", f]` a function again
+def library = extend ⊥
+def with_contexts file:
+  def r = check_file file
+  map (λ x → put library (symbol x) ["name", (entry_of (symbol x)).own]) ["None", "And", "first", "second", "none", "and"]
+  r
+def from x = eval (symbol x) library
+
+def context_type = boxed_type ["U", 0]
+// closures with what they need in front: A, and then G, c and r
+def code_in a g = boxed_type ["Π", opening g, always a]
+def function_type a f = ["Π", context_type, ["λ", [a, f], function_of_code]]
+def function_of_code = ["Π", app ["name", code_type] ["Π", ["$", var 2], ["λ", var 0]], ["λ", ["Π", ["$", var 2], ["λ", calls_of (var 1) [var 2, var 3, var 4]]]]]
+def in_code c a g x r = bind (bind_level (bind c g context_type) x (λ k → code_in a (level k))) r (opening (level c.depth))
+def bind_level c x f = bind c x (f (c.depth - 1))
+
+def core_operatives c [a, f]:
+  def n = core_type c a
+  def c_next = in_code c (run c.env a) 0 0 0
+  def b = applied_to f (map var (range_from c.depth c_next.depth))
+  ["U", larger 1 (larger n (core_type c_next b))]
+def range_from i j = drop i (range j)
+def applied_to f xs = if empty xs | f | applied_to (if head f == "λ" ∧ length f == 2 | 1⌷f | app f (head xs)) (tail xs)
+def operatives = add_type "⇝" 2 core_operatives
+put without_bridges operatives ⊤
+def parts_of_type c a = wanted_from operatives a ∨ wrong ("not an operative: this has type " ++ text_in c a)
+def operative_type c a b = calls_of ["name", operatives] [a, with_binders 3 b]
+
+// A ⇝ B, where B says nothing of what it gets
+add_notation "⇝" 2 λ c [s, u] _:
+  def [a, n] = a_type c s
+  def q = symbol "_"
+  def [b, m] = a_type (in_code c (run c.env a) q q q) u
+  [operative_type c a b, ["U", larger 1 (larger n m)]]
+// ϝ G (x : A) r ⇝ B, and ϝ G (x : A) r → b
+put beginnings (symbol "ϝ") λ ts:
+  (3 < length ts ∧ is_binder (1⌷ts) ∧ length (inside (1⌷ts)) == 2 ∧ name (3⌷ts) ∈ ["→", "⇝"]) ∨ wrong "expected ϝ Γ (c : A) r →"
+  def [g, x, r, arrow, …body] = ts
+  [(if is_arrow arrow | "ϝ" | "ϝ⇝"), g, head (inside x), expression_of (inside (1⌷(inside x))), r, expression_of body]
+put arrows (symbol "⇝") ⊤
+add_notation "ϝ⇝" 5 λ c [g, x, s, r, u] _:
+  def [a, n] = a_type c s
+  def [b, m] = a_type (in_code c (run c.env a) g x r) u
+  [operative_type c a b, ["U", larger 1 (larger n m)]]
+add_notation "ϝ" 5 λ c [g, x, s, r, u] want:
+  def w = wanted_from operatives want
+  def [a, _] = a_type c s
+  def v = run c.env a
+  def c_next = in_code c v g x r
+  if w
+  | let _ = same_type c (head w) v: [["operative", with_binders 3 (check c_next u (called_with_all (1⌷w) (map level (range_from c.depth c_next.depth)))), say_type c want], want]
+  | def [b, t] = infer c_next u
+    def said = operative_type c a (normal t c_next.depth)
+    [["operative", with_binders 3 b, said], run c.env said]
+put typings_of (symbol "operative") λ c [_, f, t]:
+  core_type c t
+  def v = run c.env t
+  def [a, b] = parts_of_type c v
+  core_check c f (function_type a b)
+  v
+put runs (symbol "operative") λ env t → run env (1⌷t)
+put typings_of (symbol "operated") λ c [_, f] → (let [a, b] = parts_of_type c (core c f): function_type a b)
+put runs (symbol "operated") λ env t → run env (1⌷t)
+
+// f e: what e uses is its context, as pairs (Kennaway and Sleep's director strings have it the other way around)
+record captive: its_level its_domain
+put appliers operatives λ c f v s:
+  def [a, b] = 2⌷v
+  def e = known_term c (without_gaps c.depth (check c s a))
+  finished_part e
+  def xs = captured c (free_in c.depth e) []
+  any (λ i → any (λ x → x.its_level == i) xs) (free_in c.depth (normal a c.depth)) ∧ wrong "the type of an operand can't depend on a variable in it"
+  def d = c.depth
+  def context_code = ["box", context_of d d [] xs]
+  def code = ["box", ["λ", renamed d (d + 1) (projections d (d + 1) [] xs (var d)) e]]
+  def t = calls_of ["operated", f] [context_code, code, environment xs]
+  [t, called_with_all b (map (run c.env) [context_code, code, environment xs])]
+def finished_part e = has_open e ∧ wrong "something in an operand can't be found yet"
+// with what patterns say its variables are
+def known_term c t
+  | head t == "var" ∧ 1⌷t < c.depth ∧ ¬ (is_flexible (now ((1⌷t)⌷c.env))) = normal ((1⌷t)⌷c.env) c.depth
+  | head t == "var" = t
+  | ⊤ = cons (head t) (map (λ u → if is_term u | known_term c u | u) (tail t))
+def free_in d t
+  | head t == "var" = (if 1⌷t < d | [1⌷t] | [])
+  | head t == "$" = []
+  | ⊤ = concat (map (λ u → if is_term u | free_in d u | []) (tail t))
+def captured c is done
+  | empty is = done
+  | any (λ x → x.its_level == head is) done = captured c (tail is) done
+  | ⊤:
+      def t = normal ((head is)⌷c.types) c.depth
+      core_type c t == 0 ∨ wrong "an operand can only use variables of types in U 0"
+      captured c (tail is) (append (captured c (free_in c.depth t) done) [captive (head is) t])
+// a term `d` deep as one that is `k` deep, with other terms for variables
+def renamed d k new t
+  | head t == "var" = (if d ≤ 1⌷t | var (1⌷t + (k - d)) | (let y = first (λ y → head y == 1⌷t) new: if y | 1⌷y | t))
+  | head t == "$" = t
+  | ⊤ = cons (head t) (map (λ u → if is_term u | renamed d k new u | u) (tail t))
+def context_of d k new xs
+  | empty xs = from "None"
+  | empty (tail xs) = renamed d k new (head xs).its_domain
+  | ⊤ = calls_of (from "And") [renamed d k new (head xs).its_domain, rest_of d k new xs]
+def rest_of d k new xs = ["λ", context_of d (k + 1) (cons [(head xs).its_level, var k] new) (tail xs)]
+def environment xs = if empty xs | from "none" | (if empty (tail xs) | var (head xs).its_level | calls_of (from "and") [var (head xs).its_level, environment (tail xs)])
+def projections d k new xs r
+  | empty xs = new
+  | empty (tail xs) = cons [(head xs).its_level, r] new
+  | ⊤:
+      def as = [renamed d k new (head xs).its_domain, rest_of d k new xs, r]
+      projections d k (cons [(head xs).its_level, calls_of (from "first") as] new) (tail xs) (calls_of (from "second") as)

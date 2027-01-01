@@ -1,0 +1,13 @@
+use "../□/compare-small.hypha"
+use "small.hypha"
+use "../Π/agree.hypha"
+keywords "../../litmus/litmus.hypha"
+
+def numbers = check_file "U/Π/Π.hypha"
+def contexts = with_contexts "U/Γ/context.hypha"
+
+litmus:
+  [38, []] = agrees "U/Γ/litmus.hypha"
+  // the solver proves equations by looking at their code
+  ["[[irr]]", "[[unsolved]]"] = let _ = map check_file ["U/□/same.hypha", "U/Γ/arithmetic.hypha", "U/Γ/bag.hypha", "U/Γ/solver.hypha"]: check_file "U/Γ/solver-demo.hypha"
+  [15, []] = agrees "U/Γ/litmus-solver.hypha"

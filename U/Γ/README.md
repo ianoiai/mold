@@ -14,6 +14,7 @@ Code with variables, in a context, as a library on [`U/□/`](../□); and ϝ wi
 | [`arithmetic.hypha`](arithmetic.hypha) | sums and products of numbers, and the laws of them that the solver needs |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
 | [`litmus-solver.hypha`](litmus-solver.hypha) | those of the solver |
+| [`small.hypha`](small.hypha), [`litmus-small.hypha`](litmus-small.hypha) | the same on [the small checker](../Π/README.md#how-it-works-elaboratehypha), an experiment |
 
     node spore/spore.mjs gen/hypha.vau U/Γ/demo.hypha
 
