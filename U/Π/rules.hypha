@@ -280,7 +280,8 @@ def body_at s t ps e
       equal type p.domain a ∨ are_gaps 0 ∧ meets s type p.domain a ∨ complain s (mismatch s p.domain a)
       body_at s (p.family (evaluate s (head ps).local)) (tail ps) e
 
-def universe s ts = parsed (typed (data ["U", head ts]) ["U", head ts + 1]) (tail ts)
+// the type of `U n` is `U (n + 1)`, but for a number so large that hypha has no next one, as 2^53: then it would be in itself
+def universe s ts = if kind (head ts) == "number" ∧ head ts < 1000000 | parsed (typed (data ["U", head ts]) ["U", head ts + 1]) (tail ts) | complain s "expected U and a number below 1000000"
 def product _ inside ps b = typed (products ps (code b)) ["U", largest (cons (level inside b) (map rank ps))]
 def abstraction s inside ps b = typed (lambdas ps (code b)) (evaluate s (products ps (quote type (type_of inside b) 0)))
 def function s a b:

@@ -11,6 +11,8 @@ universes:          // Girard 1972, Hurkens 1995
     def u : U 0 = U 0
   taken "a universe in the next":
     def u : U 1 = U 0
+  refused "a universe so large that it has no next one":          // 2^53, where adding 1 gives the same number
+    def u : U 9007199254740992 = U 9007199254740992
   refused "all types of U 0 in U 0":
     def u : U 0 = Π (A : U 0) → A
   refused "Hurkens's first type in the smallest universe it speaks of":

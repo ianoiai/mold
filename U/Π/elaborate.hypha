@@ -69,7 +69,7 @@ def bound_names what xs a b = if empty xs | b | [what, as_name (head xs), a, bou
 def as_name x = if kind x == "symbol" ∧ ¬ (is_binding x ∨ is_any_arrow x) | x | wrong "expected a name"
 def application_of ts
   | head ts == symbol "~" = (if empty (drop 2 ts) | ["call", ["id", symbol "~"], [atom_of (1⌷ts)]] | wrong "~ takes one thing")
-  | head ts == symbol "U" = ["U", 1⌷ts]
+  | head ts == symbol "U" = (if length ts == 2 ∧ kind (1⌷ts) == "number" ∧ 1⌷ts < 1000000 | ["U", 1⌷ts] | wrong "expected U and a number below 1000000")
   | head ts == symbol "rel" ∨ head ts == symbol "Br" = call_with ["rel", atom_of (1⌷ts)] (arguments_of (drop 2 ts))
   | ⊤ = call_with (atom_of (head ts)) (arguments_of (tail ts))
 def call_with f as = if empty as | f | ["call", f, as]

@@ -214,7 +214,7 @@ types the arguments have, and so which universe it is in. A later one's can depe
 with nothing yet in place of the rest. `fitting` is `expect`, where a former can say
 any universe.
 
-**Universes.** What is in `U 0` is also in `U 1`, as in Luo's ECC (1990), Coq and Agda's `--cumulativity`. `fits t u` asks whether
+**Universes.** `U n` is in `U (n + 1)`, for n below 1000000: 2^53 and 2^53 + 1 are the same number in hypha. What is in `U 0` is also in `U 1`, as in Luo's ECC (1990), Coq and Agda's `--cumulativity`. `fits t u` asks whether
 what is in `u` can be used where a `t` is expected. Usually they have to be equal, and a former can answer it too: for `Π`, results
 fit and what goes in is equal, as in ECC. Where that is too strict, `λ (A : U 0) → F A` will do. Parameters of a data type are equal, as in Agda.
 

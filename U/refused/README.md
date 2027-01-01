@@ -30,7 +30,7 @@ or gets a `suc`. Mostly neither checker takes the result, and if only one does, 
     print (show (with_mode "code" (λ _ → try_programs 2 100 7)))    with code and paths
 
 What random programs didn't find, and looking did: the small checker once didn't look into `box`, a type could use its own bridge, and a `codef`
-could leave out its lines if an index was codata too. All three are in `paradoxes.hypha`. So for each thing that walks over terms, go through
+could leave out its lines if an index was codata too. Both checkers took `U 9007199254740992` for its own type. All are in `paradoxes.hypha`. So for each thing that walks over terms, go through
 all kinds of terms too, and for each check, ask what it does if it looks at the wrong thing.
 
 **The long proof.** `proof_broken n seed` changes each line of it `n` times, for the small checker only: what is taken is then read, or given to
