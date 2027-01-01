@@ -1,0 +1,38 @@
+use "../Π/today.hypha"
+use "../⇓/small.hypha"
+use "../÷/small.hypha"
+use "../□/compare-small.hypha"
+use "../Γ/small.hypha"
+use "../ν/small.hypha"
+use "../Π/agree.hypha"
+
+// the same lines for both checkers: ⊥ where they are taken, or why not
+def of_data = ["../⇓/⇓.hypha", "../÷/÷.hypha", "../□/□.hypha", "../Γ/Γ.hypha", "../≡/≡.hypha"]
+def of_codata = ["../ν/ν.hypha", "../≡/≡.hypha"]
+def of_bridges = ["../⌢/⌢.hypha", "../÷/÷.hypha", "../□/□.hypha", "../≡/≡.hypha"]
+def numbers = check_file "U/Π/Π.hypha"
+def contexts = with_contexts "U/Γ/context.hypha"
+def refused_small gs:
+  def names = table "entries"
+  set "entries" (extend names)
+  def why = attempt (λ _ → let _ = check_groups "text" gs: ⊥) (λ why → if why | why | "refused")
+  set "entries" names
+  why
+def both uses gs = [refused_today uses gs, refused_small gs]
+
+// sections of [wanted, name, lines], after lines that are common to all of them
+def sections_of file = map (λ g → [name (2⌷g), map in_section (tail (3⌷g))]) (parse_file file)
+def in_section g = if 2⌷g ∈ map symbol ["refused", "taken"] | [name (2⌷g), 3⌷g, tail (4⌷g)] | ["common", "", g]
+def commons gs = concat (map (λ g → if 2⌷g == symbol "common" | tail (3⌷g) | []) gs)
+// [section, name, whether it should be taken, what today's checker says, what the small one says]
+def said_of_all file:
+  def gs = parse_file file
+  concat (map (said_of_section (commons gs)) (filter (λ g → 2⌷g ≠ symbol "common") gs))
+def said_of_section before g:
+  def gs = tail (3⌷g)
+  def lines = append before (commons gs)
+  def uses = (if 2⌷g == symbol "codata" | of_codata | (if 2⌷g == symbol "bridges" | of_bridges | of_data))
+  map (λ c → append [name (2⌷g), 3⌷c, 2⌷c == symbol "taken"] (both uses (append lines (tail (4⌷c))))) (filter (λ c → 2⌷c ≠ symbol "common") gs)
+// those where a checker doesn't do what is wanted
+def wrong_ones file = filter (λ [_, _, taken, a, b] → (a == ⊥) ≠ taken ∨ (b == ⊥) ≠ taken) (said_of_all file)
+def how_many file = length (concat (map (λ g → if 2⌷g == symbol "common" | [] | filter (λ c → 2⌷c ≠ symbol "common") (tail (3⌷g))) (parse_file file)))

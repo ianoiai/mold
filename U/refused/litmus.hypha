@@ -1,0 +1,7 @@
+use "both.hypha"
+keywords "../../litmus/litmus.hypha"
+
+def paradoxes = "U/refused/paradoxes.hypha"
+
+litmus:
+  [105, []] = [how_many paradoxes, wrong_ones paradoxes]

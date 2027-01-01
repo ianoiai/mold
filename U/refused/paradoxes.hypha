@@ -1,0 +1,439 @@
+// What proves everything must be refused, and what is next to it but harmless must be taken, so that it is refused for its reason
+
+common:
+  data Empty : U 0
+  data Bit : U 0
+    | yes : Bit
+    | no : Bit
+
+universes:          // Girard 1972, Hurkens 1995
+  refused "a universe in itself":
+    def u : U 0 = U 0
+  taken "a universe in the next":
+    def u : U 1 = U 0
+  refused "all types of U 0 in U 0":
+    def u : U 0 = Π (A : U 0) → A
+  refused "Hurkens's first type in the smallest universe it speaks of":
+    def P (A : U 1) : U 1 = A → U 0
+    def V : U 1 = Π (X : U 1) → (P (P X) → X) → P (P X)
+  taken "and in the next one":
+    def P (A : U 1) : U 1 = A → U 0
+    def V : U 2 = Π (X : U 1) → (P (P X) → X) → P (P X)
+  refused "data that has types":
+    data Big : U 0
+      | big : U 0 → Big
+  refused "data that has a thing of a large parameter":
+    data Box (A : U 1) : U 0
+      | put : A → Box A
+  taken "data that only speaks of a large parameter":
+    data Tag (A : U 1) : U 0
+      | tag : Tag A
+  refused "data that has its index":
+    data Ix : U 0 → U 0
+      | ix : Π (A : U 0) → Ix A
+  refused "data that has types, left out":
+    data Hide : U 0
+      | hide : Π {A : U 0} → A → Hide
+  refused "paths between types are large":
+    def p : U 0 = U 0 ≡ U 0
+  refused "irrelevant types are large":
+    def p : U 0 = ÷ (U 0)
+  refused "code of types is large":
+    def p : U 0 = □ (U 0)
+  refused "a large type as a small one":
+    def down (A : U 1) : U 0 = A
+  refused "a large type as a small one, in a parameter":
+    data Box (A : U 0) : U 0
+      | put : A → Box A
+    def b : U 0 = Box (U 0)
+  refused "a large argument where a small one is left out":
+    def name {A : U 0} (x : A) : U 0 = A
+    def b : U 0 = name ℕ
+  refused "functions from a large type as those from a small one":
+    def f (g : U 0 → ℕ) : U 1 → ℕ = g
+  refused "operatives are large":
+    def o : U 0 = ℕ ⇝ ℕ
+
+negative:           // Curry 1942, as data: Coquand and Paulin 1990
+  refused "data with a function from itself":
+    data Bad : U 0
+      | bad : (Bad → Empty) → Bad
+  taken "data with a function to itself":
+    data Fine : U 0
+      | leaf : Fine
+      | fine : (ℕ → Fine) → Fine
+  refused "twice to the left":
+    data Bad : U 0
+      | bad : ((Bad → Empty) → Empty) → Bad
+  refused "in a definition":
+    def Not (A : U 0) : U 0 = A → Empty
+    data Bad : U 0
+      | bad : Not Bad → Bad
+  refused "in other data":
+    data Neg (A : U 0) : U 0
+      | neg : (A → Empty) → Neg A
+    data Bad : U 0
+      | bad : Neg Bad → Bad
+  refused "in other data, as its index":
+    data Neg : U 0 → U 0
+      | neg : Π (A : U 0) → (A → Empty) → Neg A
+    data Bad : U 0
+      | bad : Neg Bad → Bad
+  refused "behind a case":
+    def F : Bit → U 0 → U 0
+      | yes A = A → Empty
+      | no A = A
+    data Bad : U 0
+      | bad : F yes Bad → Bad
+  refused "behind a case that isn't known":
+    def F : Bit → U 0 → U 0
+      | yes A = A → Empty
+      | no A = A
+    data Bad : U 0
+      | bad : Π (b : Bit) → F b Bad → Bad
+  refused "at another index":
+    data Bad : Bit → U 0
+      | bad : (Bad yes → Empty) → Bad no
+  refused "in its own parameter":
+    data Bad (A : U 0) : U 0
+      | bad : (Bad A → A) → Bad A
+  refused "in its own index":
+    data Bad : U 0 → U 0
+      | bad : Bad (Bad ℕ → Empty) → Bad ℕ
+  refused "in code":
+    data Bad : U 0
+      | bad : □ (Bad → Empty) → Bad
+  refused "where it can't be looked at":
+    data Bad : U 0
+      | bad : ÷ (Bad → Empty) → Bad
+  refused "in a path":
+    data Bad : U 0
+      | bad : ((Bad → Empty) ≡ Bad) → Bad
+  refused "in an operative":
+    data Bad : U 1
+      | bad : (Bad ⇝ Empty) → Bad
+  refused "a constructor of something else":
+    data Bad : U 0
+      | bad : Empty
+  refused "a constructor at another parameter":
+    data Bad (A : U 0) : U 0
+      | bad : A → Bad ℕ
+
+endless:            // Turing 1937
+  refused "itself":
+    def f : ℕ → Empty
+      | n = f n
+  refused "itself, as a definition":
+    def e : Empty = e
+  refused "something larger":
+    def f : ℕ → Empty
+      | n = f (suc n)
+  refused "back and forth":
+    def f : ℕ → ℕ → Empty
+      | (suc m) n = f n (suc m)
+      | 0 n = f n 0
+  taken "back and forth, but less each time":
+    def f : ℕ → ℕ → ℕ
+      | (suc m) n = f n m
+      | 0 n = n
+  refused "handed to something else":
+    def call (A : U 0) (g : ℕ → A) : A = g 0
+    def f : ℕ → Empty
+      | n = call Empty f
+  refused "under a function":
+    def f : ℕ → ℕ → Empty
+      | n = λ (m : ℕ) → f m n
+  refused "what a function gives to something larger":
+    data W : U 0
+      | w : (W → W) → W
+    0
+  refused "smaller only by a path":
+    data D : U 0
+      | d : (Empty → D) → D
+    def f (p : (Empty → D) ≡ D) : D → Empty
+      | (d g) = f p (coe p 0 1 g)
+  refused "smaller only if a call gives less":
+    def half : ℕ → ℕ
+      | n = n
+    def f : ℕ → Empty
+      | 0 = f 0
+      | (suc n) = f (half (suc n))
+  refused "where it can't be looked at":
+    def f : ℕ → ÷ Empty
+      | n = since (f n) (λ (e : Empty) → irr e)
+  refused "in a proof":
+    def f : Π (n : ℕ) → 0 ≡ 1
+      | n = f n ∙ refl 1
+  refused "in a proof that is turned around":
+    def f : Π (n : ℕ) → 0 ≡ 1
+      | n = ~ (~ (f n))
+  refused "in code that is run":
+    def f : ℕ → Empty
+      | n = $ (box (f 0))
+  refused "code of itself":
+    def f : □ ℕ → Empty
+      | (box (suc a)) = f (box (suc ($ a)))
+      | c = f c
+  refused "code under a binder isn't smaller":
+    def f : □ (ℕ → ℕ) → Empty
+      | (box (λ (x : ℕ) → a)) = f a
+  refused "in an operand":
+    def f : ℕ → Empty
+      | n = (ϝ Γ (c : Empty) r → $ c r) (f n)
+  refused "in a type":
+    def F : ℕ → U 0
+      | n = F n → Empty
+
+cases:
+  refused "one is missing":
+    def f : Bit → ℕ
+      | yes = 0
+  refused "one is missing inside":
+    def f : ℕ → ℕ → ℕ
+      | 0 n = 0
+      | (suc m) 0 = 0
+  refused "one is missing, as if an index ruled it out":
+    data At : Bit → U 0
+      | one : At yes
+      | other : Π (b : Bit) → At b
+    def f : At yes → ℕ
+      | one = 0
+  refused "a case of another type":
+    def f : Bit → ℕ
+      | 0 = 0
+      | n = 1
+  refused "patterns for more than there is":
+    def f : Bit → ℕ
+      | yes n = 0
+      | no n = 0
+  refused "a constructor that can't be here":
+    data At : Bit → U 0
+      | one : At yes
+    def f : At no → Empty
+      | one = 0
+
+paths:              // with quotients, as Altenkirch, McBride and Swierstra (2007) have them
+  refused "two constructors are the same":
+    def p : yes ≡ no = refl yes
+  refused "a path that changes inside":
+    def f (b : Bit) : b ≡ yes = refl b
+  refused "a place is no thing":
+    def n : ℕ ≡ ℕ = ⟨ i ⟩ i
+  refused "a path by looking at the place":
+    def p : 0 ≡ 1 = ⟨ i ⟩ (refl 0 @ i) + i
+  refused "a function that tells apart what is glued":
+    data I : U 0
+      | l : I
+      | r : I
+      | glue : l ≡ r
+    def f : I → ℕ
+      | l = 0
+      | r = 1
+      | glue = refl 0
+  refused "a function that says nothing of the glue":
+    data I : U 0
+      | l : I
+      | r : I
+      | glue : l ≡ r
+    def f : I → ℕ
+      | l = 0
+      | r = 1
+  taken "a function that is the same at both ends":
+    data I : U 0
+      | l : I
+      | r : I
+      | glue : l ≡ r
+    def f : I → ℕ
+      | l = 0
+      | r = 0
+      | glue = refl 0
+  refused "what is glued isn't two things":
+    data I : U 0
+      | l : I
+      | r : I
+      | glue : l ≡ r
+    data At : I → U 0
+      | here : At r
+      | never : Empty → At l
+    def f : At l → Empty
+      | (never e) = e
+  refused "nor is it so for what is made with them":
+    data Q : U 0
+      | q : ℕ → Q
+      | all : Π (m n : ℕ) → q m ≡ q n
+    data At : Q → U 0
+      | at : Π (n : ℕ) → At (q n)
+    def f : At (q 0) → ℕ
+      | (at 0) = 0
+  refused "the glue needs itself":
+    data I : U 0
+      | l : I
+      | r : I
+      | glue : l ≡ r
+    def f : I → ℕ
+      | l = 0
+      | r = 1
+      | glue = ⟨ i ⟩ f (glue @ i)
+  refused "from a type to another that isn't the same":
+    def f (x : ℕ) : Empty = coe (refl ℕ) 0 1 x
+  refused "along a path the other way":
+    def f (p : Empty ≡ ℕ) : Empty = coe p 0 1 0
+  refused "paths that don't meet":
+    def f (p : 0 ≡ 1) (q : 2 ≡ 3) : 0 ≡ 3 = p ∙ q
+  refused "all types are the same":
+    def f (A B : U 0) : A ≡ B = ⟨ i ⟩ A
+
+irrelevance:
+  refused "what can't be looked at, looked at":
+    def f (p : ÷ ℕ) : ℕ = since p (λ (n : ℕ) → n)
+  refused "what can't be looked at, by cases":
+    def f : ÷ Bit → ℕ
+      | (irr yes) = 0
+      | (irr no) = 1
+  refused "irrelevant, but nothing to show":
+    def f : ÷ Empty = irr 0
+  refused "two things by what can't be looked at":
+    data At (p : ÷ ℕ) : U 0
+      | at : At p
+    def f (n : ℕ) : n ≡ 0 = refl n
+
+code:
+  refused "a variable as code":
+    def f (n : ℕ) : □ ℕ = box n
+  refused "code that isn't":
+    def f (n : ℕ) : ℕ = $ n
+  refused "code of another type":
+    def f : □ Empty = box 0
+  refused "a place in code":
+    def p : box (refl 0 @ 0) ≡ box (refl 0 @ 1) = ⟨ i ⟩ box (refl 0 @ i)
+  refused "the same value as the same code":
+    def p : box (1 + 1) ≡ box 2 = refl (box 2)
+  refused "a part of another type":
+    def f : □ Bit → □ ℕ
+      | (box (suc a)) = a
+      | c = box 0
+  refused "a function of code that isn't there for all":
+    def f : □ ℕ → ℕ
+      | (box 0) = 0
+  refused "a variable of the code around it":
+    def f (g : ℕ → □ ℕ) : □ (ℕ → ℕ) = box (λ (x : ℕ) → $ (g x))
+
+codata:             // Coquand 1993, Abel and Pientka 2013
+  common:
+    codata Stream (A : U 0) : U 0
+      | first : Stream A → A
+      | rest : Stream A → Stream A
+  refused "nothing comes out":
+    codef s : Stream Empty
+      | (first s) = first s
+      | (rest s) = s
+  refused "nothing comes out, later":
+    codef s : Stream Empty
+      | (first s) = first (rest s)
+      | (rest s) = s
+  refused "nothing comes out, by way of something else":
+    def head_of (t : Stream Empty) : Empty = first t
+    codef s : Stream Empty
+      | (first s) = head_of s
+      | (rest s) = s
+  refused "what comes next is never there":
+    codef s : Stream ℕ
+      | (first s) = 0
+      | (rest s) = rest s
+  refused "what comes next asks itself":
+    codef s : ℕ → Stream ℕ
+      | (first (s n)) = n
+      | (rest (s n)) = s (first (s n))
+  refused "a line is missing":
+    codef s : Stream Empty
+      | (rest s) = s
+  refused "by cases, as if it was data":
+    data On : Stream ℕ → U 0
+      | on : Π (s : Stream ℕ) → On s
+    codef s : ℕ → Stream ℕ
+      | (first (s n)) = n
+      | (rest (s n)) = s n
+    def f : Stream ℕ → ℕ
+      | (s n) = n
+  refused "always less":
+    def f : Stream ℕ → Empty
+      | s = f (rest s)
+  refused "codata with a function from itself":
+    codata Bad : U 0
+      | bad : Bad → Bad → Empty
+  refused "codata with a function from itself, in front":
+    codata Bad : U 0
+      | bad : (Bad → Empty) → Bad → Empty
+  refused "codata in data with a function from it":
+    codata Neg (A : U 0) : U 0
+      | neg : Neg A → A → Empty
+    data Bad : U 0
+      | bad : Neg Bad → Bad
+  refused "codata that has types":
+    codata Any : U 0
+      | any : Any → U 0
+  refused "codata that has a thing of a large parameter":
+    codata Any (A : U 1) : U 0
+      | any : Any A → A
+  refused "codata for all types, too small":
+    codata All : U 0
+      | all : All → Π (A : U 0) → A → A
+  refused "codata at another parameter":
+    codata Bad (A : U 0) : U 0
+      | bad : Bad ℕ → A
+  refused "codata that isn't taken":
+    codata Bad : U 0
+      | bad : ℕ → Bad
+  refused "two that look the same, by looking":
+    codef ones : Stream ℕ
+      | (first ones) = 1
+      | (rest ones) = ones
+    codef more : Stream ℕ
+      | (first more) = 1
+      | (rest more) = ones
+    def p : ones ≡ more = refl ones
+
+bridges:            // Reynolds 1983, Bernardy and Lasson 2011
+  common:
+    bridge ℕ
+    bridge Bit
+    bridge Empty
+  refused "unlike things are related":
+    def p : Br Bit yes no = rel yes
+  taken "like things are related":
+    def p : Br Bit yes yes = rel yes
+  refused "every relation has everything":
+    def p (A B : U 0) (R : A → B → U 0) (a : A) (b : B) : R a b = rel a
+  refused "a relation between types as a proof":
+    def p : Br (U 0) ℕ Bit = rel ℕ
+  refused "all numbers are related":
+    def p (m n : ℕ) : Br ℕ m n = rel m
+  refused "a function related to another":
+    def other : Bit → Bit
+      | yes = no
+      | no = yes
+    def one : Bit → Bit
+      | b = b
+    bridge other
+    bridge one
+    def p : Br (Bit → Bit) one other = rel one
+  refused "a bridge of something endless":
+    def f : ℕ → Empty
+      | n = f n
+    bridge f
+  refused "code is read, so it isn't the same for all types":
+    def f : □ ℕ → Bit
+      | (box 0) = yes
+      | c = no
+    bridge f
+    def p : Br (□ ℕ → Bit) f f = rel f
+  refused "what is glued is related as two things":
+    data I : U 0
+      | l : I
+      | r : I
+      | glue : l ≡ r
+    bridge I
+    def p : Br I l r = rel l
+  refused "data with the bridge of itself":
+    data Bad : U 0
+      | bad : (Br (U 0) Bad Empty) → Bad

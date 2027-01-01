@@ -39,7 +39,7 @@ def looked_before d m c b sizes:
     | let _ = has_none d c.depth dom: looked_before d m c_next rest (append sizes [core_type c (1⌷b)])
     | def is = map (λ w → normal w c.depth) (2⌷dom)
       def n = 1⌷(eval d facts)
-      take n is == map var (range_from (m - n) m) ∨ wrong "an observation must take the type itself with its parameters"
+      is_itself c.depth (m - n) (take n (2⌷dom)) ∨ wrong "an observation must take the type itself with its parameters"
       map (λ i → i⌷sizes == 0 ∨ var (m + i) ∈ is ∨ wrong "an observation can only take what is small, or an index") (range (length sizes))
       looked_after d (take n is) c_next rest
 def range_from i j = drop i (range j)

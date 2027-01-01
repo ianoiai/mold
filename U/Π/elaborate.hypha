@@ -99,13 +99,13 @@ def entry_of x
   | bound x (table "entries") = eval x (table "entries")
   | is_primed x = (let n = name x: let e = entry_of (symbol (part n 0 (size n - 1))): let e_next = entry (bridged e.own) [] [] "": let _ = put (table "entries") x e_next: e_next)
   | ⊤ = wrong ("unknown: " ++ name x)
+def without_bridges = extend ⊥                              // names that `rel` can't look into yet
 def primed u = unique (symbol (stem (name u) ++ "'"))
 def across_type a v = apply (apply (bridge_of_value a) v) v
 def bridged u:
   bound u without_bridges ∧ wrong ("no bridge yet for " ++ stem (name u))
   bound u names_of_bridges ∨ make_bridge u ∨ bridged_term u
   eval u names_of_bridges
-def without_bridges = extend ⊥
 def bridged_term u:
   def v = eval u values_of_names
   put names_of_bridges u (introduce (primed u) (across_type (eval u types_of_names) v) (bridge_of_value v))
@@ -115,6 +115,7 @@ def make_bridge u:
   def f = bound u facts ∧ eval u facts
   if ¬ f | ⊥ | (if head f == "made" | (let _ = make_bridge (2⌷f): bound u names_of_bridges) | (if bound u names_of_bridges | ⊤ | bridge_with_facts u f))
 def bridge_with_facts u f:
+  (if head f == "data" | any (λ x → is_path (eval x facts)) (2⌷f) ∧ wrong ("no bridge yet for " ++ stem (name u) ++ ", as it has paths") | ⊥)
   def all = cons u (if head f == "data" | 2⌷f | [])
   map (λ x → put names_of_bridges x (put_program (primed x))) all
   map (λ x → introduce (eval x names_of_bridges) (across_type (eval x types_of_names) (as_maker x)) ["call", eval x names_of_bridges, []]) all
@@ -154,6 +155,7 @@ def typed_by = extend ⊥                                      // of a name that
 def add_name x n its_type:
   def u = unique (symbol x)
   introduce u ["U", 0] ["call", u, []]
+  put without_bridges u ⊤
   put typed_by u [n, its_type]
   u
 def add_type x n its_type = let u = add_name x n its_type: let _ = put makers u ⊤: u
@@ -207,7 +209,7 @@ def infer_plainly c s
   | head s == "_" = wrong "what is _ here?"
   | ⊤ = wrong "{} is for what can be left out"
 def called_in s = if head s == "call" | s.tail | [s, []]
-def is_made c h = head h == "id" ∧ local c (1⌷h) == ⊥ ∧ fact (entry_of (1⌷h)).own "made"
+def is_made c h = head h == "id" ∧ ¬ (is_noted c h) ∧ local c (1⌷h) == ⊥ ∧ fact (entry_of (1⌷h)).own "made"
 // here a constructor is given its parameters too. Its bridge takes each thing three times
 def infer_rel_made c e as:
   def p = 1⌷(fact e.own "made")
@@ -420,6 +422,7 @@ def give_all ts:
   begin 0
   def c = table "context"
   def p = telescope c ts []
+  empty p.rest ∨ wrong "expected given (x : A) ..."
   finished 0
   zip (λ t i → core_type (first_of i p.under) t) p.terms (map (+ c.depth) (range (length p.terms)))
   set "context" p.under
@@ -732,8 +735,10 @@ def marks_for_type i t marks = if empty marks | [] | (let b = 1⌷(2⌷t): cons 
 def makes_its_own m u k b:
   def w = result_of k b
   def e = bound (symbol "ends") hooks ∧ (eval (symbol "ends") hooks) w
-  def is_its_own v = (let v_now = now v: head v_now == "call" ∧ 1⌷v_now == u ∧ map (λ x → normal x k) (take (k - m) (2⌷v_now)) == map (λ i → var (m + i)) (range (k - m)))
+  def is_its_own v = (let v_now = now v: head v_now == "call" ∧ 1⌷v_now == u ∧ is_itself k m (take (k - m) (2⌷v_now)))
   (if e | is_its_own (head e) ∧ is_its_own (1⌷e) | is_its_own w) ∨ wrong "a constructor must make its own data type"
+// things that are all the same are written as one
+def is_itself k m vs = all (λ i → (i⌷vs) == nothing_to_know ∨ normal (i⌷vs) k == var (m + i)) (range (length vs))
 def is_right_size v n = head v == "U" ∧ n ≤ 1⌷v ∨ wrong "too big for its universe"
 def is_positive u k a:
   def v = now a
@@ -782,10 +787,11 @@ add_command "infixr" (declare_operator "right")
 map (λ x → add_command x (λ _ → ⊥)) ["use", "keywords", "grammar", "these"]
 def evaluated ts:
   begin 0
-  def [t, a] = infer empty_context (expression_of ts)
+  def c = table "context"
+  def [t, a] = infer c (expression_of ts)
   finished 0
-  core empty_context t
-  set "results" (append (table "results") [shown (normal (run [] t) 0)])
+  core c t
+  set "results" (append (table "results") [shown (normal (run c.env t) c.depth)])
 def check_groups file gs:
   set "file" file
   set "context" empty_context

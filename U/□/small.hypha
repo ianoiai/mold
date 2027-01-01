@@ -12,7 +12,7 @@ def boxed_type a = ["call", code_type, [a]]
 def ways = extend ⊥                                         // what each says
 def by_text = extend ⊥
 def by_name = extend ⊥
-def way table_of key what = once table_of key λ _ → (let x = unique (symbol "code"): let _ = put ways x what: let _ = put makers x ⊤: let _ = put read_back x read_code: x)
+def way table_of key what = once table_of key λ _ → (let x = unique (symbol "code"): let _ = put ways x what: let _ = put makers x ⊤: let _ = put without_bridges x ⊤: let _ = put read_back x read_code: x)
 def leaf table_of key what = ["call", way table_of key what, []]
 def at i = leaf by_text (symbol ("at " ++ show i)) ["at", i]
 def node what xs = ["call", way by_text (symbol ("node " ++ what)) ["node", what], xs]
