@@ -1,5 +1,5 @@
-"3db27f1e3665cfab68d27badc8ac29d86af9b6251d02b7a31c6eac296ed73b8d"
-"ba8fc7d1b674656ff0d3ec11a686d0b80d0093de09dee2a6ff1bcb2b2917c5fc"
+"07fb65bb6c6a33b8daa4f94f928ae0f9cf0197d83cb936715c698ec8a218613e"
+(("text" "688367488089853552424b0c1367005d1cd7cb83c0809720cc57046a200b27d2") ("ops.hypha" "dfda16d5e9a0b8bc0abe8132224a3434652033e8f868b9c3290954860a0233b3"))
 ((#%group 1 grammar "ops.hypha" infixl infixr infix) (#%group 3 infixl * ~ over +) (#%group 4 infixl + ~ over ==) (#%group 5 infixl - ~ like +) (#%group 6 infixr ++ ~ over ==) (#%group 7 infix ==) (#%group 8 infix < ~ like ==) (#%group 9 infix ≠ ~ like ==) (#%group 10 infix ≤ ~ like ==) (#%group 11 infix ∈ ~ like ==) (#%group 12 infixr ∧ ~ over ∨ ~ under ==) (#%group 13 infixr ∨ ~ under ==) (#%group 14 infixr $ ~ under ∨) (#%group 15 infixr ∘ ~ over $) (#%group 17 def $ f x) (#%group 18 def ∘ f g x) (#%group 20 macro ∧ a b) (#%group 21 macro ∨ a b) (#%group 22 macro ≠ a b) (#%group 23 macro ≤ a b) (#%group 24 def ∈ x xs))
 (%define $ (%λ (f) (%λ (x) (f x))))
 (%define ∘ (%λ (f) (%λ (g) (%λ (x) (f (g x))))))

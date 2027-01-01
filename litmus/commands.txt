@@ -136,9 +136,13 @@ $ mkdir _said; cp -R spore gen hypha mycelium fruiting _said; cd _said
 > hypha --stale $files > before
 > echo '// said' >> hypha/lists.hypha; hypha --stale $files | diff before -
 > echo 'infixl ⊕ ~over +' >> hypha/lists.hypha; hypha --stale $files | diff before - | grep -c '^>'
+> printf 'def two = 2\n' > a.hypha; printf 'use "a.hypha"\ntwo\n' > b.hypha
+> hypha --translate b.hypha > gen/b.vau
+> mv a.hypha c.hypha; sed -i 's/"a/"c/' b.hypha; hypha --stale b.hypha b.hypha | tail -1
 2a3
 > hypha/lists.hypha
 2
+b.hypha
 $ for f in lists ops prelude language; do
 >   mkdir _$f; cp -R spore gen hypha mycelium fruiting _$f
 >   sed '1s/"/"new /' gen/hypha/$f.vau > _$f/gen/hypha/$f.vau

@@ -1,5 +1,5 @@
-"026837559752412e1d5145906db99816bfdd922a8e45a44fef548ae06ae66dc4"
-"37f1bbeda75d557ebd0794d1edd652f2af057d535a3567549c6e38507e83a1be"
+"62074c3abea498f4de77be8779b80dffbea135a7f9cad9ee04555002b7788d93"
+(("text" "b7874129bc72b6327fdbf3295c0c802a0e016f38ee378afc8e26821334201a6b") ("search.hypha" "e667c23dff7fa255baeea26d90cfbd745d19c978295ff863b43df8783f48712d") ("../hypha/lists.hypha" "5a037ee7228faec4515d06f34a1536526d5b1ca6263fae863001fc8484f19067"))
 ((#%group 1 use "../hypha/lists.hypha") (#%group 2 use "search.hypha") (#%group 4 def waiting g) (#%group 5 def all_of s gs) (#%group 6 def fresh_rule s ts) (#%group 7 def making what s ts) (#%group 14 def either_rule s ts) (#%group 15 def alternatives s bs) (#%group 16 def keywords))
 (%use "../hypha/lists.hypha")
 (%use "search.hypha")

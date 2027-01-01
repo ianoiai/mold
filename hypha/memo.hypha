@@ -11,10 +11,12 @@ def rows_in m has_ended:
   def [before, now] = [at "before" m, at "now" m]
   append (rows now) (if has_ended | [] | filter (λ [q, _] → ¬ (bound q now)) (rows before))
 
+def stands again reads = every (λ [x, v] → again x == v) reads
+
 // what was asked before, if all it read still gives the same: `again` asks that
 def recalled m q again:
   def r = at q (at "now" m) ∨ at q (at "before" m)
-  r ∧ every (λ [x, v] → again x == v) r.reads ∧ r
+  r ∧ stands again r.reads ∧ r
 def still m q r:
   put (at "now" m) q r
   r.answer

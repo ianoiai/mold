@@ -1,5 +1,5 @@
-"5da352b9b2329d153732b588cbfe1b5825eff1593c34eef2ab94c369b4b6c8dc"
-"7397990e6f1edfdc37e791b7cc4af1f713998ae51ba88a04d0cda85f3b108434"
+"dada15e3be6ddf5c00bee20fa349a84fb1a68992564724939ac77de976c77d1f"
+(("text" "7239db7686e56fc6ccdd64d56fedf353b247ea2994559e5b46b7ea62ed764aa3") ("../../菌連/phrases.hypha" "0da1e992905526b640e69126a6cf1a0eef44b32f36889d2cdee07030ad2bdd20") ("../../spore/host.hypha" "85bb3a98593448d71ca2b4c5d5d6b591d125faf65522c4dc63a6868ddbd9a12b") ("values.hypha" "2268be8cbaf19b7b307eb353e005739099feedb4c7fe9806b173f67fd4bfc619"))
 ((#%group 1 use "values.hypha") (#%group 2 keywords "../../spore/host.hypha") (#%group 3 keywords "../../菌連/phrases.hypha") (#%group 6 def type_text s t) (#%group 7 def text s c) (#%group 8 def between s last next t) (#%group 9 def as_seen c) (#%group 10 def first_of c) (#%group 11 def tree s c0) (#%group 12 def tree_of s c) (#%group 22 def is_infix s c) (#%group 23 def named_data (brackets (#%group 23 n) (#%group 23 … xs))) (#%group 24 def operator o a b) (#%group 25 def typed_name x a) (#%group 28 def mentions x c) (#%group 29 def numeral c0 n) (#%group 30 def numeral_of c n))
 (%use "values.hypha")
 (%define type_text (%λ (s) (%λ (t) ((text s) (((quote type) t) 0)))))

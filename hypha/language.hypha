@@ -1,5 +1,6 @@
 use "lists.hypha"
 use "../fruiting/fruiting.hypha"
+use "memo.hypha"
 keywords "../spore/host.hypha"
 host read part size digest file_text generated compiled beside runtime started
 
@@ -129,7 +130,7 @@ def readers fields rest = if empty fields | [] | cons [symbol "%define", fields.
 
 def nothing _ = []
 declaration "syntax" λ s ts:
-  depend s (digest (file_text (beside (get "name" s) ts.head)))
+  depend s ["text", ts.head]
   nothing
 declaration "use" λ s ts:
   def [theirs, _] = load_for s ts.head
@@ -163,11 +164,15 @@ def inside_of [theirs, values] s:
   set "name" (get "name" s) inside
   set "line" (get "line" s) inside
   inside
-def depend s stamp = set "uses" (get "uses" s ++ stamp) s
+def depend s q = set "uses" (cons [q, found (get "name" s) q] (get "uses" s)) s
+// what a translation asked: the text of a file, or the stamp of one that it uses
+def found file q
+  | q == "text" = digest (file_text file)
+  | is_pair q = digest (file_text (beside file (1⌷q)))
+  | ⊤ = get "stamp" (load_hypha (beside file q)).head
 def load_for s x:
-  def module = load_hypha (beside (get "name" s) x)
-  depend s (get "stamp" module.head)
-  module
+  depend s x
+  load_hypha (beside (get "name" s) x)
 def load_hypha file:
   def key = symbol file
   if bound key loaded
@@ -181,9 +186,8 @@ def load_hypha file:
 def evaluated s xs e:
   map (λ x → eval x e) (compiled (get "stamp" s) xs e)
   e
-def source_of file s = digest (get "uses" s ++ file_text file)
 def stamped file s xs:
-  (if get "stamp" s | [] | set "stamp" (digest (get "uses" s ++ show [without_lines (declarations file s), xs])) s)
+  (if get "stamp" s | [] | set "stamp" (digest (show [map (⌷ 1) (get "uses" s), without_lines (declarations file s), xs])) s)
   get "stamp" s
 def without_lines gs = map (λ x → if is_group x | without_lines x.tail.tail | (if is_pair x | without_lines x | x)) gs
 def is_group x = is "#%group" x
@@ -194,20 +198,19 @@ def translate file:
   | []
   | def s = new_scope hypha runtime file
     def xs = stage s (parse_file file)
-    set "source" (source_of file s) s
+    set "reads" (cons ["text", found file "text"] (once (get "uses" s))) s
     put translated key [s, xs]
   eval key translated
 def kept file:
   def t = generated file
-  if ¬ t
-  | ⊥
-  | def [stamp, source, declared, …code] = read t
-    def s = new_scope hypha runtime file
+  def [stamp, reads, declared, …code] = if t | read t | [⊥, [["", ⊥]], []]
+  if t ∧ stands (found file) reads
+  | def s = new_scope hypha runtime file
     map (announce s) declared
     map (record_code s) code
     set "stamp" stamp s
-    set "source" source s
-    source == source_of file s ∧ [s, code]
+    [s, code]
+  | ⊥
 def declarations file s:
   def head_of g = if 2⌷g ∈ [symbol "def", symbol "macro"] | append (take 2 g) (split_at "=" g.tail.tail).head | g
   map head_of (filter (λ g → is_declaration (2⌷g) s ∨ is_declaration (2⌷g) hypha) (parse_file file))

@@ -1,5 +1,5 @@
-"242c9f3e7ee90b80d3d82d6a0df96a2f0e58f0a977e67030b1b10748f5629b4b"
-"0e9ac92e18c2cf3208619860fca850dc0a902169bf07245447e0d1c629e85a0d"
+"ba38b3ba41eaea41c082cf55de5f6306f60015e2b46d4b804225dc87e0ad7e9e"
+(("text" "1feef12fdd80c6089567026aa811213461912fc0a3abe760c4b33f68274bde9c") ("names.hypha" "ac62028128736a0182bf034dc9a5cd065bdbf5a8d159c83dfceed6bf5d945667") ("waiting.hypha" "2aa30e335328a7700054290a7bd743353a4a5a114ad6b13d9f94d6d2feac23af") ("search.hypha" "e667c23dff7fa255baeea26d90cfbd745d19c978295ff863b43df8783f48712d") ("../hypha/prelude.hypha" "07fb65bb6c6a33b8daa4f94f928ae0f9cf0197d83cb936715c698ec8a218613e"))
 ((#%group 1 use "../hypha/prelude.hypha") (#%group 2 use "search.hypha") (#%group 3 use "waiting.hypha") (#%group 4 use "names.hypha") (#%group 6 record called (block (#%group 6 call callee handed))) (#%group 7 def · f a) (#%group 8 def walk_call s w) (#%group 13 def applied_to v f) (#%group 14 def is_call w) (#%group 15 def function_of f) (#%group 16 def as_function w) (#%group 17 def meet_call a b) (#%group 32 def guessed s) (#%group 33 def guess_one es s) (#%group 34 def sides s shown) (#%group 37 def one_side e) (#%group 38 def guess_for e s) (#%group 46 def any_of gs s) (#%group 48 def outline s t f) (#%group 54 def solve_calls n f))
 (%use "../hypha/prelude.hypha")
 (%use "search.hypha")

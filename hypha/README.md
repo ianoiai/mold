@@ -198,10 +198,11 @@ A file's record can have `first`: what every function written after that does fi
 code with `head` and `tail`, so compilers and `phagy` need to know nothing of patterns.
 
 **Modules.** A module is `[scope, environment]`, and `load_hypha` loads each file once. Its translation may be kept in `gen/`, as
-two stamps, its declarations and its code. The second, by `source_of`, covers its text and the first stamps of what it uses, so an old
-one is never taken. The first, by `stamped`, covers what came of that: the code, the declarations without the numbers of their lines, and
-again the first stamps of what it uses. It is the one that other files and compiled functions go by, so a comment, or lines that
-moved, stops at its own file. Mokhov, Mitchell and Peyton Jones (2018) call that early cutoff; Shake (Mitchell 2012) has it.
+a stamp, what was read, its declarations and its code: a row of a memo (see memo.hypha below), with the file as the question. What was
+read is its text and the stamps of what it uses, each with its name, and the row counts while they `stand`. They are asked in that order, so a
+file that no longer uses another doesn't look for it. The stamp, by `stamped`, covers what came of that: the code, the declarations without the
+numbers of their lines, and the stamps of what it uses. It is the one that other files and compiled functions go by, so a comment, or lines
+that moved, stops at its own file. Mokhov, Mitchell and Peyton Jones (2018) call that early cutoff; Shake (Mitchell 2012) has it.
 `declarations` is what `announce` needs of a file, without the bodies. A file can define `keywords` and use it.
 
 `own`, in `start.vau`, has what only this file sees: its name, `reference`, to name something in it from elsewhere, and `module`, a scope inside
@@ -249,7 +250,8 @@ A memo is one table: a question, its answer, and what was read on the way, each 
 values, and `rows_in` lists them, so if they can be shown, a run can start from what the last one found. `ask m q again make` gives what
 `q` gave, or `make q`. An old answer counts if `again` gives the same for all it read. Whatever `make` takes from outside has to
 go through `has_read`, and `ask` does that itself for a question inside another. So a change goes only as far as
-it makes a difference. What takes its answers apart uses the same steps: `reads_nothing_yet`, `recalled`, then `still` or `answered`.
+it makes a difference. What takes its answers apart uses the same steps: `reads_nothing_yet`, `recalled`, then `still` or `answered`. `stands` is the
+test alone, for rows that are kept elsewhere, as those in `gen/`.
 
 Michie (1968) has memo functions, and keeping what was read with an answer is in Acar's self-adjusting computation (2005) and, for build
 systems, in Shake (Mitchell 2012); Mokhov, Mitchell and Peyton Jones (2018) call such rows verifying traces.

@@ -32,7 +32,7 @@ def stale program files:
   map (λ [file, _] → print file) (filter (λ [_, before] → ¬ before) known)
 def main args
   | args.head == "--rewrite" = print_all (1⌷translate (1⌷args))
-  | args.head == "--translate" = let [s, xs] = translate (1⌷args): print_all (append [stamped (1⌷args) s xs, get "source" s, declarations (1⌷args) s] xs)
+  | args.head == "--translate" = let [s, xs] = translate (1⌷args): print_all (append [stamped (1⌷args) s xs, get "reads" s, declarations (1⌷args) s] xs)
   | args.head == "--wasm" = program (eval (symbol "wasm_for") (values_of "wasm/wasm.hypha")) (1⌷args) args.tail.tail
   | args.head == "--js" = program (eval (symbol "js_for") (values_of "wasm/js.hypha")) (1⌷args) args.tail.tail
   | args.head == "--left" = program (eval (symbol "left_for") (values_of "wasm/core.hypha")) (1⌷args) args.tail.tail

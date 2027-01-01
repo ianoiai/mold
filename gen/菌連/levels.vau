@@ -1,5 +1,5 @@
-"bd4964e69c07d111825ca0fb1e4d2516535e4dfd3b5997d33819a2a2e3ef4f26"
-"a9bd2cc79706a034fc7f4d05ee6dd430a1057754756ea41dd2ca82cfa41199a7"
+"a60d9fd41062c6927f52cf519ba9e3b55d88155684ee712416feaefcf3f18e8b"
+(("text" "5a412a382336d514fe63b8a64bd378081121b0160a85c9efa3faf55a05734c1b") ("waiting.hypha" "2aa30e335328a7700054290a7bd743353a4a5a114ad6b13d9f94d6d2feac23af") ("names.hypha" "ac62028128736a0182bf034dc9a5cd065bdbf5a8d159c83dfceed6bf5d945667"))
 ((#%group 1 use "names.hypha") (#%group 2 use "waiting.hypha") (#%group 5 def at_most m d n s) (#%group 14 def settled s) (#%group 20 def distinct xs seen) (#%group 21 def raised gs n low) (#%group 22 def asked gs x low) (#%group 23 def least a low) (#%group 24 def highest xs) (#%group 25 def give_each low s))
 (%use "names.hypha")
 (%use "waiting.hypha")

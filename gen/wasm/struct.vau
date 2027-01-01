@@ -1,5 +1,5 @@
-"951647d2dadf8cf8d1ab08a8a448abc2ee118eeb923031898487d969049d4ad7"
-"e8ab25a2da8e07a6f85282e3b4b810411438380a69772ba64fa33acad7960e0b"
+"ff662d756a062279f95804d828879ee8945698ae908ff74476b02b7abba627a1"
+(("text" "eebf9751aac8c121c195298fe7ea4811f63a45dffdbb186bd497f4a50ed0bc0b") ("../hypha/lists.hypha" "5a037ee7228faec4515d06f34a1536526d5b1ca6263fae863001fc8484f19067"))
 ((#%group 1 use "../hypha/lists.hypha") (#%group 3 def struct s ts) (#%group 6 def equals) (#%group 7 def with_first s p given lines) (#%group 15 def over xs b) (#%group 16 def calls f xs) (#%group 17 def line g) (#%group 18 def fields_of p fields) (#%group 23 def instructions s ts) (#%group 27 def listed t) (#%group 28 def defined s rs) (#%group 33 def nothing _) (#%group 35 def keywords))
 (%use "../hypha/lists.hypha")
 (%define struct (%λ (s) (%λ (ts) ((%λ () (%define lines (tail (last ts))) (%if ((∈ equals) (line (head lines))) ((((with_first s) (head ts)) (but_last (tail ts))) ((map (%λ (g) ((cons (head (tail g))) ((split (== equals)) (line g))))) lines)) ((defined s) ((fields_of (name (head ts))) ((map name) (line (head lines)))))))))))

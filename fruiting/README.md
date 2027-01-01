@@ -54,4 +54,6 @@ if the word `next` `"stands"` for itself after `last`. `⊥` is no operator, and
 | `split_at` | `[terms before the mark or a block, the rest]` |
 | `new_scope` | a scope for one file, on top of a language |
 
-A file's own records, such as its line, facts, rule and memo, are read with `get` and `set`.
+A file's own records, such as its line, facts, rule and memo, are read with `get` and `set`. The memo has what the rule
+said of two terms. It isn't one of `hypha/memo.hypha`, as its questions are the same if the names mean the same thing here, not if they are
+equal as values: a parameter called `+` is no operator.

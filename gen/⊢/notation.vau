@@ -1,5 +1,5 @@
-"a3672597da717cbfe4a8b6d994895bfc94e5ff95c6084cceaa3b063b8292892e"
-"d1de9037132e8af8bd8b98b68fb31726ccbcf8614b655ee780e90b92cbfbc165"
+"c3f075a0d1fa3c0dd75ae5730a7889cef05905768440f31661d8ae5e4f1340fd"
+(("text" "000d4847aa2040f3f1858efc1a6eee3a41413af68d8166d5ac726479b8283337") ("formers.hypha" "c5c78a4b19ad58c28f245d0ebb367c861fce123a9ad37bd4e62d6768c1b54016") ("../hypha/lists.hypha" "5a037ee7228faec4515d06f34a1536526d5b1ca6263fae863001fc8484f19067"))
 ((#%group 1 use "../hypha/lists.hypha") (#%group 2 use "formers.hypha") (#%group 4 def form_rule s ts) (#%group 7 def answered s xs gs) (#%group 15 def keywords))
 (%use "../hypha/lists.hypha")
 (%use "formers.hypha")
