@@ -92,6 +92,11 @@ litmus:
     codef ones : Stream ℕ
       | (first ones) = 1
     ones
+  fails "what comes next has the same parameters: for f to take something else, give it after the colon":
+    codef f (n : ℕ) : ℕ → Stream ℕ
+      | (first (f k)) = n
+      | (rest (f k)) = f (suc n) k
+    f
   fails "what comes next must be a call of f, or not have it":
     codef f : ℕ → Stream ℕ
       | (first (f n)) = n

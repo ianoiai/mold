@@ -322,7 +322,7 @@ def helper s x o p f about_index nexts given lines y it:
   def reason_said = if f.is_indexed | [inner "this"] | []
   def without_index ps = if any (λ k → k⌷ps ≠ symbol "_") it.skipped | complain s ("write _ for the index in " ++ name y) | ps
   def patterns_in l = append (take about_index l.called_with) (append (left_in it.skipped (without_index l.before_it)) (append (if empty why | [] | reason_said) (append (drop about_index l.called_with) l.after_it)))
-  def right l = if it.is_child_of | [goes_on s x (length outer) reason_said l.right_side] | l.right_side
+  def right l = if it.is_child_of | [goes_on s x given (patterns_in l) reason_said l.right_side] | l.right_side
   def alts = map (λ l → [symbol "block", append [symbol "group", 0] (append (patterns_in l) (cons (symbol "=") (right l)))]) mine
   def by_name = helper_name x y
   def by_lines = (by_cases s by_name a (evaluate s a) given alts).result
@@ -341,8 +341,9 @@ def helper s x o p f about_index nexts given lines y it:
   def w = wrapper_name x y
   [by_lines, (finish s w (unique w) (evaluate s (products all_outer its_sort_here)) (lambdas all_outer body)).result]
 def needed c xs = largest (cons 0 (map (λ n → if mentions (n⌷xs).local c | n + 1 | 0) (range (length xs))))
-def goes_on s x n reason_said ts
-  | head ts == x ∧ n < length ts = written "again" [tuple_by "both" (append (drop (n + 1) ts) reason_said)]
+// the parameters are the same in what comes next. What changes is given after the colon
+def goes_on s x given patterns reason_said ts
+  | head ts == x ∧ length given < length ts = (if any (λ y → mentions y patterns) given ∨ take (length given) (tail ts) ≠ given | complain s ("what comes next has the same parameters: for " ++ name x ++ " to take something else, give it after the colon") | written "again" [tuple_by "both" (append (drop (length given + 1) ts) reason_said)])
   | mentions x ts = complain s ("what comes next must be a call of " ++ name x ++ ", or not have it")
   | ⊤ = written "there" [[symbol "parens", cons (symbol "group") (cons 0 ts)]]
 

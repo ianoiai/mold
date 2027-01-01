@@ -37,7 +37,7 @@ value is known: `first s` is `first A s`.
 
 The lines of `codef` are copatterns (Abel, Pientka, Thibodeau and Setzer 2013), but simpler. A line that gives the type itself is a
 call of the function, with its parameters: `(rest (map s)) = map A B f (rest s)`. So its arguments are a state, and there is
-always a next one: nothing here needs a check that it goes on. It can also be a value that is there already, without the function in it:
+always a next one: nothing here needs a check that it goes on. The parameters stay as they are: what changes is given after the colon. It can also be a value that is there already, without the function in it:
 
     codef before (A : U 0) : A → Stream A → Stream A
       | (first (before a s)) = a
