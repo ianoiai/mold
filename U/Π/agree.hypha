@@ -1,5 +1,7 @@
 use "elaborate.hypha"
 use "say.hypha"
+keywords "../../spore/host.hypha"
+host part
 
 // whether the small checker takes and refuses what the tests of a file say of today's: how many there are, and [line, what it said instead] of
 // those where it doesn't. Results are printed

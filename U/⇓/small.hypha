@@ -71,7 +71,6 @@ add_command "run" λ ts:
   def v = attempt (λ _ → host_text (host [] t)) (λ why → if starts_with "run can't do" why | (let _ = learn_numbers 0: said_value 0 (run [] t) a) | wrong why)
   set "evaluated" [empty_context, t, a, v]
   set "results" (append (table "results") [v])
-def starts_with s t = part t 0 (size s) == s
 // for all that is run from here on
 add_command "repr" λ [x, …ts]:
   def u = (entry_of x).own

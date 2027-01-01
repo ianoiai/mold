@@ -22,6 +22,7 @@ def apply_to_level k f = apply f (level k)
 // for messages: `say.hypha` adds a hook that says things with their names. What is said is a term, and its type, or ⊥ if it isn't known
 def text_of c t a = let text = (if bound (symbol "text") hooks | (eval (symbol "text") hooks) c t a | shown t): if size text ≤ 300 | text | part text 0 300 ++ " ..."
 def text_in c v = text_of c (normal v c.depth) ["U", 0]
+def starts_with s t = part t 0 (size s) == s
 // where only the number of variables is known
 def nameless k = context [] [] [] ⊥ k
 
@@ -597,8 +598,15 @@ def match_usual c dom q:
     joined c.depth r.its_result w == ⊤ ∨ wrong ("this can't be " ++ name (1⌷h))
     [r.its_context, shape_of e.own r.its_shapes, ["call", e.own, r.its_values]]
 def unprimed x = let n = name x: let y = part n 0 (size n - 1): if is_primed (symbol y) | unprimed (symbol y) | symbol y
-// ⊥ if they can't be the same, "?" if that isn't clear
+// ⊥ if they can't be the same, "?" if that isn't clear. First for two types that are made of one pattern and wanted: of one data type, its
+// indices. Then for things in them. A type in there says nothing of what it is about: that would put `U 0 → U 0` in `U 0`, by an `I F` for each
+// `F`, which Hur (2010) used against the excluded middle in Agda
 def joined k a0 b0:
+  def a = now a0
+  def b = now b0
+  if is_data_type a ∧ is_data_type b ∧ 1⌷a == 1⌷b | joined_all k (2⌷a) (2⌷b) | joined_things k a b
+def is_data_type v = head v == "call" ∧ is_maker (1⌷v) ∧ bound (1⌷v) facts ∧ head (eval (1⌷v) facts) ∈ ["data", "codata"]
+def joined_things k a0 b0:
   def a = now a0
   def b = now b0
   if is_flexible a ∧ a == b ∨ (has_gap a ∨ has_gap b) ∧ unify ⊥ k a b
@@ -613,8 +621,8 @@ def joined_now k a b
 // with paths, what is made differently can be the same
 def is_free x:
   def f = is_maker x ∧ bound x facts ∧ eval x facts
-  f ∧ (head f ∈ ["data", "codata"] ∨ head f == "made" ∧ ¬ (is_path f) ∧ ¬ (any (λ y → is_path (eval y facts)) (2⌷(eval (2⌷f) facts))))
-def joined_all k as bs = if empty as | ⊤ | (let r = joined k (head as) (head bs): if r == ⊤ | joined_all k (tail as) (tail bs) | r)
+  f ∧ (head f == "made" ∧ ¬ (is_path f) ∧ ¬ (any (λ y → is_path (eval y facts)) (2⌷(eval (2⌷f) facts))))
+def joined_all k as bs = if empty as | ⊤ | (let r = joined_things k (head as) (head bs): if r == ⊤ | joined_all k (tail as) (tail bs) | r)
 // variables that aren't known now get their level
 def settled_context m c:
   def c_next = settled_now m c
