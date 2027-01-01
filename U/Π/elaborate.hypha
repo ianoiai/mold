@@ -485,7 +485,14 @@ def define_cases x c m p t ms alts:
 def clause_parts n ms names ts:
   def [ps, body] = split (λ y → y == symbol "=") ts
   empty body ∧ wrong "a case needs an ="
-  append (map (λ x → ["id", x]) names) (append (map atom_of (with_hidden (drop n ms) ps)) [expression_of (tail body)])
+  append (map (λ x → ["id", x]) names) (append (map (λ q → in_pattern (atom_of q)) (with_hidden (drop n ms) ps)) [expression_of (tail body)])
+// names that stand for other patterns
+def pattern_rules = extend ⊥
+def in_pattern q:
+  def [h, ps] = called_in q
+  def qs = map in_pattern ps
+  def own = head h == "id" ∧ bound (1⌷h) entries ∧ (entry_of (1⌷h)).own
+  if own ∧ bound own pattern_rules | in_pattern ((eval own pattern_rules) qs) | (if empty ps | q | ["call", h, qs])
 def made_in_pattern q = let [h, _] = called_in q: head h == "id" ∧ (bound (1⌷h) entries ∨ is_primed (1⌷h) ∧ bound (unprimed (1⌷h)) entries) ∧ fact (entry_of (1⌷h)).own "made"
 def is_about_path alt = let ps = but_last alt: ¬ (empty ps) ∧ (let f = made_in_pattern (last ps): f ∧ is_path f)
 def elaborated_clause c a alt:
@@ -562,14 +569,16 @@ def settled_context m c:
   context c.surface c.types (map now c.env) (if length free == c.depth | ⊥ | free) c.depth
 
 // each way to make the arguments has a case, found by looking at variables that stand in the way, as in Coquand (1992)
-def covered c a cs = if empty cs | wrong "no cases" | covers_all c.depth cs (flexible_all a (length (head cs).shapes))
+def covered c a cs = if empty cs | wrong "no cases" | covers_all c.depth cs (flexible_all a (length (head cs).shapes)) [] 0
 def flexible_all a n = if n == 0 | [] | (let v = now a: let y = new_flexible (1⌷v): cons y (flexible_all (apply (2⌷v) y) (n - 1)))
-def covers_all k cs vs = covers_from k cs cs vs
-def covers_from k left cs vs
+// `owed`: types that have to be the same, where that isn't clear yet. What they wait for is looked at too, a few times
+def covers_all k cs vs owed tries = covers_from k cs cs vs owed tries
+def covers_from k left cs vs owed tries
+  | empty left ∧ tries < 5 ∧ waits_for k owed = map (split_by k cs vs owed (tries + 1) (waits_for k owed)) (made_by k (waits_for k owed))
   | empty left = wrong ("no case for " ++ show (map (λ v → part (shown (normal v k)) 0 80) vs))
   | ⊤:
       def r = in_the_way (head left).shapes vs
-      (if r == "no" | covers_from k (tail left) cs vs | (r == ⊥ ∨ map (split_by k cs vs r) (made_by k r)))
+      (if r == "no" | covers_from k (tail left) cs vs owed tries | (r == ⊥ ∨ map (split_by k cs vs owed tries r) (made_by k r)))
 def in_the_way ps vs
   | empty ps = ⊥
   | head ps == "x" = in_the_way (tail ps) (tail vs)
@@ -577,13 +586,22 @@ def in_the_way ps vs
       def v = now (head vs)
       (if is_flexible v | v | (if 1⌷v ≠ (head ps).maker | "no" | in_the_way (append (head ps).inner (tail ps)) (append (2⌷v) (tail vs))))
 def made_by k v = let t = now (eval (1⌷v) flexible): let f = head t == "call" ∧ fact (1⌷t) "data": if f | map (λ c → [c, take (1⌷f) (2⌷t), t]) (2⌷f) | wrong "no cases for this type"
-def split_by k cs vs y [c, ps, t]:
+def waits_for k owed = first (λ x → x) (map (λ [v, w] → stuck_in (normal v k) ∨ stuck_in (normal w k)) owed)
+def stuck_in t
+  | head t ≠ "app" = ⊥
+  | ⊤:
+      def as = arguments_in t []
+      def h = leftmost_term t
+      def y = head h == "name" ∧ fact (1⌷h) "cases" ∧ first (λ a → head a == "name" ∧ bound (1⌷a) flexible ∧ has_ways (1⌷a)) as
+      (if y | ["call", 1⌷y, []] | first (λ x → x) (map stuck_in as))
+def has_ways y = let t = now (eval y flexible): head t == "call" ∧ kind (1⌷t) == "symbol" ∧ fact (1⌷t) "data"
+def split_by k cs vs owed tries y [c, ps, t]:
   def before = eval found_now state
   set "found" (extend before)
   def a = with_parameters (eval c types_of_names) ps
   def as = flexible_all a (arity_of k a)
   def r = joined k (type_after a as) t
-  if r == "?" | wrong ("it isn't clear if " ++ stem (name c) ++ " is possible") | (r ∧ (let _ = give (1⌷y) 0 ["value", ["call", c, as]]: covers_all k cs vs))
+  (r ∧ (let _ = give (1⌷y) 0 ["value", ["call", c, as]]: let rs = map (λ [v, w] → [joined k v w, v, w]) (cons [type_after a as, t] owed): any (λ x → head x == ⊥) rs ∨ covers_all k cs vs (map (drop 1) (filter (λ x → head x == "?") rs)) tries))
   set "found" before
 def arity_of k a = let v = now a: if head v == "Π" | 1 + arity_of (k + 1) (apply_to_level k (2⌷v)) | 0
 def type_after a as = if empty as | (let v = now a: if is_about_data v ∨ is_irrelevant v ∧ ¬ (bound (symbol "ends") hooks) | v | (let e = (eval (symbol "ends") hooks) v: if e | head e | v)) | type_after (apply (2⌷(now a)) (head as)) (tail as)
@@ -615,6 +633,7 @@ def resolved c t
   | ⊤ = t
 
 // data D ps : A | c : B
+set "data" λ x ts → define_data x ts
 def define_data x ts:
   begin 0
   def c = table "context"
@@ -698,7 +717,7 @@ def of_it line names t
 def line_of file g:
   def [_, line, what, …ts] = g
   set "place" (if file == "text" | "" | file ++ ":" ++ show line ++ ": ")
-  if what == symbol "given" | give_all ts | (if what == symbol "def" | define (head ts) (tail ts) | (if what == symbol "data" | define_data (head ts) (tail ts) | (if what == symbol "record" | define_record (head ts) (tail ts) | (if what == symbol "bridge" | map (λ x → entry_of (symbol (name x ++ "'"))) ts | (if what ∈ map symbol ["infix", "infixl", "infixr"] | declare_operator (if what == symbol "infixr" | "right" | "left") ts | (if what ∈ map symbol ["use", "keywords", "grammar"] | ⊥ | evaluated g.tail.tail))))))
+  if what == symbol "given" | give_all ts | (if what == symbol "def" | define (head ts) (tail ts) | (if what == symbol "data" | (table "data") (head ts) (tail ts) | (if what == symbol "record" | define_record (head ts) (tail ts) | (if what == symbol "bridge" | map (λ x → entry_of (symbol (name x ++ "'"))) ts | (if what ∈ map symbol ["infix", "infixl", "infixr"] | declare_operator (if what == symbol "infixr" | "right" | "left") ts | (if what ∈ map symbol ["use", "keywords", "grammar", "these"] | ⊥ | evaluated g.tail.tail))))))
 def evaluated ts:
   begin 0
   def [t, a] = infer empty_context (expression_of ts)

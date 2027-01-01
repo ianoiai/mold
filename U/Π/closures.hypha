@@ -21,12 +21,15 @@ def is_rel [f, …_] = kind f == "list" ∧ length f == 2 ∧ kind (head f) == "
 def shown t
   | head t == "var" = show (1⌷t)
   | head t == "λ" = "[" ++ shown (1⌷t) ++ "]"
-  | head t == "app" = shown (1⌷t) ++ " " ++ shown_inside (2⌷t)
+  | head t == "app" = (let u = in_short t: if u | shown u | shown (1⌷t) ++ " " ++ shown_inside (2⌷t))
   | head t == "Π" = "Π " ++ shown_inside (1⌷t) ++ " " ++ shown_inside (2⌷t)
   | head t == "U" = "U " ++ show (1⌷t)
   | head t == "name" = stem (name (1⌷t))
   | head t == "square" = "?"
   | ⊤ = "rel " ++ shown_inside (1⌷t)
+// what other files write shorter, by the name that is called: a function of what it is given, or ⊥
+def shorter = extend ⊥
+def in_short t = let h = leftmost_term t: head h == "name" ∧ bound (1⌷h) shorter ∧ (eval (1⌷h) shorter) (arguments_in t [])
 def shown_inside t = if head t ∈ ["var", "λ", "name"] | shown t | "(" ++ shown t ++ ")"
 
 // values, all of them data: ["λ", env, b] ["Π", A, F] ["U", n], ["call", x, vs] for a level, a name or ["rel", x] of one,

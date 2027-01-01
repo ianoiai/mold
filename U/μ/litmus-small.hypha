@@ -1,0 +1,8 @@
+use "small.hypha"
+use "../Π/agree.hypha"
+keywords "../../litmus/litmus.hypha"
+
+with_rows ["U/Π/Π.hypha"] "U/μ/rows.hypha"
+litmus:
+  [19, [[76, "expected List (U 0)\n  but this is Nat\n  here List (U 0)\n   and Nat\n  here field\n   and child\n  here U 0\n   and ⋆"]]] = agrees "U/μ/litmus.hypha"
+  "Π (U 0) [Π 0 [Π (List 0) [List 0]]]" = type_said "link"

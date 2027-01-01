@@ -1,0 +1,91 @@
+use "../Π/elaborate.hypha"
+
+// `data` from rows on closures: what `data.hypha` does, but with surface terms, which the small checker then looks at
+def library = ["⊤", "⋆", "Σ", "pair", "left", "right", "ends", "field", "child", "or", "called", "at", "Row", "Tree", "node", "none", "more", "stop"]
+def inner x = symbol (x ++ "%row")
+def with_rows before file:
+  set "data" define_data
+  map check_file before
+  def r = check_file file
+  map (λ x → put entries (inner x) (entry_of (symbol x))) library
+  put shorter (own_name "Tree") type_in_short
+  put shorter (own_name "called") λ as → length as == 2 ∧ app ["name", symbol "row"] (head as)
+  set "data" described
+  r
+def id x = ["id", x]
+def call f as = if empty as | f | ["call", f, as]
+def of_library x as = call (id (inner x)) as
+def function x a b = ["λ", x, a, b]
+
+// of `Π (x : A) (y : B x) → C`: [[x, A], [y, B x]] and C, where each has a name
+def inputs_of s i
+  | head s ≠ "Π" = [[], s]
+  | ⊤:
+      def x = (if 1⌷s == symbol "_" | symbol ("i%" ++ show i) | 1⌷s)
+      def [is, made] = inputs_of (3⌷s) (i + 1)
+      [cons [x, 2⌷s] is, made]
+def index_type is
+  | empty is = of_library "⊤" []
+  | empty (tail is) = 1⌷(head is)
+  | ⊤ = of_library "Σ" [1⌷(head is), function (head (head is)) (1⌷(head is)) (index_type (tail is))]
+def index xs = if empty xs | of_library "⋆" [] | (if empty (tail xs) | head xs | of_library "pair" [head xs, index (tail xs)])
+
+// `owner`: the name of the type, and how many parameters are written
+def is_child owner s = head (called_in s) == id (head owner)
+def indices_of owner s = drop (1⌷owner) (filter (λ a → head a ≠ "give") (1⌷(called_in s)))
+def row_of owner is made
+  | empty is = (is_child owner made ∨ wrong "a constructor must make its own data type") ∧ of_library "ends" [index (indices_of owner made)]
+  | ⊤:
+      def [x, a] = head is
+      def rest = row_of owner (tail is) made
+      (if is_child owner a | of_library "child" [index (indices_of owner a), rest] | (if mentions_id (head owner) a | wrong "a row can't have a function to its own type" | of_library "field" [a, function x a rest]))
+def mentions_id x s = s == id x ∨ kind s == "list" ∧ any (mentions_id x) s
+def rows rs = if empty (tail rs) | head rs | of_library "or" [head rs, rows (tail rs)]
+
+// constructor k of n as a term or a pattern
+def made_as k n are xs = of_library "node" [placed k n (fields (picked ⊥ are xs)), children (picked ⊤ are xs)]
+def picked b are xs = concat (zip (λ i x → if i == b | [x] | []) are xs)
+def fields xs = if empty xs | of_library "⋆" [] | of_library "pair" [head xs, fields (tail xs)]
+def children xs = if empty xs | of_library "none" [] | of_library "more" [["_"], ["_"], head xs, children (tail xs)]
+def placed k n x = if n == 1 | x | (if k == 0 | of_library "left" [x] | of_library "right" [placed (k - 1) (n - 1) x])
+
+def described x ts:
+  begin 0
+  def c = table "context"
+  def p = telescope c ts []
+  def [said, _, cases] = parts_of p.rest
+  empty cases ∧ wrong "a row needs a constructor"
+  finished 0
+  def visible = parameters p.under p.terms p.names (map (λ _ → ⊥) p.marks) []
+  def hidden = parameters p.under p.terms p.names (map name p.names) []
+  def params = map id p.names
+  def [is, sort] = inputs_of (expression_of said) 0
+  def i = index_type is
+  def tag = symbol (name x ++ "%tag")
+  def row = symbol (name x ++ "%row")
+  def owner = [x, length (filter (λ m → ¬ m) p.marks)]
+  def alts = map (λ alt → let b = inside_block alt: [head b, inputs_of (expression_of (inside_block (1⌷b))) 0]) cases
+  begin 0
+  data_with tag c c.depth visible ["U", 0] []
+  define_surface row c visible (of_library "Row" [i]) (of_library "called" [call (id tag) params, rows (map (λ [_, [as, made]] → row_of owner as made) alts)])
+  def tree = of_library "Tree" [i, call (id row) params, of_library "at" [index (map (λ i → id (head i)) is)]]
+  define_surface x c p (expression_of said) (given_each is tree)
+  zip (constructor c hidden owner (length alts)) (range (length alts)) alts
+def given_each is b = if empty is | b | (let [x, a] = head is: function x a (given_each (tail is) b))
+def constructor c p owner n k [x, [is, made]]:
+  def are = map (λ [_, a] → is_child owner a) is
+  define_surface x c p (taken is made) (given_each is (made_as k n are (map (λ i → id (head i)) is)))
+  put pattern_rules (entry_of x).own λ ps → (let _ = length ps == length are ∨ wrong "this constructor needs another number of patterns": made_as k n are ps)
+def taken is b = if empty is | b | (let [x, a] = head is: ["Π", x, a, taken (tail is) b])
+def define_surface x c p a e:
+  begin 0
+  def [b, _] = a_type p.under a
+  define_term x c c.depth p (products p.terms b) p.marks (check p.under e (run p.under.env b))
+// `row D`: what `data D` was made from
+add_notation "row" 1 λ c [[_, x]] _ → infer c (id (symbol (name x ++ "%row")))
+
+// types are shown by the name that their row has. Values aren't: a node doesn't say of what type it is
+def own_name x = (entry_of (inner x)).own
+def is_a x t = leftmost_term t == ["name", own_name x]
+def type_in_short as = length as == 3 ∧ is_a "called" (1⌷as) ∧ is_a "at" (2⌷as) ∧ calls_of (head (arguments_in (1⌷as) [])) (indices_in (2⌷(2⌷as)))
+def indices_in t = if is_a "⋆" t | [] | (if is_a "pair" t | (let [x, y] = arguments_in t []: cons x (indices_in y)) | [t])
