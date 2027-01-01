@@ -13,6 +13,7 @@
 |---|---|
 | [`⇓.hypha`](⇓.hypha) | use this one to run typed programs. When running, `ℕ` is a number of the host: a JavaScript one, so exact only up to 2^53 |
 | [`run.hypha`](run.hypha) | the rules |
+| [`small.hypha`](small.hypha), [`litmus-small.hypha`](litmus-small.hypha) | the same on [the small checker](../Π/README.md#how-it-works-elaboratehypha), an experiment |
 
 ## Running
 

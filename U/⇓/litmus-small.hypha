@@ -1,0 +1,13 @@
+use "../÷/small.hypha"
+use "../□/compare-small.hypha"
+use "small.hypha"
+use "../Π/agree.hypha"
+keywords "../../litmus/litmus.hypha"
+
+def numbers = check_file "U/Π/Π.hypha"
+
+litmus:
+  ["suc (suc (suc (suc (suc zero))))"] = check_text "run (2 + 3)"
+  fails "repr ℕ is missing, to take 5 apart" = check_text "repr zero 0\nrepr suc (λ (x) (x + 1))\ndef less : ℕ → ℕ\n  | 0 = 0\n  | (suc n) = n\nrun (less 5)"
+  ["1099511627776"] = let _ = check_file "U/⇓/⇓.hypha": check_text "def power : ℕ → ℕ → ℕ\n  | 0 m = m\n  | (suc n) m = power n (m + m)\nrun (power 40 1)"
+  [23, []] = agrees "U/⇓/litmus-together.hypha"

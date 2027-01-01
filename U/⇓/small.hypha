@@ -1,0 +1,85 @@
+use "../../hypha/language.hypha"
+use "../Π/elaborate.hypha"
+
+// `run` and `repr` on closures: a term as functions of hypha. `["made", c, xs]` is what constructor c makes, if nothing else stands for it
+def reprs = extend ⊥                                        // what stands for a definition or a constructor
+def views = extend ⊥                                        // how to take a type's values apart: a function to `made`
+def hosted = extend ⊥                                       // what each name is, once it was needed
+set "hosted" (extend ⊥)
+def host_scope = entered (head (load_hypha "hypha/prelude.hypha"))
+def collected n f xs = if n == 0 | f xs | λ x → collected (n - 1) f (append xs [x])
+def given_all f xs = if empty xs | f | given_all (f (head xs)) (tail xs)
+
+def host env t
+  | head t == "var" = (1⌷t)⌷env
+  | head t == "app" = (host env (1⌷t)) (host env (2⌷t))
+  | head t == "λ" = λ x → host (append env [x]) (1⌷t)
+  | head t == "name" = host_name (1⌷t)
+  | head t == "gap" = host env (said_by_found (length env) t)
+  | head t == "proof" = "irr"
+  | head t == "is" = host env (1⌷t)
+  | ⊤ = wrong ("run can't do " ++ head t)
+def said_by_found d t = normal (run (map level (range d)) t) d
+def host_value v0:
+  def v = now v0
+  if v == nothing_to_know
+  | "irr"
+  | if head v == "λ"
+    | let env = map host_value (1⌷v): λ x → host (append env [x]) (2⌷v)
+    | (if head v == "call" ∧ kind (1⌷v) == "symbol" | given_all (host_name (1⌷v)) (map host_value (2⌷v)) | wrong "run can't do this")
+def host_name u = once (table "hosted") u λ _ → host_named u
+def host_named u
+  | bound u reprs = eval u reprs
+  | fact u "made" ≠ ⊥ = collected (3⌷(fact u "made")) (λ xs → ["made", u, xs]) []
+  | cases_of u ≠ ⊥ = host_cases u (cases_of u)
+  | eval u values_of_names == ["call", u, []] = wrong ("run can't do " ++ stem (name u))
+  | ⊤ = host_value (eval u values_of_names)
+def host_cases u [n, cs, …rule]:
+  rule == [] ∨ wrong ("run can't do " ++ stem (name u))
+  collected n (λ xs → host_case cs xs) []
+def host_case cs xs:
+  empty cs ∧ wrong "no case for this"
+  def k = head cs
+  def env = host_matches (head k) xs (map host_value (drop 2 k))
+  if env == "no" | host_case (tail cs) xs | host env (1⌷k)
+def host_matches ps xs env
+  | empty ps = env
+  | head ps == "x" = host_matches (tail ps) (tail xs) (append env [head xs])
+  | ⊤:
+      def p = head ps
+      def [_, c, ys] = taken_apart (1⌷(fact p.maker "made" ∨ wrong "run can't do this pattern")) p.maker (head xs)
+      (if c == p.maker | host_matches (append p.inner (tail ps)) (append ys (tail xs)) env | "no")
+def taken_apart _ c x:
+  def d = 2⌷(fact c "made")
+  def v = (if bound d views | (eval d views) x | x)
+  if kind v == "list" ∧ length v == 3 ∧ head v == "made" | v | wrong ("repr " ++ stem (name d) ++ " is missing, to take " ++ show v ++ " apart")
+def host_text v
+  | v == "irr" = v
+  | kind v == "function" = "a function"
+  | kind v == "list" ∧ length v == 3 ∧ head v == "made" = stem (name (1⌷v)) ++ concat_texts (map (λ x → " " ++ (let w = host_text x: if kind x == "list" ∧ length x == 3 ∧ ¬ (empty (2⌷x)) | "(" ++ w ++ ")" | w)) (2⌷v))
+  | ⊤ = show v
+
+add_command "run" λ ts:
+  begin 0
+  def [t, a] = infer empty_context (expression_of ts)
+  finished 0
+  core empty_context t
+  def v = attempt (λ _ → host_text (host [] t)) (λ why → if starts_with "run can't do" why | shown (normal (run [] t) 0) | wrong why)
+  set "results" (append (table "results") [v])
+def starts_with s t = part t 0 (size s) == s
+// for all that is run from here on
+add_command "repr" λ [x, …ts]:
+  def u = (entry_of x).own
+  (fact u "made" ∨ fact u "data" ∨ fact u "cases") ∨ wrong "repr is for data, constructors and functions by cases"
+  map (λ c → let x = symbol (stem (name c)): let _ = variable host_scope x: put (eval (symbol "%values") host_scope) x (collected (3⌷(fact c "made")) (λ xs → ["made", c, xs]) [])) (if fact u "data" | 2⌷(fact u "data") | [])
+  declare host_scope (symbol "λ") host_lambda
+  def v = evaluate host_scope (expression host_scope ts)
+  set "hosted" (extend ⊥)
+  put (if fact u "data" | views | reprs) u v
+def host_lambda s ts:
+  def inside = enter s
+  def names = (1⌷(head ts)).tail.tail
+  map (variable inside) names
+  def [e, rest] = fruit inside (tail ts)
+  [curried names e, rest]
+def curried xs e = if empty xs | e | [symbol "%λ", [head xs], curried (tail xs) e]
