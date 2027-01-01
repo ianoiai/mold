@@ -82,6 +82,7 @@ def define_codef x ts:
   def t = products p.terms b
   def a = run c.env t
   def u = a_new x a
+  begin_name u
   put makers u ⊤
   make_known x ms ms u
   finished 0

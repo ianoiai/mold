@@ -32,7 +32,7 @@ def is_binding t = t ∈ map symbol ["λ", "Π", "⟨"] ∨ kind t == "symbol" �
 def is_any_arrow t = is_arrow t ∨ kind t == "symbol" ∧ bound t arrows
 def is_arrow t = t == symbol "→"
 def expression_of ts
-  | head ts == symbol "⟨" = ["⟨", 1⌷ts, expression_of (drop 3 ts)]
+  | head ts == symbol "⟨" = (if 3 < length ts ∧ 2⌷ts == symbol "⟩" | ["⟨", 1⌷ts, expression_of (drop 3 ts)] | wrong "expected ⟨ i ⟩")
   | kind (head ts) == "symbol" ∧ bound (head ts) beginnings = (eval (head ts) beginnings) (tail ts)
   | is_binding (head ts) = bound_by (name (head ts)) (tail ts)
   | ⊤:
@@ -106,6 +106,9 @@ def entry_of x
   | is_primed x = (let n = name x: let e = entry_of (symbol (part n 0 (size n - 1))): let e_next = entry (bridged e.own) [] [] "": let _ = put (table "entries") x e_next: e_next)
   | ⊤ = wrong ("unknown: " ++ name x)
 def without_bridges = extend ⊥                              // names that `rel` can't look into yet
+// names in their own definition. What their bridge does isn't known there, and what uses it would use them
+def unfinished = extend ⊥
+def begin_name u = put unfinished u ⊤
 def primed u = unique (symbol (stem (name u) ++ "'"))
 def across_type a v = apply (apply (bridge_of_value a) v) v
 def bridged u:
@@ -118,6 +121,7 @@ def bridged_term u:
 // as a function that takes its parameters, which values and terms leave out
 def as_maker u = let f = fact u "made": if f | run [] (with_binders (1⌷f) ["name", u]) | ["call", u, []]
 def make_bridge u:
+  bound u unfinished ∧ wrong (stem (name u) ++ " has no bridge in its own definition")
   def f = bound u facts ∧ eval u facts
   if ¬ f | ⊥ | (if bound (symbol (head f)) bridges_by | (eval (symbol (head f)) bridges_by) u f | (if head f == "made" | (let _ = make_bridge (2⌷f): bound u names_of_bridges) | (if bound u names_of_bridges | ⊤ | bridge_with_facts u f)))
 def bridges_by = extend ⊥                                   // for what other files add, by the first of its facts: what makes them
@@ -484,6 +488,7 @@ def define_cases x c m p t ms alts:
   def u = unique x
   def a = run c.env t
   introduce u a ["call", u, []]
+  begin_name u
   make_known x ms ms u
   def alts_now = map (λ alt → clause_parts (length p.names) ms p.names alt) (map inside_block alts)
   any (λ alt → length alt ≠ length (head alts_now)) alts_now ∧ wrong "every case needs the same number of patterns"
@@ -604,8 +609,9 @@ def settled_context m c:
 // what patterns leave to be checked, once their variables are known: how many there were, and a function of the context
 set "later" []
 def check_later c f = set "later" (append (table "later") [[c.depth, f]])
-def known_part n c = if any (λ v → has_level_from n (normal v c.depth)) (take n c.env) | wrong "what this pattern is about is decided later" | context [] (take n c.types) (take n c.env) (if c.free | filter (< n) c.free | ⊥) n
-def has_level_from n t = head t == "var" ∧ n ≤ 1⌷t ∨ has_parts t ∧ head t ≠ "λ" ∧ head t ≠ "Π" ∧ any (has_level_from n) (parts t)
+def known_part n c = if any (λ v → has_level_from n c.depth (normal v c.depth)) (take n c.env) | wrong "what this pattern is about is decided later" | context [] (take n c.types) (take n c.env) (if c.free | filter (< n) c.free | ⊥) n
+// binders in `t` are from m on
+def has_level_from n m t = head t == "var" ∧ n ≤ 1⌷t ∧ 1⌷t < m ∨ has_parts t ∧ any (has_level_from n m) (parts t)
 def settled_now m c:
   def free = filter (λ i → i < m ∨ ¬ (is_found (1⌷(i⌷c.env)))) (range c.depth)
   map (λ i → if i < m | ⊥ | give (1⌷(i⌷c.env)) 0 ["value", level i]) free
@@ -677,7 +683,10 @@ def resolved c t
   | head t == "var" ∧ 1⌷t < c.depth = normal ((1⌷t)⌷c.env) c.depth
   | head t == "app" = app (resolved c (1⌷t)) (resolved c (2⌷t))
   | head t == "gap" ∧ ¬ (2⌷t) = resolved c (1⌷(eval (1⌷t) (eval found_now state)))
-  | ⊤ = t
+  | ⊤ = (if is_resolved c t | t | ["unresolved"])
+def is_resolved c t
+  | head t == "var" = c.depth ≤ 1⌷t ∨ normal ((1⌷t)⌷c.env) c.depth == t
+  | ⊤ = head t ≠ "gap" ∧ all (is_resolved c) (if has_parts t | parts t | [])
 
 // data D ps : A | c : B
 def define_data x ts:
@@ -702,6 +711,7 @@ def data_from are x c m p a alts:
   def u = unique x
   def t = products p.terms a
   introduce u (run c.env t) ["call", u, []]
+  begin_name u
   put makers u ⊤
   make_known x p.marks p.marks u
   are.declared u (length p.terms) [] []
@@ -735,6 +745,7 @@ def one_by_one are c u p alts done
       def y = unique (head (head alts))
       def done_now = append done [[y, b, n]]
       introduce y (run c.env (products p.terms b)) ["call", y, []]
+      begin_name y
       are.declared u (length p.terms) (map head done_now) (map (λ x → products p.terms (1⌷x)) done_now)
       def marks = (if are.with_parameters_too | map name p.names | [])
       make_known (head (head alts)) marks marks y

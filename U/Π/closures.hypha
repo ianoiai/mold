@@ -195,7 +195,10 @@ def normal_call f vs k = if empty vs | f | normal_call (app f (normal (head vs) 
 def normal_head x = if kind x == "number" | var x | (if kind x == "list" | ["rel", normal_head (1⌷x)] | ["name", x])
 // without a binder, the ones further in are one level further out
 def short b k = if head b == "app" ∧ 2⌷b == var k ∧ ¬ (mentions_level k (1⌷b)) | lowered k (1⌷b) | ["λ", b]
-def mentions_level k t = t == var k ∨ has_parts t ∧ any (mentions_level k) (parts t)
+// a square holds values, so it is looked through for anything that could be it
+def holds x t = t == x ∨ kind t == "list" ∧ any (holds x) t
+def holds_level k t = kind t == "list" ∧ (1 < length t ∧ head t == "call" ∧ 1⌷t == k ∨ any (holds_level k) t)
+def mentions_level k t = t == var k ∨ head t == "square" ∧ holds_level k t ∨ has_parts t ∧ any (mentions_level k) (parts t)
 def lowered k t = if has_parts t | over_parts (lowered k) t | (if head t == "var" ∧ k < 1⌷t | var (1⌷t - 1) | t)
 // the terms in a term, also in what other files add, as what is in a `box`. These must all be seen: a type that is there is mentioned too
 def has_parts t = is_usual t ∨ ¬ (head t ∈ ["name", "var", "U", "closed", "value", "square", "end"]) ∧ any is_term (tail t)
@@ -337,6 +340,7 @@ def arguments_in t as = if head t == "app" | arguments_in (1⌷t) (cons (2⌷t) 
 def escapes k xs t = head t == "var" ∧ 1⌷t < k ∧ ¬ (t ∈ xs) ∨ has_parts t ∧ any (escapes k xs) (parts t)
 def mentions_term x t
   | has_parts t = any (mentions_term x) (parts t)
+  | head t == "square" = holds (1⌷x) t
   | ⊤ = head t == head x ∧ 1⌷t == 1⌷x
 def with_binders n t = if n == 0 | t | ["λ", with_binders (n - 1) t]
 // what was `k` deep is as deep as there are `xs`
