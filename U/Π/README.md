@@ -69,7 +69,8 @@ Harper and Pollack (1991). Coq has that since Sozeau and Tabareau (2014).
 What is `given` is a part of each definition after it, so a copy has the `given` lines again too, at its own levels: that is how `List` from
 `lists.hypha` can hold types. In the file itself there is one `A`, with one level, as for the variables of a section in Coq.
 
-`codata`, `data` from `U/μ/` and bridges have the levels they were defined with at each use. What comes from a copy is another type:
+`codata` and `data` from `U/μ/` can have other levels too, with their [library](../ν/README.md#how-it-works) at those. Bridges have the levels they were
+defined with at each use. What comes from a copy is another type:
 `List` at level 0 and `List` at level 1 aren't equal, also not for `ℕ`.
 
 ## What can be left out

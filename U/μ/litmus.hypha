@@ -90,10 +90,11 @@ litmus:
   fails "a row needs a constructor":
     data No : U
     0
-  fails "big is too big for its universe":                            // a row has only small things
+  fails "expected U 0, got U 1":                            // a row has only things of its own level
+    given (small : U → ℕ)
     data Big : U
       | big : U → Big
-    0
+    small Big
   fails "a constructor can't take functions from its own data type":
     data Bad : U
       | bad : (Bad → ℕ) → Bad

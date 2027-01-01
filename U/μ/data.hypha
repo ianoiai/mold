@@ -1,4 +1,4 @@
-use "../Π/rules.hypha"
+use "library.hypha"
 
 def library = extend ⊥                                      // the names of rows.hypha, once `these are the rows`
 def remember s ts:
@@ -9,11 +9,11 @@ def remember s ts:
   shown_by "called" row_seen
   parsed [symbol "%begin"] []
 def named_inside s x:
-  declare s (inner x) (constant (of_library x))
-  assign s (facts_of (inner x)) (evaluate s (facts_of (symbol x)))
-def inner x = symbol ((if x == "⋆" | "unit" | x) ++ "%row")
+  declare s (inner (symbol x)) (λ _ ts → parsed (of_library x) ts)
+  assign s (facts_of (inner (symbol x))) (evaluate s (facts_of (symbol x)))
 def known_to_library s xs = map (λ x → put library (symbol x) (term s [symbol x]).result) xs
-def of_library x = eval (symbol x) library
+def of_library x = from_library (symbol x) (eval (symbol x) library)
+def is_library x c = is_first c (code (eval (symbol x) library))
 def in_full x = forced (of_library x)
 
 record opening: within taken made_of                       // under variables for what a type takes, with this type left
@@ -61,8 +61,8 @@ def pattern_of k n are = λ s ps → pattern_for k n are s ps
 def pattern_for k n are s ps:
   length ps == length are ∨ complain s "this constructor needs another number of patterns"
   written "node" [shape written k n (picked ⊥ are ps), children_written (picked ⊤ are ps)]
-def written x xs = if empty xs | inner x | [symbol "parens", append [symbol "group", 0, inner x] xs]
-def children_written xs = if empty xs | inner "none" | written "more" [symbol "_", symbol "_", head xs, children_written (tail xs)]
+def written x xs = if empty xs | inner (symbol x) | [symbol "parens", append [symbol "group", 0, inner (symbol x)] xs]
+def children_written xs = if empty xs | inner (symbol "none") | written "more" [symbol "_", symbol "_", head xs, children_written (tail xs)]
 
 def value_of s k n are family xs:
   def node = application s (given_each s (in_full "node") family) (shape (λ x ys → given_each s (of_library x) ys) k n (picked ⊥ are xs))
@@ -83,16 +83,17 @@ def row_name x = symbol (name x ++ "%row")
 record new_name: called_as as_type defines_it
 def a_name s x bs:
   def u = unique x
-  def a = products bs (data ["U", 0])
+  def a = products bs (data ["U", level_now 0])
   def t = evaluate s a
   introduce s (tag_name x) u t (rigid t u [0, t])
   new_name u (typed u t) (rigid_code u a [0, a])
 
-def described s ts = at_levels s [] λ outer → with_gifts outer (λ here gs → described_with here ts gs)
+def described s ts = at_levels s (append (names_of_data ts) [row_name (head ts)]) λ outer → with_gifts outer (λ here gs → described_with here ts gs)
 def described_with s ts gs:
-  def x = head ts
   def apart_from_s = enter s
   def h = taking gs (heading apart_from_s ts)
+  with_library s (level_of_sort s (evaluate apart_from_s h.sort_code)) λ _ → described_as s apart_from_s h (head ts)
+def described_as s apart_from_s h x:
   data_headed (λ n → n) apart_from_s x h
   def e = bare apart_from_s x
   def d = code e
@@ -121,9 +122,9 @@ def children_among d n c = map (λ y → is_child d y.sort) (drop n (unroll c.of
 def named_like x u full = λ s t xs → like x u full s t xs
 def like x u full s t xs:
   def label = label_in (1⌷operands_of t).worth
-  (label ∧ label.atom == u) ∨ complain s ("expected " ++ type_text s t ++ ", which " ++ name x ++ " doesn't make")
+  (label ∧ is_same_symbol label.atom u) ∨ complain s ("expected " ++ type_text s t ++ ", which " ++ name x ++ " doesn't make")
   given_each s full (append (map (λ a → as_expression a.sort a.worth) (operands_of label)) xs)
-def label_in row = if tag row == "made" ∧ row.atom == code (in_full "called") | 1⌷row.values | ⊥
+def label_in row = if tag row == "made" ∧ is_library "called" row.atom | 1⌷row.values | ⊥
 def constructor_of s of_type u d n k total c:
   def x = symbol (stem (name c.maker))
   def are = children_among d n c
@@ -143,7 +144,7 @@ def reading_row s ts = parsed (term s [row_name (head ts)]).result (tail ts)
 
 // types, rows and values that have a name are shown by it
 def made_by = extend ⊥                                      // of a name: its constructors, and which arguments are children
-def is_a x c = first_of c == code (in_full x)
+def is_a x c = is_library x (first_of c)
 def shown_by x f = says [code (in_full x)] "seen" f
 def given_in c = (unwind c []).given
 def name_in row = if is_a "called" row ∧ length (given_in row) == 3 | 1⌷given_in row | ⊥
@@ -154,7 +155,7 @@ def type_seen c:
   if t ∧ is_a "at" (2⌷cs) | applied t (indices (given_in (2⌷cs))) | c
 def indices xs = indices_in "Σ" "pair" xs
 def indices_in f g [i, x]:
-  if x == code (of_library "⋆")
+  if is_library "⋆" x
   | []
   | (if is_a f i ∧ is_a g x | (let [_, b, y, z] = given_in x: cons y (indices_in f g [2⌷b, z])) | [x])
 def value_seen c:
@@ -172,7 +173,7 @@ def which c n k
   | is_a "right" c = which (2⌷given_in c) (n - 1) (k + 1)
   | ⊤ = [k, ⊥]
 def fields_in c
-  | c == code (of_library "⋆") = []
+  | is_library "⋆" c = []
   | is_a "pair" c = let [_, _, x, y] = given_in c: put_first x (fields_in y)
   | ⊤ = ⊥
 def listed_in c

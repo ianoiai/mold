@@ -1,0 +1,65 @@
+use "../Π/rules.hypha"
+
+// `one_level for all`: what follows in the file is a library for other types, that they can have at any level, but then all of it at that one. What is
+// right stays right if every level in it grows by the same (McBride 2002, "crude but effective stratification"), and it is checked again anyway.
+// So `ν` can't be used with a row that is larger than it is
+record library_line: reads_it its_universes names_in_it line_scope
+record library_now: in_scope at_level
+def libraries = extend ⊥
+put libraries (symbol "lines") []
+put libraries (symbol "now") (library_now ⊥ 0)
+def one_level s ts:
+  assign s (symbol "%together") (together (top s) library_reader)
+  parsed [symbol "%begin"] []
+def library_reader s names make:
+  def n = length (eval (symbol "lines") libraries)
+  def [r, _, used_copies] = without_line λ _ → with_levels [] λ _ → make s
+  put libraries (symbol "lines") (append (eval (symbol "lines") libraries) [library_line make (choice "last written") names s])
+  map (λ x → let before = eval x s: declare s x λ here ts → let k = head (used_levels [0]): (if k == 0 | before | eval x (library_at k here).copy_in) here ts) names
+  note_symbols s [0] r.result (original (symbol ("%library" ++ show n)) [0] 0 make names)
+  parsed (with_copies s used_copies r.result) r.unused
+def library_at k here:
+  def lines = eval (symbol "lines") libraries
+  def key = symbol (show [k, length lines])
+  (if bound key libraries | ⊥ | put libraries key (library_copy k lines))
+  def c = eval key libraries
+  note_choice "copies" (cons c (choice "copies"))
+  bring (top here) c
+  c
+def library_copy k lines:
+  def [inside, made] = at_own_line (head lines).line_scope λ _ → aside λ _ → without_line λ _ → copied_lines k (head lines).line_scope [] [] (numbered_from 0 lines)
+  copy inside made []
+// each file of it in a scope of its own, with what those before it have
+def copied_lines k inside names made ls:
+  if empty ls
+  | [inside, made]
+  | def [i, l] = head ls
+    def here = (if i ≠ 0 ∧ top inside == top l.line_scope | inside | seen_from (enter l.line_scope) inside names made)
+    def more = copied_library_line here k i l
+    copied_lines k here (append names l.names_in_it) (append made more) (tail ls)
+def seen_from here before names made:
+  map (λ x → declare here x (λ s ts → (eval x before) s ts)) names
+  map (λ x → map (λ y → if known before y | assign here y (evaluate before y) | ⊥) [symbol_of x, facts_of x, facts_of (inner x)]) names
+  bring here (copy before made [])
+  here
+def copied_library_line inside k i l:
+  def r = (with_shifted_levels (map (+ k) l.its_universes) λ _ → l.reads_it inside).result
+  map (λ x → if known inside (facts_of x) | assign inside (facts_of (inner x)) (evaluate inside (facts_of x)) | ⊥) l.names_in_it
+  note_symbols inside [k] r (original (symbol ("%library" ++ show i)) [0] 0 ⊥ [])
+  lines_of r
+def inner x = symbol ((if name x == "⋆" | "unit" | name x) ++ "%row")
+
+// what types are made of now, for one in the scope `s` at level `k`
+def with_library s k make:
+  def before = eval (symbol "now") libraries
+  put libraries (symbol "now") (library_now s k)
+  def made = attempt (λ _ → [make 0]) (λ why → why)
+  put libraries (symbol "now") before
+  if kind made == "list" | head made | error made
+def from_library x usual:
+  def now = eval (symbol "now") libraries
+  if now.at_level == 0 | usual | (eval x (library_at now.at_level now.in_scope).copy_in now.in_scope []).result
+def level_of_sort s t = (must_be s "U" (unroll t []).end).index
+def level_now _ = (eval (symbol "now") libraries).at_level
+def level_of_library u = let c = copy_of u: if c | head c.its_levels | 0
+def keywords = [["one_level", one_level]]

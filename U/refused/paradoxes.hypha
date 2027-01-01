@@ -456,13 +456,22 @@ codata:             // Coquand 1993, Abel and Pientka 2013
   refused "codata that has types":
     codata Any : U
       | any : Any → U
+    given (small : U → ℕ)
+    def r : ℕ = small Any
   refused "codata that has a thing of a large parameter":
+    codata Any (A : U) : U
+      | any : Any A → A
+    given (small : U → ℕ)
+    def r : ℕ = small (Any U)
+  taken "codata that is as large as what is seen of it":
     codata Any (A : U) : U
       | any : Any A → A
     def t : U = Any U
   refused "codata for all types, too small":
     codata All : U
       | all : All → Π (A : U) → A → A
+    given (small : U → ℕ)
+    def r : ℕ = small All
   refused "codata at another parameter":
     codata Bad (A : U) : U
       | bad : Bad ℕ → A

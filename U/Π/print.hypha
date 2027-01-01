@@ -6,7 +6,7 @@ host allows
 def type_text s t = text s (quote type t 0)
 def text s c = between s ⊥ ⊥ (tree s c)
 def between s last next t = printed (between s) (allows s) last next t
-def as_seen c = if kind c == "list" ∧ length c == 2 ∧ kind (first_of c) == "symbol" | how (first_of c) "seen" (λ c → c) c | c
+def as_seen c = if kind c == "list" ∧ length c == 2 ∧ kind (first_of c) == "symbol" | how (first_copy (first_of c)) "seen" (λ c → c) c | c
 def first_of c = if kind c == "list" ∧ length c == 2 | first_of (head c) | c
 def tree s c0 = tree_of s (as_seen c0)
 def tree_of s c

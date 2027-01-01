@@ -70,7 +70,6 @@ def as_name x = if kind x == "symbol" ∧ ¬ (is_binding x ∨ is_any_arrow x) |
 def application_of ts
   | head ts == symbol "~" = (if empty (drop 2 ts) | ["call", ["id", symbol "~"], [atom_of (1⌷ts)]] | wrong "~ takes one thing")
   | head ts == symbol "U" ∧ length ts == 1 = ["U", chosen_level 0]
-  | head ts == symbol "U" = wrong "the level of U is found, so it has no number"
   | head ts == symbol "rel" ∨ head ts == symbol "Br" = call_with ["rel", atom_of (1⌷ts)] (arguments_of (drop 2 ts))
   | ⊤ = call_with (atom_of (head ts)) (arguments_of (tail ts))
 def call_with f as = if empty as | f | ["call", f, as]
@@ -823,8 +822,9 @@ def line_of file g:
   def [_, line, what, …ts] = g
   set "place" (if file == "text" | "" | file ++ ":" ++ show line ++ ": ")
   def is_command = kind what == "symbol" ∧ bound what commands
+  def command = is_command ∧ eval what commands
   def before = all_tables 0
-  def read_line _ = if is_command | (eval what commands) ts | evaluated g.tail.tail
+  def read_line _ = if is_command | command ts | evaluated g.tail.tail
   def [made, levels, _] = with_levels [] (from_here read_line)
   (if is_command | note_levels what (names_in_line (name what) ts) levels read_line before | ⊥)
   made
@@ -853,14 +853,14 @@ def all_tables _ = map (λ x → [x, bound (symbol x) state ∧ table x]) names_
 def from_here make = let before = all_tables 0: λ _ → let _ = put_back_tables before: make 0
 def put_back_tables ts = map (λ [x, v] → set x v) ts
 def names_in_line what ts
-  | what == "def" = take 1 ts
-  | what ∈ ["data", "record"] = cons (head ts) (concat (map names_of_alt (alts_in (last ts))))
+  | what ∈ ["def", "codef"] = take 1 ts
+  | what ∈ ["data", "record", "codata"] = cons (head ts) (concat (map names_of_alt (alts_in (last ts))))
   | ⊤ = []
 def alts_in t = if is_in "alts" t | tail t | (if is_in "block" t | alts_in (last (inside_block [symbol "block", last t])) | [])
 def names_of_alt g = let [x, …more] = inside_block g: [x]
 // what is defined later isn't seen by what is read again
 def note_lifts o:
-  map (λ i → let x = i⌷o.names_there: if is_known x | (let u = (entry_of x).own: let _ = put lifts u o: put copies u (copied o.line_number i o.line_levels (table "entries"))) | ⊥) (range (length o.names_there))
+  map (λ i → let x = i⌷o.names_there: if is_known x | (let u = (entry_of x).own: let _ = put lifts u o: note_copy u (copied o.line_number i o.line_levels (table "entries"))) | ⊥) (range (length o.names_there))
   set "entries" (extend (table "entries"))
 def entry_used x = let e = entry_of x: if bound e.own lifts | entry_at_levels x e (eval e.own lifts) | e
 // in the file, what is given is the same for all
@@ -882,7 +882,7 @@ def copy_line o levels:
   map (λ [x, v] → set x v) before
   if kind made ≠ "list"
   | wrong_in_copy made
-  | map (λ i → put copies (eval (i⌷o.names_there) (head made)).own (copied o.line_number i levels (head made))) (range (length o.names_there))
+  | map (λ i → note_copy (eval (i⌷o.names_there) (head made)).own (copied o.line_number i levels (head made))) (range (length o.names_there))
     head made
 // of a constructor, for a pattern of this type
 def entry_for x w:
@@ -901,7 +901,7 @@ add_command "record" λ [x, …ts] → define_record x ts
 add_command "bridge" λ xs → map (λ x → entry_of (symbol (name x ++ "'"))) xs
 map (λ x → add_command x (declare_operator "left")) ["infix", "infixl"]
 add_command "infixr" (declare_operator "right")
-map (λ x → add_command x (λ _ → ⊥)) ["use", "keywords", "grammar", "these"]
+map (λ x → add_command x (λ _ → ⊥)) ["use", "keywords", "grammar", "these", "one_level"]
 // the last is in "evaluated" too: its context, term and type
 def evaluated ts:
   begin 0

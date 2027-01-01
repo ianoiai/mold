@@ -11,7 +11,7 @@ def choice x = eval (symbol x) choices
 def note_choice x v = put choices (symbol x) v
 // `answers`: what is chosen, in order, or ⊥ if it is to be found. `own`: what comes before that, for a copy. `lifts`: can what is used have
 // other levels than it was found to have? `said`: all levels so far that what uses this can choose, and `is_said` that there are no more
-def questions = ["own", "answers", "lifts", "chosen", "said", "is_said", "asked", "highest", "copies", "refused"]
+def questions = ["own", "shifted", "written", "answers", "lifts", "chosen", "said", "is_said", "asked", "highest", "copies", "refused"]
 record chosen_with: made_then all_chosen all_said all_asked
 def choosing own answers lifts make:
   def before = map (λ x → [x, choice x]) questions
@@ -19,21 +19,24 @@ def choosing own answers lifts make:
   note_choice "own" own
   note_choice "answers" answers
   note_choice "lifts" lifts
-  map (λ x → note_choice x ⊥) ["refused", "is_said"]
+  map (λ x → note_choice x ⊥) ["refused", "is_said", "shifted"]
   def made = attempt (λ _ → [make 0]) (λ why → why)
   def refused = choice "refused"
   def after = chosen_with [made, choice "copies", refused] (reverse (choice "chosen") []) (reverse (choice "said") []) (choice "asked")
+  def written = reverse (choice "written") []
   map (λ [x, v] → note_choice x v) before
+  note_choice "last written" written
   after
 note_choice "count" 0
 map (λ x → note_choice x []) questions
-map (λ x → note_choice x ⊥) ["lifts", "is_said"]
+map (λ x → note_choice x ⊥) ["lifts", "is_said", "shifted"]
 def new_level _:
   note_choice "count" (choice "count" + 1)
   def n = million * choice "count"
   put unknown_levels (symbol (show n)) ⊤
   n
-def chosen_level usually:
+def chosen_level usually = let n = picked_level usually: let _ = note_choice "written" (cons n (choice "written")): n
+def picked_level usually:
   def own = choice "own"
   def n = (if empty own | answer_for usually | head own)
   note_choice "own" (drop 1 own)
@@ -47,7 +50,7 @@ def answer_for usually:
   note_choice "chosen" (cons n (choice "chosen"))
   n
 // those of something that is used
-def used_levels ns = if choice "lifts" ∨ ¬ (empty (choice "own")) | map chosen_level ns | (let _ = map say_level ns: ns)
+def used_levels ns = if ¬ (choice "shifted") ∧ (choice "lifts" ∨ ¬ (empty (choice "own"))) | map picked_level ns | (let _ = map say_level ns: ns)
 // what follows is no type that others could look into
 def all_is_said _ = note_choice "is_said" ⊤
 def ask m n = let _ = note_choice "asked" (cons [m, n] (choice "asked")): ⊤
@@ -84,10 +87,19 @@ def least_of a found = let xs = filter (λ [b, _] → a == b) found: if empty xs
 record copied: original which_symbol its_levels copy_scope
 def copies = extend ⊥
 def copy_of x = bound x copies ∧ eval x copies
+// the one that others are copies of
+def firsts = extend ⊥
+def note_copy x c:
+  put copies x c
+  def key = symbol (show [c.original, c.which_symbol])
+  if bound key firsts | ⊥ | put firsts key x
+def first_copy x = let c = copy_of x: if c | eval (symbol (show [c.original, c.which_symbol])) firsts | x
 // `x` and `y`, or what they are the same symbol of if their levels are
 def is_same_symbol x y = x == y ∨ kind x == "symbol" ∧ kind y == "symbol" ∧ (let a = copy_of x: a ∧ (let b = copy_of y: b ∧ is_same_copy a b))
 def is_same_copy a b = a.original == b.original ∧ a.which_symbol == b.which_symbol ∧ all_same_levels a.its_levels b.its_levels
 def all_same_levels ms ns = empty ms ∨ is_same_level (head ms) (head ns) ∧ all_same_levels (tail ms) (tail ns)
+// are these the same symbol, at any levels?
+def is_first x y = x == y ∨ kind x == "symbol" ∧ kind y == "symbol" ∧ first_copy x == first_copy y
 // the same code but for levels that are to be found
 def is_same_code p q = p == q ∨ could_be_same p q ∧ all_levels_same p q
 def could_be_same p q
@@ -116,6 +128,12 @@ def with_levels own make:
     | outcome_of first first
     | def second = with_found own ⊥ make
       (if second | outcome_of second second | (let third = with_found own (if 2⌷first.made_then == "in a copy" | "in a copy" | ⊤) make: let r = third ∨ first: outcome_of r r))
+// all universes in what `make` writes are the next of `own`, and what it uses stays as it is. That is the same again at other levels, so nothing has to
+// be found
+def with_shifted_levels own make:
+  def r = choosing own [] ⊥ (λ _ → let _ = note_choice "shifted" ⊤: make 0)
+  map (λ [m, n] → ask m n) r.all_asked
+  if succeeded r | r.made_then.head.head | wrong_in_copy r.made_then.head
 def succeeded r = kind (head r.made_then) == "list"
 def outcome_of r first = if succeeded r | [r.made_then.head.head, r.all_said, 1⌷r.made_then] | error first.made_then.head
 def with_found own lifts make:

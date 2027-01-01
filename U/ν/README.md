@@ -19,7 +19,7 @@ the rest. `μ` makes a type of a row by what its values are made of, and `ν` by
 | [`final.hypha`](final.hypha) | the one rule that `ν` needs |
 | [`codata.hypha`](codata.hypha) | the notation |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
-| [`given-streams.hypha`](given-streams.hypha), [`litmus-given.hypha`](litmus-given.hypha) | codata in a file where something is given, which can't be larger elsewhere |
+| [`given-streams.hypha`](given-streams.hypha), [`litmus-given.hypha`](litmus-given.hypha) | codata in a file where something is given, which can be larger elsewhere |
 | [`small.hypha`](small.hypha), [`litmus-small.hypha`](litmus-small.hypha) | the same on [the small checker](../Π/README.md#how-it-works-elaboratehypha), an experiment |
 
 ## Codata
@@ -119,6 +119,11 @@ sure that two `unfold`s are never taken to have equal states because they are eq
 
 This is trusted, as sets have such a type: a value is the same as all that `out` says of it, again and again, which is no
 bigger than the row (Aczel and Mendler 1989). Without the rule, `ν` would be in `U 1`, and there would be no stream of streams.
+
+**Other levels.** `codata` can be as large as it has to, as with `Stream U`. Then its row, `ν` and all else from `observe.hypha` and `rows.hypha` are
+at that level too: [`library.hypha`](../μ/library.hypha) reads both files again with every level larger by the same number, as in McBride's "crude but effective
+stratification" (2002). The rule above is right for such a copy, as it is for the first one. It wouldn't be if each level was chosen alone: a small `ν` with
+a large row could hold all small types. So these names only have one level between them.
 
 **Indices.** `ν` takes a row for each index `i`. Every row has all the observations, and what is asked at `suc n` becomes a function that also takes why: a
 `Same ℕ (suc n) i`. This is Henry Ford's choice of index: any, as long as it is `suc n` (named by McBride 1999). The function for an

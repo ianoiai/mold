@@ -266,17 +266,46 @@ litmus:
   "this ℕ 3 : Same ℕ 3 3" = same_as ℕ (keeps ℕ 5) 3
   "Keeps : U → U" = Keeps
   fails "expected U 0, got U 1":     // but what is seen can't hold a type
+    given (small : U → ℕ)
+    codata Bad : ℕ → U
+      | held : Π (n : ℕ) → Bad n → U
+    small (Bad 0)
+  fails "expected U 0, got U 1":     // or take one that isn't the index
+    given (small : U → ℕ)
+    codata Bad : U → U
+      | for_all : Π (A : U) → Bad A → Π (B : U) → B → A
+    small (Bad ℕ)
+  fails "expected U 0, got U 1":
+    given (small : U → ℕ)
+    codata Bad : ℕ → U
+      | for_all : Π (A : U) (n : ℕ) → Bad n → A
+    small (Bad 0)
+  "Bad : ℕ → U":                     // but in a larger universe all of these are fine
     codata Bad : ℕ → U
       | held : Π (n : ℕ) → Bad n → U
     Bad
-  fails "expected U 0, got U 1":     // or take one that isn't the index
-    codata Bad : U → U
-      | for_all : Π (A : U) → Bad A → Π (B : U) → B → A
-    Bad
-  fails "expected U 0, got U 1":
-    codata Bad : ℕ → U
-      | for_all : Π (A : U) (n : ℕ) → Bad n → A
-    Bad
+
+litmus:          // codata can have other levels at each use
+  "Stream U : U" = Stream U
+  "ℕ : U":
+    codef always (A : U) (x : A) : Stream A
+      | (first always) = x
+      | (rest always) = always A x
+    first (always U ℕ)
+  "ℕ → ℕ → ℕ : U":
+    codef types : U → Stream U
+      | (first (types A)) = A
+      | (rest (types A)) = types (ℕ → A)
+    nth U 2 (types ℕ)
+  "3 : ℕ":                           // a stream of streams of types, and one of numbers
+    codef always (A : U) (x : A) : Stream A
+      | (first always) = x
+      | (rest always) = always A x
+    def nested : Stream (Stream U) = always (Stream U) (always U ℕ)
+    first (always (first (first nested)) 3)
+  fails "expected U 0, got U 1":     // it is as large as what is seen of it
+    given (small : U → ℕ)
+    small (Stream U)
   fails "write _ for the index in go":
     codef f : Π (A : U) → Keeps A
       | (go B (f A) a) = a
@@ -319,9 +348,10 @@ litmus:                                                     // two types and a r
     def e : Rel ℕ ℕ (λ (a b : ℕ) → Same ℕ (suc a) b) = follows ℕ ℕ (λ (a b : ℕ) → Same ℕ (suc a) b) suc (λ (a : ℕ) → this ℕ (suc a))
     to ℕ ℕ (λ (a b : ℕ) → Same ℕ (suc a) b) e 3
   fails "expected U 0, got U 1":                            // B isn't in the index
+    given (small : U → ℕ)
     codata Bad : U → U
       | to_any : Π (A B : U) → Bad A → A → B
-    Bad
+    small (Bad ℕ)
 
 litmus:          // what is `given` for a file, see U/Π
   "6 : ℕ":
@@ -341,7 +371,7 @@ litmus:          // what is `given` for a file, see U/Π
       | (then (up n)) = up (suc n)
     after {ℕ} 3 (through {ℕ} {ℕ} {suc} (up 2))
 
-litmus:          // `ν` is in the least universe with what is small only, so it has no other levels: else it could hold all of that universe
+litmus:          // `ν` can't hold a universe and be in it
   fails "expected U 0, got U 1":
     given (small : U → ℕ)
     def n : ℕ = small (ν ⊤ (λ (i : ⊤) → field U (λ (A : U) → ends ⋆)) ⋆)

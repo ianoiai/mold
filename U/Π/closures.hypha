@@ -87,7 +87,7 @@ def taken_as = extend ⊥
 def match_one p v env = if p == "x" | append env [v] | (if bound p.maker taken_as | (let w = (eval p.maker taken_as) p.parameters v: if w == "no" | w | append env [w]) | match_shape p (now v) env)
 def match_shape p v env
   | head v ≠ "call" ∨ ¬ (is_maker (1⌷v)) = "stuck"
-  | is_same_symbol (1⌷v) p.maker = matches p.inner (drop p.parameters (2⌷v)) env
+  | 1⌷v == p.maker ∨ ¬ (is_always_there p.maker) ∧ is_same_symbol (1⌷v) p.maker = matches p.inner (drop p.parameters (2⌷v)) env
   | ⊤ = "no"
 
 // what names stand for, made once
@@ -98,7 +98,12 @@ def makers = extend ⊥
 def is_maker x = kind x == "symbol" ∧ once makers x λ _ → is_made_by "rigid" x
 // [number of patterns, cases], where a case is [patterns, term]
 def all_cases = extend ⊥
-def cases_of x = kind x == "symbol" ∧ once all_cases x λ _ → is_made_by "clauses" x ∧ (let [[[[_, n], cs], _], _] = eval x program: [n, map a_case (tail cs)])
+// names that have the same cases at all levels, as what is written for one can be met by another while levels are looked for
+def shared = extend ⊥
+def always_there = extend ⊥                                  // what each level has a case for
+def is_always_there x = bound x always_there
+def shared_name x = if bound x shared | first_copy x | x
+def cases_of x = kind x == "symbol" ∧ once all_cases (shared_name x) λ _ → is_made_by "clauses" x ∧ (let [[[[_, n], cs], _], _] = eval x program: [n, map a_case (tail cs)])
 def is_made_by what x = bound x program ∧ leftmost (eval x program) == builtin what
 def leftmost c = if kind c == "list" ∧ ¬ (empty c) ∧ kind (head c) == "list" | leftmost (head c) | c
 def a_case [_, ps, c] = let qs = map a_pattern (tail ps): [qs, without_binders (variables_of qs) (read c [])]

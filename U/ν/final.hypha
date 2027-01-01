@@ -2,10 +2,11 @@ use "../Π/rules.hypha"
 
 def finished_with = extend ⊥
 def final s ts:
+  known s (symbol "%together") ∨ complain s "only for a library with one level"
   bound (symbol "ν") finished_with ∧ complain s "only ν can hold what is as big as itself"
-  // at other levels 2 would be too much, so it has none
-  parsed (data_that_holds (λ _ → 2) (λ _ → []) s (tail ts)).result []
-def sealed s ts:
+  parsed (data_that_holds (+ 2) names_of_data s (tail ts)).result []
+def sealed s ts = at_levels s [] λ here → sealed_in here ts
+def sealed_in s ts:
   def d = code (term s [head ts]).result
   def cs = evaluate s (siblings_of d)
   map (λ c → assign s (facts_of (symbol (stem (name c.maker)))) (λ s _ → complain s (stem (name c.maker) ++ " is not a pattern: use out"))) cs

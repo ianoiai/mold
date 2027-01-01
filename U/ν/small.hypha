@@ -13,12 +13,11 @@ def define_codata x ts:
   def p = telescope c ts []
   def [said, _, cases] = parts_of p.rest
   def [a, _] = a_type p.under (expression_of said)
-  result_of p.under.depth (run p.under.env a) == ["U", 0] ∨ wrong "codata is in the least universe"
   data_from observed x c c.depth p a (map inside_block cases)
 def declare_codata d n ys ts:
   put facts d ["codata", n, []]
   put observations d (zip (λ y t → seen y n (is_of d (result_of 0 (eval y types_of_names)))) ys ts)
-  zip (λ y t → let _ = put facts y ["seen", d]: put all_cases y [pis t, []]) ys ts
+  zip (λ y t → let _ = put facts y ["seen", d]: let _ = put all_cases y [pis t, []]: put shared y ⊤) ys ts
 def a_new x a:
   def u = unique x
   introduce u a ["call", u, []]
@@ -33,7 +32,7 @@ def bridge_codata d f:
   put makers (next d) ⊤
   put observations (next d) (map (λ o → seen (next o.its_name) (3 * o.its_parameters) o.gives_itself) os)
   map (λ o → put facts (next o.its_name) ["seen", next d]) os
-  map (λ o → let [n, ks] = eval o.its_name all_cases: put all_cases (next o.its_name) [3 * n, map bridge_case ks]) os
+  map (λ o → let [n, ks] = eval (shared_name o.its_name) all_cases: put all_cases (next o.its_name) [3 * n, map bridge_case ks]) os
   ⊤
 def unless_bridged f u how = if bound u names_of_bridges | ⊤ | f u how
 put bridges_by (symbol "codata") (unless_bridged bridge_codata)
@@ -41,6 +40,8 @@ put bridges_by (symbol "seen") λ _ f → bridged (1⌷f)
 put bridges_by (symbol "makes") (unless_bridged (λ u _ → let _ = name_bridges [u]: let _ = put facts (eval u names_of_bridges) ["makes"]: put makers (eval u names_of_bridges) ⊤))
 def pis t = if head t == "Π" | 1 + pis (1⌷(2⌷t)) | 0
 
+// how big codata is, so how big what is seen of it can be
+def level_of_codata d = 1⌷(result_of 0 (eval d types_of_names))
 // what an observation can be: first what the index is about, then a value of the type, then what it is told. All but the first is small
 def look_through c d p [b, _] = let _ = core_type p.under b: looked_before d p.under.depth p.under b []
 def looked_before d m c b sizes:
@@ -55,7 +56,7 @@ def looked_before d m c b sizes:
     | def is = map (λ w → normal w c.depth) (2⌷dom)
       def n = 1⌷(eval d facts)
       is_itself c.depth (m - n) (take n (2⌷dom)) ∨ wrong "an observation must take the type itself with its parameters"
-      map (λ i → i⌷sizes == 0 ∨ var (m + i) ∈ is ∨ wrong "an observation can only take what is small, or an index") (range (length sizes))
+      map (λ i → var (m + i) ∈ is ∨ is_at_most (i⌷sizes) (level_of_codata d) ∨ wrong "an observation can only take what is small, or an index") (range (length sizes))
       looked_after d (take n is) c_next rest
 def range_from i j = drop i (range j)
 def is_of d v = head v == "call" ∧ 1⌷v == d
@@ -66,9 +67,9 @@ def looked_after d is c b:
   map (λ o → o.gives_itself ∧ mentions_term ["name", o.its_name] (normal v c.depth) ∧ wrong ("the type of a later line can't be about " ++ stem (name o.its_name) ++ ", as it gives the type itself")) (eval d observations)
   if head v == "Π"
   | def _ = has_none d c.depth (1⌷v)
-    is_at_most (core_type c (1⌷b)) 0 ∨ wrong "an observation can only take what is small, or an index"
+    is_at_most (core_type c (1⌷b)) (level_of_codata d) ∨ wrong "an observation can only take what is small, or an index"
     looked_after d is (bind c 0 (1⌷v)) (1⌷(2⌷b))
-  | (if is_of d v | (map (λ w → normal w c.depth) (take (length is) (2⌷v)) == is ∨ wrong "an observation must give the type itself with the same parameters") | (let _ = has_none d c.depth v: let _ = core_type c b == 0 ∨ wrong "what is seen must be small": ⊥))
+  | (if is_of d v | (map (λ w → normal w c.depth) (take (length is) (2⌷v)) == is ∨ wrong "an observation must give the type itself with the same parameters") | (let _ = has_none d c.depth v: let _ = is_at_most (core_type c b) (level_of_codata d) ∨ wrong "what is seen must be small": ⊥))
 
 // codef f ps : A | (o (f x) y) = e
 record line_seen: of_which as_clause order                               // `order`: for what the code is about, where the patterns have it
@@ -83,6 +84,7 @@ def define_codef x ts:
   def t = products p.terms b
   def a = run c.env t
   def u = a_new x a
+  put always_there u ⊤
   begin_name u
   put makers u ⊤
   make_known x ms ms u
@@ -92,14 +94,15 @@ def define_codef x ts:
   def d = head w == "call" ∧ bound (1⌷w) observations ∧ 1⌷w
   d ∨ wrong ("codef must make codata, not " ++ text_in c w)
   def os = eval d observations
-  def before_it = map (λ o → eval o.its_name all_cases) os
+  def before_it = map (λ o → eval (shared_name o.its_name) all_cases) os
   def alts = map (λ alt → seen_parts x p.names ms (inside_block alt)) cases
-  map (λ alt → any (λ o → o.its_name == head alt) os ∨ wrong (stem (name (head alt)) ++ " can't be seen in this")) alts
+  map (λ alt → any (λ o → is_first o.its_name (head alt)) os ∨ wrong (stem (name (head alt)) ++ " can't be seen in this")) alts
   // later lines can be about what earlier ones say
-  def all = concat (map (λ o → lines_for c u a o (filter (λ alt → head alt == o.its_name) alts)) os)
+  def all = concat (map (λ o → lines_for c u a o (filter (λ alt → is_first (head alt) o.its_name) alts)) os)
   def kept = keep (cons t (map (λ l → l.as_clause.made) all))
-  zip (λ o cs → put all_cases o.its_name cs) os before_it
+  zip (λ o cs → put all_cases (shared_name o.its_name) cs) os before_it
   def f = a_new x a
+  put always_there f ⊤
   def s = shift_for kept m m [[u, calls_of ["name", f] (map var (range (length kept)))]]
   def [here, there] = with_marks kept ms
   put types_of_names f (run [] (over_givens kept m "Π" (shifted s t)))
@@ -107,7 +110,7 @@ def define_codef x ts:
   put facts f ["makes"]
   map (λ l → add_with_bridge l.of_which (moved_case u f kept m l (shifted s l.as_clause.made))) all
   make_known x here there f
-def add_case o k = let [n, ks] = eval o all_cases: put all_cases o [n, append ks [k]]
+def add_case o k = let x = shared_name o: let [n, ks] = eval x all_cases: put all_cases x [n, append ks [k]]
 def add_with_bridge o k:
   add_case o k
   if bound o names_of_bridges | add_case (eval o names_of_bridges) (bridge_case k) | ⊥
@@ -125,7 +128,7 @@ def seen_parts x names ms ts:
 def lines_for c u a o alts:
   def ls = map (line_for c u a o) alts
   finished 0
-  def n = head (eval o.its_name all_cases)
+  def n = head (eval (shared_name o.its_name) all_cases)
   def seen_type = eval o.its_name types_of_names
   map (check_line c u o) ls
   covers_line c u a o n seen_type ls

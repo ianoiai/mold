@@ -1,8 +1,10 @@
 use "../Π/Π.hypha"
+keywords "library.hypha"
+
+one_level for all
 
 // the universe of what is as big as `U`: what a row is about can hold types, and its level has to be said as more than the least
-def type_of {A : U} (a : A) : U = A
-def Large : U = type_of U
+def Large : U = (λ (A : U) (a : A) → A) _ U
 
 data ⊤ : U
   | ⋆ : ⊤

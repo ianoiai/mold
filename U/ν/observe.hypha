@@ -1,5 +1,8 @@
 use "../μ/rows.hypha"
 keywords "final.hypha"
+keywords "../μ/library.hypha"
+
+one_level for all
 
 data Both (A : Large) (B : A → Large) : Large
   | both : Π (a : A) → B a → Both A B

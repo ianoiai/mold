@@ -33,12 +33,13 @@ and Setzer (1999, and 2006 for families, whose indices are computed as here), an
 | [`μ.hypha`](μ.hypha) | use this one |
 | [`rows.hypha`](rows.hypha) | rows and `μ`, as a typed program |
 | [`data.hypha`](data.hypha) | the notation |
-| [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`library.hypha`](library.hypha) | the same library at other levels |
+| [`litmus.hypha`](litmus.hypha), [`litmus-levels.hypha`](litmus-levels.hypha) | examples that must hold |
 | [`small.hypha`](small.hypha), [`litmus-small.hypha`](litmus-small.hypha) | the same on [the small checker](../Π/README.md#how-it-works-elaboratehypha), an experiment |
 
 Every `data` makes a type of its own, and types and values are shown as those of `U/Π/`. Two rows without a name that are the same make
-the same type. With `run`, values are still shown as what they are made of. What `data` writes has at least one constructor, is in
-`U 0`, and a `child` can't be a function, as in `(ℕ → Tree) → Tree`. For what a row can't say, `use` a file with the `data` of `U/Π/`.
+the same type. With `run`, values are still shown as what they are made of. What `data` writes has at least one constructor,
+and a `child` can't be a function, as in `(ℕ → Tree) → Tree`. For what a row can't say, `use` a file with the `data` of `U/Π/`.
 
 ## How it works
 
@@ -50,6 +51,8 @@ indices, a `Place`. A `Tree` is then a value (`at i`), or as many children as a 
     none, more : no children, or one more
 
 Like this all is in `U 0`, though rows are in `U 1`: what `Tree` is indexed by is small, and `D` is a parameter.
+`data` that holds types is in a larger universe, and has a copy of `rows.hypha` there, where every level is larger by the same number (McBride 2002):
+[`library.hypha`](library.hypha) makes one for each level that is asked for.
 
 It leans on the checker knowing which constructors are possible: a value is always a `node`, and children `none` or `more`.
 

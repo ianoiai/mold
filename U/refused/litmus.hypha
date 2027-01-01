@@ -5,7 +5,7 @@ keywords "../../litmus/litmus.hypha"
 def paradoxes = "U/refused/paradoxes.hypha"
 
 litmus:
-  [130, []] = [how_many paradoxes, wrong_ones paradoxes]
+  [131, []] = [how_many paradoxes, wrong_ones paradoxes]
 
 // programs at random, and with one thing broken. More of them, with another seed: README.md
 litmus:

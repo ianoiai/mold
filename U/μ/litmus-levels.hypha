@@ -1,0 +1,19 @@
+use "μ.hypha"
+keywords "../../litmus/litmus.hypha"
+
+data List (A : U) : U
+  | nil : List A
+  | cons : A → List A → List A
+def map (A B : U) (f : A → B) : List A → List B
+  | nil = nil
+  | (cons x xs) = cons (f x) (map A B f xs)
+
+litmus:          // these data can have other levels at each use too, with rows and `Tree` at those
+  "cons U ℕ (cons U (List ℕ) (nil U)) : List U":
+    def xs : List U = cons ℕ (cons (List ℕ) nil)
+    xs
+  "cons U (List ℕ) (nil U) : List U" = map U U (λ (A : U) → List A) (cons ℕ nil)
+  "big (List ℕ) : Big":
+    data Big : U
+      | big : U → Big
+    big (List ℕ)

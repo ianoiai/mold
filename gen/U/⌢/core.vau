@@ -1,5 +1,5 @@
-"cd73770bd2779d35fb2a9d8fa5db408ffbc38854491d710d41c0b0b016c8d69b"
-"168245a9fbd69c9d42261785612856b106005f79ee500ec8058ba37dbd55692a"
+"f6a6685ba01205fcc7a1bec4bfe156ef398899c1662beae2a8f64518a34bc298"
+"4c2b22f444f894e928e3ecccad45de3d8d3dc4a4305f93518129f9128da71be9"
 ((#%group 1 use "../Π/rules.hypha") (#%group 3 def is_data c) (#%group 4 def filled_with f a) (#%group 5 def given_to f xs) (#%group 8 def checked s t c) (#%group 14 def inferred s c))
 (%use "../Π/rules.hypha")
 (%define is_data (%λ (c) (%macro-∧ (%λ () ((== (kind c)) "list")) (%λ () (%macro-∧ (%λ () (¬ (empty c))) (%λ () ((== (name (head c))) "%list")))))))

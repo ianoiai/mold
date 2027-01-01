@@ -17,7 +17,7 @@ litmus:
   // the bridge of what is defined, by running it again
   "Π U [Π U [Π (Π 0 [Π 1 [U]]) [Π 0 [Π 1 [Π (2 3 4) [2 3 4]]]]]]" = types "def same (A : U) (x : A) : A = x" "same'"
   fails "expected ℕ\n  but this is U" = check_text "def x : ℕ = ℕ"
-  fails "the level of U is found, so it has no number" = check_text "def x : U 1 = U"
+  fails "not a function: this has type U" = check_text "def x : U 1 = U"
   fails "something is left out here that can't be found" = check_text "def lost {A : U} : ℕ = 0\ndef x : ℕ = lost"
   fails "no case for (suc _)" = check_text "def f : ℕ → ℕ\n  | 0 = 0"
   fails "f may not end" = check_text "def f : ℕ → ℕ\n  | 0 = 0\n  | (suc n) = f (suc n)"

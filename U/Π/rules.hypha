@@ -239,7 +239,11 @@ def locals s = if known s (symbol "%locals") | evaluate s (symbol "%locals") | m
 // what `make` defines in `s`, as `names`, which can then be used at other levels than were found for it
 // the first levels are those of the `given` lines before it, which are read again with it
 record original: original_name found_for how_many_given made_at names_defined
+record together: whole_file reads_line                     // for a library whose levels grow together: see U/μ/library.hypha
 def at_levels s names make:
+  def t = known s (symbol "%together") ∧ evaluate s (symbol "%together")
+  if t ∧ t.whole_file == top s | t.reads_line s names make | at_own_levels s names make
+def at_own_levels s names make:
   def now = given_now s
   def [r, own_levels, used_copies] = with_levels [] λ _ → make s
   def levels = append now.given_levels own_levels
@@ -261,7 +265,7 @@ def levels_used here file o
   | known here (gifts_of file).given_as = append (take o.how_many_given (evaluate here (gifts_of file).given_as).their_levels) (used_levels (drop o.how_many_given o.found_for))
   | ⊤ = used_levels o.found_for
 def lines_of c = if kind c == "list" ∧ name (head c) == "%begin" | tail c | [c]
-def note_symbols s levels c o = map (λ [i, [_, u, …_]] → put copies u (copied o.original_name i levels s)) (numbered_from 0 (lines_of c))
+def note_symbols s levels c o = map (λ [i, [_, u, …_]] → note_copy u (copied o.original_name i levels s)) (numbered_from 0 (lines_of c))
 def numbered_from n xs = if empty xs | [] | cons [n, head xs] (numbered_from (n + 1) (tail xs))
 
 record copy: copy_in copy_lines copies_used
@@ -280,12 +284,16 @@ def at_own_line s make:
   def made = attempt (λ _ → [make 0]) (λ why → why)
   put file (symbol "line") line
   if kind made == "list" | head made | wrong_in_copy made
-def new_copy s o levels:
-  def inside = enter s
+// what comes of it isn't kept for the line it is in
+def without_line make:
   def line = is_on 0 ∧ its "line"
   (if is_on 0 | line_now ⊥ | ⊥)
-  def [r, _, used_copies] = at_own_line s λ _ → aside λ _ → with_levels levels λ _ → o.made_at inside
+  def made = attempt (λ _ → [make 0]) (λ why → why)
   (if is_on 0 | line_now line | ⊥)
+  if kind made == "list" | head made | error made
+def new_copy s o levels:
+  def inside = enter s
+  def [r, _, used_copies] = at_own_line s λ _ → aside λ _ → without_line λ _ → with_levels levels λ _ → o.made_at inside
   note_symbols inside levels r.result o
   copy inside (lines_of r.result) used_copies
 // what is in a copy can be seen everywhere
@@ -387,7 +395,7 @@ def body_at s t ps e
       body_at s (p.family (evaluate s (head ps).local)) (tail ps) e
 
 // the type of `U n` is `U (n + 1)`, but for a number so large that hypha has no next one, as 2^53: then it would be in itself
-def universe s ts = if ¬ (empty ts) ∧ kind (head ts) == "number" | complain s "the level of U is found, so it has no number" | universe_at (chosen_level 0) ts
+def universe _ ts = universe_at (chosen_level 0) ts
 def universe_at n ts = parsed (typed (data ["U", n]) ["U", n + 1]) ts
 def product _ inside ps b = typed (products ps (code b)) ["U", highest_level (cons (level inside b) (map rank ps))]
 def abstraction s inside ps b = typed (lambdas ps (code b)) (evaluate s (products ps (quote type (type_of inside b) 0)))
@@ -581,7 +589,8 @@ def what_makes s t = how (tag t) "makes" (λ _ t → t) s t
 def siblings_of d = symbol (name d ++ "%all")
 def facts_of c = symbol (name c ++ "%con")
 def view_of d = symbol (name d ++ "%view")
-def data_type s ts = data_that_holds (λ n → n) (λ ts → cons (head ts) (constructors_in ts)) s ts
+def data_type s ts = data_that_holds (λ n → n) names_of_data s ts
+def names_of_data ts = cons (head ts) (constructors_in ts)
 def heading s ts:
   forget_gaps 0
   def b = telescope s (tail ts) []

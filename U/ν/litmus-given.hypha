@@ -2,6 +2,13 @@ use "given-streams.hypha" {U}
 use "../Π/Π.hypha"
 keywords "../../litmus/litmus.hypha"
 
-litmus:          // codata has one level, so a file that has some can't be given what is larger than it was there
-  fails "expected U 0, got U 1" = Stream
-  fails "U/ν/given-streams.hypha:7: expected U 0, got U 1" = second
+litmus:          // codata in a file where something is given can be larger elsewhere, too
+  "Stream U : U" = Stream
+  "ℕ : U":
+    codef always (x : U) : Stream
+      | (first always) = x
+      | (rest always) = always x
+    second (always ℕ)
+  fails "U/ν/given-streams.hypha:6: expected U 0, got U 1":
+    given (small : U → ℕ)
+    small Stream
