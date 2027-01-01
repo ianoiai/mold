@@ -1,0 +1,146 @@
+use "../Π/elaborate.hypha"
+
+// `codata` and `codef` on closures, without ν. An observation is a function by cases, and a codef is something new that its type's values
+// can be made by, with cases for the observations: Reynolds's defunctionalization (1972), which Rendel, Trieflinger and Ostermann (2015)
+// do for copatterns. Nobody can go through the ways to make codata, as there can always be more of them
+record seen: its_name its_parameters gives_itself                             // an observation. The parameters are those nobody writes
+def observations = extend ⊥                                 // of codata
+
+def define_codata x ts:
+  begin 0
+  def c = table "context"
+  def p = telescope c ts []
+  def [said, _, cases] = parts_of p.rest
+  def [a, _] = a_type p.under (expression_of said)
+  result_of p.under.depth (run p.under.env a) == ["U", 0] ∨ wrong "codata is in U 0"
+  data_from observed x c c.depth p a (map inside_block cases)
+def declare_codata d n ys ts:
+  put facts d ["codata", n, []]
+  put without_bridges d ⊤
+  put observations d (zip (λ y t → seen y n (is_of d (result_of 0 (eval y types_of_names)))) ys ts)
+  zip (λ y t → let _ = put without_bridges y ⊤: put all_cases y [pis t, []]) ys ts
+def a_new x a:
+  def u = unique x
+  introduce u a ["call", u, []]
+  put without_bridges u ⊤
+  u
+def pis t = if head t == "Π" | 1 + pis (1⌷(2⌷t)) | 0
+
+// what an observation can be: first what the index is about, then a value of the type, then what it is told. All but the first is small
+def look_through c d p [b, _] = let _ = core_type p.under b: looked_before d p.under.depth p.under b []
+def looked_before d m c b sizes:
+  def v = now (run c.env b)
+  if head v ≠ "Π"
+  | wrong "an observation must take a value of the type itself"
+  | def dom = now (1⌷v)
+    def c_next = bind c 0 (1⌷v)
+    def rest = 1⌷(2⌷b)
+    if ¬ (is_of d dom)
+    | let _ = has_none d c.depth dom: looked_before d m c_next rest (append sizes [core_type c (1⌷b)])
+    | def is = map (λ w → normal w c.depth) (2⌷dom)
+      def n = 1⌷(eval d facts)
+      take n is == map var (range_from (m - n) m) ∨ wrong "an observation must take the type itself with its parameters"
+      map (λ i → i⌷sizes == 0 ∨ var (m + i) ∈ is ∨ wrong "an observation can only take what is small, or an index") (range (length sizes))
+      looked_after d (take n is) c_next rest
+def range_from i j = drop i (range j)
+def is_of d v = head v == "call" ∧ 1⌷v == d
+def has_none d k v = mentions_term ["name", d] (normal v k) ∧ wrong "an observation can only give the type itself, or a function to it"
+def looked_after d is c b:
+  def v = now (run c.env b)
+  // it can't be about what gives the type itself, as in later lines
+  map (λ o → o.gives_itself ∧ mentions_term ["name", o.its_name] (normal v c.depth) ∧ wrong ("the type of a later line can't be about " ++ stem (name o.its_name) ++ ", as it gives the type itself")) (eval d observations)
+  if head v == "Π"
+  | def _ = has_none d c.depth (1⌷v)
+    core_type c (1⌷b) == 0 ∨ wrong "an observation can only take what is small, or an index"
+    looked_after d is (bind c 0 (1⌷v)) (1⌷(2⌷b))
+  | (if is_of d v | (map (λ w → normal w c.depth) (take (length is) (2⌷v)) == is ∨ wrong "an observation must give the type itself with the same parameters") | (let _ = has_none d c.depth v: let _ = core_type c b == 0 ∨ wrong "what is seen must be small": ⊥))
+
+// codef f ps : A | (o (f x) y) = e
+record line_seen: of_which as_clause order                               // `order`: for what the code is about, where the patterns have it
+def define_codef x ts:
+  begin 0
+  def c = table "context"
+  def m = c.depth
+  def p = telescope c ts []
+  def [before, _, cases] = parts_of p.rest
+  def ms = append p.marks (marks_after before)
+  def [b, _] = a_type p.under (expression_of before)
+  def t = products p.terms b
+  def a = run c.env t
+  def u = a_new x a
+  put makers u ⊤
+  make_known x ms ms u
+  finished 0
+  core_type c t
+  def w = result_of m a
+  def d = head w == "call" ∧ bound (1⌷w) observations ∧ 1⌷w
+  d ∨ wrong ("codef must make codata, not " ++ text_in c w)
+  def os = eval d observations
+  def before_it = map (λ o → eval o.its_name all_cases) os
+  def alts = map (λ alt → seen_parts x p.names ms (inside_block alt)) cases
+  map (λ alt → any (λ o → o.its_name == head alt) os ∨ wrong (stem (name (head alt)) ++ " can't be seen in this")) alts
+  // later lines can be about what earlier ones say
+  def all = concat (map (λ o → lines_for c u a o (filter (λ alt → head alt == o.its_name) alts)) os)
+  def kept = keep (cons t (map (λ l → l.as_clause.made) all))
+  zip (λ o cs → put all_cases o.its_name cs) os before_it
+  def f = a_new x a
+  def s = shift_for kept m m [[u, calls_of ["name", f] (map var (range (length kept)))]]
+  def [here, there] = with_marks kept ms
+  put types_of_names f (run [] (over_givens kept m "Π" (shifted s t)))
+  put makers f ⊤
+  map (λ l → add_case l.of_which (moved_case u f kept m l (shifted s l.as_clause.made))) all
+  make_known x here there f
+def add_case o k = let [n, ks] = eval o all_cases: put all_cases o [n, append ks [k]]
+// [observation, patterns before it, patterns in it, patterns after it, what it gives]
+def seen_parts x names ms ts:
+  def [lhs, body] = split (λ y → y == symbol "=") ts
+  empty body ∧ wrong "a case needs an ="
+  def [o, ps] = called_in (atom_of (head lhs))
+  head o == "id" ∧ bound (1⌷o) (table "entries") ∨ wrong "a line must start with what is seen"
+  def places = filter (λ i → (head (called_in (i⌷ps))) == ["id", x]) (range (length ps))
+  empty places ∧ wrong ("a line must be about " ++ name x)
+  def i = head places
+  def n = length names
+  [(entry_of (1⌷o)).own, map in_pattern (take i ps), append (map (λ y → ["id", y]) names) (map in_pattern (1⌷(called_in (i⌷ps)))), map in_pattern (drop (i + 1) ps), expression_of (tail body)]
+def lines_for c u a o alts:
+  def ls = map (line_for c u a o) alts
+  finished 0
+  def n = head (eval o.its_name all_cases)
+  def seen_type = eval o.its_name types_of_names
+  map (check_line c u o) ls
+  covers_line c u a o n seen_type ls
+  map (λ l → add_case o.its_name (append [l.as_clause.shapes, l.as_clause.made] c.env)) ls
+  begin 0
+  ls
+def line_for c u a o [_, before, within, after, body]:
+  def r = match_all c (eval o.its_name types_of_names) (append (map (λ _ → ["_"]) (range o.its_parameters)) before)
+  def [_, dom, f] = must_be_function c r.its_result
+  def q = match_all r.its_context a within
+  def v = ["call", u, q.its_values]
+  joined q.its_context.depth q.its_result dom == ⊤ ∨ wrong ("this can't be seen in " ++ stem (name u))
+  def e = match_all q.its_context (apply f v) after
+  def c_next = settled_context c.depth e.its_context
+  def shapes = append r.its_shapes (append [constructor_shape u 0 q.its_shapes ⊥ []] e.its_shapes)
+  line_seen o.its_name (clause shapes c_next e.its_result (check c_next body e.its_result) []) [r.its_context.depth, q.its_context.depth, c_next.depth]
+// a state again, or what is there already: what has an end is only what goes on after something was seen
+def check_line c u o l:
+  def k = l.as_clause
+  core_check k.said_in k.made k.wants
+  def calls = calls_in u k.made
+  empty calls ∨ o.gives_itself ∧ empty (tail calls) ∧ leftmost_term (looked_up k.made) == ["name", u] ∨ wrong ("what comes next must be a call of " ++ stem (name u) ++ ", or not have it")
+def looked_up t = if head t == "gap" | looked_up (1⌷(eval (1⌷t) (eval found_now state))) | t
+def covers_line c u a o n seen_type ls:
+  def vs = flexible_all seen_type n
+  def self = now (first (λ v → is_of_codata (eval (1⌷v) flexible)) vs)
+  split_by c.depth (map (λ l → l.as_clause) ls) vs [] 0 self [u, [], eval (1⌷self) flexible]
+def is_of_codata a = let w = now a: head w == "call" ∧ bound (1⌷w) observations
+// the givens it uses are in the codef's pattern, and not in front of all
+def moved_case u f kept m l t:
+  def n = length kept
+  def [i, j, k] = map (λ x → x - m) l.order
+  def shapes = map (with_givens u f n) l.as_clause.shapes
+  if n == 0 | [shapes, t] | [shapes, calls_of ["closed", with_binders (n + k) t] (map var (append (map (+ i) (range n)) (append (range i) (map (+ (n + i)) (range (k - i))))))]
+def with_givens u f n p = if p == "x" | p | (if p.maker == u | constructor_shape f 0 (append (map (λ _ → "x") (range n)) p.inner) ⊥ [] | p)
+def observed = lines_are look_through declare_codata ⊤
+add_command "codata" λ [x, …ts] → define_codata x ts
+add_command "codef" λ [x, …ts] → define_codef x ts

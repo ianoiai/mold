@@ -1,0 +1,17 @@
+use "../μ/small.hypha"
+use "small.hypha"
+use "../Π/agree.hypha"
+keywords "../../litmus/litmus.hypha"
+
+check_file "U/Π/Π.hypha"
+check_text "data Same (A : U 1) (a : A) : A → U 0\n  | this : Same A a a"
+with_rows [] "U/μ/rows.hypha"
+
+def after t = check_text ("codata Stream (A : U 0) : U 0\n  | first : Stream A → A\n  | rest : Stream A → Stream A\n" ++ t)
+
+litmus:
+  [53, [[89, "something is left out here that can't be found"]]] = agrees "U/ν/litmus.hypha"
+  fails "what comes next must be a call of b, or not have it" = after "def g (s : Stream ℕ) : ℕ = first s\ncodef b : Stream ℕ\n  | (first b) = g b\n  | (rest b) = b"
+  fails "what comes next must be a call of b, or not have it" = after "codef b : ℕ → Stream ℕ\n  | (first (b n)) = n\n  | (rest (b n)) = b (first (b n))"
+  fails "an observation must take the type itself with its parameters" = after "codata V (A : U 0) : U 0\n  | v : V ℕ → A"
+  fails "this is not a pattern" = after "data On : Stream ℕ → U 0\n  | on : Π (s : Stream ℕ) → On s\ndef f : Stream ℕ → ℕ\n  | (b n) = n"
