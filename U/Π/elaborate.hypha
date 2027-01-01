@@ -494,8 +494,8 @@ def pattern_rules = extend ⊥
 def in_pattern q:
   def [h, ps] = called_in q
   def qs = map in_pattern ps
-  def own = head h == "id" ∧ bound (1⌷h) (table "entries") ∧ (entry_of (1⌷h)).own
-  if own ∧ bound own pattern_rules | in_pattern ((eval own pattern_rules) qs) | (if empty ps | q | ["call", h, qs])
+  def u = head h == "id" ∧ bound (1⌷h) (table "entries") ∧ (entry_of (1⌷h)).own
+  if u ∧ bound u pattern_rules | in_pattern ((eval u pattern_rules) qs) | (if empty ps | q | ["call", h, qs])
 def made_in_pattern q = let [h, _] = called_in q: head h == "id" ∧ (bound (1⌷h) (table "entries") ∨ is_primed (1⌷h) ∧ bound (unprimed (1⌷h)) (table "entries")) ∧ fact (entry_of (1⌷h)).own "made"
 def is_about_path alt = let ps = but_last alt: ¬ (empty ps) ∧ (let f = made_in_pattern (last ps): f ∧ is_path f)
 def elaborated_clause c a alt:

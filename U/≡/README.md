@@ -23,6 +23,7 @@ A constructor of a data type can be a path, `p : ... → c a ≡ c b`, which mak
 | [`paths.hypha`](paths.hypha) | what paths are good for, and a quotient |
 | [`nbe.hypha`](nbe.hypha) | a normalizer, proved correct |
 | [`interval.hypha`](interval.hypha) | the rules |
+| [`small.hypha`](small.hypha), [`litmus-small.hypha`](litmus-small.hypha) | the same on [the small checker](../Π/README.md#how-it-works-elaboratehypha), an experiment |
 
     node spore/spore.mjs gen/hypha.vau U/≡/nbe.hypha
 

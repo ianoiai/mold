@@ -19,6 +19,7 @@ the rest. `μ` makes a type of a row by what its values are made of, and `ν` by
 | [`final.hypha`](final.hypha) | the one rule that `ν` needs |
 | [`codata.hypha`](codata.hypha) | the notation |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`small.hypha`](small.hypha), [`litmus-small.hypha`](litmus-small.hypha) | the same on [the small checker](../Π/README.md#how-it-works-elaboratehypha), an experiment |
 
 ## Codata
 

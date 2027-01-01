@@ -34,6 +34,7 @@ and Setzer (1999, and 2006 for families, whose indices are computed as here), an
 | [`rows.hypha`](rows.hypha) | rows and `μ`, as a typed program |
 | [`data.hypha`](data.hypha) | the notation |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
+| [`small.hypha`](small.hypha), [`litmus-small.hypha`](litmus-small.hypha) | the same on [the small checker](../Π/README.md#how-it-works-elaboratehypha), an experiment |
 
 Every `data` makes a type of its own, and types and values are shown as those of `U/Π/`. Two rows without a name that are the same make
 the same type. With `run`, values are still shown as what they are made of. What `data` writes has at least one constructor, is in

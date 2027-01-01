@@ -27,6 +27,8 @@ A line that is just an expression shows its normal form and its type.
 | [`print.hypha`](print.hypha) | normal code as text |
 | [`closures.hypha`](closures.hypha), [`litmus-closures.hypha`](litmus-closures.hypha) | [another evaluator](#how-it-works-closureshypha), not used to check types yet |
 | [`elaborate.hypha`](elaborate.hypha), [`litmus-elaborate.hypha`](litmus-elaborate.hypha) | [a small checker](#how-it-works-elaboratehypha) on that evaluator, an experiment |
+| [`more.hypha`](more.hypha), [`litmus-more.hypha`](litmus-more.hypha) | `⊤` on the small checker |
+| [`agree.hypha`](agree.hypha) | runs today's tests on the small checker |
 
 `U/≡/`, `U/□/`, `U/Γ/`, `U/⇓/`, `U/÷/`, `U/μ/` and `U/ν/` are on top of this.
 
@@ -322,13 +324,31 @@ It has two parts, as Coq does. `infer` and `check` find what was left out. `core
 each gap again, so mistakes in the first part are caught. Matching finds what the variables of patterns are by unifying (Goguen, McBride and McKinna
 2006), and `covered` splits variables until there is a case for each (Coquand 1992).
 
-[`U/⌢/small.hypha`](../⌢/small.hypha) runs it on the proof. Compiled, with `U/Π/closures U/Π/elaborate` after `U/⌢/bridge` in `build`, that takes 9 seconds
+[`U/⌢/small.hypha`](../⌢/small.hypha) runs it on the proof. Compiled, with `U/Π/closures U/Π/elaborate` after `U/⌢/bridge` in `build`, that takes 8 seconds
 where `rules.hypha` takes 42. Nothing here is in `build`, so it runs interpreted, in 100. All 168 types of the proof have the same normal form as in
 `rules.hypha`.
 
 What it trusts beyond `core`: that `rel a` goes from `a` to `a`, by the rule of Bernardy, Coquand and Moulin (2015), where `rules.hypha` checks a
-translated term; the clauses it makes for the bridge of a function by cases; and taking out givens that a definition doesn't use. Constructors have no
-parameters in terms and values. What is missing: codata, `≡` and the other theories, `{}` for bridges, notation other than `+`.
+translated term; the clauses it makes for the bridge of a function by cases; taking out givens that a definition doesn't use; that all cases are
+there, and that calls end. Constructors have no parameters in terms and values.
+
+**Other theories** are in files called `small.hypha`. They add names, with what these take and what they compute (`add_type`, `add_computing`),
+terms that only they have (`typings_of`, `runs`), notation that says what was left out (`add_notation`), and what a line can start with
+(`add_command`). [`more.hypha`](more.hypha) has `⊤`, where all things are the same. What has such a type is wrapped as `proof`, and its value is always
+the same one, as in Agda's `Prop` (Gilbert, Cockx, Sozeau and Tabareau 2019).
+
+| theory | today's tests that agree | how |
+|---|---|---|
+| `Π` | 40 of 40 | |
+| [`÷`](../÷/small.hypha) | 4 of 4 | irrelevant, as `⊤` |
+| [`≡`](../≡/small.hypha) | 86 of 88 | irrelevant, with constructors for paths |
+| [`μ`](../μ/small.hypha) | 18 of 19 | `data` writes surface terms, which are then checked |
+| [`ν`](../ν/small.hypha) | 52 of 53 | not written with `ν`, but as new ways to make a type |
+
+[`agree.hypha`](agree.hypha) runs today's tests and compares whether they are taken or refused, not what is printed. The four that don't agree have a
+constructor or observation with its type's parameters written, or with nothing to find them by.
+
+What is missing: bridges for all of these but `Π` and data, `□`, `⇝`, `⇓`, and `ν` for rows.
 
 ## How it works: cases.hypha
 

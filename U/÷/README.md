@@ -14,6 +14,7 @@
 | [`÷.hypha`](÷.hypha) | use this one to write typed programs with irrelevant proofs |
 | [`demo.hypha`](demo.hypha) | examples |
 | [`irrelevant.hypha`](irrelevant.hypha) | the rules |
+| [`small.hypha`](small.hypha), [`litmus-small.hypha`](litmus-small.hypha) | the same on [the small checker](../Π/README.md#how-it-works-elaboratehypha), an experiment |
 
     node spore/spore.mjs gen/hypha.vau U/÷/demo.hypha
 
