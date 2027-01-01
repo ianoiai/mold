@@ -2,6 +2,7 @@
 cd "$(dirname "$0")"
 kept=_kept/$1
 mkdir -p "${kept%/*}"
+echo '*' > _kept/.gitignore
 [ -f "$kept" ] || : > "$kept"
 { node spore/spore.mjs gen/hypha.vau --again "$kept" "$1"; echo "%ended $?"; } | awk -v new="$kept.new" '
   /^%kept$/ { inside = 1; next }
