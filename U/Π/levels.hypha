@@ -120,3 +120,15 @@ def with_found own lifts make:
   def found = succeeded r ∧ levels_for r.all_chosen r.all_asked
   // what is wrong at any levels is said instead
   if ¬ lifts ∧ ¬ (succeeded r) ∧ ¬ (2⌷r.made_then) | r | found ∧ (let again_ = choosing own (head found) lifts make: succeeded again_ ∧ again_)
+
+// a level is only said where two types would read the same without it
+def saying = extend ⊥
+put saying (symbol "levels") ⊥
+def are_levels_said _ = eval (symbol "levels") saying
+def with_levels_said f:
+  put saying (symbol "levels") ⊤
+  def r = f ⊥
+  put saying (symbol "levels") ⊥
+  r
+// what two types are called, by `say`, so that they can be told apart
+def told_apart say a b = let r = [say a, say b]: if head r == 1⌷r | with_levels_said (λ _ → [say a, say b]) | r

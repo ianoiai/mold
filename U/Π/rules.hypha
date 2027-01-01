@@ -593,7 +593,7 @@ def constructor s inside ps d n alt:
   def made = what_makes s u.end
   def params args = codes (take (length ps) args) 0
   def args = drop (length ps) u.inputs
-  is_at_most (level inside e) n ∨ complain s (name (head ts) ++ " is too big for U " ++ show n)
+  is_at_most (level inside e) n ∨ complain s (name (head ts) ++ " is too big for its universe")
   any (λ x → ¬ (positive d x.sort)) args ∧ complain s "a constructor can't take functions from its own data type"
   tag made == "made" ∧ made.atom == d ∧ params (operands_of made) == params u.inputs ∨ complain s ("a constructor must make its own data type, not " ++ type_text s made)
   def c = unique (head ts)

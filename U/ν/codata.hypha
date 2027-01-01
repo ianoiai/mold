@@ -131,7 +131,7 @@ def codata_with s ts gs:
   def d = unique x
   def t = evaluate s h.sort_code
   def bs = h.parameters_bound
-  tag (unroll t []).end == "U" ∧ is_same_level (1⌷(unroll t []).end) 0 ∨ complain s "codata is in U 0"
+  tag (unroll t []).end == "U" ∧ is_same_level (1⌷(unroll t []).end) 0 ∨ complain s "codata is in the least universe"
   introduce inside x d t (rigid t d [0, t])
   known_as inside x h.from_given h.hides d t
   def params = map (λ b → evaluate inside b.local) bs

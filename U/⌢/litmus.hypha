@@ -11,9 +11,9 @@ bridge id
 bridge *
 
 litmus:
-  "ℕ' 1 2 : U 0" = Br ℕ 1 2
+  "ℕ' 1 2 : U" = Br ℕ 1 2
   "suc' 1 1 (suc' 0 0 zero') : ℕ' 2 2" = rel (1 * 2)
-  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x5 : (x0 : U 0) → (x1 : U 0) → (x2 : x0 → x1 → U 0) → (x3 : x0) → (x4 : x1) → x2 x3 x4 → x2 x3 x4" = id'
+  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x5 : (x0 : U) → (x1 : U) → (x2 : x0 → x1 → U) → (x3 : x0) → (x4 : x1) → x2 x3 x4 → x2 x3 x4" = id'
   "suc' 1 1 (suc' 0 0 zero') : ℕ' 2 2":                      // a clause for what is left over
     def f : ℕ → ℕ → ℕ
       | 0 (suc 0) = 0
@@ -34,7 +34,7 @@ litmus:
       | (suc m) (suc n) = ack m (ack (suc m) n)
     bridge ack
     rel (ack 2 2)
-  "Empty' : Empty → Empty → U 0":
+  "Empty' : Empty → Empty → U":
     data Empty : U
     bridge Empty
     Empty'

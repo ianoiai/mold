@@ -4,5 +4,5 @@ keywords "../../litmus/litmus.hypha"
 litmus:          // or it is said once for all of a file what it is
   "cons ℕ 2 (nil ℕ) : List ℕ" = map (cons 1 nil)
   "cons ℕ 2 (cons ℕ 2 (nil ℕ)) : List ℕ" = twice (cons 1 nil)
-  "ℕ : U 0" = A
+  "ℕ : U" = A
   "nil ℕ : List ℕ" = last_or {A = List} nil nil                // unless something else is

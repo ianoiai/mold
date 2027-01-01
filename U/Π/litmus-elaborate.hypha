@@ -10,13 +10,13 @@ def lists = "data List (A : U) : U\n  | empty : List A\n  | link : A → List A 
 litmus:
   ["suc (suc (suc zero))"] = check_text "def twice {A : U} (f : A → A) (x : A) : A = f (f x)\ntwice suc 1"
   // left-out types, and what is given for the rest of a file
-  "Π (U 0) [Π 0 [0]]" = types "given {A : U}\ndef id (x : A) : A = x" "id"
-  "Π (U 0) [Π (U 0) [Π 0 [Π 1 [0]]]]" = types "def first {A B : U} (x : A) (y : B) : A = x\ndef again {A B : U} (x : A) (y : B) : A = first x (first y x)" "again"
+  "Π U [Π 0 [0]]" = types "given {A : U}\ndef id (x : A) : A = x" "id"
+  "Π U [Π U [Π 0 [Π 1 [0]]]]" = types "def first {A B : U} (x : A) (y : B) : A = x\ndef again {A B : U} (x : A) (y : B) : A = first x (first y x)" "again"
   ["zero"] = check_text (vectors ++ "def head {A : U} : Π {n : ℕ} → Vec A (suc n) → A\n  | (more _ x _) = x\nhead (more _ 0 (none))")
   ["suc zero"] = check_text "record Pair (A B : U) : U\n  | pair : (left : A) (right : B)\ndef p : Pair ℕ ℕ = pair 1 2\nleft p"
   // the bridge of what is defined, by running it again
-  "Π (U 0) [Π (U 0) [Π (Π 0 [Π 1 [U 0]]) [Π 0 [Π 1 [Π (2 3 4) [2 3 4]]]]]]" = types "def same (A : U) (x : A) : A = x" "same'"
-  fails "expected ℕ\n  but this is U 0" = check_text "def x : ℕ = ℕ"
+  "Π U [Π U [Π (Π 0 [Π 1 [U]]) [Π 0 [Π 1 [Π (2 3 4) [2 3 4]]]]]]" = types "def same (A : U) (x : A) : A = x" "same'"
+  fails "expected ℕ\n  but this is U" = check_text "def x : ℕ = ℕ"
   fails "the level of U is found, so it has no number" = check_text "def x : U 1 = U"
   fails "something is left out here that can't be found" = check_text "def lost {A : U} : ℕ = 0\ndef x : ℕ = lost"
   fails "no case for (suc _)" = check_text "def f : ℕ → ℕ\n  | 0 = 0"

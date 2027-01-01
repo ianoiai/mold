@@ -21,7 +21,6 @@ A line that is just an expression shows its normal form and its type.
 | [`rules.hypha`](rules.hypha) | the keywords |
 | [`values.hypha`](values.hypha) | values, normal code, and what types mean |
 | [`levels.hypha`](levels.hypha), [`least.hypha`](least.hypha), [`litmus-levels.hypha`](litmus-levels.hypha) | [levels](#levels) that weren't written, and examples |
-| [`numbered.hypha`](numbered.hypha) | `U 1`, for two libraries and for tests of the rules |
 | [`record.hypha`](record.hypha), [`litmus-record.hypha`](litmus-record.hypha) | [records](#records), and examples |
 | [`gaps.hypha`](gaps.hypha) | what was left out, and what follows for it |
 | [`kept.hypha`](kept.hypha) | what was checked before, for [`./again`](#how-it-works-kepthypha) |
@@ -58,7 +57,7 @@ the type there needs no case: `| _ (cons _ x xs) = x` is all of a function on `V
 `U` has no number: it is the universe with the least level that will do. First that is 0 everywhere. If a level is too small, the definition is
 read again with levels that aren't known: what is asked of them is noted, 菌連 finds the least ones for it
 ([`菌連/levels.hypha`](../../菌連/levels.hypha)), and with those the definition is checked once more. So how they were found needn't be trusted. What is
-printed has the numbers: `xs : List (U 1)`.
+printed has no levels either, `xs : List U`, but for an error about two types that are the same without: `expected U 0, got U 1`.
 
 Each use of a name can have other levels than it was defined with, as `List` has above. Then its definition is read again with those levels,
 and checked as if it was written twice, so nothing new is trusted for that either. Which levels a use can choose are those in the type of what is

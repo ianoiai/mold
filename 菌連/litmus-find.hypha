@@ -4,10 +4,10 @@ keywords "find.hypha"
 keywords "../litmus/litmus.hypha"
 
 litmus:
-  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x3 x5 (x4 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1 → x2) → (x0 → x1) → x0 → x2":
+  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x3 x5 (x4 x5) : (x0 : U) → (x1 : U) → (x2 : U) → (x0 → x1 → x2) → (x0 → x1) → x0 → x2":
     def s : Π (A B C : U) → (A → B → C) → (A → B) → A → C = find
     s
-  fails "found nothing for (x0 : U 0) → (x1 : U 0) → ((x0 → x1) → x0) → x0":
+  fails "found nothing for (x0 : U) → (x1 : U) → ((x0 → x1) → x0) → x0":
     def peirce : Π (A B : U) → ((A → B) → A) → A = find
   fails "found nothing for (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1":
     def same : Π (m n : ℕ) → m ≡ n = find

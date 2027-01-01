@@ -11,7 +11,7 @@ def after t = check_text ("codata Stream (A : U) : U\n  | first : Stream A → A
 
 litmus:
   // the second has other parameters in what comes next, which is a call like any other here
-  [53, [[89, "something is left out here that can't be found"], [95, ["f"]]]] = agrees "U/ν/litmus.hypha"
+  [54, [[89, "something is left out here that can't be found"], [95, ["f"]]]] = agrees "U/ν/litmus.hypha"
   // and prints the same, but for functions that only give what they take to another, and data, which is by `μ` here
   [19, [88, 89, 90, 142, 143, 216, 217, 218, 222, 223, 299]] = printed_alike "U/ν/litmus.hypha"
   fails "what comes next must be a call of b, or not have it" = after "def g (s : Stream ℕ) : ℕ = first s\ncodef b : Stream ℕ\n  | (first b) = g b\n  | (rest b) = b"

@@ -8,9 +8,9 @@ litmus:
     p
   fails "expected 4 ≡ 5, got 4 ≡ 4":
     def p : 2 + 2 ≡ 5 = refl 4
-  "U 0 : U 1" = U
-  "(x0 : U 0) → x0 → x0 : U 1" = Π (A : U) → A → A
-  fails "expected ℕ, got U 0" = suc ℕ
+  "U : U" = U
+  "(x0 : U) → x0 → x0 : U" = Π (A : U) → A → A
+  fails "expected ℕ, got U" = suc ℕ
   fails "not a function: this has type ℕ" = 3 4
   fails "not a type: this has type ℕ" = λ (x : 3) → x
   fails "unbound y" = λ (x : ℕ) → y
@@ -24,13 +24,13 @@ litmus:
     def eta : Π (f : ℕ → ℕ) → f ≡ (λ (x : ℕ) → f x) = λ (f : ℕ → ℕ) → refl f
     eta suc
   // coe is stuck, but it keeps what it is stuck on
-  fails "expected (x0 : ℕ → U 0) → (x1 : ℕ) → (x2 : ℕ) → x1 ≡ x2 → (x4 : x0 x1) → (x5 : x0 x1) → (λ x6 → cast (x0 x1) (x0 x2) x4) ≡ (λ x6 → cast (x0 x1) (x0 x2) x5), got (x0 : ℕ → U 0) → (x1 : ℕ) → (x2 : ℕ) → x1 ≡ x2 → (x4 : x0 x1) → x0 x1 → (λ x6 → cast (x0 x1) (x0 x2) x4) ≡ (λ x6 → cast (x0 x1) (x0 x2) x4)":
+  fails "expected (x0 : ℕ → U) → (x1 : ℕ) → (x2 : ℕ) → x1 ≡ x2 → (x4 : x0 x1) → (x5 : x0 x1) → (λ x6 → cast (x0 x1) (x0 x2) x4) ≡ (λ x6 → cast (x0 x1) (x0 x2) x5), got (x0 : ℕ → U) → (x1 : ℕ) → (x2 : ℕ) → x1 ≡ x2 → (x4 : x0 x1) → x0 x1 → (λ x6 → cast (x0 x1) (x0 x2) x4) ≡ (λ x6 → cast (x0 x1) (x0 x2) x4)":
     def bad : Π (P : ℕ → U) (a b : ℕ) (e : a ≡ b) (x y : P a) → coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → x) ≡ coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → y) = λ (P : ℕ → U) (a b : ℕ) (e : a ≡ b) (x y : P a) → refl (coe (⟨ i ⟩ ℕ → P (e @ i)) 0 1 (λ (_ : ℕ) → x))
   fails "expected (x0 : ℕ) → (x1 : ℕ) → x0 ≡ x1, got (x0 : ℕ) → ℕ → x0 ≡ x0":
     def bad : Π (a : ℕ) → Π (b : ℕ) → a ≡ b = λ (a : ℕ) → λ (b : ℕ) → refl a
   fails "expected (x0 : ℕ) → x0 + 0 ≡ x0, got (x0 : ℕ) → x0 ≡ x0":
     def bad : Π (n : ℕ) → n + 0 ≡ n = λ (n : ℕ) → refl n
-  fails "expected (x0 : U 0) → (x1 : U 0) → x0 → x1, got (x0 : U 0) → U 0 → x0 → x0":
+  fails "expected (x0 : U) → (x1 : U) → x0 → x1, got (x0 : U) → U → x0 → x0":
     def bad : Π (A : U) → Π (B : U) → A → B = λ (A : U) → λ (B : U) → λ (x : A) → x
   fails "expected (x0 : ℕ) → x0 ≡ suc x0, got (x0 : ℕ) → x0 ≡ x0":
     def bad : Π (n : ℕ) → n ≡ suc n = λ (n : ℕ) → refl n
@@ -50,7 +50,7 @@ litmus:
     f
   "λ x0 → x0 (λ x1 → x1) : ((ℕ → ℕ) → ℕ) → ℕ" = λ (g : (ℕ → ℕ) → ℕ) → g (λ (x : ℕ) → (λ (y : ℕ) → y) x)
   "λ x0 → x0 : (ℕ → ℕ) → ℕ → ℕ" = λ (g : ℕ → ℕ) → g
-  "λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0" = λ (A : U) → λ (x : A) → (λ (y : A) → y) x
+  "λ x0 → λ x1 → x1 : (x0 : U) → x0 → x0" = λ (A : U) → λ (x : A) → (λ (y : A) → y) x
   fails "f might not terminate":
     def f : ℕ → ℕ
       | n = f n
@@ -88,10 +88,10 @@ litmus:
       | 0 = 0
       | n.suc = n
     4.f.suc
-  fails "expected ℕ, got U 0":
+  fails "expected ℕ, got U":
     def f : ℕ → ℕ
       | n = ℕ
-  fails "not a pattern for U 0":
+  fails "not a pattern for U":
     def f : U → ℕ
       | 0 = 0
   fails "every case needs the same number of patterns":
@@ -111,7 +111,7 @@ def k (A : U) (x : A) : ℕ → A = λ (_ : ℕ) → x
 
 litmus:
   "3 : ℕ" = add 2 1
-  "λ x0 → λ x1 → λ x2 → x1 : (x0 : U 0) → x0 → ℕ → x0" = k
+  "λ x0 → λ x1 → λ x2 → x1 : (x0 : U) → x0 → ℕ → x0" = k
   // it can change
   "λ x0 → add (suc x0) : ℕ → ℕ → ℕ":
     def add (n : ℕ) : ℕ → ℕ
@@ -148,7 +148,7 @@ litmus:
       | n = ~ (~ (f n))
   fails "expected a ≡ b, got b ≡ a":
     def p (a b : ℕ) (p : a ≡ b) : a ≡ b = ~ p
-  "λ x0 → λ x1 → refl : (x0 : ℕ → U 0) → (x1 : (x1 : ℕ) → x0 x1) → x1 0 ≡ x1 0" = λ (P : ℕ → U) (f : Π (n : ℕ) → P n) → under f (refl 0)
+  "λ x0 → λ x1 → refl : (x0 : ℕ → U) → (x1 : (x1 : ℕ) → x0 x1) → x1 0 ≡ x1 0" = λ (P : ℕ → U) (f : Π (n : ℕ) → P n) → under f (refl 0)
 
 data Pair : U
   | pair : ℕ → ℕ → Pair
@@ -198,13 +198,13 @@ litmus:
     def v : Vec ℕ 2 = cons ℕ 1 7 (cons 0 8 (nil ℕ))
     v
   "cons ℕ 1 7 (cons ℕ 0 8 (nil ℕ)) : Vec ℕ 2" = cons ℕ 1 7 (cons 0 8 nil)
-  "(x0 : U 0) → Vec x0 0 : U 1" = Π (A : U) → Vec A 0
-  "nil : (x0 : U 0) → Vec x0 0" = nil
+  "(x0 : U) → Vec x0 0 : U" = Π (A : U) → Vec A 0
+  "nil : (x0 : U) → Vec x0 0" = nil
   fails "expected Vec ℕ 1, got Vec ℕ 0":
     def v : Vec ℕ 1 = nil
-  fails "expected ℕ, got U 0":
+  fails "expected ℕ, got U":
     def v : Vec ℕ 1 = cons 0 ℕ nil
-  fails "expected U 0, got ℕ" = cons 0 7 nil
+  fails "expected U, got ℕ" = cons 0 7 nil
 
 infixr ⇒
 data Ty : U

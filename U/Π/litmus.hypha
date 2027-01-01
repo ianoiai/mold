@@ -87,10 +87,10 @@ litmus:          // what is inside can be about what comes before it
     f 3 (some 3 this)
 
 litmus:          // a type is also in every universe above its own
-  "U 0 : U 1":
+  "U : U":
     def f (A : U) : U = A
     f U
-  "ℕ : U 0":     // so are the results of functions
+  "ℕ : U":     // so are the results of functions
     def f (F : ℕ → U) : ℕ → U = F
     f (λ (n : ℕ) → ℕ) 0
   "3 : ℕ":       // but what they take is as it is written
@@ -130,7 +130,7 @@ litmus:          // what is in {} can be left out, and _ is for anything else th
     def f : Vec ℕ 2 = cons _ 3 nil
 
 litmus:          // what is found has to fit in its universe, also when a part of it is found later
-  "U 0 : U 1" = itself U
+  "U : U" = itself U
   "0 : ℕ":
     def f {A B : U} (g : A → B) (h : B → A) : ℕ = 0
     f (λ (x : _) → x) (λ (x : U) → x)

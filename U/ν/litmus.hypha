@@ -85,8 +85,8 @@ litmus:
   "1 : ℕ" = nth ℕ 7 ones
   "8 : ℕ" = nth ℕ 3 (down 1)
   "14 : ℕ" = nth ℕ 2 (double (nats 5))
-  "λ x0 → Stream x0 : U 0 → U 0" = Stream
-  "λ x0 → λ x1 → first x0 (out ⊤ (λ x2 → row (Stream x0)) ⋆ x1) : (x0 : U 0) → Stream x0 → x0" = first
+  "λ x0 → Stream x0 : U → U" = Stream
+  "λ x0 → λ x1 → first x0 (out ⊤ (λ x2 → row (Stream x0)) ⋆ x1) : (x0 : U) → Stream x0 → x0" = first
   "λ x0 → first ℕ (out ⊤ (λ x1 → row (Stream ℕ)) ⋆ x0) : Stream ℕ → ℕ" = λ (s : Stream ℕ) → first s
   fails "ones doesn't say what rest is":
     codef ones : Stream ℕ
@@ -139,7 +139,7 @@ litmus:
 litmus:
   "8 : ℕ" = peek 0 (pop 1 (stack ℕ 2 (cons 1 7 (cons 0 8 nil))))
   "5 : ℕ" = peek 0 (push 0 (stack ℕ 0 nil) 5)
-  "λ x0 → Stack x0 : U 0 → ℕ → U 0" = Stack
+  "λ x0 → Stack x0 : U → ℕ → U" = Stack
   "same ℕ 1 : Id ℕ 1 1" = firsts (rest ones) (rest (count_ones 0)) (rests ones (count_ones 0) (all_ones 0))
   "6 : ℕ" = times 1 (opened (closed (opened (door 3 0 0))))
   fails "expected Stack ℕ 1, got Stack ℕ 0" = peek 0 (stack ℕ 0 nil)
@@ -264,7 +264,7 @@ litmus:
   "5 : ℕ" = on_ℕ (later ℕ (keeps ℕ 5) 2)
   "4 : ℕ" = go (ℕ → ℕ) (up ℕ (keeps ℕ 5)) suc 3
   "this ℕ 3 : Same ℕ 3 3" = same_as ℕ (keeps ℕ 5) 3
-  "Keeps : U 0 → U 0" = Keeps
+  "Keeps : U → U" = Keeps
   fails "expected U 0, got U 1":     // but what is seen can't hold a type
     codata Bad : ℕ → U
       | held : Π (n : ℕ) → Bad n → U
@@ -296,7 +296,7 @@ codef take_over : ℕ → Stream ℕ → Stream ℕ
 
 litmus:
   "6 : ℕ" = first (rest (rest (take_over 1 (nats 5))))
-  "λ x0 → λ x1 → this (Stream x0) : (x0 : U 0) → x0 → (x2 : Stream x0) → Same (Stream x0) x2 x2":
+  "λ x0 → λ x1 → this (Stream x0) : (x0 : U) → x0 → (x2 : Stream x0) → Same (Stream x0) x2 x2":
     def after_before (A : U) (a : A) (s : Stream A) : Same (Stream A) (rest (before A a s)) s = this (Stream A) s
     after_before
   fails "what comes next must be a call of f, or not have it":
@@ -340,3 +340,8 @@ litmus:          // what is `given` for a file, see U/Π
       | (now (up n)) = n
       | (then (up n)) = up (suc n)
     after {ℕ} 3 (through {ℕ} {ℕ} {suc} (up 2))
+
+litmus:          // `ν` is in the least universe with what is small only, so it has no other levels: else it could hold all of that universe
+  fails "expected U 0, got U 1":
+    given (small : U → ℕ)
+    def n : ℕ = small (ν ⊤ (λ (i : ⊤) → field U (λ (A : U) → ends ⋆)) ⋆)

@@ -125,7 +125,7 @@ $ cat > _proof.hypha <<'end'
 0
 "5 : ℕ"
 5
-_proof.hypha:4: expected ℕ, got U 0
+_proof.hypha:4: expected ℕ, got U
 0
 "10 : ℕ"
 1
@@ -253,7 +253,7 @@ $ hypha phagy/demo.hypha
 120
 120
 $ hypha U/≡/demo.hypha
-"λ x0 → λ x1 → x1 : (x0 : U 0) → x0 → x0"
+"λ x0 → λ x1 → x1 : (x0 : U) → x0 → x0"
 "3 : ℕ"
 "5 : ℕ"
 "λ x0 → refl : (x0 : ℕ) → x0 + 0 ≡ x0"
@@ -294,7 +294,7 @@ $ hypha 菌連/rules-demo.hypha
 ()
 (("U" 1))
 $ hypha 菌連/proofs.hypha
-"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U 0) → (x1 : U 0) → (x2 : U 0) → (x0 → x1) → (x1 → x2) → x0 → x2"
+"λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → x4 (x3 x5) : (x0 : U) → (x1 : U) → (x2 : U) → (x0 → x1) → (x1 → x2) → x0 → x2"
 "cons ℕ 1 0 (cons ℕ 0 0 (nil ℕ)) : Vec ℕ 2"
 "λ x0 → refl : (x0 : ℕ) → x0 + 0 ≡ x0"
 "λ x0 → refl : (x0 : ℕ) → x0 + 0 ≡ x0"

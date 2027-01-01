@@ -24,4 +24,4 @@ litmus:
   "not the same" = found (gap_with f [level 0]) (gap_with f [level 1])
   "not the same" = found ["U", 0] ["U", 1]
   // the first is owed until the second says what `y` is
-  "[U 0]" = found (gap_with f [gap_with x [free y], free y]) (gap_with f [["U", 0], free f])
+  "[U]" = found (gap_with f [gap_with x [free y], free y]) (gap_with f [["U", 0], free f])

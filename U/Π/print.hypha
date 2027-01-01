@@ -20,7 +20,7 @@ def tree_of s c
   | is_infix s c = let [[op, a], b] = c: ["infix", stem (name op), tree s a, tree s b]
   | ⊤ = let [f, x] = c: ["call", tree s f, tree s x]
 def is_infix s c = kind (head c) == "list" ∧ kind c.head.head == "symbol" ∧ allows s "takes" ⊥ (stem (name c.head.head))
-def named_data [n, …xs] = if empty xs | symbol n | [symbol n, head xs]
+def named_data [n, …xs] = if empty xs ∨ n == "U" ∧ ¬ (are_levels_said ⊥) | symbol n | [symbol n, head xs]
 def operator o a b = [[symbol o, a], b]
 def typed_name x a = [symbol "%binder", x, a]
 former "Π":

@@ -13,7 +13,7 @@ def define_codata x ts:
   def p = telescope c ts []
   def [said, _, cases] = parts_of p.rest
   def [a, _] = a_type p.under (expression_of said)
-  result_of p.under.depth (run p.under.env a) == ["U", 0] ∨ wrong "codata is in U 0"
+  result_of p.under.depth (run p.under.env a) == ["U", 0] ∨ wrong "codata is in the least universe"
   data_from observed x c c.depth p a (map inside_block cases)
 def declare_codata d n ys ts:
   put facts d ["codata", n, []]

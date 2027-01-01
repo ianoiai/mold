@@ -1,23 +1,26 @@
 use "../Π/Π.hypha"
-keywords "../Π/numbered.hypha"
 
-data ⊤ : U 0
+// the universe of what is as big as `U`: what a row is about can hold types, and its level has to be said as more than the least
+def type_of {A : U} (a : A) : U = A
+def Large : U = type_of U
+
+data ⊤ : U
   | ⋆ : ⊤
-data Σ (A : U 0) (B : A → U 0) : U 0
+data Σ (A : U) (B : A → U) : U
   | pair : Π (a : A) → B a → Σ A B
-data Or (A B : U 0) : U 0
+data Or (A B : U) : U
   | left : A → Or A B
   | right : B → Or A B
 
-data Row (I : U 1) : U 1
+data Row (I : Large) : Large
   | ends : I → Row I
-  | field : Π (A : U 0) → (A → Row I) → Row I
+  | field : Π (A : U) → (A → Row I) → Row I
   | child : I → Row I → Row I
-  | every : Π (A : U 0) → (A → I) → Row I → Row I
+  | every : Π (A : U) → (A → I) → Row I → Row I
   | or : Row I → Row I → Row I
-  | called : U 0 → Row I → Row I
+  | called : U → Row I → Row I
 
-def Shape (I : U 1) : Row I → U 0
+def Shape (I : Large) : Row I → U
   | (ends i) = ⊤
   | (field A D) = Σ A (λ (a : A) → Shape I (D a))
   | (child i D) = Shape I D
@@ -25,13 +28,13 @@ def Shape (I : U 1) : Row I → U 0
   | (or D E) = Or (Shape I D) (Shape I E)
   | (called T D) = Shape I D
 
-data Place (I : U 0) : U 0
+data Place (I : U) : U
   | at : I → Place I
   | stop : Place I
   | then : I → Place I → Place I
   | never : Place I
 
-def index (I : U 0) : Π (D : Row I) → Shape I D → I
+def index (I : U) : Π (D : Row I) → Shape I D → I
   | (ends i) s = i
   | (field A D) (pair a s) = index I (D a) s
   | (child i D) s = index I D s
@@ -39,7 +42,7 @@ def index (I : U 0) : Π (D : Row I) → Shape I D → I
   | (or D E) (left s) = index I D s
   | (or D E) (right s) = index I E s
   | (called T D) s = index I D s
-def children (I : U 0) : Π (D : Row I) → Shape I D → Place I
+def children (I : U) : Π (D : Row I) → Shape I D → Place I
   | (ends i) s = stop
   | (field A D) (pair a s) = children I (D a) s
   | (child i D) s = then i (children I D s)
@@ -48,23 +51,23 @@ def children (I : U 0) : Π (D : Row I) → Shape I D → Place I
   | (or D E) (right s) = children I E s
   | (called T D) s = children I D s
 
-data Tree (I : U 0) (D : Row I) : Place I → U 0
+data Tree (I : U) (D : Row I) : Place I → U
   | node : Π (s : Shape I D) → Tree I D (children I D s) → Tree I D (at I (index I D s))
   | none : Tree I D (stop I)
   | more : Π (i : I) (is : Place I) → Tree I D (at I i) → Tree I D is → Tree I D (then I i is)
-def μ (I : U 0) (D : Row I) (i : I) : U 0 = Tree I D (at i)
+def μ (I : U) (D : Row I) (i : I) : U = Tree I D (at i)
 
-def Holds (I : U 0) (D : Row I) (P : Π (i : I) → μ I D i → U 0) : Π (is : Place I) → Tree I D is → U 0
+def Holds (I : U) (D : Row I) (P : Π (i : I) → μ I D i → U) : Π (is : Place I) → Tree I D is → U
   | (at i) x = P i x
   | stop none = ⊤
   | never x = ⊤
   | (then i is) (more _ _ x xs) = Σ (P i x) (λ (p : P i x) → Holds I D P is xs)
-def ind (I : U 0) (D : Row I) (P : Π (i : I) → μ I D i → U 0) (step : Π (s : Shape I D) (xs : Tree I D (children I D s)) → Holds I D P (children I D s) xs → P (index I D s) (node s xs)) : Π (is : Place I) (x : Tree I D is) → Holds I D P is x
+def ind (I : U) (D : Row I) (P : Π (i : I) → μ I D i → U) (step : Π (s : Shape I D) (xs : Tree I D (children I D s)) → Holds I D P (children I D s) xs → P (index I D s) (node s xs)) : Π (is : Place I) (x : Tree I D is) → Holds I D P is x
   | _ (node s xs) = step s xs (ind I D P step (children I D s) xs)
   | _ none = ⋆
   | _ (more i is x xs) = pair (ind I D P step (at i) x) (ind I D P step is xs)
 
-def count (I : U 0) (D : Row I) : Π (is : Place I) → Tree I D is → ℕ
+def count (I : U) (D : Row I) : Π (is : Place I) → Tree I D is → ℕ
   | _ (node s xs) = suc (count I D (children I D s) xs)
   | _ none = 0
   | _ (more i is x xs) = count I D (at i) x + count I D is xs

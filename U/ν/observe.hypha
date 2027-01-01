@@ -1,11 +1,10 @@
 use "../μ/rows.hypha"
 keywords "final.hypha"
-keywords "../Π/numbered.hypha"
 
-data Both (A : U 1) (B : A → U 1) : U 1
+data Both (A : Large) (B : A → Large) : Large
   | both : Π (a : A) → B a → Both A B
 
-def Kids (I : U 1) (X : I → U 1) : Π (D : Row I) → Shape I D → U 1
+def Kids (I : Large) (X : I → Large) : Π (D : Row I) → Shape I D → Large
   | (ends i) s = ⊤
   | (field A D) (pair a s) = Kids I X (D a) s
   | (child i D) s = Both (X i) (λ (x : X i) → Kids I X D s)
@@ -13,10 +12,10 @@ def Kids (I : U 1) (X : I → U 1) : Π (D : Row I) → Shape I D → U 1
   | (or D E) (left s) = Kids I X D s
   | (or D E) (right s) = Kids I X E s
   | (called T D) s = Kids I X D s
-data Step (I : U 1) (D : I → Row I) (X : I → U 1) (i : I) : U 1
+data Step (I : Large) (D : I → Row I) (X : I → Large) (i : I) : Large
   | step : Π (s : Shape I (D i)) → Kids I X (D i) s → Step I D X i
 
-def each_kid (I : U 1) (X Y : I → U 1) (g : Π (i : I) → X i → Y i) : Π (D : Row I) (s : Shape I D) → Kids I X D s → Kids I Y D s
+def each_kid (I : Large) (X Y : I → Large) (g : Π (i : I) → X i → Y i) : Π (D : Row I) (s : Shape I D) → Kids I X D s → Kids I Y D s
   | (ends i) s k = ⋆
   | (field A D) (pair a s) k = each_kid I X Y g (D a) s k
   | (child i D) s (both x k) = both (g i x) (each_kid I X Y g D s k)
@@ -24,34 +23,34 @@ def each_kid (I : U 1) (X Y : I → U 1) (g : Π (i : I) → X i → Y i) : Π (
   | (or D E) (left s) k = each_kid I X Y g D s k
   | (or D E) (right s) k = each_kid I X Y g E s k
   | (called T D) s k = each_kid I X Y g D s k
-def after (I : U 1) (D : I → Row I) (X Y : I → U 1) (g : Π (i : I) → X i → Y i) (i : I) : Step I D X i → Step I D Y i
+def after (I : Large) (D : I → Row I) (X Y : I → Large) (g : Π (i : I) → X i → Y i) (i : I) : Step I D X i → Step I D Y i
   | (step s k) = step s (each_kid I X Y g (D i) s k)
 
 // what comes next: a state again, or something that says how to go on without one
-data Next (S V : U 1) : U 1
+data Next (S V : Large) : Large
   | again : S → Next S V
   | there : V → Next S V
 
-final data ν (I : U 1) (D : I → Row I) : I → U 0
-  | unfold : Π (S V : I → U 1) → (Π (i : I) → V i → ν I D i) → (Π (i : I) → S i → Step I D (λ (j : I) → Next (S j) (V j)) i) → Π (i : I) → S i → ν I D i
-def seen_next (I : U 1) (D : I → Row I) (S V : I → U 1) (v : Π (i : I) → V i → ν I D i) (f : Π (i : I) → S i → Step I D (λ (j : I) → Next (S j) (V j)) i) (i : I) : Next (S i) (V i) → ν I D i
+final data ν (I : Large) (D : I → Row I) : I → U
+  | unfold : Π (S V : I → Large) → (Π (i : I) → V i → ν I D i) → (Π (i : I) → S i → Step I D (λ (j : I) → Next (S j) (V j)) i) → Π (i : I) → S i → ν I D i
+def seen_next (I : Large) (D : I → Row I) (S V : I → Large) (v : Π (i : I) → V i → ν I D i) (f : Π (i : I) → S i → Step I D (λ (j : I) → Next (S j) (V j)) i) (i : I) : Next (S i) (V i) → ν I D i
   | (again s) = unfold I D S V v f i s
   | (there x) = v i x
-def out (I : U 1) (D : I → Row I) : Π (i : I) → ν I D i → Step I D (ν I D) i
+def out (I : Large) (D : I → Row I) : Π (i : I) → ν I D i → Step I D (ν I D) i
   | _ (unfold S V v f i s) = after I D (λ (j : I) → Next (S j) (V j)) (ν I D) (seen_next I D S V v f) i (f i s)
 // a state, or a value that is there already
-def going_on (I : U 1) (D : I → Row I) (S : I → U 1) (f : Π (i : I) → S i → Step I D (λ (j : I) → Next (S j) (ν I D j)) i) (i : I) (s : S i) : ν I D i = unfold I D S (ν I D) (λ (j : I) (x : ν I D j) → x) f i s
+def going_on (I : Large) (D : I → Row I) (S : I → Large) (f : Π (i : I) → S i → Step I D (λ (j : I) → Next (S j) (ν I D j)) i) (i : I) (s : S i) : ν I D i = unfold I D S (ν I D) (λ (j : I) (x : ν I D j) → x) f i s
 sealed ν
 
-data Same (A : U 1) (a : A) : A → U 0
+data Same (A : Large) (a : A) : A → U
   | this : Same A a a
-def fst (A : U 0) (B : A → U 0) : Σ A B → A
+def fst (A : U) (B : A → U) : Σ A B → A
   | (pair a b) = a
-def snd (A : U 0) (B : A → U 0) : Π (p : Σ A B) → B (fst A B p)
+def snd (A : U) (B : A → U) : Π (p : Σ A B) → B (fst A B p)
   | (pair a b) = b
-def split (A : U 1) (B : A → U 1) (C : U 1) (f : Π (a : A) → B a → C) : Both A B → C
+def split (A : Large) (B : A → Large) (C : Large) (f : Π (a : A) → B a → C) : Both A B → C
   | (both a b) = f a b
-def one_of (A : U 1) (B : A → U 1) : Both A B → A
+def one_of (A : Large) (B : A → Large) : Both A B → A
   | (both a b) = a
-def others_of (A : U 1) (B : A → U 1) : Π (p : Both A B) → B (one_of A B p)
+def others_of (A : Large) (B : A → Large) : Π (p : Both A B) → B (one_of A B p)
   | (both a b) = b

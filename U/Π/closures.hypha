@@ -24,7 +24,7 @@ def shown t
   | head t == "λ" = "[" ++ shown (1⌷t) ++ "]"
   | head t == "app" = (let u = in_short t: if u | shown u | shown (1⌷t) ++ " " ++ shown_inside (2⌷t))
   | head t == "Π" = "Π " ++ shown_inside (1⌷t) ++ " " ++ shown_inside (2⌷t)
-  | head t == "U" = "U " ++ show (1⌷t)
+  | head t == "U" = (if are_levels_said ⊥ | "U " ++ show (1⌷t) | "U")
   | head t == "name" = stem (name (1⌷t))
   | head t == "square" = "?"
   | head t ∈ ["rel", "box", "$"] = head t ++ " " ++ shown_inside (1⌷t)
@@ -33,7 +33,7 @@ def concat_all ts = if empty ts | "" | head ts ++ concat_all (tail ts)
 // what other files write shorter, by the name that is called: a function of what it is given, or ⊥
 def shorter = extend ⊥
 def in_short t = let h = leftmost_term t: head h == "name" ∧ bound (1⌷h) shorter ∧ (eval (1⌷h) shorter) (arguments_in t [])
-def shown_inside t = if head t ∈ ["var", "λ", "name"] | shown t | "(" ++ shown t ++ ")"
+def shown_inside t = if head t ∈ ["var", "λ", "name"] ∨ head t == "U" ∧ ¬ (are_levels_said ⊥) | shown t | "(" ++ shown t ++ ")"
 
 // values, all of them data: ["λ", env, b] ["Π", A, F] ["U", n], ["call", x, vs] for a level, a name or ["rel", x] of one,
 // ["λ'", as, os, bs, b, vs] for a bridge of a function,

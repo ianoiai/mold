@@ -21,17 +21,17 @@ def second {A : U} {B : A → U} : Π (p : Exists A B) → B (first p)
   | (some _ b) = b
 
 litmus:          // the least level that will do is found for each U
-  "ℕ → U 0 : U 1":
+  "ℕ → U : U":
     def f : U = ℕ → U
     f
-  "Big : U 1":
+  "Big : U":
     data Big : U
       | big : U → Big
     Big
-  "λ x0 → λ x1 → x1 x0 : U 0 → (U 0 → ℕ) → ℕ":
+  "λ x0 → λ x1 → x1 x0 : U → (U → ℕ) → ℕ":
     def f : U → (U → ℕ) → ℕ = λ (A : U) (F : U → ℕ) → F A
     f
-  fails "expected ℕ, got U 1":
+  fails "expected ℕ, got U":
     def f : ℕ = U
 
 litmus:          // what is defined can be used at other levels than that, and each use has its own

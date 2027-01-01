@@ -74,12 +74,12 @@ litmus:
     def v : Vec ℕ (s z) = cons z 1 nil
     v
   "λ x0 → λ x1 → link Nat x0 x1 : Nat → List Nat → List Nat" = λ (n : Nat) (ns : List Nat) → link Nat n ns
-  "λ x0 → Le z x0 : Nat → U 0":
+  "λ x0 → Le z x0 : Nat → U":
     data Le : Nat → Nat → U
       | low : Π (n : Nat) → Le z n
       | up : Π (m n : Nat) → Le m n → Le (s m) (s n)
     Le z
-  "λ x0 → row (List x0) : U 0 → Row ⊤" = row List
+  "λ x0 → row (List x0) : U → Row ⊤" = row List
   fails "expected Vec ℕ (s z), got Vec ℕ z":
     def v : Vec ℕ (s z) = nil ℕ
     v
@@ -90,7 +90,7 @@ litmus:
   fails "a row needs a constructor":
     data No : U
     0
-  fails "big is too big for U 0":                            // a row has only small things
+  fails "big is too big for its universe":                            // a row has only small things
     data Big : U
       | big : U → Big
     0

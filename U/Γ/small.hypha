@@ -109,7 +109,7 @@ def captured c is done
   | any (λ x → x.its_level == head is) done = captured c (tail is) done
   | ⊤:
       def t = normal ((head is)⌷c.types) c.depth
-      is_at_most (core_type c t) 0 ∨ wrong "an operand can only use variables of types in U 0"
+      is_at_most (core_type c t) 0 ∨ wrong "an operand can only use variables of types in the least universe"
       captured c (tail is) (append (captured c (free_in c.depth t) done) [captive (head is) t])
 // a term `d` deep as one that is `k` deep, with other terms for variables
 def renamed d k new t

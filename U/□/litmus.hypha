@@ -63,7 +63,7 @@ litmus:
       | c = c
     f (box (3 ⊕ 0 ⊕ 5))
   // a hole is only for one thing
-  fails "expected ℕ, got U 0":
+  fails "expected ℕ, got U":
     def f : □ ℕ → ℕ
       | (box (ℕ + a)) = 0
       | c = 0
@@ -197,7 +197,7 @@ litmus:
   // unknown code may be the same
   fails "expected (x0 : □ ℕ) → (x1 : □ ℕ) → is (x0 ≡ x1) (same_code (□ ℕ) (Maybe (x0 ≡ x1)) (some (x0 ≡ x1) refl) (none (x0 ≡ x1)) x0 x1) ≡ 0, got □ ℕ → □ ℕ → 0 ≡ 0":
     def p : Π (c d : □ ℕ) → g c d ≡ 0 = λ (c d : □ ℕ) → refl 0
-  fails "expected □ ℕ, got □ (U 0)" = same (box 2) (box ℕ)
+  fails "expected □ ℕ, got □ U" = same (box 2) (box ℕ)
   fails "not code: this has type ℕ" = same 2 2
   "some (box ℕ ≡ box ℕ) refl : Maybe (box ℕ ≡ box ℕ)" = same (box ℕ) (box ℕ)
 
@@ -206,7 +206,7 @@ data Sly : U
   | some : ℕ → Sly
 
 litmus:
-  fails "expected ℕ, got U 0" = same (box 2) (box 2)
+  fails "expected ℕ, got U" = same (box 2) (box 2)
 
 data List (A : U) : U
   | nil : List A

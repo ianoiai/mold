@@ -3,10 +3,10 @@ keywords "added.hypha"
 keywords "../../litmus/litmus.hypha"
 
 litmus:          // a type former from elsewhere: a unit type whose values are all the same
-  "⊤ : U 0" = ⊤
+  "⊤ : U" = ⊤
   fails "expected ℕ, got ⊤":
     def n : ℕ = ⋆
-  "λ x0 → λ x1 → λ x2 → x2 : (x0 : ⊤ → U 0) → ⊤ → x0 unit → x0 unit":
+  "λ x0 → λ x1 → λ x2 → x2 : (x0 : ⊤ → U) → ⊤ → x0 unit → x0 unit":
     def all : Π (P : ⊤ → U) (x : ⊤) → P x → P ⋆ = λ (P : ⊤ → U) (x : ⊤) (p : P x) → p
     all
 

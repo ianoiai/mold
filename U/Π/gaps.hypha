@@ -154,7 +154,7 @@ def pay _:
   map (λ d → meets_since d ∨ broken d) ds
   if length (noted "filled") ≠ before ∧ ¬ (empty (noted "debts")) | pay 0 | ⊤
 def broken d = complain d.debt_scope (if tag d.debt_sort == "U" | mismatch d.debt_scope (again d.debt_scope type d.first_side) (again d.debt_scope type d.second_side) | "these are not the same")
-def mismatch s t u = "expected " ++ type_text s t ++ ", got " ++ type_text s u
+def mismatch s t u = let [a, b] = told_apart (type_text s) t u: "expected " ++ a ++ ", got " ++ b
 def has_no_gaps start:
   if noted "count" == start
   | ⊤

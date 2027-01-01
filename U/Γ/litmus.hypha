@@ -3,12 +3,12 @@ use "../≡/≡.hypha"
 keywords "../../litmus/litmus.hypha"
 
 litmus:
-  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → refl : (x0 : □ (U 0)) → (x1 : □ (U 0)) → (x2 : U 0) → (x3 : □ ($ x0 → x2)) → (x4 : □ ($ x1 → $ x0)) → (x5 : $ x1) → $ x3 ($ x4 x5) ≡ $ x3 ($ x4 x5)":
+  "λ x0 → λ x1 → λ x2 → λ x3 → λ x4 → λ x5 → refl : (x0 : □ U) → (x1 : □ U) → (x2 : U) → (x3 : □ ($ x0 → x2)) → (x4 : □ ($ x1 → $ x0)) → (x5 : $ x1) → $ x3 ($ x4 x5) ≡ $ x3 ($ x4 x5)":
     def p : Π (Γ Δ : Ctx) (A : U) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → eval Δ A (subst Γ Δ A c r) d ≡ eval Γ A c (eval Δ ($ Γ) r d) = λ (Γ Δ : Ctx) (A : U) (c : Γ ⊢ A) (r : Δ ⊢ $ Γ) (d : $ Δ) → refl ($ c ($ r d))
     p
   "box (λ x0 → suc (x0 + x0)) : □ (ℕ → ℕ)" = subst (box ℕ) (box ℕ) ℕ (box (λ (x : ℕ) → suc x)) (box (λ (x : ℕ) → x + x))
   fails "expected □ (None → ℕ), got □ (ℕ → ℕ)" = eval (box None) ℕ (box (λ (x : ℕ) → x))
-  "□ (U 0 → ℕ) : U 1" = box U ⊢ ℕ
+  "□ (U → ℕ) : U" = box U ⊢ ℕ
 
 def value : ℕ ⇝ ℕ = ϝ Γ (c : ℕ) r → $ c r
 data Seen : U
@@ -22,8 +22,8 @@ litmus:
   // $ is as in box
   "λ x0 → seen (box None) (box (λ x1 → suc ($ x0))) : □ ℕ → Seen" = λ (c : □ ℕ) → look (suc ($ c))
   "λ x0 → x0 (box ℕ) (box (λ x2 → suc x2)) : (ℕ ⇝ ℕ) → ℕ → ℕ" = λ (f : ℕ ⇝ ℕ) (x : ℕ) → f (suc x)
-  "(ℕ ⇝ ℕ) ⇝ ℕ : U 1" = (ℕ ⇝ ℕ) ⇝ ℕ
-  "ℕ ⇝ ℕ → ℕ : U 1" = ℕ ⇝ ℕ → ℕ
+  "(ℕ ⇝ ℕ) ⇝ ℕ : U" = (ℕ ⇝ ℕ) ⇝ ℕ
+  "ℕ ⇝ ℕ → ℕ : U" = ℕ ⇝ ℕ → ℕ
   "3 : ℕ" = (ϝ Γ (c : ℕ) r → λ (x : ℕ) → x + ($ c r)) 1 2
   "refl : seen (box None) (box (λ x0 → 4)) ≡ seen (box None) (box (λ x0 → 4))":
     // passed on as it is
@@ -84,7 +84,7 @@ litmus:
   "λ x0 → λ x1 → λ x2 → x1 : ϝ x0 (x1 : ℕ) x2 ⇝ □ ($ x0 → ℕ)" = quoted
   "λ x0 → box (λ x1 → suc x1) : ℕ → □ (ℕ → ℕ)" = λ (x : ℕ) → quoted (suc x)
   "λ x0 → λ x1 → refl : (ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0) → (x1 : ℕ) → suc x1 ≡ 0" = λ (f : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0) (x : ℕ) → f (suc x)
-  "ℕ ⇝ U 0 : U 1" = ϝ Γ (c : ℕ) r ⇝ U
+  "ℕ ⇝ U : U" = ϝ Γ (c : ℕ) r ⇝ U
   fails "expected ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ 0, got ϝ x0 (x1 : ℕ) x2 ⇝ $ x1 x2 ≡ $ x1 x2":
     def bad : ϝ Γ (c : ℕ) r ⇝ $ c r ≡ 0 = ϝ Γ (c : ℕ) r → refl ($ c r)
   fails "not a type: this has type ℕ" = ϝ Γ (c : ℕ) r ⇝ 3
@@ -103,8 +103,8 @@ litmus:
     ⟨ i ⟩ λ (x : T (p @ i)) (h : T (p @ i) → ℕ) → look (h x)
   // a function can't look
   fails "expected ℕ → ℕ, got ℕ ⇝ ℕ" = (λ (f : ℕ → ℕ) → f 1) value
-  fails "expected ℕ, got U 0" = value ℕ
-  fails "an operand can only use variables of types in U 0, not A : U 0" = λ (A : U) (x : A) (f : A → ℕ) → value (f x)
+  fails "expected ℕ, got U" = value ℕ
+  fails "an operand can only use variables of types in the least universe, not A : U" = λ (A : U) (x : A) (f : A → ℕ) → value (f x)
   fails "the type of an operand can't depend on a variable in it: x ≡ x":
     def any : Π (A : U) → A ⇝ A = λ (A : U) → ϝ Γ (c : A) r → $ c r
     λ (x : ℕ) → any (x ≡ x) (refl x)

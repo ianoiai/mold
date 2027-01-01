@@ -12,7 +12,7 @@ def say_term k t a0:
   def a = as_functions (a0 ∧ now a0)
   if head t == "λ" ∧ (a == ⊥ ∨ head a == "Π")
   | [0, "λ " ++ name_at k ++ " → " ++ 1⌷(say_in (bound_as (a ∧ 1⌷a) k) (k + 1) (1⌷t) (a ∧ apply (2⌷a) (level k)))]
-  | (if head t == "Π" | say_function_type k t | (if head t == "U" | [90, "U " ++ show (1⌷t)] | (if bound (symbol (head t)) says | (eval (symbol (head t)) says) k t a | say_call k t a)))
+  | (if head t == "Π" | say_function_type k t | (if head t == "U" | (if are_levels_said ⊥ | [90, "U " ++ show (1⌷t)] | [100, "U"]) | (if bound (symbol (head t)) says | (eval (symbol (head t)) says) k t a | say_call k t a)))
 // types whose values are functions, but for their name
 def like_functions = extend ⊥
 def as_functions a = if a ≠ ⊥ ∧ head a == "call" ∧ kind (1⌷a) == "symbol" ∧ bound (1⌷a) like_functions | now ((eval (1⌷a) like_functions) (2⌷a)) | a

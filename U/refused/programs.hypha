@@ -7,8 +7,8 @@ use "../../litmus/laws.hypha"
 
 // right programs at random, written from their types (Claessen and Hughes 2000, Pałka, Claessen, Russo and Hughes 2011)
 // types: "ℕ", "Bit", ["List", a], ["Vec", a, n], ["→", a, b]
-def library = "data Bit : U 0\n  | yes : Bit\n  | no : Bit\ndata List (A : U 0) : U 0\n  | nil : List A\n  | cons : A → List A → List A\ndata Vec (A : U 0) : ℕ → U 0\n  | none : Vec A 0\n  | more : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\ndata Same (A : U 0) (a : A) : A → U 0\n  | this : Same A a a\ndef same {A : U 0} (x : A) : A = x\ndef pick {A : U 0} : Bit → A → A → A\n  | yes x y = x\n  | no x y = y\ndef over {A B : U 0} (f : A → B) : List A → List B\n  | nil = nil\n  | (cons x xs) = cons (f x) (over f xs)\ndef each {A B : U 0} (f : A → B) : Π (n : ℕ) → Vec A n → Vec B n\n  | _ none = none\n  | _ (more n x xs) = more n (f x) (each f n xs)\ndef first {A : U 0} : Π (n : ℕ) → Vec A (suc n) → A\n  | _ (more _ x xs) = x\n"
-def seen_library = library ++ "codata Stream (A : U 0) : U 0\n  | now : Stream A → A\n  | later : Stream A → Stream A\ncodata Machine (A B : U 0) : U 0\n  | says : Machine A B → B\n  | next : Machine A B → A → Machine A B\ncodef always (A : U 0) : A → Stream A\n  | (now (always x)) = x\n  | (later (always x)) = always A x\ncodef before (A : U 0) : A → Stream A → Stream A\n  | (now (before x s)) = x\n  | (later (before x s)) = s\ncodef still (A B : U 0) : B → Machine A B\n  | (says (still x)) = x\n  | (next (still x) _) = still A B x\n"
+def library = "data Bit : U\n  | yes : Bit\n  | no : Bit\ndata List (A : U) : U\n  | nil : List A\n  | cons : A → List A → List A\ndata Vec (A : U) : ℕ → U\n  | none : Vec A 0\n  | more : Π (n : ℕ) → A → Vec A n → Vec A (suc n)\ndata Same (A : U) (a : A) : A → U\n  | this : Same A a a\ndef same {A : U} (x : A) : A = x\ndef pick {A : U} : Bit → A → A → A\n  | yes x y = x\n  | no x y = y\ndef over {A B : U} (f : A → B) : List A → List B\n  | nil = nil\n  | (cons x xs) = cons (f x) (over f xs)\ndef each {A B : U} (f : A → B) : Π (n : ℕ) → Vec A n → Vec B n\n  | _ none = none\n  | _ (more n x xs) = more n (f x) (each f n xs)\ndef first {A : U} : Π (n : ℕ) → Vec A (suc n) → A\n  | _ (more _ x xs) = x\n"
+def seen_library = library ++ "codata Stream (A : U) : U\n  | now : Stream A → A\n  | later : Stream A → Stream A\ncodata Machine (A B : U) : U\n  | says : Machine A B → B\n  | next : Machine A B → A → Machine A B\ncodef always (A : U) : A → Stream A\n  | (now (always x)) = x\n  | (later (always x)) = always A x\ncodef before (A : U) : A → Stream A → Stream A\n  | (now (before x s)) = x\n  | (later (before x s)) = s\ncodef still (A B : U) : B → Machine A B\n  | (says (still x)) = x\n  | (next (still x) _) = still A B x\n"
 def code_library = library ++ "def size : □ ℕ → ℕ
   | (box (suc a)) = suc (size a)
   | (box (a + b)) = size a + size b
@@ -16,7 +16,7 @@ def code_library = library ++ "def size : □ ℕ → ℕ
 def turned : □ ℕ → □ ℕ
   | (box (a + b)) = box (($ b) + ($ a))
   | c = c
-def run_twice {A : U 0} (c : □ (A → A)) (x : A) : A = ($ c) (($ c) x)
+def run_twice {A : U} (c : □ (A → A)) (x : A) : A = ($ c) (($ c) x)
 "
 def bridge_library = library ++ "bridge ℕ + Bit List Vec Same same pick over each first\n"
 def joined_by s ts = if empty ts | "" | (if empty (tail ts) | head ts | head ts ++ s ++ joined_by s (tail ts))

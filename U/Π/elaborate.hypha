@@ -70,7 +70,7 @@ def as_name x = if kind x == "symbol" ∧ ¬ (is_binding x ∨ is_any_arrow x) |
 def application_of ts
   | head ts == symbol "~" = (if empty (drop 2 ts) | ["call", ["id", symbol "~"], [atom_of (1⌷ts)]] | wrong "~ takes one thing")
   | head ts == symbol "U" ∧ length ts == 1 = ["U", chosen_level 0]
-  | head ts == symbol "U" = (if table "numbered" ∧ length ts == 2 ∧ kind (1⌷ts) == "number" ∧ is_known_level (1⌷ts) | ["U", 1⌷ts] | wrong "the level of U is found, so it has no number")
+  | head ts == symbol "U" = wrong "the level of U is found, so it has no number"
   | head ts == symbol "rel" ∨ head ts == symbol "Br" = call_with ["rel", atom_of (1⌷ts)] (arguments_of (drop 2 ts))
   | ⊤ = call_with (atom_of (head ts)) (arguments_of (tail ts))
 def call_with f as = if empty as | f | ["call", f, as]
@@ -299,11 +299,12 @@ def asked c want a = let _ = empty (eval debts_now state) ∨ set "asked" (cons 
 def was_wrong _ = first (λ [c, want, a] → normal want c.depth ≠ normal a c.depth) (reverse (table "asked") [])
 def not_the_same what c want a:
   set "whole" (text_in c want == text_in c a)
-  def text = what ++ text_in c want ++ "\n  but this is " ++ text_in c a ++ differences c want a
+  def [v, w] = told_apart (text_in c) want a
+  def text = what ++ v ++ "\n  but this is " ++ w ++ differences c want a
   set "whole" ⊥
   wrong text
 def all p xs = ¬ (any (λ x → ¬ (p x)) xs)
-def differences c v w = let ds = differ c.depth (normal v c.depth) (normal w c.depth): concat_texts (map (λ [k, s, t] → "\n  here " ++ text_of (deeper k c) s ⊥ ++ "\n   and " ++ text_of (deeper k c) t ⊥) (take 3 (filter (λ [k, s, t] → k ≠ c.depth ∨ s ≠ normal v k ∨ t ≠ normal w k) ds)))
+def differences c v w = let ds = differ c.depth (normal v c.depth) (normal w c.depth): concat_texts (map (λ [k, s, t] → let [v, w] = told_apart (λ u → text_of (deeper k c) u ⊥) s t: "\n  here " ++ v ++ "\n   and " ++ w) (take 3 (filter (λ [k, s, t] → k ≠ c.depth ∨ s ≠ normal v k ∨ t ≠ normal w k) ds)))
 def deeper k c = context c.surface c.types c.env c.free k
 def text_inside c t = let text = text_of c t ⊥: if ¬ (any (λ i → part text i (i + 1) == " ") (range (size text))) | text | "(" ++ text ++ ")"
 def concat_texts ts = if empty ts | "" | head ts ++ concat_texts (tail ts)
@@ -832,7 +833,7 @@ def line_of file g:
 record relined: line_number line_levels read_again tables_there names_there
 def lifts = extend ⊥
 def copied_entries = extend ⊥
-def names_of_tables = ["entries", "context", "givens", "file", "place", "results", "mine", "later", "asked", "debts", "kept", "whole", "numbered"]           // not what was found for gaps, as types still speak of them
+def names_of_tables = ["entries", "context", "givens", "file", "place", "results", "mine", "later", "asked", "debts", "kept", "whole"]           // not what was found for gaps, as types still speak of them
 def all_tables _ = map (λ x → [x, bound (symbol x) state ∧ table x]) names_of_tables
 // the same again, if it is tried again
 def from_here make = let before = all_tables 0: λ _ → let _ = put_back_tables before: make 0
@@ -848,7 +849,9 @@ def note_lifts o:
   map (λ i → let x = i⌷o.names_there: if is_known x | (let u = (entry_of x).own: let _ = put lifts u o: put copies u (copied o.line_number i o.line_levels (table "entries"))) | ⊥) (range (length o.names_there))
   set "entries" (extend (table "entries"))
 def entry_used x = let e = entry_of x: if bound e.own lifts | entry_at_levels x e (eval e.own lifts) | e
-def entry_at_levels x e o = let levels = used_levels o.line_levels: if levels == o.line_levels | e | eval x (copied_line o levels)
+def entry_at_levels x e o = let levels = used_levels o.line_levels: if levels == o.line_levels | e | entry_in e o (copied_line o levels)
+// what stands for the same there, whatever it is called here
+def entry_in e o there = eval ((copy_of e.own).which_symbol⌷o.names_there) there
 def copied_line o levels:
   def key = symbol (show (cons o.line_number levels))
   (if bound key copied_entries | ⊥ | put copied_entries key (copy_line o levels))
@@ -869,7 +872,7 @@ def entry_for x w:
   def f = fact e.own "made"
   def c = head w == "call" ∧ kind (1⌷w) == "symbol" ∧ f ∧ copy_of (1⌷w)
   def d = c ∧ copy_of (2⌷f)
-  if d ∧ c.original == d.original | eval x c.copy_scope | e
+  if d ∧ c.original == d.original ∧ bound (2⌷f) lifts | entry_in e (eval (2⌷f) lifts) c.copy_scope | e
 // what a line can start with
 def commands = extend ⊥
 def add_command x f = put commands (symbol x) f
@@ -880,10 +883,7 @@ add_command "record" λ [x, …ts] → define_record x ts
 add_command "bridge" λ xs → map (λ x → entry_of (symbol (name x ++ "'"))) xs
 map (λ x → add_command x (declare_operator "left")) ["infix", "infixl"]
 add_command "infixr" (declare_operator "right")
-map (λ x → add_command x (λ _ → ⊥)) ["use", "grammar", "these"]
-// see numbered.hypha
-set "numbered" ⊥
-add_command "keywords" λ ts → if head ts ∈ ["numbered.hypha", "../Π/numbered.hypha"] | set "numbered" ⊤ | ⊥
+map (λ x → add_command x (λ _ → ⊥)) ["use", "keywords", "grammar", "these"]
 // the last is in "evaluated" too: its context, term and type
 def evaluated ts:
   begin 0
@@ -898,10 +898,7 @@ def check_groups file gs:
   set "context" empty_context
   set "givens" []
   set "results" []
-  def before = table "numbered"
-  set "numbered" (file == "text" ∧ before)
   map (line_of file) gs
-  set "numbered" before
   table "results"
 // what the lines on their own are
 def check_file file = check_groups file (parse_file file)

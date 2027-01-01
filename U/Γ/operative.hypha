@@ -81,7 +81,7 @@ def captured_each s xs done = match xs
   | [x, …xs] ∧ any (λ d → d.local == x) done = captured_each s xs done
   | [x, …xs]:
       def t = settled s (quote type (local_type s x) 0)
-      is_at_most (level_of (evaluate s t)) 0 ∨ complain s ("an operand can only use variables of types in U 0, not " ++ stem (name x) ++ " : " ++ text s t)
+      is_at_most (level_of (evaluate s t)) 0 ∨ complain s ("an operand can only use variables of types in the least universe, not " ++ stem (name x) ++ " : " ++ text s t)
       captured_each s xs (append (captured s t done) [captive x t])
 
 def rest_of here G = let y = unique (symbol "y"): lambda y (put_in [renaming (head G).local y] (context here (tail G)))
