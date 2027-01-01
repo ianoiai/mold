@@ -9,6 +9,7 @@ not. A checker that refuses too much is soon noticed. One that takes too much is
 | [`both.hypha`](both.hypha) | runs lines through both checkers |
 | [`programs.hypha`](programs.hypha) | right programs at random, with their values |
 | [`broken.hypha`](broken.hypha) | changes one thing in a program |
+| [`fib-proof.hypha`](fib-proof.hypha) | changes one thing in each line of the proof in [`⌢/fibrant/`](../⌢/fibrant) |
 | [`litmus.hypha`](litmus.hypha) | all the paradoxes, and a few programs of each kind |
 
 **Paradoxes.** From Curry (1942), Girard (1972), Coquand and Paulin (1990), Hurkens (1995) and others, by what they go through:
@@ -28,7 +29,11 @@ or gets a `suc`. Mostly neither checker takes the result, and if only one does, 
     print (show (seeing_codata (λ _ → try_programs 2 100 7)))    with codata
     print (show (with_mode "code" (λ _ → try_programs 2 100 7)))    with code and paths
 
-What random programs didn't find, and looking did: the small checker once didn't look into `box`, and a type could use its own bridge. Both are
-in `paradoxes.hypha`. So for each thing that walks over terms, go through all kinds of terms too.
+What random programs didn't find, and looking did: the small checker once didn't look into `box`, a type could use its own bridge, and a `codef`
+could leave out its lines if an index was codata too. All three are in `paradoxes.hypha`. So for each thing that walks over terms, go through
+all kinds of terms too, and for each check, ask what it does if it looks at the wrong thing.
+
+**The long proof.** `proof_broken n seed` changes each line of it `n` times, for the small checker only: what is taken is then read, or given to
+today's. It takes some minutes, or 10 s a round if the small checker is in `build`. So it isn't in `litmus.hypha`.
 
 The last number is where the random numbers start. Both checkers can still be wrong in the same way: they were written by the same hands.

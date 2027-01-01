@@ -1,0 +1,33 @@
+use "broken.hypha"
+
+// the proof in `⌢/fibrant/` with one thing changed in a line, for each line and `n` times: [refused, those that the small checker takes]. What is
+// in front of a line is right, and checked once
+def proof_files = ["shapes", "fibrant", "along", "same", "retract", "retracts", "functions", "moves", "cube", "between", "turned", "across-functions", "along-functions", "theorem", "numbers"]
+def small_state = ["entries", "context", "givens"]
+def takes_small file g:
+  def before = map table small_state
+  set "entries" (extend (table "entries"))
+  def why = attempt (λ _ → let _ = line_of file g: ⊥) (λ why → if why | why | "refused")
+  zip set small_state before
+  why == ⊥
+def tries_in_line file g n from [refused, taken]
+  | n == 0 = [from, [refused, taken]]
+  | ⊤:
+      def m = make (λ _ → head (break_one [g])) rolled from
+      def t = m.value
+      tries_in_line file g (n - 1) m.rest (if t == g | [refused, taken] | (if takes_small file t | [refused, append taken [[file, 1⌷g, t]]] | [refused + 1, taken]))
+def proof_lines file = parse_file file
+def tries_in_file n [from, done] f:
+  def file = "U/⌢/fibrant/" ++ f ++ ".hypha"
+  set "file" file
+  set "context" empty_context
+  set "givens" []
+  tries_in_lines file n (proof_lines file) [from, done]
+def tries_in_lines file n gs [from, done]
+  | empty gs = [from, done]
+  | ⊤:
+      def r = (if is_line ["use", "keywords", "grammar"] (head gs) | [from, done] | tries_in_line file (head gs) n from done)
+      line_of file (head gs)
+      tries_in_lines file n (tail gs) r
+def folded f a xs = if empty xs | a | folded f (f a (head xs)) (tail xs)
+def proof_broken n seed = let _ = check_file "U/Π/Π.hypha": 1⌷(folded (tries_in_file n) [1⌷(rolled 1 (seed + 1)), [0, []]] proof_files)

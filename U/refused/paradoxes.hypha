@@ -192,6 +192,12 @@ cases:
     def f : ℕ → ℕ → ℕ
       | 0 n = 0
       | (suc m) 0 = 0
+  refused "a type says what it is about":            // Hur 2010: this would put U 0 → U 0 in U 0
+    data I (F : U 0 → U 0) : U 0
+    data Same (A : U 1) (a : A) : A → U 0
+      | this : Same A a a
+    def same : Π (F G : U 0 → U 0) → Same (U 0) (I F) (I G) → Same (U 0 → U 0) F G
+      | F G (this) = this (U 0 → U 0) F
   refused "one is missing, as if an index ruled it out":
     data At : Bit → U 0
       | one : At yes
@@ -403,6 +409,15 @@ codata:             // Coquand 1993, Abel and Pientka 2013
   refused "a line is missing":
     codef s : Stream Empty
       | (rest s) = s
+  refused "all lines are missing, where an index is codata too":
+    codata Says : Stream Bit → U 0
+      | truth : Π (s : Stream Bit) → Says s → first s ≡ yes
+    codef lie : Π (s : Stream Bit) → Says s
+  taken "and none is missing":
+    codata Says : Stream Bit → U 0
+      | truth : Π (s : Stream Bit) → Says s → first s ≡ first s
+    codef so : Π (s : Stream Bit) → Says s
+      | (truth _ (so s)) = refl (first s)
   refused "by cases, as if it was data":
     data On : Stream ℕ → U 0
       | on : Π (s : Stream ℕ) → On s
