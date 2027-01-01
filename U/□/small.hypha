@@ -122,7 +122,7 @@ add_notation "$" 1 λ c [s] _ → (let [t, a] = infer c s: [["$", t], must_be_co
 
 // (box p): a name nothing has stands for code, as a function of what is bound around it (Miller 1991)
 record a_hole: its_name its_binders
-def is_known_name c x = local c x ≠ ⊥ ∨ bound x (table "entries") ∨ is_primed x ∧ bound (unprimed x) (table "entries") ∨ bound x notations
+def is_known_name c x = local c x ≠ ⊥ ∨ is_known x ∨ is_primed x ∧ is_known (unprimed x) ∨ bound x notations
 def holes_in c xs s
   | head s == "id" = (if 1⌷s == symbol "$" | wrong "only a name can stand for code in a pattern, not $" | (if (1⌷s) ∈ xs ∨ is_known_name c (1⌷s) | [s, []] | as_hole xs (1⌷s)))
   | head s == "_" = as_hole xs (unique (symbol "_"))

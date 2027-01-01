@@ -94,10 +94,15 @@ def introduce u a v:
   put makers u ⊥
   put all_cases u ⊥
   u
-def make_known x marks marks_there u = let _ = put (table "entries") (as_name x) (entry u marks marks_there (table "file")): u
+def make_known x marks marks_there u:
+  forget_bridge (symbol (name x ++ "'"))
+  let _ = put (table "entries") (as_name x) (entry u marks marks_there (table "file")): u
 def is_primed x = let n = name x: 1 < size n ∧ part n (size n - 1) (size n) == "'"
+// the bridge of what had this name before. What was defined with that name stays
+def forget_bridge x = if is_known x ∧ (eval x (table "entries")).from_file == "" | (let _ = put (table "entries") x ⊥: forget_bridge (symbol (name x ++ "'"))) | ⊥
+def is_known x = bound x (table "entries") ∧ eval x (table "entries") ≠ ⊥
 def entry_of x
-  | bound x (table "entries") = eval x (table "entries")
+  | is_known x = eval x (table "entries")
   | is_primed x = (let n = name x: let e = entry_of (symbol (part n 0 (size n - 1))): let e_next = entry (bridged e.own) [] [] "": let _ = put (table "entries") x e_next: e_next)
   | ⊤ = wrong ("unknown: " ++ name x)
 def without_bridges = extend ⊥                              // names that `rel` can't look into yet
@@ -114,15 +119,18 @@ def bridged_term u:
 def as_maker u = let f = fact u "made": if f | run [] (with_binders (1⌷f) ["name", u]) | ["call", u, []]
 def make_bridge u:
   def f = bound u facts ∧ eval u facts
-  if ¬ f | ⊥ | (if head f == "made" | (let _ = make_bridge (2⌷f): bound u names_of_bridges) | (if bound u names_of_bridges | ⊤ | bridge_with_facts u f))
+  if ¬ f | ⊥ | (if bound (symbol (head f)) bridges_by | (eval (symbol (head f)) bridges_by) u f | (if head f == "made" | (let _ = make_bridge (2⌷f): bound u names_of_bridges) | (if bound u names_of_bridges | ⊤ | bridge_with_facts u f)))
+def bridges_by = extend ⊥                                   // for what other files add, by the first of its facts: what makes them
 def bridge_with_facts u f:
   (if head f == "data" | any (λ x → is_path (eval x facts)) (2⌷f) ∧ wrong ("no bridge yet for " ++ stem (name u) ++ ", as it has paths") | ⊥)
-  def all = cons u (if head f == "data" | 2⌷f | [])
-  map (λ x → put names_of_bridges x (put_program (primed x))) all
-  map (λ x → introduce (eval x names_of_bridges) (across_type (eval x types_of_names) (as_maker x)) ["call", eval x names_of_bridges, []]) all
+  name_bridges (cons u (if head f == "data" | 2⌷f | []))
   def u_next = eval u names_of_bridges
   (if head f == "data" | declare_data u_next (3 * 1⌷f) (map (λ x → eval x names_of_bridges) (2⌷f)) | bridge_cases u u_next)
   ⊤
+// all the names come first, as their types can be about each other
+def name_bridges all:
+  map (λ x → put names_of_bridges x (put_program (primed x))) all
+  map (λ x → introduce (eval x names_of_bridges) (across_type (eval x types_of_names) (as_maker x)) ["call", eval x names_of_bridges, []]) all
 def put_program x = let _ = put program x 0: x
 def declare_data d p cs:
   put facts d ["data", p, cs]
@@ -167,7 +175,7 @@ def always v = ["λ", [], ["value", v]]
 // a term for a value
 def say c v sort = let g = new_gap c sort: let _ = unify ⊥ c.depth (run c.env g) v ∨ wrong ("can't say " ++ text_in c v): g
 def say_type c v = say c v "type"
-def is_noted c s = (head s == "id" ∧ local c (1⌷s) == ⊥ ∧ bound (1⌷s) notations ∧ ¬ (bound (1⌷s) (table "entries"))) ∨ bound (symbol (head s)) notations
+def is_noted c s = (head s == "id" ∧ local c (1⌷s) == ⊥ ∧ bound (1⌷s) notations ∧ ¬ (is_known (1⌷s))) ∨ bound (symbol (head s)) notations
 def noted c s as want = if head s == "id" | (eval (1⌷s) notations) c as want | (eval (symbol (head s)) notations) c (append s.tail as) want
 def is_irrelevant a = let v = now a: head v == "call" ∧ kind (1⌷v) == "symbol" ∧ bound (1⌷v) kinds
 // all that is in such a type has one value
@@ -513,9 +521,9 @@ def reader_of q = let [h, _] = called_in q: head h == "id" ∧ bound (1⌷h) pat
 def in_pattern q:
   def [h, ps] = called_in q
   def qs = map in_pattern ps
-  def u = head h == "id" ∧ bound (1⌷h) (table "entries") ∧ (entry_of (1⌷h)).own
+  def u = head h == "id" ∧ is_known (1⌷h) ∧ (entry_of (1⌷h)).own
   if reader_of q | q | (if u ∧ bound u pattern_rules | in_pattern ((eval u pattern_rules) qs) | (if empty ps | q | ["call", h, qs]))
-def made_in_pattern q = let [h, _] = called_in q: head h == "id" ∧ (bound (1⌷h) (table "entries") ∨ is_primed (1⌷h) ∧ bound (unprimed (1⌷h)) (table "entries")) ∧ fact (entry_of (1⌷h)).own "made"
+def made_in_pattern q = let [h, _] = called_in q: head h == "id" ∧ (is_known (1⌷h) ∨ is_primed (1⌷h) ∧ is_known (unprimed (1⌷h))) ∧ fact (entry_of (1⌷h)).own "made"
 def is_about_path alt = let ps = but_last alt: ¬ (empty ps) ∧ (let f = made_in_pattern (last ps): f ∧ is_path f)
 def elaborated_clause c a alt:
   def r = match_all c a (but_last alt)
