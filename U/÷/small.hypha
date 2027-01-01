@@ -1,4 +1,5 @@
 use "../Π/elaborate.hypha"
+use "../Π/say.hypha"
 
 // `÷` for the small checker
 def irrelevant = add_type "÷" 1 λ c [a] → ["U", core_type c a]
@@ -18,7 +19,7 @@ def since c [s, f] _:
   def v = must_be_function c t
   same_type c (1⌷v) (head b)
   def made = on_top c (2⌷v)
-  is_irrelevant made ∨ wrong ("since is only for what is irrelevant itself, not " ++ shown (normal made (c.depth + 1)))
+  is_irrelevant made ∨ wrong ("since is only for what is irrelevant itself, not " ++ text_in (bind c (symbol "x") (1⌷v)) made)
   def said = normal made (c.depth + 1)
   mentions_level c.depth said ∧ wrong "since can't say which one this is about"
   def result = run c.env (lowered c.depth said)

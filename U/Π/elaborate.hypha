@@ -19,7 +19,11 @@ def empty_context = context [] [] [] ⊥ 0
 def bind c x a = context (cons [x, c.depth] c.surface) (append c.types [a]) (append c.env [level c.depth]) (if c.free | append c.free [c.depth] | ⊥) (c.depth + 1)
 def on_top c = apply_to_level c.depth
 def apply_to_level k f = apply f (level k)
-def text_in c v = let t = shown (normal v c.depth): part t 0 300
+// for messages: `say.hypha` adds a hook that says things with their names. What is said is a term, and its type, or ⊥ if it isn't known
+def text_of c t a = let text = (if bound (symbol "text") hooks | (eval (symbol "text") hooks) c t a | shown t): if size text ≤ 300 | text | part text 0 300 ++ " ..."
+def text_in c v = text_of c (normal v c.depth) ["U", 0]
+// where only the number of variables is known
+def nameless k = context [] [] [] ⊥ k
 
 // surface terms, from groups
 def inside p = (1⌷p).tail.tail
@@ -256,7 +260,7 @@ def takes_one c t a marks s as:
   def [_, dom, f] = must_be_function c a
   def x = check c s dom
   takes c (app t x) (apply f (run c.env x)) marks as
-def must_be_function c a = let v = now a: if head v == "Π" | v | wrong ("not a function: " ++ text_in c v)
+def must_be_function c a = let v = now a: if head v == "Π" | v | wrong ("not a function: this has type " ++ text_in c v)
 def with_its_type c e [t, a] = if 0 < 1⌷(fact e.own "made") | [["is", t, say_type c a], a] | [t, a]
 // a constructor's parameters come from the wanted type, if there is one
 def infer_made c e as want:
@@ -286,19 +290,30 @@ def infer_wanted c s want:
   def [h, as] = called_in s
   if is_noted c h | as_proof (noted c h as want) | (if is_made c h | infer_made c (entry_of (1⌷h)) as want | infer c s)
 def fits c want [t, a] = let _ = same_type c want a: t
-def same_type c want a = unify ⊤ c.depth want a ∨ wrong ("expected " ++ text_in c want ++ "\n  but this is " ++ text_in c a ++ differences c want a)
+def same_type c want a = unify ⊤ c.depth want a ∧ asked c want a ∨ not_the_same "expected " c want a
+// what isn't clear yet, to say it if it can't be
+def asked c want a = let _ = empty (eval debts_now state) ∨ set "asked" (cons [c, want, a] (table "asked")): ⊤
+def was_wrong _ = first (λ [c, want, a] → normal want c.depth ≠ normal a c.depth) (reverse (table "asked") [])
+def not_the_same what c want a:
+  set "whole" (text_in c want == text_in c a)
+  def text = what ++ text_in c want ++ "\n  but this is " ++ text_in c a ++ differences c want a
+  set "whole" ⊥
+  wrong text
 def all p xs = ¬ (any (λ x → ¬ (p x)) xs)
-def differences c v w = concat_texts (map (λ [s, t] → "\n  here " ++ part (shown s) 0 400 ++ "\n   and " ++ part (shown t) 0 400) (take 3 (differ (normal v c.depth) (normal w c.depth))))
+def differences c v w = let ds = differ c.depth (normal v c.depth) (normal w c.depth): concat_texts (map (λ [k, s, t] → "\n  here " ++ text_of (deeper k c) s ⊥ ++ "\n   and " ++ text_of (deeper k c) t ⊥) (take 3 (filter (λ [k, s, t] → k ≠ c.depth ∨ s ≠ normal v k ∨ t ≠ normal w k) ds)))
+def deeper k c = context c.surface c.types c.env c.free k
+def text_inside c t = let text = text_of c t ⊥: if ¬ (any (λ i → part text i (i + 1) == " ") (range (size text))) | text | "(" ++ text ++ ")"
 def concat_texts ts = if empty ts | "" | head ts ++ concat_texts (tail ts)
 // the innermost parts that aren't the same
-def differ s t
+def is_number t = bound (symbol "number") hooks ∧ (eval (symbol "number") hooks) t
+def differ k s t
   | s == t = []
-  | head s ≠ head t ∨ ¬ (has_parts s) = [[s, t]]
-  | ⊤ = concat (zip differ (parts s) (parts t))
+  | head s ≠ head t ∨ ¬ (has_parts s) ∨ is_number s ∧ is_number t = [[k, s, t]]
+  | ⊤ = concat (zip (differ (if head s == "λ" | k + 1 | k)) (parts s) (parts t))
 // a type, and the number of its universe
 def a_type c s
   | head s == "_" = [new_gap c "type", 0]
-  | ⊤ = (let [t, a] = infer c s: let v = now a: if head v == "U" | [t, 1⌷v] | wrong ("not a type: " ++ text_in c v))
+  | ⊤ = (let [t, a] = infer c s: let v = now a: if head v == "U" | [t, 1⌷v] | wrong ("not a type: this has type " ++ text_in c v))
 
 // once more, now that nothing is left out: this is what has to be right
 def core c t
@@ -335,7 +350,7 @@ def core_type c t
   | head t == "U" = 1⌷t + 1
   | head t == "Π" = (let n = core_type c (1⌷t): let m = core_type (bind c 0 (run c.env (1⌷t))) (1⌷(2⌷t)): larger n m)
   | head t == "gap" ∧ (home_of (1⌷t)).gap_sort == "type" = core_gap (1⌷t) (home_of (1⌷t)) c
-  | ⊤ = (let v = now (core c t): if head v == "U" | 1⌷v | wrong ("not a type: " ++ text_in c v))
+  | ⊤ = (let v = now (core c t): if head v == "U" | 1⌷v | wrong ("not a type: this has type " ++ text_in c v))
 // a proof found in a type is no longer there: it was found in another type, where it was checked
 def core_check c t want0
   | t == ["name", 1⌷nothing_to_know] = is_irrelevant want0 ∨ wrong "no proof of this"
@@ -354,7 +369,7 @@ def core_made c h f w0 as:
 def hooks = extend ⊥
 def is_path f = length f == 5
 def ends_of c a = let e = (eval (symbol "ends") hooks) a: if e | map now e | wrong ("not a path: " ++ text_in c a)
-def core_same c want a = same ⊤ c.depth want a ∨ wrong ("core: expected " ++ text_in c want ++ "\n  but this is " ++ text_in c a)
+def core_same c want a = same ⊤ c.depth want a ∨ not_the_same "core: expected " c want a
 def types_of_gaps = extend ⊥
 def checked_gaps = extend ⊥
 // what was found for a gap is checked once, where it was left out
@@ -370,9 +385,10 @@ def closed_type [_, c, a]:
 def closed_over c is i n a = if i == n | said_with c is a | ["Π", said_with c (take i is) ((i⌷is)⌷c.types), ["λ", closed_over c is (i + 1) n a]]
 def said_with c is a = let t = normal a c.depth: if c.free | (let u = moved (gap (λ _ → ⊤) 0) c.depth (map var is) t: if has_no_bad u | u | wrong "a gap's type can't be said") | t
 
+def text_of_debts ds = if empty ds | "" | (let [_, k, a, b] = head ds: text_of (nameless k) (normal a k) ⊥ ++ "\n  and " ++ text_of (nameless k) (normal b k) ⊥)
 // after a definition: nothing may be open or owed
 def finished _:
-  settle 0 ∨ wrong ("can't be the same: " ++ (let ds = eval debts_now state: if empty ds | "" | (let [_, k, a, b] = head ds: part (shown (normal a k)) 0 200 ++ "\n  and " ++ part (shown (normal b k)) 0 200)))
+  settle 0 ∨ (let p = was_wrong 0: if p | not_the_same "expected " (head p) (1⌷p) (2⌷p) | wrong ("can't be the same: " ++ text_of_debts (eval debts_now state)))
   any is_open (table "mine") ∧ wrong "something is left out here that can't be found"
   map refresh (table "mine")
 // what was found may use what was found later
@@ -430,7 +446,7 @@ def marks_of ts
   | ⊤ = append (map (mark_of (is_in "braces" (head ts))) (but_last (inside (head ts)))) (marks_of (tail ts))
 def mark_of hidden x = hidden ∧ name x
 
-def begin _ = let _ = set "later" []: let _ = set "mine" []: set "debts" []
+def begin _ = let _ = set "later" []: let _ = set "mine" []: let _ = set "asked" []: set "debts" []
 def give_all ts:
   begin 0
   def c = table "context"
@@ -608,6 +624,7 @@ def settled_context m c:
   c_next
 // what patterns leave to be checked, once their variables are known: how many there were, and a function of the context
 set "later" []
+set "asked" []
 def check_later c f = set "later" (append (table "later") [[c.depth, f]])
 def known_part n c = if any (λ v → has_level_from n c.depth (normal v c.depth)) (take n c.env) | wrong "what this pattern is about is decided later" | context [] (take n c.types) (take n c.env) (if c.free | filter (< n) c.free | ⊥) n
 // binders in `t` are from m on
@@ -626,7 +643,7 @@ def flexible_all a n = if n == 0 | [] | (let v = now a: let y = new_flexible (1�
 def covers_all k cs vs owed tries = covers_from k cs cs vs owed tries
 def covers_from k left cs vs owed tries
   | empty left ∧ tries < 5 ∧ waits_for k owed = map (split_by k cs vs owed (tries + 1) (waits_for k owed)) (made_by k (waits_for k owed))
-  | empty left = wrong ("no case for " ++ show (map (λ v → part (shown (normal v k)) 0 80) vs))
+  | empty left = wrong ("no case for" ++ concat_texts (map (λ v → " " ++ text_inside (nameless k) (normal v k)) vs))
   | ⊤:
       def r = in_the_way (head left).shapes vs
       (if r == "no" | covers_from k (tail left) cs vs owed tries | (r == ⊥ ∨ map (split_by k cs vs owed tries r) (made_by k r)))
@@ -662,7 +679,7 @@ def type_after a as = if empty as | (let v = now a: if is_about_data v ∨ is_ir
 def ends_somewhere u cs:
   def n = length (head cs).shapes
   def sizes k as = map (λ v → (let p = normal v k.said_in.depth: map (λ j → if j < length as | compared (j⌷as) p | 0) (range n))) k.given_values
-  terminates n (concat (map (λ k → map (λ as → sizes k (map (resolved k.said_in) as)) (calls_in u k.made)) cs)) ∨ wrong "this may not end"
+  terminates n (concat (map (λ k → map (λ as → sizes k (map (resolved k.said_in) as)) (calls_in u k.made)) cs)) ∨ wrong (stem (name u) ++ " may not end")
 def calls_in u t
   | head t == "name" = (if 1⌷t == u | [[]] | [])
   | head t == "app" ∧ leftmost_term t == ["name", u] = (let as = arguments_in t []: cons as (concat (map (calls_in u) as)))
@@ -765,7 +782,7 @@ def is_positive u k a:
   if head v ≠ "Π" | ⊤ | (positive_argument u k (1⌷v) ∧ is_positive u (k + 1) (apply_to_level k (2⌷v)))
 def positive_argument u k a:
   def v = now a
-  def is_without w = ¬ (mentions_term ["name", u] (normal w k)) ∨ wrong "not positive"
+  def is_without w = ¬ (mentions_term ["name", u] (normal w k)) ∨ wrong (stem (name u) ++ " is not positive")
   if head v == "Π" | is_without (1⌷v) ∧ positive_argument u (k + 1) (apply_to_level k (2⌷v)) | (if head v == "call" ∧ 1⌷v == u | all is_without (2⌷v) | is_without v)
 
 // record R ps : U 0 | make : (x : A) ...

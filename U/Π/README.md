@@ -351,7 +351,9 @@ the same one, as in Agda's `Prop` (Gilbert, Cockx, Sozeau and Tabareau 2019).
 
 [`agree.hypha`](agree.hypha) runs today's tests and compares whether they are taken or refused. `prints` compares the values and types
 that are printed, by [`say.hypha`](say.hypha): a variable is called by how many are around it, `x0`, and a constructor gets the parameters
-that it doesn't hold from its type. Errors and `text_in` still have the short terms, without names. Of the five that don't agree, one is
+that it doesn't hold from its type. Errors say things with the names that variables were given, and `x0` for those without one. `A†` is
+an `A` that can't be meant by its name anymore, as a later one is in front of it, as in Lean 4 (de Moura and Ullrich 2021). `_` isn't found
+yet. If two types read the same, names have their numbers, as `T%74`. What had to wait is said as it was asked for. Of the five that don't agree, one is
 a `codef` that goes on with other parameters, which only the small one can do. The others have a constructor or
 observation with its type's parameters written, or with nothing to find them by. [`U/refused/`](../refused) compares both on programs at random.
 

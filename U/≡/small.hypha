@@ -102,7 +102,7 @@ def joining c [s, u] _:
   def [a, b, x, y] = must_be_path c t
   def [a1, b1, x1, y1] = must_be_path c w
   same_type c b a1
-  unify ⊥ c.depth y x1 ∨ wrong ("expected " ++ text_in c y ++ "\n  but this is " ++ text_in c x1)
+  unify ⊥ c.depth y x1 ∨ wrong ("expected " ++ text_of c (normal y c.depth) b ++ "\n  but this is " ++ text_of c (normal x1 c.depth) b)
   [["∙", p, q], between a b1 x y1]
 def core_joined c [_, p, q]:
   def [a, b, x, y] = must_be_path c (core c p)

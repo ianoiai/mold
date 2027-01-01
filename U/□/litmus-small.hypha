@@ -10,7 +10,7 @@ litmus:
   ["box [[+ 0 1]]"] = check_text "def c : □ (ℕ → ℕ → ℕ) = box (λ (x y : ℕ) → x + y)\nbox (λ (y : ℕ) → $ c y)"
   ["box (suc (suc zero))", "[box (suc zero)]", "f"] = check_text "def f : □ ℕ → □ ℕ\n  | (box (a + b)) = b\n  | c = box 0\nf (box (1 + 2))\nλ (c : □ ℕ) → f (box ($ c + 1))\nf"
   // what is under a binder isn't smaller by that alone
-  fails "this may not end" = check_text "def f : □ (ℕ → ℕ) → ℕ\n  | (box (λ (x : ℕ) → a)) = f a"
+  fails "f may not end" = check_text "def f : □ (ℕ → ℕ) → ℕ\n  | (box (λ (x : ℕ) → a)) = f a"
   // a part for one variable doesn't fit what uses another
   ["box [0]", "box [zero]"] = check_text "def f : □ (ℕ → ℕ → ℕ) → □ (ℕ → ℕ)\n  | (box (λ (x y : ℕ) → (λ (z : ℕ) → z) (a + y))) = box (λ (x : ℕ) → $ a x x)\n  | c = box (λ (x : ℕ) → 0)\nf (box (λ (x y : ℕ) → (λ (z : ℕ) → z) (x + y)))\nf (box (λ (x y : ℕ) → x))"
   // the type of what is bound right there is part of the code

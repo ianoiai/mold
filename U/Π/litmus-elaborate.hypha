@@ -1,4 +1,4 @@
-use "elaborate.hypha"
+use "say.hypha"
 keywords "../../litmus/litmus.hypha"
 
 def numbers = check_file "U/Π/Π.hypha"
@@ -15,13 +15,21 @@ litmus:
   ["suc zero"] = check_text "record Pair (A B : U 0) : U 0\n  | pair : (left : A) (right : B)\ndef p : Pair ℕ ℕ = pair 1 2\nleft p"
   // the bridge of what is defined, by running it again
   "Π (U 0) [Π (U 0) [Π (Π 0 [Π 1 [U 0]]) [Π 0 [Π 1 [Π (2 3 4) [2 3 4]]]]]]" = types "def same (A : U 0) (x : A) : A = x" "same'"
-  fails "expected ℕ\n  but this is U 0\n  here ℕ\n   and U 0" = check_text "def x : ℕ = ℕ"
-  fails "expected U 0\n  but this is U 1\n  here U 0\n   and U 1" = check_text "def x : U 0 = U 0"
+  fails "expected ℕ\n  but this is U 0" = check_text "def x : ℕ = ℕ"
+  fails "expected U 0\n  but this is U 1" = check_text "def x : U 0 = U 0"
   fails "something is left out here that can't be found" = check_text "def lost {A : U 0} : ℕ = 0\ndef x : ℕ = lost"
-  fails "no case for (\"suc y\")" = check_text "def f : ℕ → ℕ\n  | 0 = 0"
-  fails "this may not end" = check_text "def f : ℕ → ℕ\n  | 0 = 0\n  | (suc n) = f (suc n)"
-  fails "not positive" = check_text "data Bad : U 0\n  | bad : (Bad → ℕ) → Bad"
+  fails "no case for (suc _)" = check_text "def f : ℕ → ℕ\n  | 0 = 0"
+  fails "f may not end" = check_text "def f : ℕ → ℕ\n  | 0 = 0\n  | (suc n) = f (suc n)"
+  fails "Bad is not positive" = check_text "data Bad : U 0\n  | bad : (Bad → ℕ) → Bad"
   fails "too big for its universe" = check_text "data Big : U 0\n  | big : U 0 → Big"
   fails "this can't be none" = check_text (vectors ++ "def f {A : U 0} : Π {n : ℕ} → Vec A (suc n) → ℕ\n  | none = 0")
-  fails "expected Same ℕ 0 1\n  but this is Same ℕ 0 0\n  here 1\n   and 0" = check_text (sames ++ "def f (n m : ℕ) : Same n m = this")
-  fails "not positive" = check_text "data Neg (A : U 0) : U 0\n  | neg : (A → ℕ) → Neg A\ndata Bad : U 0\n  | bad : Neg Bad → Bad"
+  fails "expected Same ℕ n m\n  but this is Same ℕ n n\n  here m\n   and n" = check_text (sames ++ "def f (n m : ℕ) : Same n m = this")
+  fails "Bad is not positive" = check_text "data Neg (A : U 0) : U 0\n  | neg : (A → ℕ) → Neg A\ndata Bad : U 0\n  | bad : Neg Bad → Bad"
+  // variables have the names they were given, and one that has a later one in front of it a †
+  fails "expected B\n  but this is A" = check_text "def f (A B : U 0) (x : A) : B = x"
+  fails "expected A\n  but this is A†" = check_text "def f (A : U 0) (x : A) (A : U 0) : A = x"
+  fails "expected (x0 : ℕ) → g x0 1\n  but this is (x0 : ℕ) → g x0 0\n  here 1\n   and 0" = check_text "def f (g : ℕ → ℕ → U 0) (h : Π (k : ℕ) → g k 0) : Π (k : ℕ) → g k 1 = h"
+  fails "no case for (suc _) (suc _)" = check_text "def f : ℕ → ℕ → ℕ\n  | 0 m = 0\n  | (suc n) 0 = 0"
+  fails "not a function: this has type ℕ" = check_text "def f (x : ℕ) : ℕ = x 3"
+  // what had to wait is said as it was asked for
+  fails "expected Same ℕ (n + m) (m + n)\n  but this is Same ℕ n n\n  here n + m\n   and n\n  here m + n\n   and n" = check_text (sames ++ "def same (n : ℕ) : Same n n = this\ndef f (n m : ℕ) : Same (n + m) (m + n) = same n")

@@ -1,4 +1,5 @@
 use "../Π/elaborate.hypha"
+use "../Π/say.hypha"
 
 // `codata` and `codef` on closures, without ν. An observation is a function by cases, and a codef is something new that its type's values
 // can be made by, with cases for the observations: Reynolds's defunctionalization (1972), which Rendel, Trieflinger and Ostermann (2015)

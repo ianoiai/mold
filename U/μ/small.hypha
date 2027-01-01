@@ -1,4 +1,5 @@
 use "../Π/elaborate.hypha"
+use "../Π/say.hypha"
 
 // `data` from rows on closures: what `data.hypha` does, but with surface terms, which the small checker then looks at
 def library = ["⊤", "⋆", "Σ", "pair", "left", "right", "ends", "field", "child", "or", "called", "at", "Row", "Tree", "node", "none", "more", "stop"]
