@@ -3,9 +3,9 @@ use "small.hypha"
 use "../Π/agree.hypha"
 keywords "../../litmus/litmus.hypha"
 
-check_file "U/Π/Π.hypha"
-check_text "data Same (A : U 1) (a : A) : A → U 0\n  | this : Same A a a"
-with_rows [] "U/μ/rows.hypha"
+def numbers = check_file "U/Π/Π.hypha"
+def same_things = check_text "data Same (A : U 1) (a : A) : A → U 0\n  | this : Same A a a"
+def loaded = with_rows [] "U/μ/rows.hypha"
 
 def after t = check_text ("codata Stream (A : U 0) : U 0\n  | first : Stream A → A\n  | rest : Stream A → Stream A\n" ++ t)
 
