@@ -19,7 +19,7 @@ litmus:          // one file with different givens, side by side
   "2 : ℕ" = count (lists.cons 1 (lists.cons 2 lists.nil))
   "cons ℕ 4 (nil ℕ) : List ℕ" = (λ (x : ℕ) → numbers.map (lists.cons x numbers.nil)) 3
   fails "no larger in that file" = numbers.larger
-  fails "numbers is a file, not a term" = suc numbers
+  fails "numbers is a file, and only a term where a record is expected" = suc numbers
   fails "fruit: unbound twice" = twice
   fails "expected U, got ℕ" = types.cons 1 types.nil
   "cons ℕ 1 (nil ℕ) : List ℕ" = more.one 1

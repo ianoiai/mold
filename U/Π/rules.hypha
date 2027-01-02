@@ -537,7 +537,29 @@ def maker_there s p:
   def m = is_dotted w ∧ module_named s (3⌷(1⌷w))
   if m | let x = 2⌷(1⌷w): cons (seen_there s m x) (cons x (if w == p | [] | tail (words p))) | cons s (words p)
 def is_dotted p = kind p == "list" ∧ head p == symbol "parens" ∧ head (1⌷p) == symbol "#%dot"
-def member s m x = if x | (term (seen_there s m x) [x]).result | complain s (name (2⌷m) ++ " is a file, not a term")
+def member s m x = if x | (term (seen_there s m x) [x]).result | file_as_record s m
+
+// each `record`, by its data type: what its constructor and its fields mean, as another one can have a field of the same name
+record signature_known: makes_it fields_in_order field_meanings
+def signatures = extend ⊥
+def field_names = extend ⊥
+def note_record s x c xs:
+  put signatures (first_copy (evaluate s (symbol_of x))) (signature_known (eval c s) xs (map (λ f → eval f s) xs))
+  map (λ f → put field_names f ⊤) xs
+def signature_of t = tag t == "made" ∧ at (first_copy t.atom) signatures
+// `x.f` is the field of what `x` is, whatever `f` is here
+def dotted s [_, _, f, t]:
+  def m = module_named s t
+  if m | member s m f | at f field_names ∧ field_of s f (term s [t]).result
+def field_of s f e:
+  def waits_for_type = is_unfinished e ∧ (1⌷e).waits
+  def r = ¬ waits_for_type ∧ signature_of (up_to_date s (type_of s e))
+  application s (if r ∧ f ∈ r.fields_in_order | ((place_among f r.fields_in_order)⌷r.field_meanings) s [] | term s [f]).result e
+// a file is a record, where one is expected, if it has a definition for each field
+def file_as_record s m:
+  def alone _ = complain s (name (2⌷m) ++ " is a file, and only a term where a record is expected")
+  typed_unfinished (unfinished "unfinished" ⊤ signature_of (λ s t → expect s t (made_from s m (signature_of t))) alone (λ _ _ → alone 0))
+def made_from s m r = given_each s (r.makes_it s []).result (map (member s m) r.fields_in_order)
 def pattern_here s t p
   | kind p == "symbol" = let v = assume s p t: read_pattern v.scope "x" [[v.own]] (argument_tree v.own []) []
   | ⊤ = how (tag t) "pattern" no_pattern s t p
@@ -670,5 +692,5 @@ def positive d t
 
 def keywords:
   [["U", universe], ["Π", under_binders product], ["λ", function_there], ["→", reading 2 function]
-    , ["def", definition], ["given", giving], ["%using", using], ["%member", member], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank], ["%whole", whole_line]]
+    , ["def", definition], ["given", giving], ["%using", using], ["%member", member], ["%dot", dotted], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank], ["%whole", whole_line]]
 words_of_language (map head keywords)

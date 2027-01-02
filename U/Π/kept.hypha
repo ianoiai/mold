@@ -39,15 +39,15 @@ def words_of_language names = put keeping "words" (append names (its "words" ∨
 def key_of_line s what ts:
   if ¬ (is_on 0)
   | ⊥
-  | def ks = keys_in s (once (words_in ts []))
+  | def ks = keys_in s (once (words_in s ts []))
     def of_file x = eval (symbol x) (eval (symbol "%file") s)
     ks ∧ digest (show [version, its "spoken", of_file "name", what, plain_text ts, ks, its "said", of_file "facts"])
-// its words, and each `x.f` as a whole too
-def words_in t rest
+// its words, each `m.x` for a file `m` as a whole
+def words_in s t rest
   | kind t == "symbol" = cons t rest
   | ¬ (is_pair t) = rest
-  | head t == symbol "#%dot" = cons t (words_in (tail t) rest)
-  | ⊤ = words_in (head t) (words_in (tail t) rest)
+  | head t == symbol "#%dot" ∧ module_named s (3⌷t) = cons t rest
+  | ⊤ = words_in s (head t) (words_in s (tail t) rest)
 def keys_in s ws
   | empty ws = [[]]
   | ⊤:
@@ -56,11 +56,16 @@ def keys_in s ws
       (if k == "" | more | k ∧ more ∧ cons [name x, k] more)
 // "" if nothing depends on it
 def key_in s w
-  | kind w == "symbol" = [w, key_there s w (¬ (is_another_keyword s w) ∧ "")]
+  | kind w == "symbol" = let m = module_named s w: [w, if m | key_of_file (1⌷m) | key_there s w (¬ (is_another_keyword s w) ∧ "")]
   | ⊤:
       def [_, _, x, t] = w
-      def m = module_named s t
-      [x, m ∧ key_there (seen_there s m x) x "" ∨ ¬ m ∧ ""]
+      def inner = module_named s [symbol "parens", w]
+      [x, if inner | key_of_file (1⌷inner) | key_there (seen_there s (module_named s t) x) x ""]
+// a file alone can be read for any of its names
+def key_of_file theirs:
+  def ks = map (λ [_, u] → key_of u) (filter (λ [x, _] → ends_in "%is" (name x)) (rows (eval (symbol "%values") theirs)))
+  every (λ k → k) ks ∧ digest (show ks)
+def ends_in end t = part t (size t - size end) (size t) == end
 def key_there s x otherwise = let t = symbol (name x ++ "%is"): if known s t | key_of (evaluate s t) | otherwise
 def is_another_keyword s x = kind (at x s) == "function" ∧ ¬ (name x ∈ (its "words"))
 def plain_text t

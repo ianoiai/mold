@@ -16,6 +16,7 @@ def record_type s ts:
     def said = append [symbol "Π", one_term (grouped [symbol "it", typed_as [itself]]), symbol "→"] (of_it line names t).tail.tail
     definition s (concat [[f], map hidden ps, [typed_as said, [symbol "alts", typed_as [taken, symbol "=", f]]]])
   def made = concat (map (λ p → map (λ f → (field f (1⌷last (words p))).result) (names_in p)) fields)
+  note_record s x c names
   parsed (append (lines_of_code data_made.result) (concat (map lines_of_code made))) []
 def one_term g = [symbol "parens", g]
 def names_in p = but_last (words p)

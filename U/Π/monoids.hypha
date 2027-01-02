@@ -1,0 +1,14 @@
+use "Π.hypha"
+keywords "record.hypha"
+
+data Same {A : U} (a : A) : A → U
+  | this : Same a a
+
+record Monoid : U
+  | monoid : (Carrier : U) (unit : Carrier) (op : Carrier → Carrier → Carrier) (left_unit : Π (x : Carrier) → Same (op unit x) x)
+
+given (M : Monoid)
+def square (x : M.Carrier) : M.Carrier = M.op x x
+def many : ℕ → M.Carrier → M.Carrier
+  | 0 x = M.unit
+  | (suc n) x = M.op x (many n x)

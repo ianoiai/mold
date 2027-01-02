@@ -1,5 +1,5 @@
-"e530a4e12b819ee06a25d962ee265c0acf004118debf5f2e7fec23f0937b96b7"
-(("text" "098924ff307a9f1fe37cec35a3f48862d0f3d989e9fb19e13f9e2a2f5cd5a45f") ("../Π/rules.hypha" "a76968334d2eb6508e48f03201d06fab1c76988990cda78600ef639218e9549b"))
+"30f19103d780e140ecc572d235437e56c224687db35018bb4d9f2f01833cfe05"
+(("text" "098924ff307a9f1fe37cec35a3f48862d0f3d989e9fb19e13f9e2a2f5cd5a45f") ("../Π/rules.hypha" "3c9234f3d04490c363c0f57270f157f22facb9ef68759ee622922194bea39f75"))
 ((#%group 1 use "../Π/rules.hypha") (#%group 6 record library_line (block (#%group 6 reads_it its_universes names_in_it line_scope))) (#%group 7 record library_now (block (#%group 7 in_scope at_level))) (#%group 8 def libraries) (#%group 11 def one_level s ts) (#%group 14 def library_reader s names make) (#%group 21 def library_at k here) (#%group 29 def library_copy k lines) (#%group 33 def copied_lines k inside names made ls) (#%group 40 def seen_from here before names made) (#%group 45 def copied_library_line inside k i l) (#%group 50 def inner x) (#%group 53 def with_library s k make) (#%group 59 def from_library x usual) (#%group 62 def level_of_sort s t) (#%group 63 def level_now _) (#%group 64 def level_of_library u) (#%group 65 def keywords))
 (%use "../Π/rules.hypha")
 (%define library_line (%λ (reads_it) (%λ (its_universes) (%λ (names_in_it) (%λ (line_scope) (%list reads_it its_universes names_in_it line_scope))))))

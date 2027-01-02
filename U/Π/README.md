@@ -10,6 +10,7 @@ A type checker as hypha keywords: Martin-Löf type theory, with data types, and 
 | `data D: ...` | a data type; see [below](#data-types) |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
 | [`lists.hypha`](lists.hypha), [`litmus-given.hypha`](litmus-given.hypha), [`litmus-given-once.hypha`](litmus-given-once.hypha), [`litmus-given-larger.hypha`](litmus-given-larger.hypha), [`more-lists.hypha`](more-lists.hypha), [`litmus-modules.hypha`](litmus-modules.hypha) | something [given](#what-is-given) for a whole file, and examples of using it |
+| [`monoids.hypha`](monoids.hypha), [`adding.hypha`](adding.hypha), [`litmus-signatures.hypha`](litmus-signatures.hypha) | a file that is a [record](#a-file-is-a-record) for another one |
 | [`added.hypha`](added.hypha) | a unit type and a keyword from outside, for examples |
 | [`litmus-added.hypha`](litmus-added.hypha) | examples of what other files add |
 
@@ -128,6 +129,24 @@ what every definition may take anew.
 makes a data type with one constructor, and a function for each field: `one : Pair B → A`, and `two : Π (it : Pair B) → B (one it)`, as a
 type can have the fields before it. This is only notation, so a record isn't the same as what is made of its fields again. Types for
 records whose fields depend on each other go back to Betarte and Tasistro (1998).
+
+In `x.f`, the type of `x` says which `f` is meant, so records can have fields of the same name, and `x.f` works where `f` itself
+isn't known. `f x` is the last `f` that was defined, as ever.
+
+### A file is a record
+
+    use monoids = "monoids.hypha"        has  record Monoid ...  and then  given (M : Monoid)
+    use adding = "adding.hypha"          has  Carrier, unit, op, left_unit
+    use sums = "monoids.hypha" adding
+
+Where a record is expected, a named file is one, if it has a definition for each field. What else it has doesn't matter. Nothing new
+is trusted: `adding` is short for `monoids.monoid adding.Carrier adding.unit ...`, which is checked as if it was written. So the type of
+a file is a record type, a file with something `given` is a functor, and functions take files too: `both adding 1 2`. Anywhere else
+a file is not a term, as nothing says which of its names are meant.
+
+Signatures for modules, and functors on them, are from Standard ML (MacQueen 1984); Pebble (Burstall and Lampson 1984) had modules as
+values that functions take. That one type can show what is in another field, as `op : Carrier → ...` does, is as in Harper and
+Lillibridge (1994) and Leroy (1994). Agda makes a record of a module by `record { M }`, with the fields found by name, which is what this does.
 
 ## Data types
 

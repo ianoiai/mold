@@ -1,0 +1,40 @@
+use "Π.hypha"
+use monoids = "monoids.hypha"
+use adding = "adding.hypha"
+use sums = "monoids.hypha" adding
+use chains = "monoids.hypha" (monoids.monoid (ℕ → ℕ) (λ (x : ℕ) → x) (λ (f g : ℕ → ℕ) (x : ℕ) → f (g x)) (λ (f : ℕ → ℕ) → monoids.this))
+keywords "record.hypha"
+keywords "../../litmus/litmus.hypha"
+
+def both (M : monoids.Monoid) (x y : M.Carrier) : M.Carrier = M.op x y
+
+record Pointed : U
+  | pointed : (Carrier : U) (unit : Carrier)
+record Two : U
+  | two : (left right : Pointed)
+
+litmus:          // a file is given to another, where that expects a record
+  "15 : ℕ" = sums.many 5 3
+  "6 : ℕ" = sums.square 3
+  "7 : ℕ" = chains.many 3 suc 4
+  "ℕ → ℕ : U" = chains.M.Carrier
+  fails "expected Monoid, got ℕ":
+    use wrong = "monoids.hypha" 3
+
+litmus:          // and to a function
+  "3 : ℕ" = both adding 1 2
+  "ℕ : U":
+    def m : monoids.Monoid = adding
+    m.Carrier
+  fails "expected U, got Monoid → U" = both monoids 1 2
+  fails "no left in that file":
+    def t : Two = adding
+  fails "expected ℕ, got U" = both adding ℕ 2
+  fails "adding is a file, and only a term where a record is expected" = suc adding
+  fails "adding is a file, and only a term where a record is expected" = adding
+
+litmus:          // the type of `x` says which field `x.f` is, as others can have the same name
+  "4 : ℕ" = (pointed ℕ 4).unit
+  "0 : ℕ" = both adding (pointed ℕ 0).unit 0
+  "λ x0 → unit (left x0) : (x0 : Two) → Carrier (left x0)" = λ (t : Two) → t.left.unit
+  "unit : (x0 : Monoid) → Carrier x0" = λ (M : monoids.Monoid) → M.unit

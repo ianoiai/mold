@@ -1,5 +1,5 @@
-"900c6743a40c22ea8a40eb7350d9fb9603f03d56c6438da8121864e95c0a2bee"
-(("text" "118638a64f27998bac584cdc93b99ec1a677491b649c3d47ccd19e71865c2b5b") ("../Π/rules.hypha" "a76968334d2eb6508e48f03201d06fab1c76988990cda78600ef639218e9549b"))
+"9abd204f51fa8bcc0de508fcdf7a5873036b29c784937899bd03c1ae82ba4ac4"
+(("text" "118638a64f27998bac584cdc93b99ec1a677491b649c3d47ccd19e71865c2b5b") ("../Π/rules.hypha" "3c9234f3d04490c363c0f57270f157f22facb9ef68759ee622922194bea39f75"))
 ((#%group 1 use "../Π/rules.hypha") (#%group 3 def is_data c) (#%group 4 def filled_with f a) (#%group 5 def given_to f xs) (#%group 8 def checked s t c) (#%group 14 def inferred s c))
 (%use "../Π/rules.hypha")
 (%define is_data (%λ (c) (%macro-∧ (%λ () ((== (kind c)) "list")) (%λ () (%macro-∧ (%λ () (¬ (empty c))) (%λ () ((== (name (head c))) "%list")))))))

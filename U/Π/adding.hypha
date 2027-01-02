@@ -1,0 +1,10 @@
+use "Π.hypha"
+use monoids = "monoids.hypha"
+
+def Carrier : U = ℕ
+def unit : ℕ = 0
+def op : ℕ → ℕ → ℕ
+  | 0 m = m
+  | (suc n) m = suc (op n m)
+def left_unit (x : ℕ) : monoids.Same (op unit x) x = monoids.this
+def double (x : ℕ) : ℕ = op x x
