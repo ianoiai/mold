@@ -79,7 +79,7 @@ def named x c b:
 | ⊤ = [functions [if n == 0 | symbol "_" | x] b, c]
 def seek x c
   | ¬ (is_pair c) = (if x == c | "found" | "pass")
-  | any (λ n → is_form n c) ["%λ", "%constant", "%of", "%from"] = "pass"
+  | any (λ n → is_form n c) ["%λ", "%constant", "%of", "%from", "%in"] = "pass"
   | is_form "%if" c = seek_all x [1⌷c] "stop"
   | is_form "%list" c = seek_all x (tail c) "pass"
   | empty (tail c) ∨ is_form "%begin" c = "stop"
@@ -92,7 +92,7 @@ def harmless c:
   kind p == "symbol" ∧ bound p primitives ∧ (let n = eval p primitives: ¬ two ∧ head n == 2 ∨ 1⌷n)
 
 def can_fail c
-  | ¬ (is_pair c) ∨ any (λ n → is_form n c) ["%λ", "%constant", "%of", "%from"] = ⊥
+  | ¬ (is_pair c) ∨ any (λ n → is_form n c) ["%λ", "%constant", "%of", "%from", "%in"] = ⊥
   | any (λ n → is_form n c) ["%if", "%list", "%begin"] = any can_fail (tail c)
   | is_pair (head c) ∧ is_form "%λ" (head c) = any can_fail (tail c) ∨ any can_fail c.head.tail.tail
   | ⊤ = ¬ (harmless c) ∨ any can_fail c
@@ -340,14 +340,16 @@ def joined c yes no:
 def without_function v = if some is_open v | shift (λ _ → giving) | lift v
 def defining [x, v] e:
   def name = if e == self e | code_at_top e x | ⊥
+  def is_module = is_pair v ∧ is_form "%module" v
   def plainly = if name ∧ is_pair v ∧ is_form "%λ" v | eval v (plain_for e) | ⊥
   def value
+    | is_module = eval v e
     | 0 < arity v = defined v (eval v e) name plainly
     | name ∧ is_instruction v = instruction (1⌷v) name
     | name = at_top (left_by ⊥ λ _ → eval v e) name
     | ⊤ = eval v e
   put e x value
-  if name | put (plain_for e) x (plainly ∨ (if has_function value | unknown name | value)) | ⊥
+  if name | put (plain_for e) x (if is_module | plain_for value | plainly ∨ (if has_function value | unknown name | value)) | ⊥
 def has_mark x c = is_pair c ∧ (is_form x c ∨ is_form "%λ" c ∧ has_mark x (last c))
 def is_instruction x = is_pair x ∧ is_form "%constant" x ∧ kind (1⌷x) == "function" ∧ is_pair (note (1⌷x))
 def instruction f name
@@ -436,7 +438,7 @@ def going = symbol "%going"
 def on c = [going, c, rest]
 def with_rest e k = let inside = extend e: let _ = put inside rest k: inside
 def frame c e k = eval [symbol "%λ", [got], on c] (with_rest e k)
-def is_step c e = is_pair c ∧ (if is_form "%define" c | is_step (2⌷c) e | ¬ (any (λ n → is_form n c) ["%λ", "%constant", "%of", "%from"]) ∧ any (λ x → bound x e ∧ may_shift (eval x e)) (names c [] []))
+def is_step c e = is_pair c ∧ (if is_form "%define" c | is_step (2⌷c) e | ¬ (any (λ n → is_form n c) ["%λ", "%constant", "%of", "%from", "%in"]) ∧ any (λ x → bound x e ∧ may_shift (eval x e)) (names c [] []))
 def step c e k
   | is_pair c ∧ is_form "%begin" c = in_turn (tail c) [] e k
   | ¬ (is_step c e) = k (eval c e)
@@ -495,6 +497,7 @@ def from e names
   | empty names = self e
   | ⊤ = let r = eval about e: from (file_env (1⌷r) (used (2⌷r) (head names)) (append (3⌷r) [head names])) (tail names)
 map (λ r → meaning (head r) (operative (1⌷r))) [["%if", choice], ["%define", defining], ["%use", λ xs e → let f = from e xs: let _ = import (plain_for f) (plain_for e): import f e]
+  , ["%module", λ xs e → from e xs], ["%in", λ xs e → eval (1⌷xs) (eval (head xs) e)]
   , ["%of", λ xs e → let ys = reverse xs []: eval (head ys) (from e (reverse (tail ys) []))]
   , ["%from", λ xs _ → unknown (cons (symbol "%from") xs)], ["%runtime", λ xs _ → eval (head xs) root]]
 

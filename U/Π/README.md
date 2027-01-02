@@ -9,7 +9,7 @@ A type checker as hypha keywords: Martin-Löf type theory, with data types, and 
 | `def x : A = a` | a definition; see [below](#definitions) |
 | `data D: ...` | a data type; see [below](#data-types) |
 | [`litmus.hypha`](litmus.hypha) | examples that must hold |
-| [`lists.hypha`](lists.hypha), [`litmus-given.hypha`](litmus-given.hypha), [`litmus-given-once.hypha`](litmus-given-once.hypha), [`litmus-given-larger.hypha`](litmus-given-larger.hypha), [`more-lists.hypha`](more-lists.hypha) | something [given](#what-is-given) for a whole file, and examples of using it |
+| [`lists.hypha`](lists.hypha), [`litmus-given.hypha`](litmus-given.hypha), [`litmus-given-once.hypha`](litmus-given-once.hypha), [`litmus-given-larger.hypha`](litmus-given-larger.hypha), [`more-lists.hypha`](more-lists.hypha), [`litmus-modules.hypha`](litmus-modules.hypha) | something [given](#what-is-given) for a whole file, and examples of using it |
 | [`added.hypha`](added.hypha) | a unit type and a keyword from outside, for examples |
 | [`litmus-added.hypha`](litmus-added.hypha) | examples of what other files add |
 
@@ -101,6 +101,15 @@ It is `map` that has `{}`, not its type: a variable takes all its arguments, and
 what it needs of them, and what their types need, before what it takes itself. In another file those are its first arguments, in `{}` or not as
 they were given: `map suc xs`, where `A` and `B` are found. A type takes in `()` what nothing after it says, so it is `List ℕ`. Or they are given
 once, for all that a file has: after `use "lists.hypha" {ℕ} {ℕ} suc` it is `map xs`, and `A` is `ℕ`.
+
+A file can be used more than once, with other things given, if each has a name:
+
+    use numbers = "lists.hypha" {ℕ} {ℕ} suc
+    use types = "lists.hypha" {U} {U} (λ (A : U) → types.List A)
+    numbers.map (numbers.cons 1 numbers.nil)
+
+`numbers.List` and `types.List` are one `List`, of `ℕ` and of `U`, as in Leroy's applicative functors (1995). Constructors work in patterns too. A
+name for a file isn't a term of the theory yet, so no function can take one.
 
 In the file itself, what is given counts as left out, and is the same one unless it is said: `List {B}`, or `map {A = B} {f = g}`. If the type of
 another one depends on that, it has to be said too. A function by cases can't call itself with something else given: then it has to take that itself.

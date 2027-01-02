@@ -71,7 +71,7 @@ def terms t c = (rule_for t c).terms_of t c
 def more t c = if is_end t c ∨ rule_for t c == "separator" ∨ t.is_first ∧ ¬ ((rule_for t c).goes_on t c) | [[], t] | terms t c
 def then_more x t c:
   if is_field t
-  | then_more [symbol "parens", [symbol "#%group", t.line, head (read (next t).text), x]] (next (next t)) c
+  | then_more [symbol "parens", [symbol "#%dot", t.line, head (read (next t).text), x]] (next (next t)) c
   | let [ts, u] = more t c: [cons x ts, u]
 def is_field t = t.text == "." ∧ t.touches ∧ (next t).touches ∧ is_letter (char (next t).text 0)
 def atom t c = then_more (meant t.text) (next t) c

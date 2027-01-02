@@ -17,7 +17,7 @@ def right_lines [_, line, …ts] = head ts ≠ symbol "fails" ∧ (if 1⌷ts == 
 // where something can be changed: paths of numbers into the lines. Groups and brackets stay
 def places t
   | kind t ≠ "list" ∨ empty t = []
-  | head t == symbol "#%group" = inner_places t (drop 2 (range (length t)))
+  | head t ∈ [symbol "#%group", symbol "#%dot"] = inner_places t (drop 2 (range (length t)))
   | ⊤ = inner_places t (drop 1 (range (length t)))
 def inner_places t is = concat (map (λ i → let u = i⌷t: append (if is_word u ∨ is_in "parens" u | [[i]] | []) (map (cons i) (places u))) is)
 def is_word t = kind t == "number" ∨ kind t == "symbol" ∧ ¬ (t ∈ map symbol ["=", ":", "|", "def", "data", "codata", "codef"])
@@ -53,7 +53,7 @@ def names_made [_, _, …ts]
   | (head ts) ∈ map symbol ["def", "codef"] = [1⌷ts]
   | (head ts) ∈ map symbol ["data", "codata", "record"] = cons (1⌷ts) (map head (filter (λ u → ¬ (empty u)) (map (λ u → tail (tail u)) (lines_in ts))))
   | ⊤ = []
-def lines_in t = if kind t ≠ "list" ∨ empty t | [] | (if head t == symbol "#%group" | [t] | concat (map lines_in t))
+def lines_in t = if kind t ≠ "list" ∨ empty t | [] | (if head t ∈ [symbol "#%group", symbol "#%dot"] | [t] | concat (map lines_in t))
 def words_in t
   | kind t == "symbol" = [t, symbol (unprimed_name (name t))]
   | kind t == "list" ∧ ¬ (empty t) = concat (map words_in t)
@@ -64,7 +64,7 @@ def unprimed_name n = if 1 < size n ∧ part n (size n - 1) (size n) == "'" | un
 def written t
   | kind t ≠ "list" = (if kind t == "symbol" | name t | show t)
   | empty t = "()"
-  | is "#%group" t = words_of (drop 2 t)
+  | is "#%group" t ∨ is "#%dot" t = words_of (drop 2 t)
   | is "parens" t = "(" ++ words_of (tail t) ++ ")"
   | is "braces" t = "{" ++ words_of (tail t) ++ "}"
   | is "block" t = ": " ++ listed (map written (tail t))

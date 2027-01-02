@@ -1,0 +1,25 @@
+use "Π.hypha"
+use numbers = "lists.hypha" {ℕ} {ℕ} suc
+use types = "lists.hypha" {U} {U} (λ (A : U) → types.List A)
+use lists = "lists.hypha"
+use more = "more-lists.hypha"
+keywords "../../litmus/litmus.hypha"
+
+def count : numbers.List → ℕ
+| numbers.nil = 0
+| (numbers.cons x xs) = suc (count xs)
+
+litmus:          // one file with different givens, side by side
+  "cons ℕ 2 (nil ℕ) : List ℕ" = numbers.map (numbers.cons 1 numbers.nil)
+  "cons U (List ℕ) (nil U) : List U" = types.map (types.cons ℕ types.nil)
+  "ℕ : U" = numbers.A
+  "cons ℕ 2 (nil ℕ) : List ℕ" = lists.map suc (lists.cons 1 lists.nil)
+  "cons ℕ 2 (nil ℕ) : List ℕ" = numbers.map (lists.cons 1 lists.nil)
+  "cons ℕ 2 (cons ℕ 2 (nil ℕ)) : List ℕ" = lists.twice {ℕ} suc (numbers.cons 1 numbers.nil)
+  "2 : ℕ" = count (lists.cons 1 (lists.cons 2 lists.nil))
+  "cons ℕ 4 (nil ℕ) : List ℕ" = (λ (x : ℕ) → numbers.map (lists.cons x numbers.nil)) 3
+  fails "no larger in that file" = numbers.larger
+  fails "numbers is a file, not a term" = suc numbers
+  fails "fruit: unbound twice" = twice
+  fails "expected U, got ℕ" = types.cons 1 types.nil
+  "cons ℕ 1 (nil ℕ) : List ℕ" = more.one 1

@@ -19,7 +19,8 @@ def names_of store file:
         add i xs.tail
       | def id = file ++ "#" ++ show i
         def called = (if is "%define" x | name (1⌷x) | "")
-        put all id (line called (if called == "" | x | 2⌷x) scope)
+        def code = (if called == "" | x | 2⌷x)
+        put all id (line called (if is "%module" code | [symbol "%module", beside file (1⌷code)] | code) scope)
         (if called == "" | [] | put scope called (cons id (filter (λ y → (at y all).within == scope) (at called scope ∨ []))))
         cons id (add (i + 1) xs.tail)
   if at file files
@@ -40,8 +41,14 @@ def pieces store e xs c rest
   | is "%constant" c ∨ is "quote" c = cons "'" (data e xs c.tail rest)
   | is "%runtime" c = cons ("%runtime " ++ name (1⌷c)) rest
   | is "%from" c = cons (meant (names_of store (1⌷c)).head [] (2⌷c)) rest
+  | is "%module" c = cons (concat (map (⌷ 1) (rows (names_of store (1⌷c)).head))) rest
+  | is "%in" c = cons (meant (names_in store e (1⌷c)) [] (2⌷c)) rest
   | is "reference" c ∧ kind (1⌷c) == "string" = cons "reference" (cons (meant e [] (symbol (1⌷c))) rest)
   | ⊤ = cons "(" (all_pieces store e xs c (cons ")" rest))
+def names_in store e m:
+  def scope = if is "%in" m | names_in store e (1⌷m) | e
+  def l = at (at (name (if is "%in" m | 2⌷m | m)) scope).head (2⌷store)
+  (names_of store (1⌷l.code)).head
 def all_pieces store e xs cs rest = if empty cs | rest | pieces store e xs cs.head (all_pieces store e xs cs.tail rest)
 def under store e xs body rest:
   def inside = append (reverse (defined body) []) xs

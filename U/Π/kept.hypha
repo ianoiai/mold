@@ -1,6 +1,6 @@
 use "../../hypha/memo.hypha"
 keywords "../../spore/host.hypha"
-host digest size part keeping version read
+host digest size part keeping version read module_named seen_there
 
 def start text:
   map (λ x → put keeping x (extend ⊥)) ["keys", "names", "started"]
@@ -42,20 +42,30 @@ def key_of_line s what ts:
   | def ks = keys_in s (once (words_in ts []))
     def of_file x = eval (symbol x) (eval (symbol "%file") s)
     ks ∧ digest (show [version, its "spoken", of_file "name", what, plain_text ts, ks, its "said", of_file "facts"])
-def words_in t rest = if kind t == "symbol" | cons t rest | (if is_pair t | words_in (head t) (words_in (tail t) rest) | rest)
+// its words, and each `x.f` as a whole too
+def words_in t rest
+  | kind t == "symbol" = cons t rest
+  | ¬ (is_pair t) = rest
+  | head t == symbol "#%dot" = cons t (words_in (tail t) rest)
+  | ⊤ = words_in (head t) (words_in (tail t) rest)
 def keys_in s ws
   | empty ws = [[]]
   | ⊤:
-      def x = symbol (name (head ws) ++ "%is")
       def more = keys_in s (tail ws)
-      if ¬ (known s x)
-      | (¬ (is_another_keyword s (head ws))) ∧ more
-      | def k = key_of (evaluate s x)
-        k ∧ more ∧ cons [name (head ws), k] more
+      def [x, k] = key_in s (head ws)
+      (if k == "" | more | k ∧ more ∧ cons [name x, k] more)
+// "" if nothing depends on it
+def key_in s w
+  | kind w == "symbol" = [w, key_there s w (¬ (is_another_keyword s w) ∧ "")]
+  | ⊤:
+      def [_, _, x, t] = w
+      def m = module_named s t
+      [x, m ∧ key_there (seen_there s m x) x "" ∨ ¬ m ∧ ""]
+def key_there s x otherwise = let t = symbol (name x ++ "%is"): if known s t | key_of (evaluate s t) | otherwise
 def is_another_keyword s x = kind (at x s) == "function" ∧ ¬ (name x ∈ (its "words"))
 def plain_text t
   | ¬ (is_pair t) = t
-  | head t == symbol "#%group" = map plain_text t.tail.tail
+  | head t ∈ [symbol "#%group", symbol "#%dot"] = map plain_text t.tail.tail
   | ⊤ = map plain_text t
 
 // code without the names of this run, and with those of another

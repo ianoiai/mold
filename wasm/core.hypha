@@ -98,7 +98,7 @@ def core c0 e own:
 | named "%begin" = body (tail c) e own
 | is_named_elsewhere c = global_value (named_elsewhere c e) (last c) e
 | ⊤ = strange ["operative", c]
-def is_named_elsewhere c = is_pair c ∧ head c ∈ [symbol "%from", symbol "%of", symbol "%runtime"]
+def is_named_elsewhere c = is_pair c ∧ head c ∈ [symbol "%from", symbol "%of", symbol "%in", symbol "%runtime"]
 def named_elsewhere c e = if head c == symbol "%runtime" ∧ ¬ (has_ϝ 0) ∧ bound (last c) (now "runtime") | eval (last c) (now "runtime") | eval c e
 def void_constant = ["constant", symbol "void"]
 def variable_code x e own = match own_of x own
@@ -110,13 +110,13 @@ def global_value v x e
   | v == ⊤ ∨ v == ⊥ = ["constant", v]
   | kind v == "undefined" = void_constant
   | kind v == "function" = function_value v x e
-  | is_pair v ∧ head v == lazy = ["global", global_unit x ["value", now "runtime"] ⊥]
+  | is_pair v ∧ head v == lazy = ["global", 1⌷v]
   | kind v == "operative" ∧ ¬ (closure v) = call "value" [constant (symbol (first (λ n → base n == v) ["define", "quote", "ϝ", "if", "or", "reset", "shift"])), ["global", ground_unit 0]]
   | owner x v e = held x (owner x v e)
   | ⊤ = strange ["no name for it", x]
 def owner x v e = first (λ m → m ∈ (now "modules") ∧ bound x m ∧ eval x m == v) (cons e (now "modules"))
 def lazy = extend ⊥
-def ground_unit _ = global_unit (symbol "ground") ["value", now "runtime"] ⊥
+def ground_unit _ = 1⌷eval (symbol "ground") (now "runtime")
 def function_value v x e
   | is_instruction v ∧ empty (note v).takes = ["do", note v, []]
   | is_instruction v = eta (map (λ _ → [[new_name 0]]) (note v).takes) λ xs → ["do", note v, xs]
@@ -236,20 +236,27 @@ def defined p x v cs e own:
     | ["let", x, core v e inside, body cs e inside]
 
 def program uses file xs:
-  def e = extend (now "scope")
-  map (define_in e uses file) xs
-  e
+  set "runtime" (extend (now "scope"))
+  map (define_in (now "runtime") uses file) xs
 def define_in e uses file x
   | is_form "%use" x = (let r = uses file (1⌷x): if head r ∈ (now "seen") | [] | (let _ = set "seen" (cons (head r) (now "seen")): map (define_in e uses (head r)) (reverse (tail r) [])))
   | ¬ (is_form "%define" x) = []
   | any (λ n → is_pair (2⌷x) ∧ is_form n (2⌷x)) ["%λ", "%constant"] = let _ = eval x e: imported (note (eval (1⌷x) e))
-  | ⊤ = let _ = put e (1⌷x) [lazy, 2⌷x]: global_unit (1⌷x) ["value", e] void_constant
+  | is_pair (2⌷x) ∧ is_form "%module" (2⌷x) = put e (1⌷x) (file_alone uses (uses file (1⌷(2⌷x))))
+  | ⊤ = put e (1⌷x) [lazy, unit_for (1⌷x) ["value", file, 2⌷x] λ u → let _ = [put_its "name" u (1⌷x), put_its "line" u [2⌷x, e]]: set "globals" (cons u (now "globals"))]
+def file_alone uses [file, …xs]:
+  def alone = extend (now "runtime")
+  def seen = now "seen"
+  set "seen" [file]
+  map (define_in alone uses file) (reverse xs [])
+  set "seen" seen
+  alone
 def imported i = if is_instruction_code i ∧ is "import" i.code_in | numbered (now "imports") (1⌷i.code_in) i | []
 
 def prepared base scope uses file xs files:
   zip set ["base", "scope", "modules", "seen", "names", "units", "globals", "todo", "done", "imports"] [base, scope, map (⌷ 1) files, [file], 0, extend ⊥, [], [], [], new_table 0]
-  set "runtime" (program uses file xs)
-  map (λ g → put_its "core" g (core (1⌷eval (its "name" g) (now "runtime")) (now "runtime") [])) (now "globals")
+  program uses file xs
+  map (λ g → put_its "core" g (core (its "line" g).head (1⌷(its "line" g)) [])) (now "globals")
   def functions = map compiled_file (if has_ϝ 0 | files | [])
   written 0
   set "compiled" functions

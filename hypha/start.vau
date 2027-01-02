@@ -25,6 +25,7 @@
 (define _ (map (λ ((x v)) (put runtime x v)) (list
   (list '%ϝ ϝ) (list '%λ λ) (list '%define define) (list '%if if) (list '%list list) (list 'values_of start) (list 'own own)
   (list '%use (ϝ (name) e (import ((eval 'values_of runtime) (beside (eval '%here e) name)) e)))
+  (list '%module (ϝ (name) e ((eval 'values_of runtime) (beside (eval '%here e) name)))) (list '%in (ϝ (m x) e (eval x (eval m e))))
   (list '%from (ϝ (file name) _ (eval name ((eval 'values_of runtime) file))))
   (list '%of (ϝ names e (((eval 'from_file (start language)) e) names)))
   (list '%runtime (ϝ (name) _ (eval name runtime)))

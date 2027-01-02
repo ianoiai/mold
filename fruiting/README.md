@@ -17,6 +17,7 @@ Some names are hooks:
 
 | | |
 |---|---|
+| `%dot`, `%member` | a function of the scope and the group of `x.f`, which gives its expression or ⊥ for `(f x)`, and one of the scope, a module and ⊥, for the module alone |
 | `%apply` | a function of the scope, a function and its argument, which makes the expressions for calls |
 | `%literal` | of the scope and a value, for numbers and strings |
 | `%line` | of the scope and an expression: changes a line that is just an expression |

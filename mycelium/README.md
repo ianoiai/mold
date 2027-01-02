@@ -14,7 +14,8 @@ A line `syntax "operator-lines.hypha"` extends the grammar for the rest of its b
 
 After a block on the line of its group, alternatives can follow below, as in Rhombus: `def f : A` and then `| x = a`.
 
-`x.f`, without spaces, is `(f x)`: the parser makes that tree, so it works in any language in this notation.
+`x.f`, without spaces, is `(f x)`: the parser makes that tree, so it works in any language in this notation. Its group starts with
+`#%dot`, not `#%group`, for a language where a dot can be more, as `m.x` is in hypha.
 
 ## How it works
 

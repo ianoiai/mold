@@ -30,3 +30,13 @@ litmus:          // definitions that need each other
 
 litmus:          // other files
   ⊤ = let k = keys [["a", "(%use \"b\") (%define f g)"], ["b", "(%define g 1)"]]: 1⌷0⌷k == 1⌷0⌷(keys [["a", "(%define f (%from \"b\" g))"], ["b", "(%define g 1)"]])
+
+def of_f files = last (first (λ k → k.head == "f") (keys files))
+def b n = ["b", "(%define g " ++ n ++ ")"]
+def named = ["a", "(%define m (%module \"b\")) (%define f (%in m g))"]
+def far = ["c", "(%define n (%module \"a\")) (%define f (%in (%in n m) g))"]
+litmus:          // a file under a name
+  ⊤ = of_f [named, b "1"] == of_f [["a", "(%use \"b\") (%define f g)"], b "1"]
+  ⊥ = of_f [named, b "1"] == of_f [named, b "2"]
+  ⊤ = of_f [named, b "1"] == of_f [far, named, b "1"]
+  ⊥ = of_f [["a", "(%define f (%module \"b\"))"], b "1"] == of_f [["a", "(%define f (%module \"b\"))"], b "2"]

@@ -3,6 +3,9 @@ use "print.hypha"
 use "gaps.hypha"
 use "cases.hypha"
 use "kept.hypha"
+keywords "../../spore/host.hypha"
+host module_named seen_there
+
 
 record parsed: result unused                                // an expression, and the terms after it
 record assumed: scope own                                   // a scope with a new variable, and its symbol
@@ -525,8 +528,17 @@ def after s a ps forced accepts trees shapes xs p:
     | read_patterns here (append shapes [p.shape]) xs (append trees [p.tree]) (p.respect next) a
     | complain s "a case for a constructor to respect must have it as the last pattern"
 
-def pattern s t p allowed
-  | kind (head (words p)) == "symbol" ∧ known s (facts_of (head (words p))) = by_facts s t (facts_for s t (facts_of (head (words p)))) (tail (words p)) allowed
+def pattern s t p allowed:
+  def [there, x, …ps] = maker_there s p
+  if kind x == "symbol" ∧ known there (facts_of x) | by_facts s t (facts_for there t (facts_of x)) ps allowed | pattern_here s t p
+// where the first word of a pattern is known, as it can be `m.x`
+def maker_there s p:
+  def w = if is_dotted p | p | head (words p)
+  def m = is_dotted w ∧ module_named s (3⌷(1⌷w))
+  if m | let x = 2⌷(1⌷w): cons (seen_there s m x) (cons x (if w == p | [] | tail (words p))) | cons s (words p)
+def is_dotted p = kind p == "list" ∧ head p == symbol "parens" ∧ head (1⌷p) == symbol "#%dot"
+def member s m x = if x | (term (seen_there s m x) [x]).result | complain s (name (2⌷m) ++ " is a file, not a term")
+def pattern_here s t p
   | kind p == "symbol" = let v = assume s p t: read_pattern v.scope "x" [[v.own]] (argument_tree v.own []) []
   | ⊤ = how (tag t) "pattern" no_pattern s t p
 def facts_for s t x = let c = tag t == "made" ∧ copy_of t.atom: evaluate (if c ∧ known c.copy_scope x | c.copy_scope | s) x
@@ -658,5 +670,5 @@ def positive d t
 
 def keywords:
   [["U", universe], ["Π", under_binders product], ["λ", function_there], ["→", reading 2 function]
-    , ["def", definition], ["given", giving], ["%using", using], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank], ["%whole", whole_line]]
+    , ["def", definition], ["given", giving], ["%using", using], ["%member", member], ["data", data_type], ["%apply", application], ["%literal", number], ["%line", shown_whole], ["%unbound", blank], ["%whole", whole_line]]
 words_of_language (map head keywords)

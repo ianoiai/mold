@@ -57,6 +57,43 @@ no
 0 12 12 12 
 0 13 13 13 
 0 13 13 14 
+$ printf 'use "spore/text.hypha"\ndef step n = n + 1\ndef first n = numbers.head + n\ndef numbers = [1, 2, 3]\n' > _old.hypha
+> sed 's/n + 1$/n + 10/; s/\[1/[5/' _old.hypha > _new.hypha
+> cat > _both.hypha <<'end'
+> use "spore/text.hypha"
+> use old = "_old.hypha"
+> use new = "_new.hypha"
+> use "_old.hypha"
+> def twice f n = f (f n)
+> def main _:
+>   print (show_number (old.step (twice new.step 5)))
+>   print (show_number (old.first 1))
+>   print (show_number (new.first 1))
+>   print (show_number (first 1))
+> end
+> ran wasm _both.hypha; ran js _both.hypha
+> printf 'use m = "_both.hypha"\nm.old.numbers\nhead m.new.numbers\ndef numbers_of n = eval (symbol "numbers") n\nmap numbers_of [m.old, m.new]\nbound (symbol "twice") m\n' > _far.hypha; hypha _far.hypha
+> printf 'def twice f x = f (f x)\ndef more n = (+) n 1\n' > _some.hypha; sed 's/1$/10/' _some.hypha > _others.hypha
+> printf 'use a = "_some.hypha"\nuse b = "_others.hypha"\nkeywords "phagy/phagy.hypha"\ndef f n = phagy (a.more (a.twice b.more n))\n' > _merged.hypha
+> hypha --rewrite _merged.hypha | tail -1
+> for x in nothing append infixl; do printf 'use m = "hypha/inuse.hypha"\nm.%s\n' $x > _no.hypha; hypha _no.hypha; done
+26
+2
+6
+2
+26
+2
+6
+2
+(1 2 3)
+5
+((1 2 3) (5 2 3))
+⊤
+(%define f (%λ (n) ((+ ((+ ((+ n) 10)) 10)) 1)))
+_no.hypha:2: fruit: no nothing in that file
+_no.hypha:2: fruit: no append in that file
+_no.hypha:2: fruit: infixl is a keyword, so its file has to be used without a name
+[1]
 $ awk 'BEGIN {
 >   print "use \"spore/text.hypha\"\ndef twice f x = f (f x)"
 >   for (i = 0; i < 40; i++) {
@@ -131,6 +168,18 @@ _proof.hypha:4: expected ℕ, got U
 1
 _proof.hypha:7: no bridge for twice yet: bridge twice
 0
+$ printf 'use "U/Π/Π.hypha"\ngiven {A : U}\ndef same (x : A) : A = x\ndef n : ℕ = 2\n' > _named.hypha
+> printf 'use "U/Π/Π.hypha"\nuse a = "_named.hypha" {ℕ}\ndef three : ℕ = suc a.n\ndef four : ℕ = a.same 4\nthree\nfour\n' > _naming.hypha
+> ./again _naming.hypha; ./again _naming.hypha; sed -i 's/= 2/= 7/' _named.hypha; ./again _naming.hypha
+> sed -i 's/{ℕ}/{U}/' _naming.hypha; ./again _naming.hypha
+"3 : ℕ"
+"4 : ℕ"
+"3 : ℕ"
+"4 : ℕ"
+"8 : ℕ"
+"4 : ℕ"
+_naming.hypha:4: expected U, got ℕ
+[1]
 $ mkdir _said; cp -R spore gen hypha mycelium fruiting _said; cd _said
 > files="hypha/inuse.hypha hypha/lists.hypha hypha/ops.hypha"
 > hypha --stale $files > before

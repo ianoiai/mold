@@ -101,7 +101,7 @@ and `held x e` the value of `x` in `e` when the program runs.
 | `peeled f e own n` | what a function takes, call by call, for `n` calls at most: `[parameters for each, body]` |
 | `expanded c e own` | `c` without macros at the start, but for `λ` |
 | `owner x v e` | a file where `x` is `v`, which still says what it was made from |
-| `lazy` | in `[lazy, code]`: a value of a program that is compiled without running it |
+| `lazy` | in `[lazy, unit]`: a value of a program that is compiled without running it |
 | `eta groups f` | a function as a value, from its parameters and what it does with variables for them |
 
 **Functions.** `parameters ps` has `[variables, what to define first, own]`, `parts_of ps xs` has `[what to define first, own]`, and
@@ -114,8 +114,9 @@ name are in the table `primitives` of `spore.hypha`.
 **Bodies.** `let_code` is for `(λ ps cs)` applied to `g`. A definition is for what comes after it, and itself. But functions that use
 no variables from around them are as good as those of a file, so they can also call each other: `is_closed` finds them.
 
-**A program.** Its definitions are not evaluated: a value is `[lazy, code]` until the program runs. `uses` finds what `use` means by a
-name in a file: `[file, its expressions, the last one first]`. `prepared` is the program in `file`, whose `main` gets the functions of
+**A program.** Its definitions are not evaluated: a value is `[lazy, unit]` until the program runs. `uses` finds what `use` means by a
+name in a file: `[file, its expressions, the last one first]`. All files share one environment, and one that has a name, as in
+`use m = "file"`, gets its own inside it (`file_alone`). A value is made once, also if its file is used both ways. `prepared` is the program in `file`, whose `main` gets the functions of
 some files, as `compiled` in `spore.hypha` wants them. Each of those is
 `[what says that it is this one, environment, names]`. It gives a call of `main`, after what makes the globals. `done` and `globals`
 have the units, the last one first, and `imports` what the program needs of the system.

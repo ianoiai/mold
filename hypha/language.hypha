@@ -132,7 +132,8 @@ def nothing _ = []
 declaration "syntax" λ s ts:
   depend s ["text", ts.head]
   nothing
-declaration "use" λ s ts:
+declaration "use" λ s ts → if length ts < 3 ∨ 1⌷ts ≠ symbol "=" | use_all s ts | use_as s ts
+def use_all s ts:
   def [theirs, _] = load_for s ts.head
   import (get "exports" theirs) s
   import (eval (symbol "%values") theirs) (eval (symbol "%values") s)
@@ -140,6 +141,46 @@ declaration "use" λ s ts:
   if get "rule" theirs | set "rule" (get "rule" theirs) s | ⊥
   empty ts.tail ∨ hook "%using" s ∨ oops s "only a file can be used here"
   λ _ → cons [symbol "%use", ts.head] (if empty ts.tail | [] | (hook "%using" s) s theirs ts.tail)
+// a file under a name: `own` has what was said for this use of it, and in a theory the names that it makes up are here too, for its types
+record module_as: module_mark theirs_scope code_there own_scope
+def use_as s [m, _, file, …more]:
+  def [theirs, _] = load_for s file
+  def own = entered s
+  def using = hook "%using" s
+  empty more ∨ using ∨ oops s "only a file can be used here"
+  declare s m (module_as (symbol "%module") theirs m own)
+  (if using | import (some_rows is_made_up (eval (symbol "%values") theirs)) (eval (symbol "%values") s) | ⊥)
+  λ _ → if using | cons [symbol "%use", file] (if empty more | [] | using own theirs more) | [[symbol "%define", m, [symbol "%module", file]]]
+def is_made_up t = let i = own_part t + 1: i < size t + 1 ∧ within_digits (part t i (i + 1))
+def within_digits c = "/" < c ∧ c < ":"
+def own_part t = past (λ c → c ≠ "%") t 0
+def some_rows p t:
+  def found = extend ⊥
+  map (λ [x, v] → if kind x == "symbol" ∧ p (name x) | put found x v | ⊥) (rows t)
+  found
+// where `x` is what it is in that file, and all else what it is in `s`
+def seen_there s m x:
+  def here = entered s
+  def is_its t = part t 0 (own_part t) == name x ∧ ¬ (is_made_up t)
+  def found = some_rows is_its m.theirs_scope
+  empty (rows found) ∧ oops s ("no " ++ name x ++ " in that file")
+  import found here
+  map (λ values → import values (eval (symbol "%values") here)) [some_rows is_its (eval (symbol "%values") m.theirs_scope), eval (symbol "%values") m.own_scope]
+  here
+def module_named s t
+  | is "parens" t ∧ is "#%dot" (1⌷t):
+      def [_, _, x, outer] = 1⌷t
+      def m = module_named s outer
+      def inner = m ∧ meaning x m.theirs_scope
+      is "%module" inner ∧ module_as inner.module_mark inner.theirs_scope [symbol "%in", m.code_there, x] inner.own_scope
+  | ⊤ = let m = kind t == "symbol" ∧ meaning t s: is "%module" m ∧ m
+put hypha (symbol "%dot") λ s [_, _, x, t] → let m = module_named s t: m ∧ hook "%member" s s m x
+put hypha (symbol "%member") λ s m x → if x | member s m x | m.code_there
+def member s m x:
+  def f = meaning x m.theirs_scope
+  (¬ f ∨ agree m.theirs_scope hypha x) ∧ (oops s ("no " ++ name x ++ " in that file"))
+  (kind f == "function" ∨ is "%declaration" f) ∧ oops s (name x ++ " is a keyword, so its file has to be used without a name")
+  [symbol "%in", m.code_there, x]
 declaration "grammar" λ s ts:
   set "rule" (eval (symbol "rule") (1⌷load_for s ts.head)) s
   map (λ k → announces s k (recorder k)) ts.tail
@@ -190,7 +231,7 @@ def stamped file s xs:
   (if get "stamp" s | [] | set "stamp" (digest (show [map (⌷ 1) (get "uses" s), without_lines (declarations file s), xs])) s)
   get "stamp" s
 def without_lines gs = map (λ x → if is_group x | without_lines x.tail.tail | (if is_pair x | without_lines x | x)) gs
-def is_group x = is "#%group" x
+def is_group x = is "#%group" x ∨ is "#%dot" x
 def translated = extend ⊥                                    // a file may say what can only be said once, like `sealed` in U/ν
 def translate file:
   def key = symbol file
@@ -236,7 +277,7 @@ put counted (symbol "n") 0
 def fresh _:
   put counted (symbol "n") (eval (symbol "n") counted + 1)
   eval (symbol "n") counted
-map (λ [x, f] → put runtime (symbol x) f) [["values_of", values_of], ["module_of", λ file s x → inside_of (load_hypha (beside file x)) s], ["filter", filter], ["any", any], ["fresh", fresh], ["keeping", keeping], ["fruit", fruit], ["term", term], ["expression", expression], ["group", group]
+map (λ [x, f] → put runtime (symbol x) f) [["values_of", values_of], ["module_of", λ file s x → inside_of (load_hypha (beside file x)) s], ["filter", filter], ["any", any], ["fresh", fresh], ["module_named", module_named], ["seen_there", seen_there], ["keeping", keeping], ["fruit", fruit], ["term", term], ["expression", expression], ["group", group]
   , ["block", λ s t → scoped s t.tail], ["enter", entered], ["variable", variable], ["declare", declare], ["agree", agree], ["allows", λ s what last next → allows s what (as_token last) (as_token next)], ["complain", complain], ["same", same]
   , ["assign", λ s x v → put (eval (symbol "%values") s) x v], ["evaluate", evaluate], ["known", λ s x → bound x (eval (symbol "%values") s)]
   , ["top", get "exports"], ["used", λ s x → (load_hypha (beside (get "name" s) x)).head], ["expressions", get "code"]

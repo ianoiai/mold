@@ -71,6 +71,21 @@ Russell (1910), `∧` and `¬` are Heyting's (1930), and `λ` is Church's (1932)
 (1962), most of which count from 1. It is in `lists.hypha`, and binds tighter than arithmetic. In the theories, `⊤` can be a
 type, as in Agda (Norell 2007), and then hides this one: a proposition that is true, and a type with a proof.
 
+## Files under a name
+
+`use "file.hypha"` brings all names of a file. `use m = "file.hypha"` brings one, and `m.x` is the `x` of that file:
+
+    use old = "one/list.hypha"
+    use new = "two/list.hypha"
+    old.length xs == new.length xs
+
+`m` is a value, the table of what the file defines: `rows m` lists it, and a function can take it. Only a name that `use` made has such fields;
+in `f m = m.x`, `m.x` is `(x m)`, as below. A file's own modules can be reached, as in `m.n.x`. Operators and keywords only come
+without a name, since they change how the rest of a file is read.
+
+Modules with names of their own are Mesa's and Modula's (1970s), and modules as values are Pebble's (Burstall and Lampson 1984). Environments as
+values, which these are, are Kernel's (Shutt 2010). In the theories, a name can stand for a file with [what it is given](../U/Π/README.md#what-is-given).
+
 ## Fields
 
 `x.f`, without spaces, is `(f x)`, for any function `f`, as in D (Bright), Nim (Rumpf) and Koka (Leijen). It binds
@@ -147,6 +162,7 @@ These functions are for such files:
 | `module s "file"` | a scope inside another file, for text that belongs there |
 | `complain s why` | stop, with the file and line |
 | `%using s theirs ts` | what a file may define for `use "file" ts`, as `U/Π` does; `theirs` is the scope of that file |
+| `%member s m x` | what a file may define for `m.x`, and with `⊥` for `m` alone, as `U/Π` does. `seen_there s m x` is `s`, but with that `x`; `module_named s t` is the module that a term names, if any |
 | `top s`, `used s "file"` | the scope of the whole file, and of one it uses |
 | `expressions s` | what the file was rewritten to, up to here, the last line first |
 | `agree s t x` | does `x` mean the same in both scopes? |
@@ -218,6 +234,7 @@ are for what fruiting and keywords write:
 |---|---|
 | `(%from file name)` | what `name` is in that file |
 | `(%of file ... name)` | the same, where each file is as the one before means it |
+| `(%module file)`, `(%in m name)` | what that file defines, as an environment, and what `name` is in it |
 | `(%runtime name)` | that function, whatever the program calls by that name |
 | `(%typed t x)` | an expression carrying a type |
 | `(%constant v)` | a value already computed |

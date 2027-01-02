@@ -38,6 +38,7 @@ def term s ts
 def named s x m ts
   | kind m == "function" = m s ts.tail
   | is "variable" m = [x, ts.tail]
+  | is "%module" m = [hook "%member" s s m ⊥, ts.tail]
   | m = oops s (name x ++ " can only start a line")
   | hook "%unbound" s = hook "%unbound" s s ts
   | ⊤ = oops s ("unbound " ++ name x)
@@ -46,7 +47,8 @@ def infix s x a b = let [f, rest] = term s [x, cons (symbol "%done") a, cons (sy
 def calls s f ts = if empty ts | f | calls s (call s f (tail ts.head)) ts.tail
 def group s g:
   set "line" (1⌷g) s
-  expression s g.tail.tail
+  def dot = is "#%dot" g ∧ hook "%dot" s
+  dot ∧ dot s g ∨ expression s g.tail.tail
 def fruit s ts = fruit_after s ⊥ ts
 def fruit_after s last ts = let [f, rest] = term s ts: grow s last f rest
 def grow s last f ts = if ends ts | [f, ts] | grown (grow s last) (fruit_after s) (allows s) (combined s) last f ts (stopped s last f ts)
