@@ -56,6 +56,21 @@ universes:          // Girard 1972, Hurkens 1995. What is given for a file has o
   refused "a large type that is found for what is left out":
     def name {A : U} (x : A) : U = A
     def r : ℕ = small (name ℕ)
+  refused "a large type, left out in front of an arrow":
+    def at (A : U) (x : A) : U = A
+    def r : ℕ = small (at (_ → ℕ) (λ (x : U) → 0))
+  refused "a large type, left out after an arrow":
+    def at (A : U) (x : A) : U = A
+    def r : ℕ = small (at (ℕ → _) (λ (x : ℕ) → ℕ))
+  refused "a large type, left out":
+    def at (A : U) (x : A) : U = A
+    def r : ℕ = small (at _ ℕ)
+  refused "a large type, left out where it is irrelevant":
+    def at (A : U) (x : A) : U = A
+    def r : ℕ = small (at (÷ _) (irr ℕ))
+  refused "a large type, left out in code":
+    def at (A : U) (x : A) : U = A
+    def r : ℕ = small (at (□ _) (box ℕ))
   refused "functions from a small type as those from a large one":
     def r : ℕ = from_large small
   taken "functions from a large type where those are wanted":
@@ -291,6 +306,10 @@ paths:              // with quotients, as Altenkirch, McBride and Swierstra (200
       | glue = ⟨ i ⟩ f (glue @ i)
   refused "from a type to another that isn't the same":
     def f (x : ℕ) : Empty = coe (refl ℕ) 0 1 x
+  refused "a place on a path isn't a number":
+    def p : 0 ≡ 1 = ⟨ i ⟩ i
+  refused "nor is it with a function around it":
+    def p : 0 ≡ 1 = ⟨ i ⟩ ((λ (x : ℕ) → x) i)
   refused "along a path the other way":
     def f (p : Empty ≡ ℕ) : Empty = coe p 0 1 0
   refused "paths that don't meet":
